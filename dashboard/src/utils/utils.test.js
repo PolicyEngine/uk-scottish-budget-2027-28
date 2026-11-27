@@ -51,6 +51,10 @@ describe("utils", () => {
   it("formats and exports", () => {
     expect(formatBn(-0.2)).toBe("−£0.20bn");
     expect(formatBn(null)).toBe("–");
+    expect(formatBn(-0.003)).toBe("−£3m");
+    expect(formatBn(0.004)).toBe("+£4m");
+    expect(formatBn(0.005)).toBe("+£0.01bn");
+    expect(formatBn(0)).toBe("£0.00bn");
     expect(toCsv([{ a: 1, b: "x,y" }])).toBe('a,b\n1,"x,y"');
     expect(() => yearColour(5)).toThrow();
   });

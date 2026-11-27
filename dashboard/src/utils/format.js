@@ -1,7 +1,14 @@
+/**
+ * An amount in £bn. Under £5m it is shown in £m, so a small measure never
+ * reads "£0.00bn" (the Scottish Child Payment under-one premium, about £3m,
+ * would otherwise).
+ */
 export function formatBn(value) {
   if (value === null || value === undefined) return "–";
   const sign = value < 0 ? "−" : value > 0 ? "+" : "";
-  return `${sign}£${Math.abs(value).toFixed(2)}bn`;
+  const abs = Math.abs(value);
+  if (abs > 0 && abs < 0.005) return `${sign}£${Math.round(abs * 1000)}m`;
+  return `${sign}£${abs.toFixed(2)}bn`;
 }
 
 export function formatGbp(value) {
