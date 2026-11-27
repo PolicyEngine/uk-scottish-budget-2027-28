@@ -2,7 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { axisStyle, chartColours, yearColour } from "../utils/chartTheme";
-import { formatBn } from "../utils/format";
+import { formatBn, formatBnTick } from "../utils/format";
 import { useNarrow } from "../utils/useNarrow";
 import ChartDownloadMenu from "./ChartDownloadMenu";
 import ChartLogo from "./ChartLogo";
@@ -95,7 +95,7 @@ export default function BudgetaryImpactChart({ measures, years, placeholder }) {
               <XAxis
                 type="number"
                 tick={axisStyle}
-                tickFormatter={(v) => formatBn(v)}
+                tickFormatter={(v) => formatBnTick(v)}
                 label={{ value: "£bn a year", position: "insideBottom", offset: -16, ...axisStyle }}
               />
               <YAxis type="category" dataKey="measure" width={220} tick={axisStyle} />

@@ -5,7 +5,7 @@ import { decileRows } from "../components/DistributionalChart";
 import { curveRows } from "../components/IncomeTaxCurve";
 import { calculatorMeasures, chartedMeasures } from "./calculatorOnlyMeasures";
 import { yearColour } from "./chartTheme";
-import { formatBn, toCsv } from "./format";
+import { formatBn, formatBnTick, toCsv } from "./format";
 import { policyDetail } from "./policyDetails";
 
 describe("utils", () => {
@@ -55,6 +55,11 @@ describe("utils", () => {
     expect(formatBn(0.004)).toBe("+£4m");
     expect(formatBn(0.005)).toBe("+£0.01bn");
     expect(formatBn(0)).toBe("£0.00bn");
+    expect(formatBn(0.1 + 0.2 - 0.3)).toBe("£0.00bn");
+    expect(formatBn(-0.0004)).toBe("£0.00bn");
+    expect(formatBnTick(0.002)).toBe("+£0.002bn");
+    expect(formatBnTick(-0.25)).toBe("−£0.25bn");
+    expect(formatBnTick(0)).toBe("£0.00bn");
     expect(toCsv([{ a: 1, b: "x,y" }])).toBe('a,b\n1,"x,y"');
     expect(() => yearColour(5)).toThrow();
   });

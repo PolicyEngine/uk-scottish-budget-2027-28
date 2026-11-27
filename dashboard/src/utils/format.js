@@ -5,10 +5,21 @@
  */
 export function formatBn(value) {
   if (value === null || value === undefined) return "–";
-  const sign = value < 0 ? "−" : value > 0 ? "+" : "";
-  const abs = Math.abs(value);
+  // To the nearest £1m first, so float residue (0.1 + 0.2 − 0.3) is zero.
+  const rounded = Math.round(value * 1000) / 1000;
+  const sign = rounded < 0 ? "−" : rounded > 0 ? "+" : "";
+  const abs = Math.abs(rounded);
   if (abs > 0 && abs < 0.005) return `${sign}£${Math.round(abs * 1000)}m`;
   return `${sign}£${abs.toFixed(2)}bn`;
+}
+
+/** An axis tick in £bn, under a "£bn" label: never switches to £m. */
+export function formatBnTick(value) {
+  const rounded = Math.round(value * 1000) / 1000;
+  const sign = rounded < 0 ? "−" : rounded > 0 ? "+" : "";
+  const abs = Math.abs(rounded);
+  const digits = abs > 0 && abs < 0.01 ? 3 : 2;
+  return `${sign}£${abs.toFixed(digits)}bn`;
 }
 
 export function formatGbp(value) {
