@@ -1,0 +1,7 @@
+household,description,adults,adult_ages,employment_income_each,children_ages,council_tax_band,tenure_type,annual_rent,benefits_received,notes
+H1,single adult employee,1,29,16000,,A,OWNED_WITH_MORTGAGE,0,none,
+H2,single adult employee,1,41,30000,,C,OWNED_OUTRIGHT,0,none,
+H3,single adult employee,1,47,73500,,F,OWNED_WITH_MORTGAGE,0,none,
+H4,single adult employee,1,52,140000,,H,OWNED_OUTRIGHT,0,none,
+H5,married couple with two children on Universal Credit,2,34;32,18000;0,4;7,B,RENT_FROM_HA,7200,universal_credit;council_tax_reduction,married; one earner; the partner with no income transfers the Marriage Allowance to the earner; rents from a housing association; no disability; no childcare costs
+H6,lone parent with four children on Universal Credit,1,31,0,1;4;7;10,B,RENT_FROM_COUNCIL,6500,universal_credit;council_tax_reduction,no earnings; rents from the council; no disability; no other income

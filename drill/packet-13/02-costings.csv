@@ -1,0 +1,11 @@
+line,measure,static_2026_27,behavioural_2026_27,total_2026_27,static_2027_28,behavioural_2027_28,total_2027_28,static_2028_29,behavioural_2028_29,total_2028_29,price_base,basis
+S1,Starter and basic rate thresholds raised to £17000 and £30600,0,0,0,-15,1,-14,-8,0,-8,nominal,"post-behavioural; accrued; fiscal year; against starter and basic thresholds uprated by September 2026 CPI (3.5%) in 2027-28 and 3.4% in 2028-29"
+S2,Advanced rate threshold lowered to £70000,0,0,0,27,-6,21,28,-6,22,nominal,"post-behavioural; accrued; fiscal year; against an advanced rate threshold held at £75000"
+S3,Top rate 49% from 6 April 2028,0,0,0,0,0,0,31,-26,5,nominal,"post-behavioural; accrued; fiscal year; 2028-29 only; large behavioural response (income shifting and avoidance)"
+S4,Council tax increases capped at 2.5% in 2027-28,0,0,0,-41,0,-41,-43,0,-43,nominal,"static; cash; fiscal year; yield to councils net of Council Tax Reduction; against council tax growth of 3.86% in 2027-28; 2028-29 bills grow from the capped 2027-28 level"
+S5,Scottish Child Payment £31.00 a week (£32.00 in 2028-29),0,0,0,-28,0,-28,-28,0,-28,2026-27 prices,"spending; fiscal year; Social Security Scotland caseload forecast; real terms in 2026-27 prices"
+S6,Universal Credit child element for every child,0,0,0,0,0,0,0,0,0,nominal,"in the baseline: the UK Government removed the two-child limit from April 2026"
+S7,Benefit cap mitigated in full,0,0,0,-19,0,-19,-20,0,-20,nominal,"spending; fiscal year; paid through Discretionary Housing Payments; full take-up"
+S8,Care Leaver Payment £2500,0,0,0,-1,0,-1,-1,0,-1,nominal,"spending; fiscal year; care leaver caseload from local authority returns"
+S9,Small Business Bonus Scheme 100% relief up to £15000 rateable value,0,0,0,-26,2,-24,-27,2,-25,nominal,"post-behavioural; cash; fiscal year; against relief up to £12000"
+S10,Universal free school meals for P6 and P7 from August 2027,0,0,0,-18,0,-18,-27,0,-27,nominal,"spending; fiscal year; part year from August 2027"

@@ -1,0 +1,13 @@
+scenario,household,description,scottish_income_tax_2027_28,universal_credit_2027_28,scottish_child_payment_2027_28,benefit_cap_mitigation_2027_28,council_tax_2027_28
+statement,H1,single adult employee,651.70,0.00,0.00,0.00,1066.00
+statement,H2,single adult employee,3441.70,0.00,0.00,0.00,1421.33
+statement,H3,single adult employee,18941.68,0.00,0.00,0.00,2598.38
+statement,H4,single adult employee,54968.98,0.00,0.00,0.00,3917.55
+statement,H5,married couple with two children on Universal Credit,789.70,16788.48,3224.00,0.00,1243.67
+statement,H6,lone parent with four children on Universal Credit,0.00,17674.04,6448.00,9244.19,1243.67
+corrected,H1,single adult employee,651.70,0.00,0.00,0.00,1066.00
+corrected,H2,single adult employee,3441.70,0.00,0.00,0.00,1421.33
+corrected,H3,single adult employee,18881.68,0.00,0.00,0.00,2598.38
+corrected,H4,single adult employee,54908.98,0.00,0.00,0.00,3917.55
+corrected,H5,married couple with two children on Universal Credit,789.70,16788.48,3224.00,0.00,1243.67
+corrected,H6,lone parent with four children on Universal Credit,0.00,17674.04,6448.00,9244.19,1243.67
