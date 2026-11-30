@@ -31,8 +31,10 @@ export function formatGbp(value) {
 /** A change in £, with its sign. */
 export function formatChangeGbp(value) {
   if (value === null || value === undefined) return "withheld";
-  const sign = value < 0 ? "−" : value > 0 ? "+" : "";
-  return `${sign}£${Math.abs(Math.round(value)).toLocaleString("en-GB")}`;
+  // Sign from the rounded pounds, so a 3p change reads "£0", not "+£0".
+  const pounds = Math.round(value);
+  const sign = pounds < 0 ? "−" : pounds > 0 ? "+" : "";
+  return `${sign}£${Math.abs(pounds).toLocaleString("en-GB")}`;
 }
 
 /** A percentage given in per cent (0.25 means 0.25%). */

@@ -5,7 +5,7 @@ import { decileRows } from "../components/DistributionalChart";
 import { curveRows } from "../components/IncomeTaxCurve";
 import { calculatorMeasures, chartedMeasures } from "./calculatorOnlyMeasures";
 import { yearColour } from "./chartTheme";
-import { formatBn, formatBnTick, toCsv } from "./format";
+import { formatBn, formatBnTick, formatChangeGbp, toCsv } from "./format";
 import { policyDetail } from "./policyDetails";
 
 describe("utils", () => {
@@ -70,5 +70,15 @@ describe("utils", () => {
       const source = readFileSync(resolve(dir, file), "utf8").replace(/var\([^)]*\)/g, "");
       expect(source, file).not.toMatch(/#[0-9a-fA-F]{6}\b/);
     }
+  });
+});
+
+describe("formatChangeGbp", () => {
+  it("takes the sign from the rounded pounds", () => {
+    expect(formatChangeGbp(0.03)).toBe("£0");
+    expect(formatChangeGbp(-0.4)).toBe("£0");
+    expect(formatChangeGbp(0.6)).toBe("+£1");
+    expect(formatChangeGbp(-1234.5)).toBe("−£1,234");
+    expect(formatChangeGbp(null)).toBe("withheld");
   });
 });
