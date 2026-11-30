@@ -1,5 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { toCsv } from "../utils/format";
+import { budgetCsvRows, budgetRows } from "./BudgetaryImpactChart";
 import OfficialComparison from "./OfficialComparison";
 import PovertyCard from "./PovertyCard";
 import ScotlandVsRestOfUk from "./ScotlandVsRestOfUk";
@@ -15,7 +17,7 @@ const YEAR = { year: 2027, label: "2027-28" };
 
 describe("withheld figures", () => {
   it("shows a withheld winners row as withheld, never as all unchanged", () => {
-    const rows = [{ year: 2027, gain_share: null, lose_share: null, n_survey_households: null, withheld: WITHHELD }];
+    const rows = [{ year: 2027, gain_share: null, lose_share: null, survey_households: null, withheld: WITHHELD }];
     render(<WinnersLosers rows={rows} year={2027} />);
     expect(screen.getAllByText("withheld")).toHaveLength(3);
     expect(document.body.textContent).not.toContain("100.0%");
@@ -31,8 +33,8 @@ describe("withheld figures", () => {
 
   it("leaves a withheld cost out of the revenue total and says so", () => {
     const measures = [
-      { budgetary_impact: [{ year: 2027, value_bn: -0.25, n_survey_households: 900 }] },
-      { budgetary_impact: [{ year: 2027, value_bn: null, n_survey_households: null, withheld: WITHHELD }] },
+      { budgetary_impact: [{ year: 2027, value_bn: -0.25, survey_households: "30+" }] },
+      { budgetary_impact: [{ year: 2027, value_bn: null, survey_households: null, withheld: WITHHELD }] },
       { budgetary_impact: null },
     ];
     const versus = [{ year: 2027, scenario: "with_measures", share_paying_less: null, withheld: WITHHELD }];
@@ -49,6 +51,20 @@ describe("withheld figures", () => {
     const costings = [{ measure_id: "m", year: 2027, official_value_bn: -0.1, basis: "static" }];
     render(<OfficialComparison measures={measures} costings={costings} year={2027} />);
     expect(screen.getByText("withheld")).toBeTruthy();
+  });
+
+  it("writes a withheld cost as withheld in the chart's CSV, not as a blank", () => {
+    const measures = [
+      {
+        name: "Narrow",
+        budgetary_impact: [
+          { year: 2027, value_bn: null, survey_households: null, withheld: WITHHELD },
+          { year: 2028, value_bn: -0.01, survey_households: "<10" },
+        ],
+      },
+    ];
+    const years = [YEAR, { year: 2028, label: "2028-29" }];
+    expect(toCsv(budgetCsvRows(budgetRows(measures, years)))).toBe("measure,2027-28,2028-29\nNarrow,withheld,-0.01");
   });
 
   it("marks withheld rows against the rest of the UK", () => {

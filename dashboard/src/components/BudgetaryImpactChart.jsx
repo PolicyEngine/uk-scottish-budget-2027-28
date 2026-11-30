@@ -11,11 +11,22 @@ import ChartTooltip from "./ChartTooltip";
 export function budgetRows(measures, years) {
   return measures.map((m) => {
     const row = { measure: m.name };
+    // The years whose figure is withheld: not a column, so not in the CSV.
+    const withheld = new Set();
     for (const y of years) {
-      row[y.label] = m.budgetary_impact.find((f) => f.year === y.year)?.value_bn ?? null;
+      const figure = m.budgetary_impact.find((f) => f.year === y.year);
+      row[y.label] = figure?.value_bn ?? null;
+      if (figure?.withheld) withheld.add(y.label);
     }
+    Object.defineProperty(row, "withheld", { value: withheld, enumerable: false });
     return row;
   });
+}
+
+/** The rows for the CSV download, with "withheld" in place of a withheld
+ * figure rather than a blank. */
+export function budgetCsvRows(rows) {
+  return rows.map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, r.withheld?.has(k) ? "withheld" : v])));
 }
 
 /** Phones: each measure's name above its bars, drawn without an axis
@@ -41,7 +52,7 @@ function BarList({ rows, years, placeholder }) {
                   />
                 </div>
                 <span className="w-20 shrink-0 text-right text-xs">
-                  {formatBn(r[y.label])}
+                  {r.withheld?.has(y.label) ? "withheld" : formatBn(r[y.label])}
                   {placeholder ? "*" : ""}
                 </span>
               </div>
@@ -57,20 +68,21 @@ function BarList({ rows, years, placeholder }) {
 export default function BudgetaryImpactChart({ measures, years, placeholder }) {
   const narrow = useNarrow();
   const rows = budgetRows(measures, years);
-  const withheld = measures.some((m) => (m.budgetary_impact ?? []).some((f) => f.withheld));
+  const withheld = rows.some((r) => r.withheld.size);
   const height = Math.max(240, 44 * rows.length + 60);
-  const format = (v) => `${formatBn(v)}${placeholder ? " (placeholder)" : ""}`;
+  const format = (v, row, key) =>
+    row?.withheld?.has(key) ? "withheld" : `${formatBn(v)}${placeholder ? " (placeholder)" : ""}`;
   return (
     <section className="panel" aria-labelledby="budget-heading">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
         <h2 id="budget-heading" className="text-lg font-semibold">
           Net effect on Scottish Government revenue by measure
         </h2>
-        <ChartDownloadMenu rows={rows} filename="budgetary-impact" />
+        <ChartDownloadMenu rows={budgetCsvRows(rows)} filename="budgetary-impact" />
       </div>
       <p className="mb-3 text-sm text-slate-600">
         £bn a year. Positive is more revenue, negative is a cost.
-        {withheld && " A figure shown as – rests on too few survey households and is withheld."}
+        {withheld && " A withheld figure rests on too few survey households: it has no bar and reads “withheld”."}
         {placeholder && " * Placeholder figures."}
       </p>
       {narrow ? (

@@ -5,12 +5,13 @@ The repository is public and the figures come from UKDS-licensed survey
 microdata. This fails if any file under dashboard/public/data:
 
 1. carries a record identifier or a weight (by key name);
-2. carries a value resting on too few survey households: a decile or
-   council tax band cell below 10, or a Scotland-wide figure (a cost, a
-   share, a poverty rate or count) below 3; or a value counted in rows
-   only. ``n_survey_households`` counts distinct survey households, and
-   ``n_records`` Microcosm rows, several to a survey household (#22). A
-   count below its floor is never shown;
+2. carries a figure that breaks the survey-household floor: a value whose
+   band (``survey_households``: ``<10``, ``10–29`` or ``30+``) is under
+   its floor (10 for a decile or council tax band cell, 3 for a
+   Scotland-wide cost, share, or poverty rate or count), a value with no
+   band, an exact survey-household count, or something that is not a
+   band. Survey households, not Microcosm rows (``n_records``), several
+   of which share one (#22). Any value key makes an item a figure;
 3. carries area codes (Scottish council S12, Scottish Parliament S16,
    UK constituency S14/E14/W07/N06, data zone S01), which would need a
    reviewed reference-geography file first;
@@ -27,6 +28,9 @@ from pathlib import Path
 
 FLOOR = 10  # decile and council tax band cells
 HEADLINE_FLOOR = 3  # Scotland-wide figures
+# The bands a figure's survey households are published in, with the fewest
+# a shown figure in each rests on: an exact count is never published.
+BAND_LEAST = {"<10": HEADLINE_FLOOR, "10–29": 10, "30+": 30}
 FORBIDDEN = {
     "household_id",
     "person_id",
@@ -58,36 +62,41 @@ HEADLINE_KEYS = (
     "share_paying_more",
     "taxpayers",
 )
-COUNT_KEYS = ("n_records", "n_survey_households")
+FIGURE_KEYS = ("n_records", "survey_households", "n_survey_households")
 
 
 def _kind(keys):
     """``(floor, value keys)`` for an item with these keys, or None if it
-    is not a figure from the microdata: a Scotland-wide figure carries a
-    headline key, a cell a count."""
+    is not a figure from the microdata. A Scotland-wide figure carries a
+    headline key; anything else with a value or count key is a cell."""
     if any(key in keys for key in HEADLINE_KEYS):
         return HEADLINE_FLOOR, HEADLINE_KEYS
-    if any(key in keys for key in COUNT_KEYS):
+    if any(key in keys for key in (*VALUE_KEYS, *FIGURE_KEYS)):
         return FLOOR, VALUE_KEYS
     return None
 
 
-def _floor(n, shown, where, floor):
-    """Problems with a figure: ``n`` is its survey-household count (None
-    if absent) and ``shown`` the value keys that hold a value."""
-    if shown and n is None:
+def _figure(get, keys, where, kind):
+    """Problems with one figure. ``get(key)`` reads a field (None when
+    absent or empty), ``keys`` are its fields, ``kind`` its floor and value
+    keys. The JavaScript twin applies the same rule."""
+    floor, value_keys = kind
+    if "n_survey_households" in keys:
         return [
-            f"{where}.{shown[0]}: value with no survey-household count "
-            "(rows are not survey households)"
+            f"{where}.n_survey_households: an exact survey-household count "
+            "(publish a band)"
         ]
-    if n is not None and n < floor:
-        if shown:
-            return [
-                f"{where}.{shown[0]}: value resting on {n} survey "
-                f"households, under the floor of {floor}"
-            ]
+    band = get("survey_households")
+    if band is not None and (
+        not isinstance(band, str) or band not in BAND_LEAST
+    ):
+        return [f"{where}.survey_households: not a band"]
+    shown = [key for key in value_keys if get(key) is not None]
+    if shown and band is None:
+        return [f"{where}.{shown[0]}: value with no survey-household band"]
+    if shown and BAND_LEAST[band] < floor:
         return [
-            f"{where}.n_survey_households: a count under the floor of {floor}"
+            f"{where}.{shown[0]}: value on a band under the floor of {floor}"
         ]
     return []
 
@@ -100,11 +109,7 @@ def _walk(obj, where, problems):
             _walk(value, f"{where}.{key}", problems)
         kind = _kind(obj)
         if kind:
-            floor, keys = kind
-            n = obj.get("n_survey_households")
-            n = n if isinstance(n, int) else None
-            shown = [key for key in keys if obj.get(key) is not None]
-            problems += _floor(n, shown, where, floor)
+            problems += _figure(obj.get, obj, where, kind)
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems)
@@ -124,16 +129,14 @@ def check_file(path: Path) -> list[str]:
         for field in reader.fieldnames or []:
             if field.lower() in FORBIDDEN:
                 problems.append(f"{path}: column {field}")
-        kind = _kind(reader.fieldnames or [])
+        fields = reader.fieldnames or []
+        kind = _kind(fields)
         for i, row in enumerate(reader if kind else []):
-            floor, keys = kind
-            n = row.get("n_survey_households") or ""
-            shown = [k for k in keys if row.get(k) not in (None, "")]
-            problems += _floor(
-                int(n) if n.isdigit() else None,
-                shown,
+            problems += _figure(
+                lambda key, row=row: row.get(key) or None,
+                fields,
                 f"{path} row {i}",
-                floor,
+                kind,
             )
     else:
         problems.append(f"{path}: only .json and .csv are allowed")

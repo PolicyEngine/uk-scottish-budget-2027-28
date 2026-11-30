@@ -7,9 +7,13 @@ survey households is withheld (published as null with a reason, never as
 a Scotland-wide figure below ``HEADLINE_FLOOR`` (3, CD171's absolute
 floor). The Scotland-wide figures are each measure's cost and the
 package's winners and losers, child poverty and Scotland against the rest
-of the UK. ``n_survey_households`` counts the distinct survey households a
-figure rests on (``national.survey_households``); ``n_records`` counts
-Microcosm rows, several to a survey household, and sets nothing (#22).
+of the UK. The floors count the distinct survey households a figure rests
+on (``national.survey_households``), never Microcosm rows, several of
+which share a survey household (#22). That count is never published
+exactly, since one count can be subtracted from another: a figure shows
+its band (``survey_households``: ``<10``, ``10–29`` or ``30+``, the bands
+``policyengine.disclosure`` uses). ``n_records`` counts rows and sets
+nothing.
 """
 
 import hashlib
@@ -19,6 +23,13 @@ from scottish_budget import sign_off
 
 DISCLOSURE_FLOOR = 10
 HEADLINE_FLOOR = 3
+BAND_UNDER_10, BAND_10_TO_29, BAND_30_PLUS = "<10", "10–29", "30+"
+# The fewest survey households a shown figure in each band rests on.
+BAND_LEAST = {
+    BAND_UNDER_10: HEADLINE_FLOOR,
+    BAND_10_TO_29: 10,
+    BAND_30_PLUS: 30,
+}
 # The values each floor withholds.
 VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
 HEADLINE_KEYS = (
@@ -85,58 +96,93 @@ class PublicationError(ValueError):
     pass
 
 
+def support_band(n: int) -> str:
+    """The published band for a figure on ``n`` survey households."""
+    if n >= 30:
+        return BAND_30_PLUS
+    return BAND_10_TO_29 if n >= 10 else BAND_UNDER_10
+
+
+def _is_count(n) -> bool:
+    return isinstance(n, int) and not isinstance(n, bool)
+
+
+def withhold(item: dict, keys, reason: str) -> dict:
+    """``item`` with its ``keys`` and band null, its exact count dropped,
+    and the reason it is withheld."""
+    item = {k: v for k, v in item.items() if k != "n_survey_households"}
+    for key in keys:
+        if key in item:
+            item[key] = None
+    item["survey_households"] = None
+    item["withheld"] = reason
+    return item
+
+
 def apply_floor(
     cells: list[dict], floor: int = DISCLOSURE_FLOOR, keys=VALUE_KEYS
 ):
     """Withhold each item resting on fewer than ``floor`` survey
-    households: its ``keys`` become None and its count is dropped, so no
-    count below the floor is published. An item without a survey-household
-    count is withheld too. Cells take the defaults; Scotland-wide figures
-    take ``HEADLINE_FLOOR`` and ``HEADLINE_KEYS``."""
+    households, or with no count; show the rest with their band.
+
+    Items come with their exact count (``n_survey_households``, never
+    published) and leave with a band or withheld. An item already withheld
+    (a partner, ``national.remainder_partners``) is kept as it is. Cells
+    take the defaults; Scotland-wide figures take ``HEADLINE_FLOOR`` and
+    ``HEADLINE_KEYS``."""
     out = []
     for cell in cells:
-        cell = dict(cell)
+        if "withheld" in cell:
+            out.append(cell)
+            continue
         n = cell.get("n_survey_households")
-        if n is None or n < floor:
-            for key in keys:
-                if key in cell:
-                    cell[key] = None
-            cell["n_survey_households"] = None
-            cell["withheld"] = (
-                "no survey-household count"
-                if n is None
-                else "fewer than %d survey households" % floor
-            )
-        out.append(cell)
+        if not _is_count(n):
+            out.append(withhold(cell, keys, "no survey-household count"))
+        elif n < floor:
+            reason = "fewer than %d survey households" % floor
+            out.append(withhold(cell, keys, reason))
+        else:
+            cell = {
+                k: v for k, v in cell.items() if k != "n_survey_households"
+            }
+            cell["survey_households"] = support_band(n)
+            out.append(cell)
     return out
 
 
 def _floor_problem(where, item, floor, keys):
-    n = item.get("n_survey_households")
-    shown = any(item.get(key) is not None for key in keys)
-    if shown and not isinstance(n, int):
-        return (
-            f"{where}: no survey-household count (made before survey "
-            "households were counted: re-run it)"
-        )
-    if isinstance(n, int) and n < floor:
-        return (
-            f"{where}: below the disclosure floor"
-            if shown
-            else f"{where}: a count below the disclosure floor"
-        )
+    if "n_survey_households" in item:
+        return f"{where}: an exact survey-household count (publish a band)"
+    band = item.get("survey_households")
+    if band is not None and band not in BAND_LEAST:
+        return f"{where}: {band!r} is not a survey-household band"
+    if any(item.get(key) is not None for key in keys):
+        if band is None:
+            return (
+                f"{where}: no survey-household band (made before survey "
+                "households were counted: re-run it)"
+            )
+        if BAND_LEAST[band] < floor:
+            return f"{where}: below the disclosure floor"
     return None
 
 
 def floor_problems(results: dict) -> list[str]:
-    """Figures that break their survey-household floor: a value below it
-    or with no survey-household count (made before #22), or a count below
-    it shown at all. Cells take the disclosure floor; each measure's cost
-    and the package's Scotland-wide tables take the headline floor."""
+    """Figures that break their floor: a value with no survey-household
+    band (made before #22) or a band under the floor, an exact count, or
+    something that is not a band. Cells take ``DISCLOSURE_FLOOR``; each
+    measure's cost and the package's Scotland-wide tables take
+    ``HEADLINE_FLOOR``. The floors are the code's: a file cannot lower its
+    own."""
     meta = results.get("meta", {})
-    cell_floor = meta.get("disclosure_floor", DISCLOSURE_FLOOR)
-    headline_floor = meta.get("headline_floor", HEADLINE_FLOOR)
-    checks = []
+    cell_floor, headline_floor = DISCLOSURE_FLOOR, HEADLINE_FLOOR
+    checks, problems = [], []
+    for key, floor in (
+        ("disclosure_floor", cell_floor),
+        ("headline_floor", headline_floor),
+    ):
+        if key in meta and meta[key] != floor:
+            problems.append(f"meta.{key} is {meta[key]!r}, not {floor}")
     for table in FLOORED_TABLES:
         for cell in results.get(table, []):
             where = "{} cell {}/{}/{}".format(
@@ -155,7 +201,8 @@ def floor_problems(results: dict) -> list[str]:
             side = row.get("basis") or row.get("scenario") or ""
             where = f"{table} {row.get('year')} {side}".rstrip()
             checks.append((where, row, headline_floor, HEADLINE_KEYS))
-    return [p for p in (_floor_problem(*check) for check in checks) if p]
+    problems += [p for p in (_floor_problem(*c) for c in checks) if p]
+    return problems
 
 
 def _walk_keys(obj, path="$"):

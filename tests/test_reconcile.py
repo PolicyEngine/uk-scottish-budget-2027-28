@@ -98,7 +98,7 @@ def test_a_withheld_figure_is_flagged_not_compared(tmp_path, template):
     )
     row["budgetary_impact"][0].update(
         value_bn=None,
-        n_survey_households=None,
+        survey_households=None,
         withheld="fewer than 3 survey households",
     )
     official = [

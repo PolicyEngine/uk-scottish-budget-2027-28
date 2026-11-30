@@ -58,13 +58,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.23,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.21,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -111,13 +111,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": 0.13,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": 0.19,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -146,13 +146,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": 0.07,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": 0.21,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -181,13 +181,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": 0.06,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": 0.24,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -214,13 +214,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.22,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.18,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -247,13 +247,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.11,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.13,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -282,13 +282,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.09,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.3,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -317,13 +317,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.18,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.17,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -375,13 +375,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.06,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.19,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -432,13 +432,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.06,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.25,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -467,13 +467,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": -0.15,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": -0.19,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -500,13 +500,13 @@
           "year": 2027,
           "label": "2027-28",
           "value_bn": 0.27,
-          "n_survey_households": 300
+          "survey_households": "30+"
         },
         {
           "year": 2028,
           "label": "2028-29",
           "value_bn": 0.15,
-          "n_survey_households": 300
+          "survey_households": "30+"
         }
       ]
     },
@@ -559,7 +559,7 @@
       "avg_change_gbp": 38.75,
       "pct_change": 0.097,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -568,7 +568,7 @@
       "avg_change_gbp": 42.75,
       "pct_change": 0.107,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -577,7 +577,7 @@
       "avg_change_gbp": 4.0,
       "pct_change": 0.01,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -586,7 +586,7 @@
       "avg_change_gbp": 6.5,
       "pct_change": 0.016,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -595,7 +595,7 @@
       "avg_change_gbp": 12.75,
       "pct_change": 0.032,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -604,7 +604,7 @@
       "avg_change_gbp": 42.0,
       "pct_change": 0.105,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -613,7 +613,7 @@
       "avg_change_gbp": 34.5,
       "pct_change": 0.086,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -622,7 +622,7 @@
       "avg_change_gbp": 35.75,
       "pct_change": 0.089,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -631,7 +631,7 @@
       "avg_change_gbp": 1.75,
       "pct_change": 0.004,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -640,7 +640,7 @@
       "avg_change_gbp": 17.5,
       "pct_change": 0.044,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -649,7 +649,7 @@
       "avg_change_gbp": 13.0,
       "pct_change": 0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -658,7 +658,7 @@
       "avg_change_gbp": 15.75,
       "pct_change": 0.039,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -667,7 +667,7 @@
       "avg_change_gbp": 5.5,
       "pct_change": 0.014,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -676,7 +676,7 @@
       "avg_change_gbp": 3.5,
       "pct_change": 0.009,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -685,7 +685,7 @@
       "avg_change_gbp": 31.0,
       "pct_change": 0.077,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -694,7 +694,7 @@
       "avg_change_gbp": 31.0,
       "pct_change": 0.077,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -703,7 +703,7 @@
       "avg_change_gbp": 34.25,
       "pct_change": 0.086,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -712,7 +712,7 @@
       "avg_change_gbp": 7.25,
       "pct_change": 0.018,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -721,7 +721,7 @@
       "avg_change_gbp": 10.0,
       "pct_change": 0.025,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -730,7 +730,7 @@
       "avg_change_gbp": 33.25,
       "pct_change": 0.083,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -739,7 +739,7 @@
       "avg_change_gbp": -16.75,
       "pct_change": -0.042,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -748,7 +748,7 @@
       "avg_change_gbp": -13.5,
       "pct_change": -0.034,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -757,7 +757,7 @@
       "avg_change_gbp": -46.75,
       "pct_change": -0.117,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -766,7 +766,7 @@
       "avg_change_gbp": -21.75,
       "pct_change": -0.054,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -775,7 +775,7 @@
       "avg_change_gbp": -12.75,
       "pct_change": -0.032,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -784,7 +784,7 @@
       "avg_change_gbp": -38.25,
       "pct_change": -0.096,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -793,7 +793,7 @@
       "avg_change_gbp": -43.5,
       "pct_change": -0.109,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -802,7 +802,7 @@
       "avg_change_gbp": -22.25,
       "pct_change": -0.056,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -811,7 +811,7 @@
       "avg_change_gbp": -22.5,
       "pct_change": -0.056,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -820,7 +820,7 @@
       "avg_change_gbp": -11.25,
       "pct_change": -0.028,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -829,7 +829,7 @@
       "avg_change_gbp": -3.0,
       "pct_change": -0.007,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -838,7 +838,7 @@
       "avg_change_gbp": -25.5,
       "pct_change": -0.064,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -847,7 +847,7 @@
       "avg_change_gbp": -6.5,
       "pct_change": -0.016,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -856,7 +856,7 @@
       "avg_change_gbp": -45.25,
       "pct_change": -0.113,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -865,7 +865,7 @@
       "avg_change_gbp": -15.75,
       "pct_change": -0.039,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -874,7 +874,7 @@
       "avg_change_gbp": -19.75,
       "pct_change": -0.049,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -883,7 +883,7 @@
       "avg_change_gbp": -45.0,
       "pct_change": -0.113,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -892,7 +892,7 @@
       "avg_change_gbp": -31.75,
       "pct_change": -0.079,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -901,7 +901,7 @@
       "avg_change_gbp": -25.5,
       "pct_change": -0.064,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -910,7 +910,7 @@
       "avg_change_gbp": -38.5,
       "pct_change": -0.096,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -919,7 +919,7 @@
       "avg_change_gbp": -36.25,
       "pct_change": -0.091,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -928,7 +928,7 @@
       "avg_change_gbp": -47.25,
       "pct_change": -0.118,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -937,7 +937,7 @@
       "avg_change_gbp": -34.25,
       "pct_change": -0.086,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -946,7 +946,7 @@
       "avg_change_gbp": -12.75,
       "pct_change": -0.032,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -955,7 +955,7 @@
       "avg_change_gbp": -13.25,
       "pct_change": -0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -964,7 +964,7 @@
       "avg_change_gbp": -4.25,
       "pct_change": -0.011,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -973,7 +973,7 @@
       "avg_change_gbp": -31.25,
       "pct_change": -0.078,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -982,7 +982,7 @@
       "avg_change_gbp": -34.0,
       "pct_change": -0.085,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -991,7 +991,7 @@
       "avg_change_gbp": -28.0,
       "pct_change": -0.07,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1000,7 +1000,7 @@
       "avg_change_gbp": -10.0,
       "pct_change": -0.025,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1009,7 +1009,7 @@
       "avg_change_gbp": -38.25,
       "pct_change": -0.096,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1018,7 +1018,7 @@
       "avg_change_gbp": -7.0,
       "pct_change": -0.018,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1027,7 +1027,7 @@
       "avg_change_gbp": -7.0,
       "pct_change": -0.018,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1036,7 +1036,7 @@
       "avg_change_gbp": -4.0,
       "pct_change": -0.01,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1045,7 +1045,7 @@
       "avg_change_gbp": -1.5,
       "pct_change": -0.004,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1054,7 +1054,7 @@
       "avg_change_gbp": -13.25,
       "pct_change": -0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1063,7 +1063,7 @@
       "avg_change_gbp": -26.25,
       "pct_change": -0.066,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1072,7 +1072,7 @@
       "avg_change_gbp": -47.75,
       "pct_change": -0.119,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1081,7 +1081,7 @@
       "avg_change_gbp": -7.75,
       "pct_change": -0.019,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -1090,7 +1090,7 @@
       "avg_change_gbp": -13.5,
       "pct_change": -0.034,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1099,7 +1099,7 @@
       "avg_change_gbp": -36.25,
       "pct_change": -0.091,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1108,7 +1108,7 @@
       "avg_change_gbp": -23.25,
       "pct_change": -0.058,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1117,7 +1117,7 @@
       "avg_change_gbp": -43.75,
       "pct_change": -0.109,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1126,7 +1126,7 @@
       "avg_change_gbp": -29.0,
       "pct_change": -0.072,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1135,7 +1135,7 @@
       "avg_change_gbp": -48.25,
       "pct_change": -0.121,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1144,7 +1144,7 @@
       "avg_change_gbp": -4.25,
       "pct_change": -0.011,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1153,7 +1153,7 @@
       "avg_change_gbp": -48.75,
       "pct_change": -0.122,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1162,7 +1162,7 @@
       "avg_change_gbp": -2.75,
       "pct_change": -0.007,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1171,7 +1171,7 @@
       "avg_change_gbp": -45.5,
       "pct_change": -0.114,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1180,7 +1180,7 @@
       "avg_change_gbp": -6.75,
       "pct_change": -0.017,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1189,7 +1189,7 @@
       "avg_change_gbp": -27.25,
       "pct_change": -0.068,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1198,7 +1198,7 @@
       "avg_change_gbp": -5.5,
       "pct_change": -0.014,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1207,7 +1207,7 @@
       "avg_change_gbp": -14.75,
       "pct_change": -0.037,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1216,7 +1216,7 @@
       "avg_change_gbp": -15.25,
       "pct_change": -0.038,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1225,7 +1225,7 @@
       "avg_change_gbp": -43.75,
       "pct_change": -0.109,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1234,7 +1234,7 @@
       "avg_change_gbp": -41.0,
       "pct_change": -0.102,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1243,7 +1243,7 @@
       "avg_change_gbp": -31.75,
       "pct_change": -0.079,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1252,7 +1252,7 @@
       "avg_change_gbp": -6.5,
       "pct_change": -0.016,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1261,7 +1261,7 @@
       "avg_change_gbp": -31.75,
       "pct_change": -0.079,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -1270,7 +1270,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "n_records": 40,
-      "n_survey_households": null,
+      "survey_households": null,
       "withheld": "fewer than 10 survey households"
     },
     {
@@ -1280,7 +1280,7 @@
       "avg_change_gbp": 8.25,
       "pct_change": 0.021,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1289,7 +1289,7 @@
       "avg_change_gbp": 42.25,
       "pct_change": 0.106,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1298,7 +1298,7 @@
       "avg_change_gbp": 28.5,
       "pct_change": 0.071,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1307,7 +1307,7 @@
       "avg_change_gbp": 14.0,
       "pct_change": 0.035,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1316,7 +1316,7 @@
       "avg_change_gbp": 40.0,
       "pct_change": 0.1,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1325,7 +1325,7 @@
       "avg_change_gbp": 2.0,
       "pct_change": 0.005,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1334,7 +1334,7 @@
       "avg_change_gbp": 4.25,
       "pct_change": 0.011,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1343,7 +1343,7 @@
       "avg_change_gbp": 15.75,
       "pct_change": 0.039,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1352,7 +1352,7 @@
       "avg_change_gbp": 11.75,
       "pct_change": 0.029,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1361,7 +1361,7 @@
       "avg_change_gbp": 3.0,
       "pct_change": 0.007,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1370,7 +1370,7 @@
       "avg_change_gbp": 17.0,
       "pct_change": 0.043,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1379,7 +1379,7 @@
       "avg_change_gbp": 19.75,
       "pct_change": 0.049,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1388,7 +1388,7 @@
       "avg_change_gbp": 42.5,
       "pct_change": 0.106,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1397,7 +1397,7 @@
       "avg_change_gbp": 7.75,
       "pct_change": 0.019,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1406,7 +1406,7 @@
       "avg_change_gbp": 35.75,
       "pct_change": 0.089,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1415,7 +1415,7 @@
       "avg_change_gbp": 7.75,
       "pct_change": 0.019,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1424,7 +1424,7 @@
       "avg_change_gbp": 48.25,
       "pct_change": 0.121,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1433,7 +1433,7 @@
       "avg_change_gbp": 30.25,
       "pct_change": 0.076,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1442,7 +1442,7 @@
       "avg_change_gbp": 13.0,
       "pct_change": 0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_increase",
@@ -1451,7 +1451,7 @@
       "avg_change_gbp": 40.5,
       "pct_change": 0.101,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1460,7 +1460,7 @@
       "avg_change_gbp": 46.75,
       "pct_change": 0.117,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1469,7 +1469,7 @@
       "avg_change_gbp": 39.0,
       "pct_change": 0.098,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1478,7 +1478,7 @@
       "avg_change_gbp": 10.0,
       "pct_change": 0.025,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1487,7 +1487,7 @@
       "avg_change_gbp": 17.25,
       "pct_change": 0.043,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1496,7 +1496,7 @@
       "avg_change_gbp": 44.0,
       "pct_change": 0.11,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1505,7 +1505,7 @@
       "avg_change_gbp": 16.75,
       "pct_change": 0.042,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1514,7 +1514,7 @@
       "avg_change_gbp": 22.5,
       "pct_change": 0.056,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1523,7 +1523,7 @@
       "avg_change_gbp": 46.0,
       "pct_change": 0.115,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1532,7 +1532,7 @@
       "avg_change_gbp": 20.5,
       "pct_change": 0.051,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1541,7 +1541,7 @@
       "avg_change_gbp": 47.0,
       "pct_change": 0.117,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1550,7 +1550,7 @@
       "avg_change_gbp": 47.25,
       "pct_change": 0.118,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1559,7 +1559,7 @@
       "avg_change_gbp": 50.0,
       "pct_change": 0.125,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1568,7 +1568,7 @@
       "avg_change_gbp": 22.0,
       "pct_change": 0.055,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1577,7 +1577,7 @@
       "avg_change_gbp": 44.0,
       "pct_change": 0.11,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1586,7 +1586,7 @@
       "avg_change_gbp": 13.25,
       "pct_change": 0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1595,7 +1595,7 @@
       "avg_change_gbp": 21.0,
       "pct_change": 0.052,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1604,7 +1604,7 @@
       "avg_change_gbp": 42.0,
       "pct_change": 0.105,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1613,7 +1613,7 @@
       "avg_change_gbp": 9.5,
       "pct_change": 0.024,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1622,7 +1622,7 @@
       "avg_change_gbp": 31.0,
       "pct_change": 0.077,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -1631,7 +1631,7 @@
       "avg_change_gbp": 23.25,
       "pct_change": 0.058,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1640,7 +1640,7 @@
       "avg_change_gbp": 18.75,
       "pct_change": 0.047,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1649,7 +1649,7 @@
       "avg_change_gbp": 21.5,
       "pct_change": 0.054,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1658,7 +1658,7 @@
       "avg_change_gbp": 6.5,
       "pct_change": 0.016,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1667,7 +1667,7 @@
       "avg_change_gbp": 24.25,
       "pct_change": 0.061,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1676,7 +1676,7 @@
       "avg_change_gbp": 38.5,
       "pct_change": 0.096,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1685,7 +1685,7 @@
       "avg_change_gbp": 22.5,
       "pct_change": 0.056,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1694,7 +1694,7 @@
       "avg_change_gbp": 28.5,
       "pct_change": 0.071,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1703,7 +1703,7 @@
       "avg_change_gbp": 40.75,
       "pct_change": 0.102,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1712,7 +1712,7 @@
       "avg_change_gbp": 5.5,
       "pct_change": 0.014,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1721,7 +1721,7 @@
       "avg_change_gbp": 18.5,
       "pct_change": 0.046,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1730,7 +1730,7 @@
       "avg_change_gbp": 4.0,
       "pct_change": 0.01,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1739,7 +1739,7 @@
       "avg_change_gbp": 13.0,
       "pct_change": 0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1748,7 +1748,7 @@
       "avg_change_gbp": 20.5,
       "pct_change": 0.051,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1757,7 +1757,7 @@
       "avg_change_gbp": 45.5,
       "pct_change": 0.114,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1766,7 +1766,7 @@
       "avg_change_gbp": 13.25,
       "pct_change": 0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1775,7 +1775,7 @@
       "avg_change_gbp": 17.25,
       "pct_change": 0.043,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1784,7 +1784,7 @@
       "avg_change_gbp": 20.25,
       "pct_change": 0.051,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1793,7 +1793,7 @@
       "avg_change_gbp": 32.75,
       "pct_change": 0.082,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1802,7 +1802,7 @@
       "avg_change_gbp": 16.25,
       "pct_change": 0.041,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -1811,7 +1811,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "n_records": 40,
-      "n_survey_households": null,
+      "survey_households": null,
       "withheld": "fewer than 10 survey households"
     },
     {
@@ -1821,7 +1821,7 @@
       "avg_change_gbp": 44.75,
       "pct_change": 0.112,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1830,7 +1830,7 @@
       "avg_change_gbp": 25.25,
       "pct_change": 0.063,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1839,7 +1839,7 @@
       "avg_change_gbp": 2.75,
       "pct_change": 0.007,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1848,7 +1848,7 @@
       "avg_change_gbp": 16.5,
       "pct_change": 0.041,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1857,7 +1857,7 @@
       "avg_change_gbp": 7.5,
       "pct_change": 0.019,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1866,7 +1866,7 @@
       "avg_change_gbp": 40.75,
       "pct_change": 0.102,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1875,7 +1875,7 @@
       "avg_change_gbp": 35.75,
       "pct_change": 0.089,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1884,7 +1884,7 @@
       "avg_change_gbp": 10.25,
       "pct_change": 0.026,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1893,7 +1893,7 @@
       "avg_change_gbp": 2.5,
       "pct_change": 0.006,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1902,7 +1902,7 @@
       "avg_change_gbp": 23.0,
       "pct_change": 0.058,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1911,7 +1911,7 @@
       "avg_change_gbp": 30.25,
       "pct_change": 0.076,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1920,7 +1920,7 @@
       "avg_change_gbp": 42.25,
       "pct_change": 0.106,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1929,7 +1929,7 @@
       "avg_change_gbp": 47.0,
       "pct_change": 0.117,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1938,7 +1938,7 @@
       "avg_change_gbp": 13.0,
       "pct_change": 0.033,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1947,7 +1947,7 @@
       "avg_change_gbp": 29.25,
       "pct_change": 0.073,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1956,7 +1956,7 @@
       "avg_change_gbp": 41.25,
       "pct_change": 0.103,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1965,7 +1965,7 @@
       "avg_change_gbp": 5.0,
       "pct_change": 0.013,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1974,7 +1974,7 @@
       "avg_change_gbp": 36.5,
       "pct_change": 0.091,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1983,7 +1983,7 @@
       "avg_change_gbp": 48.0,
       "pct_change": 0.12,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1992,7 +1992,7 @@
       "avg_change_gbp": 47.25,
       "pct_change": 0.118,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2001,7 +2001,7 @@
       "avg_change_gbp": 22.25,
       "pct_change": 0.056,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2010,7 +2010,7 @@
       "avg_change_gbp": 16.0,
       "pct_change": 0.04,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2019,7 +2019,7 @@
       "avg_change_gbp": 35.25,
       "pct_change": 0.088,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2028,7 +2028,7 @@
       "avg_change_gbp": 26.5,
       "pct_change": 0.066,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2037,7 +2037,7 @@
       "avg_change_gbp": 25.75,
       "pct_change": 0.064,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2046,7 +2046,7 @@
       "avg_change_gbp": 34.75,
       "pct_change": 0.087,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2055,7 +2055,7 @@
       "avg_change_gbp": 3.25,
       "pct_change": 0.008,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2064,7 +2064,7 @@
       "avg_change_gbp": 38.5,
       "pct_change": 0.096,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2073,7 +2073,7 @@
       "avg_change_gbp": 48.25,
       "pct_change": 0.121,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2082,7 +2082,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "n_records": 40,
-      "n_survey_households": null,
+      "survey_households": null,
       "withheld": "fewer than 10 survey households"
     },
     {
@@ -2092,7 +2092,7 @@
       "avg_change_gbp": 12.0,
       "pct_change": 0.03,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2101,7 +2101,7 @@
       "avg_change_gbp": 10.0,
       "pct_change": 0.025,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2110,7 +2110,7 @@
       "avg_change_gbp": 39.75,
       "pct_change": 0.099,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2119,7 +2119,7 @@
       "avg_change_gbp": 9.75,
       "pct_change": 0.024,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2128,7 +2128,7 @@
       "avg_change_gbp": 20.5,
       "pct_change": 0.051,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2137,7 +2137,7 @@
       "avg_change_gbp": 29.25,
       "pct_change": 0.073,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2146,7 +2146,7 @@
       "avg_change_gbp": 1.25,
       "pct_change": 0.003,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2155,7 +2155,7 @@
       "avg_change_gbp": 2.25,
       "pct_change": 0.006,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2164,7 +2164,7 @@
       "avg_change_gbp": 19.75,
       "pct_change": 0.049,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2173,7 +2173,7 @@
       "avg_change_gbp": 35.5,
       "pct_change": 0.089,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2182,7 +2182,7 @@
       "avg_change_gbp": 25.0,
       "pct_change": 0.062,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2191,7 +2191,7 @@
       "avg_change_gbp": 37.25,
       "pct_change": 0.093,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2200,7 +2200,7 @@
       "avg_change_gbp": 10.25,
       "pct_change": 0.026,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2209,7 +2209,7 @@
       "avg_change_gbp": 16.25,
       "pct_change": 0.041,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2218,7 +2218,7 @@
       "avg_change_gbp": 26.75,
       "pct_change": 0.067,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2227,7 +2227,7 @@
       "avg_change_gbp": 16.25,
       "pct_change": 0.041,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2236,7 +2236,7 @@
       "avg_change_gbp": 37.5,
       "pct_change": 0.094,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2245,7 +2245,7 @@
       "avg_change_gbp": 48.25,
       "pct_change": 0.121,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2254,7 +2254,7 @@
       "avg_change_gbp": 33.75,
       "pct_change": 0.084,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2263,7 +2263,7 @@
       "avg_change_gbp": 49.25,
       "pct_change": 0.123,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2272,7 +2272,7 @@
       "avg_change_gbp": 9.75,
       "pct_change": 0.024,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2281,7 +2281,7 @@
       "avg_change_gbp": 6.75,
       "pct_change": 0.017,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2290,7 +2290,7 @@
       "avg_change_gbp": 45.5,
       "pct_change": 0.114,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2299,7 +2299,7 @@
       "avg_change_gbp": 12.75,
       "pct_change": 0.032,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2308,7 +2308,7 @@
       "avg_change_gbp": 35.75,
       "pct_change": 0.089,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2317,7 +2317,7 @@
       "avg_change_gbp": 23.75,
       "pct_change": 0.059,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2326,7 +2326,7 @@
       "avg_change_gbp": 13.75,
       "pct_change": 0.034,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2335,7 +2335,7 @@
       "avg_change_gbp": 9.75,
       "pct_change": 0.024,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2344,7 +2344,7 @@
       "avg_change_gbp": 19.25,
       "pct_change": 0.048,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -2353,7 +2353,7 @@
       "avg_change_gbp": 18.25,
       "pct_change": 0.046,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2362,7 +2362,7 @@
       "avg_change_gbp": 47.75,
       "pct_change": 0.119,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2371,7 +2371,7 @@
       "avg_change_gbp": 19.0,
       "pct_change": 0.048,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2380,7 +2380,7 @@
       "avg_change_gbp": 32.75,
       "pct_change": 0.082,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2389,7 +2389,7 @@
       "avg_change_gbp": 26.25,
       "pct_change": 0.066,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2398,7 +2398,7 @@
       "avg_change_gbp": 10.75,
       "pct_change": 0.027,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2407,7 +2407,7 @@
       "avg_change_gbp": 46.25,
       "pct_change": 0.116,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2416,7 +2416,7 @@
       "avg_change_gbp": 42.0,
       "pct_change": 0.105,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2425,7 +2425,7 @@
       "avg_change_gbp": 10.5,
       "pct_change": 0.026,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2434,7 +2434,7 @@
       "avg_change_gbp": 38.25,
       "pct_change": 0.096,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2443,7 +2443,7 @@
       "avg_change_gbp": 25.75,
       "pct_change": 0.064,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2452,7 +2452,7 @@
       "avg_change_gbp": 32.75,
       "pct_change": 0.082,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2461,7 +2461,7 @@
       "avg_change_gbp": 17.25,
       "pct_change": 0.043,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2470,7 +2470,7 @@
       "avg_change_gbp": 26.5,
       "pct_change": 0.066,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2479,7 +2479,7 @@
       "avg_change_gbp": 43.0,
       "pct_change": 0.107,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2488,7 +2488,7 @@
       "avg_change_gbp": 33.25,
       "pct_change": 0.083,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2497,7 +2497,7 @@
       "avg_change_gbp": 24.75,
       "pct_change": 0.062,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2506,7 +2506,7 @@
       "avg_change_gbp": 28.25,
       "pct_change": 0.071,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2515,7 +2515,7 @@
       "avg_change_gbp": 11.5,
       "pct_change": 0.029,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2524,7 +2524,7 @@
       "avg_change_gbp": 2.25,
       "pct_change": 0.006,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -2533,7 +2533,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "n_records": 40,
-      "n_survey_households": null,
+      "survey_households": null,
       "withheld": "fewer than 10 survey households"
     },
     {
@@ -2543,7 +2543,7 @@
       "avg_change_gbp": -46.75,
       "pct_change": -0.117,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2552,7 +2552,7 @@
       "avg_change_gbp": -38.75,
       "pct_change": -0.097,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2561,7 +2561,7 @@
       "avg_change_gbp": -15.5,
       "pct_change": -0.039,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2570,7 +2570,7 @@
       "avg_change_gbp": -25.25,
       "pct_change": -0.063,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2579,7 +2579,7 @@
       "avg_change_gbp": -36.5,
       "pct_change": -0.091,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2588,7 +2588,7 @@
       "avg_change_gbp": -38.75,
       "pct_change": -0.097,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2597,7 +2597,7 @@
       "avg_change_gbp": -36.0,
       "pct_change": -0.09,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2606,7 +2606,7 @@
       "avg_change_gbp": -40.0,
       "pct_change": -0.1,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2615,7 +2615,7 @@
       "avg_change_gbp": -42.25,
       "pct_change": -0.106,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2624,7 +2624,7 @@
       "avg_change_gbp": -34.25,
       "pct_change": -0.086,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2633,7 +2633,7 @@
       "avg_change_gbp": -8.75,
       "pct_change": -0.022,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2642,7 +2642,7 @@
       "avg_change_gbp": -12.75,
       "pct_change": -0.032,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2651,7 +2651,7 @@
       "avg_change_gbp": -33.5,
       "pct_change": -0.084,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2660,7 +2660,7 @@
       "avg_change_gbp": -7.5,
       "pct_change": -0.019,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2669,7 +2669,7 @@
       "avg_change_gbp": -17.75,
       "pct_change": -0.044,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2678,7 +2678,7 @@
       "avg_change_gbp": -48.25,
       "pct_change": -0.121,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2687,7 +2687,7 @@
       "avg_change_gbp": -38.75,
       "pct_change": -0.097,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2696,7 +2696,7 @@
       "avg_change_gbp": -12.0,
       "pct_change": -0.03,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2705,7 +2705,7 @@
       "avg_change_gbp": -2.5,
       "pct_change": -0.006,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -2714,7 +2714,7 @@
       "avg_change_gbp": -5.5,
       "pct_change": -0.014,
       "n_records": 700,
-      "n_survey_households": 150
+      "survey_households": "30+"
     }
   ],
   "winners_losers": [],

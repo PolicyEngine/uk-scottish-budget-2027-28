@@ -35,6 +35,7 @@ from scottish_budget.engine import (
 from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
 from scottish_budget.publication import (
+    BAND_30_PLUS,
     DISCLOSURE_FLOOR,
     HEADLINE_FLOOR,
     apply_floor,
@@ -106,7 +107,7 @@ def _measure_row(m: Measure) -> dict:
                 "label": fiscal_year_label(y),
                 "value_bn": _placeholder_amount(m, y),
                 # Illustrative, as the figure is.
-                "n_survey_households": 300,
+                "survey_households": BAND_30_PLUS,
             }
             for y in POLICY_YEARS
         ]

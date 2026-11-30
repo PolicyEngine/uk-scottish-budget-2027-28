@@ -36,7 +36,9 @@ from scottish_budget.publication import (
     DISCLOSURE_FLOOR,
     HEADLINE_FLOOR,
     HEADLINE_KEYS,
+    VALUE_KEYS,
     apply_floor,
+    withhold,
 )
 from scottish_budget.years import POLICY_YEARS, fiscal_year_label
 
@@ -141,6 +143,36 @@ def weakest_side(source, weight, *groups) -> int:
     return int(min([c for c in counts if c], default=0))
 
 
+PARTNER = "withheld with another cell, so subtraction cannot recover it"
+
+
+def remainder_partners(counts, movers, floor) -> set:
+    """Shown cells to withhold with the cells under ``floor``.
+
+    A measure's deciles add up to its cost, which is published, so the
+    cost minus the shown deciles gives back the withheld ones together.
+    Their movers (``movers``: the survey households whose net income
+    changes, one set per cell) must then be none or at least ``floor``.
+    While they are not, the shown cell with the fewest movers is withheld
+    too, as ``policyengine.disclosure`` resolves a recoverable remainder.
+    ``counts`` are the cells' ``survey_households``.
+    """
+    under = {i for i, n in enumerate(counts) if n < floor}
+    extra = set()
+    while True:
+        hidden = set().union(*(movers[i] for i in under | extra))
+        if not hidden or len(hidden) >= floor:
+            return extra
+        shown = [
+            i
+            for i in range(len(counts))
+            if i not in under | extra and movers[i]
+        ]
+        if not shown:
+            return extra
+        extra.add(min(shown, key=lambda i: (len(movers[i]), i)))
+
+
 def summarise(measure_id: str, base: dict, reform: dict) -> dict:
     """Costs, decile cells, winners and losers, child poverty."""
     figures, cells, winners, poverty = [], [], [], []
@@ -163,6 +195,8 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
             b["equiv_household_net_income"][scot], people_w
         )
         net = b["household_net_income"][scot]
+        moved = (w > 0) & (change != 0)
+        year_cells, movers = [], []
         for d in range(1, 11):
             mask = decile == d
             wd = w[mask]
@@ -176,7 +210,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                 if base_total
                 else None
             )
-            cells.append(
+            year_cells.append(
                 {
                     "measure_id": measure_id,
                     "year": year,
@@ -189,6 +223,11 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                     ),
                 }
             )
+            movers.append(set(source[mask & moved].tolist()))
+        counts = [c["n_survey_households"] for c in year_cells]
+        for i in remainder_partners(counts, movers, DISCLOSURE_FLOOR):
+            year_cells[i] = withhold(year_cells[i], VALUE_KEYS, PARTNER)
+        cells += year_cells
         gain = change > CHANGE_THRESHOLD_GBP
         lose = change < -CHANGE_THRESHOLD_GBP
         winners.append(

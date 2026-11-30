@@ -5,6 +5,8 @@ import pytest
 
 from scottish_budget.pipeline import CombineError, combine, placeholder_results
 from scottish_budget.publication import (
+    HEADLINE_FLOOR,
+    HEADLINE_KEYS,
     PublicationError,
     apply_floor,
     validate_results,
@@ -98,11 +100,46 @@ def test_floor_counts_survey_households_not_rows():
     )
     assert thin["avg_change_gbp"] is None
     assert thin["withheld"] == "fewer than 10 survey households"
-    # No count below the floor is published.
-    assert thin["n_survey_households"] is None
     assert uncounted["avg_change_gbp"] is None
     assert uncounted["withheld"] == "no survey-household count"
     assert enough["avg_change_gbp"] == 5.0 and "withheld" not in enough
+    # No exact count is published: a band, and none on a withheld cell.
+    assert all("n_survey_households" not in c for c in (thin, enough))
+    assert thin["survey_households"] is None
+    assert enough["survey_households"] == "10–29"
+    (many,) = apply_floor([{"avg_change_gbp": 1.0, "n_survey_households": 30}])
+    assert many["survey_households"] == "30+"
+    # A Scotland-wide figure on 3 to 9 is shown, under 10.
+    (cost,) = apply_floor(
+        [{"value_bn": -0.1, "n_survey_households": 3}],
+        HEADLINE_FLOOR,
+        HEADLINE_KEYS,
+    )
+    assert cost["value_bn"] == -0.1 and cost["survey_households"] == "<10"
+
+
+def test_validation_checks_each_table_against_the_codes_floors(template):
+    """Winners and rest-of-UK rows are checked too, on the floor of 3, and
+    a file cannot lower its own floors."""
+    results = placeholder_results()
+    results["winners_losers"] = [
+        {"measure_id": "package", "year": 2027, "gain_share": 0.3}
+    ]
+    results["scotland_vs_rest_of_uk"] = [
+        {
+            "year": 2027,
+            "scenario": "current_law",
+            "share_paying_less": 0.5,
+            "survey_households": "<10",
+        }
+    ]
+    results["meta"]["disclosure_floor"] = 3
+    with pytest.raises(PublicationError) as raised:
+        validate_results(results)
+    problems = str(raised.value)
+    assert "winners_losers 2027: no survey-household band" in problems
+    assert "scotland_vs_rest_of_uk" not in problems
+    assert "meta.disclosure_floor is 3, not 10" in problems
 
 
 def test_validation_rejects_a_zero_for_a_not_computable_measure(template):
