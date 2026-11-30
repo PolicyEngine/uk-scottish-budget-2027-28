@@ -1,0 +1,43 @@
+// A measure's status in plain words, and whether the dashboard models it:
+// one place for the Policies cards and the Methodology view. Statuses are
+// results.json's (docs/RESULTS_SCHEMA.md, measures[].status).
+
+/** Each status as the page says it (the template's own labels). */
+export const STATUS_LABEL = {
+  placeholder: "Placeholder figures",
+  provisional: "Provisional",
+  published: "Costed",
+  "not-computable": "Not computable",
+  ledger: "Recorded, not modelled",
+  pending: "Needs a model change first",
+};
+
+/** The statuses of a measure the model costs (with figures, or placeholders for them). */
+export const MODELLED_STATUSES = new Set(["placeholder", "provisional", "published"]);
+
+/** Whether the dashboard models a measure: it has figures to chart, or a status that will have them. */
+export const isModelled = (measure) => Boolean(measure.displayable) || MODELLED_STATUSES.has(measure.status);
+
+/** A status in plain words; an unknown one as "Status not stated", never its code. */
+export const statusLabel = (measure) => STATUS_LABEL[measure.status] ?? "Status not stated";
+
+/**
+ * Why a measure is not modelled, in the registry's own public words: its
+ * reason (required when not computable), else its basis note, else its
+ * status in plain words.
+ */
+export const whyNotModelled = (measure) => measure.reason ?? measure.basis_note ?? statusLabel(measure);
+
+/**
+ * How a modelled measure enters the model, from its route (never shown as
+ * a code): a parameter change, or rules written for it.
+ */
+export function routeSentence(measure) {
+  if (measure.route === "dashboard-param") {
+    return "A change to the model's parameters (a rate, threshold or amount), scored against current law.";
+  }
+  if (measure.route === "dashboard-structural") {
+    return "A change to the model's rules, written for this measure, scored against current law.";
+  }
+  return null;
+}

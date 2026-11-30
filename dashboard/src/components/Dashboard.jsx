@@ -1,194 +1,426 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { calculatorMeasures, chartedMeasures } from "../utils/calculatorOnlyMeasures";
-import BudgetaryImpactChart from "./BudgetaryImpactChart";
-import CouncilTaxBands from "./CouncilTaxBands";
-import DistributionalChart from "./DistributionalChart";
-import HouseholdCalculator from "./HouseholdCalculator";
-import IncomeTaxCurve from "./IncomeTaxCurve";
-import MethodologyTab from "./MethodologyTab";
-import OfficialComparison from "./OfficialComparison";
-import PolicyCards from "./PolicyCards";
+// The page: the Autumn Budget 2026 dashboard's layout and navigation
+// (PolicyEngine/uk-autumn-budget-dashboard-2026, src/App.jsx), on the
+// Scottish Budget's results.json. The title band (PolicyEngine's mark, the
+// title, the Year and Policies pills), the view tabs and their sub-tabs,
+// the landing page at the bare address, the About drawer on the window's
+// edge, and the views, each kept mounted once opened. The Autumn Budget's
+// publication machinery (manifest, artifacts, re-checks) is not here: this
+// page reads one file, results.json, built with the page.
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import ViewTabs from "./ViewTabs";
+import TitleMark, { EdgeAboutTab } from "./HomeButton";
+import OverviewDrawer from "./OverviewDrawer";
+import LandingPage from "./LandingPage";
+import LandingBackdrop from "./landing/LandingBackdrop";
+import { BootSkeleton } from "./publication/ViewSkeleton";
+import YearSlider from "./YearSlider";
 import PolicySelector from "./PolicySelector";
-import PovertyCard from "./PovertyCard";
-import ScotlandVsRestOfUk from "./ScotlandVsRestOfUk";
-import StatTiles from "./StatTiles";
-import WinnersLosers from "./WinnersLosers";
+import PopulationImpactView, { POPULATION_SUB_TABS } from "./PopulationImpactView";
+import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
+import { DisplayYearsContext } from "../utils/displayYears";
+import { DownloadContext, policiesLabel } from "../utils/downloadContext";
+import { OPEN_VIEW_EVENT } from "../utils/methodLink";
+import { opensLanding } from "../utils/landing";
+import { useNarrowViewport } from "../utils/chartTheme";
+import { landAt, scrollBelowBars, scrollTopFor, settleHeadings } from "../utils/pageScroll";
+import useScrollReveal from "../hooks/useScrollReveal";
+import { useBandHidden, useSiteNavReveal, useTabsStuck } from "../hooks/useStickyBars";
+import { POPULATION_VIEWS } from "../views/population";
+import HouseholdView from "../views/HouseholdView";
+import OutlookView from "../views/OutlookView";
+import PoliciesView from "../views/PoliciesView";
+import MethodologyView from "../views/MethodologyView";
 
 export const REPO_URL = "https://github.com/PolicyEngine/uk-scottish-budget-2027-28";
 
-// The tabs, as on the Autumn Budget 2026 dashboard. State lives in the
-// address: ?tab=, ?sub=, ?year= and ?policies=.
-export const SUBS = [
-  { value: "finances", label: "Public finances" },
-  { value: "households", label: "All households" },
-  { value: "ruk", label: "Scotland and rest of UK" },
-  { value: "poverty", label: "Poverty" },
-  { value: "council_tax", label: "Council tax" },
-];
+/**
+ * The views, as tabs under the band. `year` and `policies` say which of the
+ * band's pills apply to a view; the others stay in the band, faded and
+ * inactive, their reason in their accessible names. The example households
+ * are computed once with every calculator measure in the Budget year, so
+ * neither pill changes them.
+ */
 export const VIEWS = [
-  { value: "dashboard", label: "Population impact" },
-  { value: "household", label: "Example households" },
-  { value: "policies", label: "Policies" },
-  { value: "methodology", label: "Methodology" },
+  { value: "dashboard", label: "Population impact", year: true, policies: true },
+  { value: "household", label: "Household calculator", year: false, policies: false },
+  { value: "outlook", label: "Pre-measures forecast", year: false, policies: false },
+  { value: "policies", label: "Policies", year: false, policies: false },
+  { value: "methodology", label: "Methodology", year: false, policies: false },
 ];
+
+/** Population impact's sub-tabs (PopulationImpactView). */
+export const SUBS = POPULATION_SUB_TABS;
+
+const VIEW_BY_KEY = Object.fromEntries(VIEWS.map((view) => [view.value, view]));
 const DEFAULT_VIEW = "dashboard";
 
-function readAddress(charted, years) {
-  const fallback = { tab: DEFAULT_VIEW, sub: "finances", year: years[0].year, policies: charted };
-  if (typeof window === "undefined") return fallback;
-  const params = new URLSearchParams(window.location.search);
-  const tab = VIEWS.some((v) => v.value === params.get("tab")) ? params.get("tab") : DEFAULT_VIEW;
-  const sub = SUBS.some((s) => s.value === params.get("sub")) ? params.get("sub") : "finances";
-  const year = years.some((y) => String(y.year) === params.get("year")) ? Number(params.get("year")) : years[0].year;
-  const listed = params.get("policies")?.split(",").filter((id) => charted.includes(id));
-  return { tab, sub, year, policies: listed?.length ? listed : charted };
+export const YEAR_INACTIVE = "The year doesn't change this tab";
+export const POLICIES_INACTIVE = "Policy choices don't change this tab";
+
+const tabId = (view) => `tab-${view}`;
+const panelId = (view) => `panel-${view}`;
+
+/** The view a page address opens: ?tab=, else the default. */
+export function viewFromLocation({ search }) {
+  const tab = new URLSearchParams(search).get("tab");
+  return VIEW_BY_KEY[tab] ? tab : DEFAULT_VIEW;
 }
 
-function YearPill({ years, year, onChange }) {
-  return (
-    <div className="year-pill" role="group" aria-label="Fiscal year">
-      {years.map((y) => (
-        <button key={y.year} type="button" aria-pressed={year === y.year} onClick={() => onChange(y.year)}>
-          {y.label}
-        </button>
-      ))}
-    </div>
-  );
+/** Take the open sub-tab (?sub=) out of the address, or put `sub` there. */
+function dropSubTab(sub) {
+  const params = new URLSearchParams(window.location.search);
+  if (!sub && !params.has("sub")) return;
+  if (sub) params.set("sub", sub);
+  else params.delete("sub");
+  const search = params.toString();
+  window.history.replaceState({}, "", `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`);
 }
+
+const requestedPolicies = (requested) =>
+  requested === null ? [] : [...new Set(requested.split(",").map((id) => id.trim()).filter(Boolean))];
 
 export default function Dashboard({ data }) {
-  const { meta, measures } = data;
-  const charted = useMemo(() => chartedMeasures(measures), [measures]);
-  const chartedIds = useMemo(() => charted.map((m) => m.id), [charted]);
-  const [state, setState] = useState(() => readAddress(chartedIds, meta.years));
+  const { meta } = data;
+  const catalogue = useMemo(() => buildMeasureCatalogue(data.measures), [data.measures]);
+  const POLICIES = catalogue.displayable;
+  const years = meta.years;
+  const yearValues = useMemo(() => years.map((y) => y.year), [years]);
+  const defaultYear = yearValues[0];
+  const allIds = useMemo(() => POLICIES.map((m) => m.id), [POLICIES]);
+
+  // A link's ?policies= is a chosen selection; without one the selection
+  // is every measure with figures
+  const [chosenPolicies, setChosenPolicies] = useState([]);
+  const [selectionChosen, setSelectionChosen] = useState(false);
+  const selectedIds = useMemo(
+    () => (selectionChosen ? chosenPolicies.filter((id) => catalogue.byId.get(id)?.displayable) : allIds),
+    [selectionChosen, chosenPolicies, allIds, catalogue],
+  );
+  const selected = useMemo(() => POLICIES.filter((m) => selectedIds.includes(m.id)), [POLICIES, selectedIds]);
+
+  const [year, setYear] = useState(defaultYear);
+  const [activeTab, setActiveTab] = useState(DEFAULT_VIEW);
+  const [locationReady, setLocationReady] = useState(false);
+  // The landing page, at the bare address only, over the default view
+  // (Public finances), which stays mounted behind it, faded and inert
+  const [landing, setLanding] = useState(true);
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const aboutTabRef = useRef(null);
+  const aboutInRow = useNarrowViewport();
+  const closeOverview = useCallback(() => setOverviewOpen(false), []);
+  const mainRef = useRef(null);
+  useScrollReveal(mainRef);
+  // The views opened so far stay mounted, hidden while another is shown
+  const [visited, setVisited] = useState([]);
+  if (!landing && !visited.includes(activeTab)) setVisited([...visited, activeTab]);
+
+  // The server and the first render share the default shell; the address
+  // is read before paint, and only then is the address writer allowed
+  useLayoutEffect(() => {
+    setLanding(opensLanding(window.location));
+    setActiveTab(viewFromLocation(window.location));
+    const params = new URLSearchParams(window.location.search);
+    const askedYear = Number(params.get("year"));
+    if (yearValues.includes(askedYear)) setYear(askedYear);
+    const linked = params.get("policies");
+    if (linked !== null) {
+      setChosenPolicies(requestedPolicies(linked));
+      setSelectionChosen(true);
+    }
+    setLocationReady(true);
+    // Once, on mount: the address as the page opened
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const params = new URLSearchParams();
-    params.set("tab", state.tab);
-    if (state.tab === "dashboard") params.set("sub", state.sub);
-    if (state.year !== meta.years[0].year) params.set("year", String(state.year));
-    if (state.policies.length !== chartedIds.length) params.set("policies", state.policies.join(","));
-    window.history.replaceState(null, "", `${window.location.pathname}?${params}${window.location.hash}`);
-  }, [state, chartedIds, meta.years]);
+    if (!locationReady) return;
+    const params = new URLSearchParams(window.location.search);
+    if (landing) params.delete("tab");
+    else params.set("tab", activeTab);
+    // A chosen selection stays in the address (the default stays out)
+    if (!landing && selectionChosen) params.set("policies", selectedIds.join(","));
+    else params.delete("policies");
+    if (!landing && year !== defaultYear) params.set("year", String(year));
+    else params.delete("year");
+    window.history.replaceState({}, "", `${window.location.pathname}${params.size ? `?${params}` : ""}${window.location.hash}`);
+  }, [selectedIds, selectionChosen, activeTab, landing, locationReady, year, defaultYear]);
 
-  const selected = charted.filter((m) => state.policies.includes(m.id));
-  const set = (patch) => setState((s) => ({ ...s, ...patch }));
-  const year = meta.years.find((y) => y.year === state.year) ?? meta.years[0];
-  const openPolicy = (id) => {
-    set({ tab: "policies" });
-    window.setTimeout(() => document.getElementById(`policy-${id}`)?.scrollIntoView(), 0);
+  // The sticky bars (hooks/useStickyBars.js)
+  useSiteNavReveal();
+  const appRef = useRef(null);
+  const titleSentinelRef = useRef(null);
+  const tabsSentinelRef = useRef(null);
+  const tabsStuck = useTabsStuck(tabsSentinelRef, appRef);
+  const bandHidden = useBandHidden(titleSentinelRef);
+  const [titleStuck, setTitleStuck] = useState(false);
+  useEffect(() => {
+    const sentinel = titleSentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") return undefined;
+    const observer = new IntersectionObserver(([entry]) => setTitleStuck(!entry.isIntersecting));
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, []);
+
+  // The first load (?tab=&sub=, a #hash) and back/forward land with the
+  // target, and every section heading, clear of the sticky bars
+  useEffect(() => {
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+    let timer = 0;
+    const land = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const id = decodeURIComponent(window.location.hash.slice(1));
+        const target = id ? document.getElementById(id) : null;
+        if (target) scrollBelowBars(target);
+        else settleHeadings();
+      }, 300);
+    };
+    land();
+    window.addEventListener("popstate", land);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("popstate", land);
+    };
+  }, []);
+
+  // Switch view. If the reader had scrolled past the tabs, bring the new
+  // view's top up under them, so it does not open part way down; a view
+  // opened before returns to where it was left.
+  const tabScrollPending = useRef(false);
+  const tabScroll = useRef({});
+  const handleTabChange = (tab, sub) => {
+    const next = VIEW_BY_KEY[tab] ? tab : DEFAULT_VIEW;
+    const changing = next !== activeTab || landing;
+    if (changing) {
+      dropSubTab(sub);
+      if (!landing) tabScroll.current[activeTab] = window.scrollY;
+    }
+    setLanding(false);
+    setActiveTab(next);
+    tabScrollPending.current = changing;
   };
-  const openMethodology = (e) => {
-    e.preventDefault();
-    set({ tab: "methodology" });
+  useLayoutEffect(() => {
+    if (!tabScrollPending.current) return;
+    tabScrollPending.current = false;
+    const sentinel = tabsSentinelRef.current;
+    if (!sentinel || !appRef.current) return;
+    const top = scrollTopFor(sentinel, { gap: 0, above: sentinel });
+    const saved = tabScroll.current[activeTab];
+    if (saved !== undefined && saved > Math.max(0, top)) landAt(saved);
+    else scrollBelowBars(sentinel, { gap: 0, above: true, onlyUp: true });
+  }, [activeTab, landing]);
+
+  // A link to Methodology or a policy card (utils/methodLink): switch in
+  // place, then bring the target into view, opening any folded details
+  const openViewRef = useRef(handleTabChange);
+  useEffect(() => {
+    openViewRef.current = handleTabChange;
+  });
+  useEffect(() => {
+    const onOpenView = (event) => {
+      const { tab, anchor } = event.detail || {};
+      if (!tab) return;
+      openViewRef.current(tab);
+      if (!anchor) return;
+      window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}#${anchor}`);
+      let tries = 0;
+      const find = () => {
+        const target = document.getElementById(anchor);
+        if (!target) {
+          if ((tries += 1) < 30) setTimeout(find, 100);
+          return;
+        }
+        let folded = target.closest("details");
+        while (folded) {
+          folded.open = true;
+          folded = folded.parentElement?.closest("details");
+        }
+        scrollBelowBars(target);
+      };
+      setTimeout(find, 100);
+    };
+    window.addEventListener(OPEN_VIEW_EVENT, onOpenView);
+    return () => window.removeEventListener(OPEN_VIEW_EVENT, onOpenView);
+  }, []);
+
+  const handlePolicyToggle = (id) => {
+    if (!catalogue.byId.get(id)?.displayable) return;
+    setChosenPolicies(selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id]);
+    setSelectionChosen(true);
+  };
+  const handlePoliciesSet = (ids) => {
+    setChosenPolicies(ids.filter((id) => catalogue.byId.get(id)?.displayable));
+    setSelectionChosen(true);
+  };
+  // A policy card's "See its effect": Population impact with that measure only
+  const handleShowEffect = (id) => {
+    if (!catalogue.byId.get(id)?.displayable) return;
+    setChosenPolicies([id]);
+    setSelectionChosen(true);
+    handleTabChange("dashboard");
+  };
+
+  const view = VIEW_BY_KEY[activeTab] ?? VIEW_BY_KEY[DEFAULT_VIEW];
+  const yearShown = landing || view.year;
+  const policiesShown = landing || view.policies;
+  const hasSubTabs = !landing && (activeTab === "outlook" || activeTab === "dashboard");
+  const yearObject = years.find((y) => y.year === year) ?? years[0];
+  // While the figures are placeholders, every download says so
+  const provisional = meta.placeholder ? meta.notice : null;
+  const downloadContext = (value) =>
+    VIEW_BY_KEY[value]?.policies
+      ? { policies: policiesLabel(selectedIds, POLICIES), provisional }
+      : { policies: null, provisional };
+
+  // Which policies the charts show, when not all
+  const showingLine = selected.length > 0 && selected.length < POLICIES.length && (
+    <p className="showing-line">
+      {selected.length === 1 ? `Showing: ${selected[0].name}` : `Showing ${selected.length} of ${POLICIES.length} policies`}
+    </p>
+  );
+
+  const viewProps = {
+    data,
+    catalogue,
+    selected,
+    selectedIds,
+    year: yearObject,
+    years,
+    placeholder: Boolean(meta.placeholder),
+    onOpenTab: handleTabChange,
+    onShowEffect: handleShowEffect,
+    repoUrl: REPO_URL,
+  };
+
+  // With no policies chosen, the policy-driven views offer them all back
+  const emptyState = (
+    <div className="empty-state">
+      <p>Select policies to analyse their impact on government revenue and household incomes.</p>
+      <div className="preset-buttons">
+        <button type="button" className="preset-button" onClick={() => setSelectionChosen(false)}>
+          All policies
+        </button>
+      </div>
+    </div>
+  );
+
+  const populationPanel = (sub) => {
+    const Panel = POPULATION_VIEWS[sub];
+    if (!Panel) return null;
+    if (selected.length === 0 && Panel.usesSelection) return emptyState;
+    return <Panel {...viewProps} />;
   };
 
   return (
-    <div className="app-shell min-h-screen">
-      <div className="title-row">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <h1>Scottish Budget 2027-28</h1>
-          <YearPill years={meta.years} year={state.year} onChange={(y) => set({ year: y })} />
-        </div>
-      </div>
-      <main className="relative z-[1] mx-auto max-w-[1200px] space-y-6 px-4 py-8 sm:px-6">
-        <nav role="tablist" aria-label="Views" className="flex flex-wrap border-b border-slate-200">
-          {VIEWS.map((v) => (
-            <button
-              key={v.value}
-              type="button"
-              role="tab"
-              id={`tab-${v.value}`}
-              aria-selected={state.tab === v.value}
-              aria-controls={`panel-${v.value}`}
-              className={`tab-button${state.tab === v.value ? " active" : ""}`}
-              onClick={() => set({ tab: v.value })}
-            >
-              {v.label}
-            </button>
-          ))}
-        </nav>
+    <MeasureCatalogueProvider catalogue={catalogue}>
+      <DisplayYearsContext.Provider value={years}>
+        <div
+          className="app"
+          ref={appRef}
+          data-sub-band={hasSubTabs ? "" : undefined}
+          data-tabs-stuck={tabsStuck ? "" : undefined}
+          data-band-hidden={bandHidden ? "" : undefined}
+        >
+          {/* A div, not <main>: the PolicyEngine shell around the page is
+              the main landmark */}
+          <div className="main-content" ref={mainRef}>
+            <div ref={titleSentinelRef} className="title-sentinel" aria-hidden="true" />
+            <div className={`title-row ${titleStuck ? "is-stuck" : ""}`}>
+              <div className="title-head">
+                <TitleMark />
+                <h1>Scottish Budget 2027-28</h1>
+              </div>
+              <div className={`band-year${yearShown ? "" : " is-inactive"}`}>
+                <YearSlider
+                  years={yearValues}
+                  selectedYear={year}
+                  onYearChange={setYear}
+                  inactiveReason={yearShown ? undefined : YEAR_INACTIVE}
+                />
+              </div>
+              <div className={`band-policy${policiesShown ? "" : " is-inactive"}`}>
+                <PolicySelector
+                  policies={POLICIES}
+                  selectedPolicies={selectedIds}
+                  onPolicyToggle={handlePolicyToggle}
+                  onPoliciesSet={handlePoliciesSet}
+                  inactiveReason={policiesShown ? undefined : POLICIES_INACTIVE}
+                />
+              </div>
+            </div>
 
-        <div role="tabpanel" id={`panel-${state.tab}`} aria-labelledby={`tab-${state.tab}`} className="tab-body space-y-6">
-          {state.tab === "dashboard" && (
-            <>
-              <PolicySelector measures={charted} selected={state.policies} onChange={(policies) => set({ policies })} />
-              <StatTiles
-                measures={selected}
-                year={year}
-                versus={data.scotland_vs_rest_of_uk ?? []}
-                poverty={data.poverty ?? []}
-                placeholder={meta.placeholder}
-              />
-              <div role="tablist" aria-label="Population impact" className="flex flex-wrap gap-2">
-                {SUBS.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    role="tab"
-                    id={`sub-${s.value}`}
-                    aria-selected={state.sub === s.value}
-                    aria-controls={`subpanel-${s.value}`}
-                    className={`tab-button sub-tab-button${state.sub === s.value ? " active" : ""}`}
-                    onClick={() => set({ sub: s.value })}
+            <div ref={tabsSentinelRef} className="view-tabs-sentinel" aria-hidden="true" />
+            {!landing && !aboutInRow && (
+              <EdgeAboutTab open={overviewOpen} onToggle={() => setOverviewOpen((was) => !was)} buttonRef={aboutTabRef} />
+            )}
+            <ViewTabs
+              leading={
+                !landing &&
+                aboutInRow && (
+                  <EdgeAboutTab
+                    placement="row"
+                    open={overviewOpen}
+                    onToggle={() => setOverviewOpen((was) => !was)}
+                    buttonRef={aboutTabRef}
+                  />
+                )
+              }
+              tabs={VIEWS}
+              value={landing ? null : activeTab}
+              onChange={handleTabChange}
+              tabId={tabId}
+              panelId={panelId}
+              notch={hasSubTabs}
+              hidden={landing}
+            />
+
+            {/* A link to a view, before the page's code opens it: the
+                landing page is hidden (LandingPage.css), so that view's
+                placeholder shows instead (utils/bootView.js) */}
+            {landing && <BootSkeleton viewTabs={VIEWS} />}
+            <div className={`view-stage${landing ? " is-landing" : ""}`}>
+              {landing && <LandingPage onOpen={handleTabChange} provisionalWording={Boolean(meta.placeholder)} />}
+              {landing && <LandingBackdrop />}
+              <div className="view-panels">
+                {VIEWS.filter(({ value }) => visited.includes(value)).map(({ value }) => (
+                  <div
+                    key={value}
+                    id={panelId(value)}
+                    role="tabpanel"
+                    aria-labelledby={tabId(value)}
+                    className="tab-panel"
+                    hidden={landing || value !== activeTab}
                   >
-                    {s.label}
-                  </button>
+                    <DownloadContext.Provider value={downloadContext(value)}>
+                      {value === "dashboard" && (
+                        <PopulationImpactView note={showingLine} active={activeTab === value && !landing}>
+                          {populationPanel}
+                        </PopulationImpactView>
+                      )}
+                      {value === "household" && <HouseholdView {...viewProps} />}
+                      {value === "outlook" && <OutlookView {...viewProps} active={activeTab === value && !landing} />}
+                      {value === "policies" && <PoliciesView {...viewProps} />}
+                      {value === "methodology" && <MethodologyView {...viewProps} />}
+                    </DownloadContext.Provider>
+                  </div>
                 ))}
               </div>
-              <div role="tabpanel" id={`subpanel-${state.sub}`} aria-labelledby={`sub-${state.sub}`} className="space-y-6">
-                {state.sub === "finances" && (
-                  <>
-                    <BudgetaryImpactChart measures={selected} years={meta.years} placeholder={meta.placeholder} />
-                    <OfficialComparison measures={measures} costings={data.official_costings ?? []} year={year.year} />
-                  </>
-                )}
-                {state.sub === "households" && (
-                  <>
-                    <DistributionalChart
-                      cells={data.decile_impact}
-                      selectedIds={selected.map((m) => m.id)}
-                      year={year.year}
-                      yearLabel={year.label}
-                      placeholder={meta.placeholder}
-                    />
-                    <WinnersLosers rows={data.winners_losers ?? []} year={year.year} />
-                  </>
-                )}
-                {state.sub === "ruk" && (
-                  <>
-                    <ScotlandVsRestOfUk rows={data.scotland_vs_rest_of_uk ?? []} year={year.year} />
-                    <IncomeTaxCurve rows={data.income_tax_curve ?? []} yearLabel={meta.years[0].label} />
-                  </>
-                )}
-                {state.sub === "poverty" && <PovertyCard rows={data.poverty ?? []} year={year.year} />}
-                {state.sub === "council_tax" && <CouncilTaxBands cells={data.council_tax_bands ?? []} year={year.year} />}
-              </div>
-              <p className="text-sm text-slate-600">
-                Basis and data: see the{" "}
-                <a href="?tab=methodology" onClick={openMethodology} data-testid="methodology-link">
-                  Methodology
-                </a>{" "}
-                tab.
-              </p>
-            </>
-          )}
-          {state.tab === "household" && (
-            <HouseholdCalculator
-              households={data.households}
-              measures={calculatorMeasures(measures)}
-              placeholder={meta.placeholder}
-              yearLabel={meta.years[0].label}
-            />
-          )}
-          {state.tab === "policies" && <PolicyCards measures={measures} repoUrl={REPO_URL} years={meta.years} />}
-          {state.tab === "methodology" && (
-            <MethodologyTab meta={meta} measures={measures} repoUrl={REPO_URL} onOpenPolicy={openPolicy} />
-          )}
+            </div>
+            {!landing && (
+              <OverviewDrawer
+                open={overviewOpen}
+                onClose={closeOverview}
+                onOpen={handleTabChange}
+                returnFocus={aboutTabRef}
+                provisionalWording={Boolean(meta.placeholder)}
+                policyengine={meta.policyengine}
+              />
+            )}
+          </div>
         </div>
-      </main>
-    </div>
+      </DisplayYearsContext.Provider>
+    </MeasureCatalogueProvider>
   );
 }

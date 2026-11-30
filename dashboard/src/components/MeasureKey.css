@@ -1,0 +1,274 @@
+/* The measure key (MeasureKey.jsx): compact chips in place of a long
+   legend. In a card it sits under the plot, centred; above a section it is
+   one band across both cards, and on a phone a row that scrolls sideways. */
+
+.measure-key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--c-text);
+}
+
+.measure-key-scroll {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  /* Chips in one row share a height even when a name wraps */
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The groups and their chip lists dissolve, so every chip flows in one
+   wrapping line */
+.measure-key-group,
+.measure-key-scroll > .measure-key-group > .measure-key-chips {
+  display: contents;
+}
+
+.measure-key-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--pe-gray-500);
+  white-space: nowrap;
+}
+
+.measure-key-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One chip style for every item in a key: the measures (badge, name,
+   category), the net line, "+N with no effect", "Clear" and the muted
+   measures all share the height, radius, solid border, padding and a
+   badge-sized slot on the left, so a row lines up on one centre line */
+.measure-key {
+  --mk-chip-h: 38px;
+  --mk-badge: 24px;
+}
+
+.measure-key-chip-item {
+  display: flex;
+}
+
+.measure-key-chip {
+  /* Holds its visually hidden full name, so a scrolled-off chip never
+     widens the page */
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--mk-chip-h);
+  padding: 3px 12px 3px 6px;
+  border: 1px solid var(--card-border);
+  border-radius: calc(var(--mk-chip-h) / 2);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: default;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+/* A measure's badge is the circle itself: the chip's padding matches the
+   others' slot, so badges and glyphs sit at the same inset */
+.measure-key-chip:has(.mrl) {
+  padding-left: 6px;
+}
+
+button.measure-key-chip {
+  cursor: pointer;
+}
+
+button.measure-key-chip:hover,
+button.measure-key-chip:focus-visible,
+.measure-key-chip.is-active,
+.measure-key-more[aria-expanded="true"] {
+  border-color: var(--pe-gray-400);
+  background: var(--c-hover);
+}
+
+button.measure-key-chip:focus-visible {
+  outline: 2px solid var(--pe-accent);
+  outline-offset: 1px;
+}
+
+.measure-key-chip .mrl-text {
+  align-items: flex-start;
+}
+
+/* The badge-sized slot for a glyph (the net line, the chevron, Clear's
+   cross): the same size as a measure's icon circle */
+.measure-key-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--mk-badge);
+  height: var(--mk-badge);
+  border-radius: 50%;
+  background: var(--pe-gray-100);
+  color: var(--pe-gray-600);
+}
+
+.measure-key-net-icon line {
+  stroke: var(--c-net);
+  stroke-width: 2;
+}
+
+.measure-key-net-icon circle {
+  fill: var(--c-net);
+}
+
+/* A measure with no effect in the year shown: the same chip, muted */
+.measure-key-chip.is-muted {
+  color: var(--pe-gray-500);
+}
+
+.measure-key-chip.is-muted .mrl-name {
+  color: var(--pe-gray-600);
+}
+
+/* "+N with no effect": a secondary chip, its text muted; the chevron
+   turns when the measures are open */
+.measure-key-more {
+  color: var(--pe-gray-600);
+}
+
+.measure-key-more-chevron {
+  transition: transform 0.15s ease;
+}
+
+.measure-key-more[aria-expanded="true"] .measure-key-more-chevron {
+  transform: rotate(90deg);
+}
+
+/* "Clear": unpins every highlighted measure; shown while any is pinned */
+.measure-key-clear {
+  color: var(--c-gain-text);
+  font-weight: 600;
+}
+
+.measure-key-clear .measure-key-badge {
+  background: var(--pe-teal-50);
+  color: var(--c-gain-text);
+}
+
+/* In a card: under the plot, as the legend was */
+.measure-key.is-card {
+  padding-top: 8px;
+}
+
+/* Above a section: one band spanning the pair, its title on the left */
+.measure-key.is-section {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+.measure-key.is-section .measure-key-scroll,
+.measure-key.is-section .measure-key-chips {
+  justify-content: flex-start;
+}
+
+/* The title sits level with the first row of chips, centred on it */
+.measure-key.is-section .measure-key-title {
+  align-self: start;
+  line-height: var(--mk-chip-h);
+  padding-right: 16px;
+  border-right: 1px solid var(--card-border);
+}
+
+.measure-key.is-section .measure-key-muted {
+  grid-column: 2;
+}
+
+/* On a phone: the title on its own line, the chips wrapping under it
+   (as the section line toggle, SeriesToggle.css) */
+@media (max-width: 640px) {
+  .measure-key.is-section {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 12px;
+  }
+
+  .measure-key.is-section .measure-key-title {
+    border-right: none;
+    padding-right: 0;
+    line-height: 1.3;
+  }
+
+  .measure-key.is-section .measure-key-muted {
+    grid-column: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .measure-key-chip,
+  .measure-key-more-chevron {
+    transition: none;
+  }
+}
+
+/* A measure fading as another is highlighted in the key */
+.recharts-bar-rectangle path {
+  transition: fill-opacity 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recharts-bar-rectangle path {
+    transition: none;
+  }
+}
+
+/* The same titled key inside a card (Revenue impact, under its plot): no
+   box of its own, as the card is the box; the chips sit under the plot
+   with the logo below. Only a key above several cards is boxed. */
+.revenue-key > .measure-key.is-section,
+.chart-legend > .measure-key.is-section {
+  margin: 0;
+  padding: 12px 0 4px;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+@media (max-width: 640px) {
+  .revenue-key > .measure-key.is-section,
+  .chart-legend > .measure-key.is-section {
+    padding: 12px 0 4px;
+  }
+}
+
+/* Scottish measures' names run longer than the Autumn Budget's short
+   names: on a phone a chip wraps its name rather than run past the card */
+@media (max-width: 640px) {
+  .measure-key-chip-item {
+    max-width: 100%;
+  }
+
+  .measure-key-chip {
+    max-width: 100%;
+    white-space: normal;
+  }
+}

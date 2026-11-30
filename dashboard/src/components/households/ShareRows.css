@@ -1,0 +1,131 @@
+/* Shares by row (ShareRows.jsx): the Autumn Budget dashboard's winners and
+   losers rows (its MeasureSharesChart.css), one row per year or scenario:
+   the row's name, a 100% bar of its shares and one right-aligned column per
+   share. */
+.share-rows-wrap {
+  container-type: inline-size;
+}
+
+.share-rows {
+  position: relative;
+  display: grid;
+  grid-template-columns: fit-content(32%) minmax(0, 1fr) repeat(var(--share-columns, 3), 68px);
+  grid-auto-rows: minmax(38px, auto);
+  column-gap: 12px;
+  font-size: var(--fs-caption);
+}
+
+.share-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border-radius: var(--row-radius);
+}
+
+.share-row > * {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.share-label {
+  color: var(--pe-gray-700);
+  line-height: 1.25;
+}
+
+.share-row.is-focus {
+  background: var(--c-highlight-band);
+}
+
+.share-row.is-focus .share-label {
+  font-weight: 600;
+  color: var(--pe-gray-900);
+}
+
+.share-bar {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.share-seg {
+  flex: 0 1 auto;
+  min-width: 6px;
+  height: 100%;
+}
+
+.share-seg + .share-seg {
+  box-shadow: inset 1px 0 0 var(--c-surface);
+}
+
+/* A withheld row: an empty track with the word, never a bar */
+.share-bar.is-withheld {
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  background: var(--c-muted-fill);
+  color: var(--pe-gray-500);
+  font-style: italic;
+  font-size: var(--fs-micro);
+}
+
+.share-num {
+  justify-content: flex-end;
+  color: var(--pe-gray-800);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.share-num.withheld {
+  color: var(--pe-gray-500);
+  font-style: italic;
+}
+
+.share-row.share-head {
+  min-height: 0;
+  align-items: end;
+  padding-bottom: 4px;
+}
+
+.share-head > * {
+  color: var(--pe-gray-500);
+  font-size: var(--fs-micro);
+  line-height: 1.2;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.share-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: var(--share-colour);
+  flex: none;
+}
+
+@container (max-width: 480px) {
+  .share-rows {
+    grid-template-columns: minmax(0, 1fr) repeat(var(--share-columns, 3), 58px);
+  }
+
+  .share-row > .share-label {
+    grid-column: 1 / -1;
+    padding-top: 6px;
+  }
+
+  .share-row > .share-bar-cell {
+    grid-column: 1 / -1;
+  }
+
+  .share-head > .share-label,
+  .share-head > .share-bar-cell {
+    display: none;
+  }
+}

@@ -1,0 +1,628 @@
+import { useEffect } from "react";
+import {
+  Calculator,
+  ChartColumn,
+  CircleSlash,
+  Compass,
+  Database,
+  FileDown,
+  HeartPulse,
+  House,
+  Info,
+  Map as MapIcon,
+  Scale,
+  ShieldCheck,
+  Sigma,
+  TrendingUp,
+} from "lucide-react";
+import SectionHeading from "../SectionHeading";
+import NotAvailable from "../NotAvailable";
+import { REPO } from "../ReplicationLine";
+import FactList from "./FactList";
+import MethodGlossary from "./MethodGlossary";
+import MethodContents, { revealAnchor } from "./MethodContents";
+import { AnchorLink, ExternalLink, SourceLink, Topic } from "./MethodUi";
+import { glossaryAnchor } from "./glossary";
+import { METHOD_ANCHORS } from "./anchors";
+import { isModelled, whyNotModelled } from "../policies/policyStatus";
+import { OPEN_VIEW_EVENT, PolicyLink } from "../../utils/methodLink";
+import { calculatorMeasures } from "../../utils/calculatorOnlyMeasures";
+import "./Methodology.css";
+
+/**
+ * The Methodology view's sections, in page order, as on the Autumn Budget
+ * 2026 dashboard (components/MethodologyTab.jsx there): its seven, with
+ * the Scottish template's Basis and Disclosure as sections of their own.
+ * `icon` is for the contents list, `titleIcon` (TitleIcon) for the
+ * section's heading. Keep each id: other views link to them.
+ */
+export const METHOD_SECTIONS = {
+  overview: METHOD_ANCHORS.overview,
+  data: METHOD_ANCHORS.data,
+  basis: METHOD_ANCHORS.basis,
+  model: METHOD_ANCHORS.model,
+  population: METHOD_ANCHORS.population,
+  personal: METHOD_ANCHORS.personal,
+  living: METHOD_ANCHORS.living,
+  disclosure: METHOD_ANCHORS.disclosure,
+  limitations: METHOD_ANCHORS.limitations,
+};
+
+export const METHOD_CONTENTS = [
+  { id: METHOD_SECTIONS.overview, title: "At a glance", icon: Compass, titleIcon: "compass" },
+  { id: METHOD_SECTIONS.data, title: "Data", icon: Database, titleIcon: "database" },
+  { id: METHOD_SECTIONS.basis, title: "Basis", icon: Scale, titleIcon: "scale" },
+  { id: METHOD_SECTIONS.model, title: "Model and policies", icon: Calculator, titleIcon: "calculator" },
+  { id: METHOD_SECTIONS.population, title: "Population impact", icon: ChartColumn, titleIcon: "bars" },
+  { id: METHOD_SECTIONS.personal, title: "Household calculator", icon: House, titleIcon: "house" },
+  { id: METHOD_SECTIONS.living, title: "Pre-measures forecast", icon: TrendingUp, titleIcon: "trend" },
+  { id: METHOD_SECTIONS.disclosure, title: "Disclosure", icon: ShieldCheck, titleIcon: "key" },
+  { id: METHOD_SECTIONS.limitations, title: "Limitations", icon: Info, titleIcon: "book" },
+];
+
+const SECTION_ICONS = Object.fromEntries(METHOD_CONTENTS.map(({ id, titleIcon }) => [id, titleIcon]));
+
+/** The basis's fields in plain words (results.json meta.basis). */
+export const BASIS_LABELS = {
+  period: "Period",
+  gross_or_net: "Gross or net",
+  cash_or_accrued: "Cash or accrued",
+  behaviour: "Behaviour",
+};
+
+/**
+ * The report this view will offer. Not written yet: the card shows the
+ * button greyed and says why. The title is the Autumn Budget report's,
+ * for this Budget; to be confirmed with the report.
+ */
+export const REPORT = {
+  title: "Scottish Budget 2027-28 policies explained",
+  pending: "The report is not available yet.",
+};
+
+/**
+ * A section of the view, laid out as the other views' sections are: a
+ * heading with its icon and a one-line summary, then its topics, each
+ * folded until asked for. `note`, where given, is an open card above the
+ * topics; `lead` comes first, under the heading.
+ */
+function MethodSection({ id, title, summary, lead, note = null, children }) {
+  return (
+    <section id={id} className="method-section" aria-label={title}>
+      <SectionHeading id={`${id}-heading`} icon={SECTION_ICONS[id]} title={title} subtitle={summary} />
+      {lead}
+      {note && <div className="card method-card">{note}</div>}
+      {children && <div className="card method-card method-topics">{children}</div>}
+    </section>
+  );
+}
+
+/** Our report and explainers: the card in place, the button disabled until the report exists. */
+function ReportCard() {
+  return (
+    <div className="card method-card" id="method-report">
+      <div className="method-report">
+        <div className="method-report-text">
+          <p className="method-report-eyebrow">Our report</p>
+          <p className="method-report-title">{REPORT.title}</p>
+          <p className="method-report-note" id="method-report-note">
+            {REPORT.pending}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="method-report-button"
+          disabled
+          aria-describedby="method-report-note"
+          data-testid="report-download"
+        >
+          <FileDown size={18} aria-hidden="true" />
+          Download the PDF
+        </button>
+      </div>
+      <p className="method-report-eyebrow method-explainers-title">Our explainers</p>
+      <div className="method-explainers-pending">
+        <NotAvailable height={96} />
+      </div>
+    </div>
+  );
+}
+
+/** A shared term, linked to its definition under "Terms the charts use". */
+const Term = ({ id, children }) => <AnchorLink id={glossaryAnchor(id)}>{children}</AnchorLink>;
+
+/**
+ * Opened at an anchor (a link from another view, an address with a hash,
+ * or a changed hash): open the topic it is folded in and bring it into
+ * view. Looks for up to 3 seconds, as the view may still be mounting.
+ */
+function useRevealLinkedAnchor() {
+  useEffect(() => {
+    let timer = 0;
+    const reveal = (id) => {
+      clearTimeout(timer);
+      let tries = 0;
+      const attempt = () => {
+        if (revealAnchor(id, { smooth: false })) return;
+        if ((tries += 1) < 30) timer = setTimeout(attempt, 100);
+      };
+      timer = setTimeout(attempt, 150);
+    };
+    const hash = window.location.hash.slice(1);
+    if (hash) reveal(decodeURIComponent(hash));
+    const onOpenView = (event) => {
+      const { tab, anchor } = event.detail || {};
+      if (tab === "methodology" && anchor) reveal(anchor);
+    };
+    const onHashChange = () => {
+      const id = window.location.hash.slice(1);
+      if (id) reveal(decodeURIComponent(id));
+    };
+    window.addEventListener(OPEN_VIEW_EVENT, onOpenView);
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(OPEN_VIEW_EVENT, onOpenView);
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, []);
+}
+
+/** "2027-28 and 2028-29", or "2027-28, 2028-29 and 2029-30". */
+const yearList = (years) => {
+  const labels = years.map((y) => y.label);
+  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}` : labels[0] ?? "";
+};
+
+/** A list of measures, each its name linked to its card on the Policies tab, and a reason. */
+function MeasureReasons({ measures }) {
+  return (
+    <ul className="mm-reasons">
+      {measures.map((measure) => (
+        <li key={measure.id}>
+          <span className="mm-reason-name">
+            <CircleSlash className="method-row-icon" aria-hidden="true" strokeWidth={1.75} />
+            <PolicyLink id={measure.id}>{measure.name}</PolicyLink>
+          </span>
+          <span className="mm-reason-why">{whyNotModelled(measure)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The Methodology view: how the other views' figures are made, gathered in
+ * one place, with a contents list beside it, in the Autumn Budget 2026
+ * dashboard's layout. Each section says in one line what it covers; the
+ * rest is in its folded topics. The basis, the model and data line, the
+ * disclosure floors and the years are read from results.json's meta, the
+ * measures from its catalogue; nothing here is a model figure.
+ *
+ * @param {Object} props
+ * @param {Object} props.meta - results.json's meta
+ * @param {Array<Object>} props.measures - The catalogue's measures (or results.json's)
+ */
+export default function MethodologyPage({ meta, measures }) {
+  useRevealLinkedAnchor();
+  const years = meta.years ?? [];
+  const notModelled = measures.filter((measure) => !isModelled(measure));
+  const notComputable = measures.filter((measure) => measure.status === "not-computable");
+  const calculator = calculatorMeasures(measures);
+  const engineLabel = meta.engine_label ?? `build ${meta.dataset}, policyengine-uk ${meta.policyengine_uk}`;
+  const forecast = meta.forecast?.vintage ?? "OBR forecast";
+
+  return (
+    <div className="methodology-tab" data-testid="methodology">
+      <MethodContents sections={METHOD_CONTENTS} />
+
+      <div className="method-body">
+        <MethodSection
+          id={METHOD_SECTIONS.overview}
+          title="At a glance"
+          summary={
+            <>
+              We run <SourceLink id="policyengine_uk_model">PolicyEngine UK</SourceLink> on a survey of UK households,
+              with and without each measure, for {yearList(years)}; the results are for households in Scotland, weighted
+              to its population.
+            </>
+          }
+          lead={<ReportCard />}
+        >
+          <Topic
+            id={METHOD_ANCHORS.glossary}
+            title="Terms the charts use"
+            preview="Net income, housing costs, deciles, poverty and other terms, one line each"
+          >
+            <MethodGlossary />
+          </Topic>
+        </MethodSection>
+
+        <MethodSection
+          id={METHOD_SECTIONS.data}
+          title="Data"
+          summary={
+            <>
+              Households from the <SourceLink id="frs">Family Resources Survey</SourceLink>, which feed{" "}
+              <SourceLink id="microcosm">Microcosm</SourceLink>, PolicyEngine&apos;s calibrated dataset.
+            </>
+          }
+          lead={
+            <div className="card method-card" id={METHOD_ANCHORS.engine}>
+              <p className="method-engine" data-testid="replication">
+                Built with PolicyEngine UK on Microcosm, PolicyEngine&apos;s calibrated survey dataset: {engineLabel}.
+                Replication code: <ExternalLink href={`https://github.com/${REPO}`}>{REPO}</ExternalLink>.
+              </p>
+            </div>
+          }
+        >
+          <Topic title="The dataset" preview="Dataset · Survey · Weights · Projection · Geography · Small groups">
+            <FactList
+              items={[
+                [
+                  "Dataset",
+                  <>
+                    The national Microcosm file, build <code>{meta.dataset}</code>, certified in policyengine.py{" "}
+                    {meta.policyengine}, which checks the file before every run.
+                  </>,
+                ],
+                [
+                  "Survey",
+                  "The Family Resources Survey for 2024-25: households across the UK, of which those in Scotland give the results here.",
+                ],
+                [
+                  "Weights",
+                  "Microcosm's calibrated weights, which match the survey to official totals. The page publishes no weights.",
+                ],
+                [
+                  "Projection",
+                  <>
+                    Each year&apos;s figures are projected from 2024-25 on the{" "}
+                    <SourceLink id="obr_efo_current">{forecast}</SourceLink> forecast, which every simulation uses.
+                  </>,
+                ],
+                [
+                  "Geography",
+                  "Scotland as a whole. The national file has no geography below region, and council results are not shown until the local data's fit is checked.",
+                ],
+                [
+                  "Small groups",
+                  <>
+                    A figure resting on too few survey households is withheld: see{" "}
+                    <AnchorLink id={METHOD_SECTIONS.disclosure}>Disclosure</AnchorLink>.
+                  </>,
+                ],
+              ]}
+            />
+          </Topic>
+          <Topic title="Published files" preview="Checks">
+            <FactList
+              items={[
+                [
+                  "Checks",
+                  "The page reads one file of aggregates. Before every build, two checks (one in Python, one in JavaScript, on the same cases) refuse record identifiers, weights, area codes, an exact count of survey households, and any figure below its floor.",
+                ],
+              ]}
+            />
+          </Topic>
+        </MethodSection>
+
+        <MethodSection
+          id={METHOD_SECTIONS.basis}
+          title="Basis"
+          summary="Every figure on the page uses one basis, stated here once."
+          note={
+            <>
+              <FactList
+                items={Object.entries(meta.basis ?? {}).map(([key, value]) => [BASIS_LABELS[key] ?? key, value])}
+              />
+              <p className="method-lead" data-testid="basis-note">
+                Official costings include behavioural responses, so static figures differ from them, most for the top
+                income tax bands.
+              </p>
+            </>
+          }
+        />
+
+        <MethodSection
+          id={METHOD_SECTIONS.model}
+          title="Model and policies"
+          summary="Each measure is a change to the model's parameters or rules, scored against current law."
+        >
+          <Topic title="The model" preview="Model · Baseline · Static · Years · Prices">
+            <FactList
+              items={[
+                [
+                  "Model",
+                  <>
+                    <SourceLink id="policyengine_uk_model">PolicyEngine UK</SourceLink> {meta.policyengine_uk}, a static
+                    microsimulation model of the UK tax and benefit system, through policyengine.py {meta.policyengine}.
+                  </>,
+                ],
+                [
+                  "Baseline",
+                  `Current law as policyengine-uk ${meta.policyengine_uk} has it, including its current-law Scottish Carer Supplement. A measure with a baseline of its own is scored against that baseline.`,
+                ],
+                ["Static", "No behavioural response unless a measure says so."],
+                ["Years", `${yearList(years)}: fiscal years, April to March.`],
+                ["Prices", "Cash, in nominal terms."],
+              ]}
+            />
+          </Topic>
+          <Topic title="How measures are modelled" preview="Parameters · Formulas · Not computable">
+            <FactList
+              items={[
+                ["Parameters", "Most measures change a rate, threshold or amount in the model."],
+                ["Formulas", "Where a parameter is not enough, the measure's rules are written into the model for it."],
+                [
+                  "Not computable",
+                  "A measure that acts only through something the data do not hold is published as not computable, with the reason, never as £0.",
+                ],
+              ]}
+            />
+          </Topic>
+          {notModelled.length > 0 && (
+            <Topic
+              id={METHOD_ANCHORS.notModelled}
+              title="Not modelled"
+              preview="Why some Budget measures have no figures here"
+            >
+              <MeasureReasons measures={notModelled} />
+            </Topic>
+          )}
+        </MethodSection>
+
+        <MethodSection
+          id={METHOD_SECTIONS.population}
+          title="Population impact"
+          summary="How the Population impact charts are made: revenue, incomes by decile, winners and losers, poverty, and Scotland against the rest of the UK."
+        >
+          <Topic
+            id={METHOD_ANCHORS.publicFinances}
+            title="Public finances"
+            preview="Budgetary impact · Net change · Official costings"
+          >
+            <FactList
+              items={[
+                [
+                  "Budgetary impact",
+                  "Each measure's gross cost or yield to the Scottish Government, £bn a year, before any block grant adjustment. Positive is more revenue, negative a cost.",
+                ],
+                [
+                  "Net change",
+                  "The selected measures' figures added up. A withheld figure is left out of the total, and the page says so.",
+                ],
+                [
+                  "Official costings",
+                  <>
+                    The <SourceLink id="sfc_costings">Scottish Fiscal Commission</SourceLink>&apos;s costings beside ours,
+                    once they are published. Theirs include behavioural responses; ours are static.
+                  </>,
+                ],
+              ]}
+            />
+          </Topic>
+          <Topic
+            id={METHOD_ANCHORS.byIncome}
+            title="Distribution"
+            preview="Income deciles · Absolute change · Relative change · Winners and losers · Council tax bands"
+          >
+            <FactList
+              items={[
+                [
+                  "Income deciles",
+                  <>
+                    Households in Scotland ranked against each other by{" "}
+                    <Term id="equivalised">equivalised</Term> household net income, weighted by people.
+                  </>,
+                ],
+                [
+                  "Absolute change",
+                  "The average change in household net income in each decile, £ a year. Each measure's own effect, so the measures add up.",
+                ],
+                ["Relative change", "A decile's change in net income over its net income before the measures."],
+                [
+                  "Winners and losers",
+                  "People in households better or worse off by more than £1 a year, from one run of every measure together.",
+                ],
+                [
+                  "Council tax bands",
+                  "The average change in household net income in each council tax band, from the same run of every measure.",
+                ],
+              ]}
+            />
+          </Topic>
+          <Topic id={METHOD_ANCHORS.poverty} title="Poverty" preview="Child poverty · Before and after housing costs">
+            <FactList
+              items={[
+                [
+                  "Child poverty",
+                  <>
+                    <Term id="relativePoverty">Relative poverty</Term> among children in Scotland,{" "}
+                    <Term id="housingCosts">before and after housing costs</Term>, from the run of every measure
+                    together.
+                  </>,
+                ],
+              ]}
+            />
+          </Topic>
+          <Topic
+            id={METHOD_ANCHORS.restOfUk}
+            title="Scotland and the rest of the UK"
+            preview="Taxpayers · Example households · Income tax curve"
+          >
+            <FactList
+              items={[
+                [
+                  "Taxpayers",
+                  "Every Scottish income taxpayer is also taxed on the rest-of-UK income tax schedule in the same run, and the shares who would pay less and more are counted.",
+                ],
+                [
+                  "Rest of UK",
+                  "Each example household has a twin taxed on the rest-of-UK schedule, so only the income tax schedule changes.",
+                ],
+                [
+                  "Income tax curve",
+                  "A single adult's income tax at each £1,000 of gross earnings in the Budget year: in Scotland under current law and with the measures, and in the rest of the UK.",
+                ],
+              ]}
+            />
+          </Topic>
+          <Topic id={METHOD_ANCHORS.area} title="By area, by age and living standards" preview="Not available for this analysis yet">
+            <FactList
+              items={[
+                [
+                  "By area",
+                  "Not available for this analysis yet. Council results wait for a check of the local data's fit to income tax by council.",
+                  MapIcon,
+                ],
+                ["By age", "Not available for this analysis yet."],
+                ["Household scatter", "Not available for this analysis yet."],
+                ["Living standards", "Not available for this analysis yet."],
+              ]}
+            />
+          </Topic>
+        </MethodSection>
+
+        <MethodSection
+          id={METHOD_SECTIONS.personal}
+          title="Household calculator"
+          summary="Example households in Scotland, computed with every calculator measure in the Budget year. Entering your own household is not available for this analysis yet."
+        >
+          <Topic
+            id={METHOD_ANCHORS.householdCalc}
+            title="Example households"
+            preview="Examples · Every measure applied · Rest of UK · Take-up"
+          >
+            <FactList
+              items={[
+                ["Examples", "A set of example households, computed with the model when the results are made, not by a live calculator."],
+                [
+                  "Every measure applied",
+                  calculator.length
+                    ? { lead: "Each example has every one of these together:", points: calculator.map((measure) => measure.name) }
+                    : "None yet.",
+                ],
+                ["Year", years[0]?.label ?? ""],
+                ["Rest of UK", "Each has a twin taxed on the rest-of-UK income tax schedule."],
+                [
+                  "Take-up",
+                  "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
+                ],
+              ]}
+            />
+          </Topic>
+        </MethodSection>
+
+        <MethodSection
+          id={METHOD_SECTIONS.living}
+          title="Pre-measures forecast"
+          summary="Incomes, poverty and the forecast under current law, without the measures: not available for this analysis yet."
+        >
+          <Topic id={METHOD_ANCHORS.forecastFeed} title="The forecast behind every figure" preview="Forecast · Current-law outlook">
+            <FactList
+              items={[
+                [
+                  "Forecast",
+                  <>
+                    Every simulation, with and without the measures, runs on the{" "}
+                    <SourceLink id="obr_efo_current">{forecast}</SourceLink> forecast, applied before the data load.
+                  </>,
+                ],
+                [
+                  "Current-law outlook",
+                  "Incomes, poverty and the forecast's changes without the measures: not available for this analysis yet.",
+                ],
+              ]}
+            />
+          </Topic>
+        </MethodSection>
+
+        <MethodSection
+          id={METHOD_SECTIONS.disclosure}
+          title="Disclosure"
+          summary="Figures resting on too few survey households are withheld, as the survey's licence requires."
+          note={
+            <div data-testid="disclosure-rules">
+              <p className="method-rule">
+                Decile and council tax band cells resting on fewer than {meta.disclosure_floor} survey households are
+                withheld, and so are Scotland-wide figures (a measure&apos;s cost, winners and losers, child poverty, and
+                taxpayers compared with the rest of the UK) resting on fewer than {meta.headline_floor}.
+              </p>
+              <p className="method-rule">
+                The counts are of <Term id="surveyHouseholds">survey households</Term>: the model&apos;s data hold
+                several records for each. A share needs that many on every side (those who gain, lose or see little
+                change), since each side can be had from the others.
+              </p>
+              <p className="method-rule">
+                A withheld figure reads &ldquo;withheld&rdquo;, never zero or blank, and a total leaves it out and says
+                so. A figure&apos;s support is shown only as a band of survey households (under 10, 10 to 29, or 30 or
+                more), never as a count.
+              </p>
+            </div>
+          }
+        />
+
+        <MethodSection
+          id={METHOD_SECTIONS.limitations}
+          title="Limitations"
+          summary="What the figures leave out, and what to read them with."
+        >
+          <Topic
+            id={METHOD_ANCHORS.limits}
+            title="What the figures leave out"
+            preview="Not modelled · Geography · Payments not calibrated · Not computable"
+          >
+            <FactList
+              items={[
+                [
+                  "Not modelled",
+                  "Air Departure Tax, non-domestic rates, behaviour in property purchases, and spending other than cash payments to households.",
+                  CircleSlash,
+                ],
+                ["Geography", "Scotland as a whole. Council results are not shown until the local data's fit is checked."],
+                [
+                  "Payments not calibrated",
+                  "Adult Disability Payment and Carer Support Payment: the data are not calibrated to Social Security Scotland's caseloads for these payments, so costs of changes to them may differ from official estimates.",
+                  HeartPulse,
+                ],
+                ...(notComputable.length > 0
+                  ? [
+                      [
+                        "Not computable",
+                        <span key="not-computable" data-testid="not-computable-links">
+                          With the reason on each card:{" "}
+                          {notComputable.map((measure, index) => (
+                            <span key={measure.id}>
+                              {index > 0 && ", "}
+                              <PolicyLink id={measure.id}>{measure.name}</PolicyLink>
+                            </span>
+                          ))}
+                          .
+                        </span>,
+                      ],
+                    ]
+                  : []),
+              ]}
+            />
+          </Topic>
+          <Topic title="Measures added up" preview="Revenue and decile charts · Winners and losers · Poverty">
+            <FactList
+              items={[
+                [
+                  "Net change",
+                  <>
+                    The revenue and decile charts add up <Term id="ownRuns">each measure&apos;s own run</Term>, which
+                    leaves out how measures interact. Winners and losers, poverty, council tax bands and the comparison
+                    with the rest of the UK come from one run of every measure together.
+                  </>,
+                  Sigma,
+                ],
+              ]}
+            />
+          </Topic>
+        </MethodSection>
+      </div>
+    </div>
+  );
+}

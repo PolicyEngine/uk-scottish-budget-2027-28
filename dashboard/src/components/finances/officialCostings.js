@@ -1,0 +1,187 @@
+// The comparison with the Scottish Fiscal Commission's costings, from
+// results.json's official_costings ({measure_id, year, official_value_bn,
+// source, basis}) and each measure's own figure, in the shapes the Autumn
+// Budget 2026 dashboard's comparison reads (OBRComparisonTable.jsx
+// comparisonRows and comparisonSentence; OBRDumbbellChart.jsx's formats).
+// A withheld figure of ours is never differenced: official minus a shown
+// difference would give it back, so its difference reads "withheld" too.
+import { buildChartCsv, CSV_SOURCE } from "../../utils/chartCsv";
+import { shortNameOf } from "../../utils/policyDetails";
+import { figureIn, WITHHELD } from "./revenueData";
+import { formatBnOrM, formatSignedBnOrM, shownBn } from "./moneyFormat";
+
+const isValue = (value) => typeof value === "number" && Number.isFinite(value);
+
+// Ours within this of the official costing reads as close, in £bn. The
+// Autumn Budget dashboard used £0.2bn for UK measures; Scottish measures
+// are an order of magnitude smaller, so £20m (an open decision for review).
+export const CLOSE_BN = 0.02;
+
+// Under this the official costing has no meaningful % (and none at zero),
+// in £bn: the Autumn Budget dashboard's £50m, scaled to Scottish measures
+// as CLOSE_BN is
+export const MIN_PCT_BASE = 0.005;
+
+export const COMPARISON_TITLE = "How our estimates compare with the Scottish Fiscal Commission's costings";
+export const COMPARISON_PENDING = "Filled from the Scottish Fiscal Commission's costings when they are published.";
+
+/** −£30m / −£3.1bn / £0 (moneyFormat). */
+export const formatBn = (value, decimals = 1) => formatBnOrM(value, decimals);
+/** +£25m / −£0.3bn / £0, always signed; "—" without a value. */
+export const formatDifference = (value, decimals = 1) => formatSignedBnOrM(value, decimals);
+
+/** A row's precision: two decimals where the two figures round equal to £0.1bn but not to £0.01bn. */
+export function rowDecimals(pe, official) {
+  if (!isValue(pe) || !isValue(official)) return 1;
+  return formatBn(pe) === formatBn(official) && formatBn(pe, 2) !== formatBn(official, 2) ? 2 : 1;
+}
+
+/** Ours minus official, each rounded to the shown precision first; null without both. */
+export function shownDifference(pe, official, decimals = 1) {
+  if (!isValue(pe) || !isValue(official)) return null;
+  return Math.round((shownBn(pe, decimals) - shownBn(official, decimals)) * 1000) / 1000;
+}
+
+/** Ours as a % of the official costing, or null. */
+export function pctOfOfficial(pe, official) {
+  if (!isValue(pe) || !isValue(official) || Math.abs(official) < MIN_PCT_BASE) return null;
+  return (pe / official) * 100;
+}
+
+/** The official basis in the legend's words: static, post-behavioural, or as written. */
+export function basisKind(basis) {
+  const text = String(basis ?? "").trim();
+  if (/behav/i.test(text)) return "post-behavioural";
+  if (/static/i.test(text)) return "static";
+  return text || null;
+}
+
+/** The official costings for a year: whether any row exists. */
+export const hasCostings = (costings, year) => (costings ?? []).some((row) => row.year === year);
+
+/**
+ * One row per selected measure the official costings cover in `year`,
+ * largest official costing first (by size, either sign), ties in the
+ * catalogue's order: {id, name, measure, pe, peWithheld, official, kind,
+ * basis, source}, null for a missing figure.
+ *
+ * @param {Array<Object>} costings - results.json official_costings
+ * @param {Array<Object>} measures - The selected catalogue measures
+ * @param {number} year
+ */
+export function comparisonRows(costings, measures, year) {
+  const rows = [];
+  for (const measure of [...measures].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))) {
+    const costing = (costings ?? []).find((row) => row.measure_id === measure.id && row.year === year);
+    if (!costing) continue;
+    const ours = figureIn(measure, year);
+    rows.push({
+      id: measure.id,
+      name: shortNameOf(measure),
+      measure,
+      pe: ours.value,
+      peWithheld: Boolean(ours.withheld),
+      official: isValue(costing.official_value_bn) ? costing.official_value_bn : null,
+      kind: basisKind(costing.basis),
+      basis: costing.basis ?? null,
+      source: costing.source ?? null,
+    });
+  }
+  const size = (row) => (row.official === null ? -1 : Math.abs(row.official));
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => size(b.row) - size(a.row) || a.index - b.index)
+    .map(({ row }) => row);
+}
+
+/** The legend's kind for a set of rows: one kind when they share it, else none. */
+export function rowsKind(rows) {
+  const kinds = [...new Set(rows.map((row) => row.kind).filter(Boolean))];
+  return kinds.length === 1 ? kinds[0] : null;
+}
+
+// A word joiner after the minus, so "−£6.5bn" never wraps after its sign
+const keep = (text) => text.replace("−", "−⁠");
+
+/**
+ * The card's one sentence: how many of the paired measures we put within
+ * CLOSE_BN of the official costing, and where the two are furthest apart.
+ * Descriptive only. Null with nothing paired. A withheld estimate is never
+ * paired, and the sentence counts it apart.
+ */
+export function comparisonSentence(rows) {
+  const paired = rows.filter((row) => row.pe !== null && row.official !== null);
+  const withheld = rows.filter((row) => row.peWithheld).length;
+  const heldText = withheld > 0 ? `; ${withheld} of ours ${withheld === 1 ? "is" : "are"} withheld` : "";
+  if (paired.length === 0) return withheld > 0 ? `Our estimates for the policies costed are withheld.` : null;
+  const costing = "the Commission's costing";
+  if (paired.length === 1) {
+    const [row] = paired;
+    return `For ${row.name}, our static estimate is ${keep(formatBn(row.pe))} and ${costing} is ${keep(formatBn(row.official))}${heldText}.`;
+  }
+  const gap = (row) => Math.abs(shownDifference(row.pe, row.official));
+  const close = paired.filter((row) => gap(row) <= CLOSE_BN + 1e-9).length;
+  const largest = paired.reduce((best, row) => (gap(row) > gap(best) ? row : best));
+  const all = paired.length;
+  const lead =
+    close === all
+      ? `For all ${all} policies compared our static estimate is within ${keep(formatBn(CLOSE_BN))} of ${costing}`
+      : `For ${close} of the ${all} policies compared our static estimate is within ${keep(formatBn(CLOSE_BN))} of ${costing}`;
+  if (formatBn(largest.pe) === formatBn(largest.official)) return `${lead}${heldText}.`;
+  return `${lead}; the largest gap is ${largest.name} (${keep(formatBn(largest.pe))} vs ${keep(formatBn(largest.official))})${heldText}.`;
+}
+
+/** The CSV behind both views: "withheld" for a withheld estimate and its difference. */
+export function comparisonCsv(rows, { title, placeholder = false } = {}) {
+  return buildChartCsv({
+    title,
+    units: "£ billion a year; positive values raise revenue, negative values are costs",
+    source: `${CSV_SOURCE}; official figures from the Scottish Fiscal Commission`,
+    columns: [
+      { key: "name", label: "Policy" },
+      { key: "pe", label: "Ours, static (£bn)", decimals: 4 },
+      { key: "official", label: "Scottish Fiscal Commission (£bn)", decimals: 4 },
+      { key: "difference", label: "Difference, ours minus official (£bn)", decimals: 4 },
+      { key: "basis", label: "Official basis" },
+      { key: "source", label: "Official source" },
+    ],
+    rows: rows.map((row) => ({
+      name: row.name,
+      pe: row.peWithheld ? WITHHELD : row.pe ?? undefined,
+      official: row.official ?? undefined,
+      difference: row.peWithheld ? WITHHELD : row.pe !== null && row.official !== null ? row.pe - row.official : undefined,
+      basis: row.basis ?? undefined,
+      source: row.source ?? undefined,
+    })),
+    notes: [
+      rows.some((row) => row.peWithheld) &&
+        "withheld: our estimate rests on too few survey households to publish, so it is not differenced",
+      placeholder && "Placeholder figures: not a costing of the Scottish Budget 2027-28",
+    ].filter(Boolean),
+  });
+}
+
+/** The card's "About this chart". */
+export const COMPARISON_INFO = {
+  shows:
+    "Our estimate of each policy's effect on the Scottish Government's revenue beside the Scottish Fiscal Commission's costing for the same year, in £m under £1bn and £bn above; positive values raise revenue. Largest official costing first.",
+  how: [
+    "Our figures are static: no one changes their behaviour. Where the Commission's costing includes behavioural responses, part of the gap is those responses.",
+    "Our estimate as % of the official costing: each official costing is 100%. A policy whose official costing is under £5m has no %.",
+    "Difference is ours minus the official figure.",
+  ],
+  definitions: [
+    { term: "Static costing", meaning: "The direct effect, with no change in behaviour." },
+    {
+      term: "Post-behavioural costing",
+      meaning: "The static costing plus expected responses, such as changes in the hours people work.",
+    },
+    { ref: "withheld" },
+  ],
+  caveats: [
+    "The two can differ in the data, the economic forecast, take-up, timing and the parts of a policy each models.",
+    "A withheld estimate of ours is shown as withheld and has no difference: the two published figures would otherwise give it back.",
+  ],
+  sources: [{ label: "PolicyEngine UK microsimulation" }, { label: "Scottish Fiscal Commission", href: "https://fiscalcommission.scot/" }],
+  method: { anchor: "basis", label: "The basis of the costings" },
+};

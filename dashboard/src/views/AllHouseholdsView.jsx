@@ -1,0 +1,90 @@
+import SectionHeading from "../components/SectionHeading";
+import { PlaceholderCard } from "../components/ChartCard";
+import DecileImpactCard from "../components/households/DecileImpactCard";
+import WinnersLosersCard from "../components/households/WinnersLosersCard";
+import CouncilTaxBandsCard from "../components/households/CouncilTaxBandsCard";
+
+/**
+ * All households, as on the Autumn Budget 2026 dashboard (App.jsx's "all"
+ * panel): By area (the map) and By income (the decile card beside the
+ * household scatter), then who gains and loses and, from the Scottish
+ * template, the change by council tax band. The decile card follows the
+ * band's policies and year; the people who gain and lose and the council
+ * tax bands come from one run of every measure together, so they follow
+ * the year only. results.json has no results by area and no household
+ * scatter, so those two cards say they are not available for this
+ * analysis yet.
+ */
+export default function AllHouseholdsView({ data, selected, year, years, onOpenTab }) {
+  return (
+    <div className="results-container" data-testid="all-households-view">
+      <SectionHeading
+        id="by-area"
+        icon="compass"
+        title="By area"
+        subtitle="Average change in household income in each council area of Scotland."
+      />
+      <section id="areas" className="report-section charts-stack">
+        <PlaceholderCard
+          icon="map"
+          title={`Impacts by area, ${year.label}: selected policies`}
+          description="A map of Scotland's council areas, each shaded by the average change in household income, with a search and a table of every area."
+          height={360}
+          testId="area-map-placeholder"
+        />
+      </section>
+      <SectionHeading
+        id="by-income"
+        icon="wallet"
+        title="By income"
+        subtitle="How the change differs between lower- and higher-income households: on average in each income decile, and across households with similar incomes and changes."
+      />
+      <section id="deciles" className="report-section distributional-section">
+        <div className="charts-grid">
+          <DecileImpactCard cells={data.decile_impact ?? []} selected={selected} year={year} />
+          <PlaceholderCard
+            icon="dots"
+            title={`Household income impacts, ${year.label}`}
+            description={
+              <>
+                Each dot is a group of households with similar incomes and changes.{" "}
+                <a
+                  className="twin-link"
+                  href="?tab=household"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onOpenTab?.("household");
+                  }}
+                >
+                  See example households →
+                </a>
+              </>
+            }
+            height={400}
+            testId="scatter-placeholder"
+          />
+        </div>
+      </section>
+      <SectionHeading
+        id="who-gains"
+        icon="usersRound"
+        title="Who gains and who loses"
+        subtitle="People better or worse off, with every measure together."
+      />
+      <section className="report-section charts-grid">
+        <WinnersLosersCard rows={data.winners_losers ?? []} years={years} year={year} />
+      </section>
+      <SectionHeading
+        id="by-council-tax-band"
+        icon="landmark"
+        title="By council tax band"
+        subtitle="The average change in each council tax band, with every measure together."
+      />
+      <section className="report-section charts-grid">
+        <CouncilTaxBandsCard cells={data.council_tax_bands ?? []} year={year} />
+      </section>
+    </div>
+  );
+}
+
+AllHouseholdsView.usesSelection = true;

@@ -1,0 +1,170 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { cloneElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import results from "../../public/data/results.json";
+import AllHouseholdsView from "./AllHouseholdsView";
+import WinnersLosersCard, { winnersCsv, winnersRows } from "../components/households/WinnersLosersCard";
+import CouncilTaxBandsCard, { bandCsv, bandRows } from "../components/households/CouncilTaxBandsCard";
+import { decileCsv, decilePoints, decileRows, decileSentence } from "../components/households/decileData";
+import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
+import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
+
+// happy-dom lays nothing out, so a ResponsiveContainer measures 0 wide and
+// draws nothing: here it hands the chart a fixed size instead
+vi.mock("recharts", async (original) => ({
+  ...(await original()),
+  ResponsiveContainer: ({ children }) => cloneElement(children, { width: 800, height: 400 }),
+}));
+
+const catalogue = buildMeasureCatalogue(results.measures);
+const years = results.meta.years;
+const WITHHELD = "fewer than 3 survey households";
+
+function renderView(selected = catalogue.displayable, year = years[0]) {
+  return render(
+    <MeasureCatalogueProvider catalogue={catalogue}>
+      <AllHouseholdsView data={results} selected={selected} selectedIds={selected.map((m) => m.id)} year={year} years={years} />
+    </MeasureCatalogueProvider>,
+  );
+}
+
+beforeEach(() => window.history.replaceState(null, "", "/?tab=dashboard&sub=all"));
+afterEach(cleanup);
+
+describe("All households", () => {
+  it("has the Autumn Budget sections, in order, with the decile pair's anchor", () => {
+    renderView();
+    const titles = [...document.querySelectorAll(".section-heading h2")].map((h) => h.textContent);
+    expect(titles).toEqual(["By area", "By income", "Who gains and who loses", "By council tax band"]);
+    expect(document.getElementById("deciles")).toBeTruthy();
+  });
+
+  it("says the map and the household scatter are not available for this analysis yet", () => {
+    renderView();
+    for (const id of ["area-map-placeholder", "scatter-placeholder"]) {
+      expect(within(screen.getByTestId(id)).getByText(NOT_AVAILABLE)).toBeTruthy();
+    }
+  });
+
+  it("draws the decile card from results.json, and leaves the package tables pending while empty", () => {
+    renderView();
+    const card = screen.getByTestId("decile-card");
+    expect(within(card).queryByText(PENDING)).toBeNull();
+    expect(card.textContent).toContain(`Impact by income decile, ${years[0].label}`);
+    expect(results.winners_losers).toHaveLength(0);
+    expect(within(screen.getByTestId("winners-card")).getByText(PENDING)).toBeTruthy();
+    expect(within(screen.getByTestId("bands-card")).getByText(PENDING)).toBeTruthy();
+  });
+
+  it("marks a withheld decile, in the card and in its note, when a selected measure has a withheld cell", () => {
+    const cell = results.decile_impact.find((c) => c.withheld && c.year === years[0].year);
+    expect(cell).toBeTruthy();
+    renderView();
+    const card = screen.getByTestId("decile-card");
+    expect(within(card).getByTestId("withheld-note").textContent).toContain("withheld");
+    // The chart is drawn, and the withheld decile's tick says so
+    expect(card.querySelector(".recharts-surface")).toBeTruthy();
+    expect(card.querySelector(".decile-tick.is-withheld")?.textContent).toContain(`${cell.decile}withheld`);
+  });
+
+  it("shows no withheld note when no selected measure has a withheld cell that year", () => {
+    const clean = catalogue.displayable.filter(
+      (m) => !results.decile_impact.some((c) => c.measure_id === m.id && c.year === years[0].year && c.withheld),
+    );
+    renderView(clean);
+    expect(within(screen.getByTestId("decile-card")).queryByTestId("withheld-note")).toBeNull();
+  });
+});
+
+describe("decile data", () => {
+  it("a withheld cell withholds its decile, and years are kept apart (the template's decileRows)", () => {
+    const cells = [
+      { measure_id: "a", year: 2027, decile: 1, avg_change_gbp: 5 },
+      { measure_id: "a", year: 2028, decile: 1, avg_change_gbp: 7 },
+      { measure_id: "b", year: 2027, decile: 1, avg_change_gbp: null, withheld: WITHHELD },
+    ];
+    expect(decileRows(cells, ["a"], 2027)[0].value).toBe(5);
+    expect(decileRows(cells, ["a"], 2028)[0].value).toBe(7);
+    expect(decileRows(cells, ["a", "b"], 2027)[0].value).toBeNull();
+  });
+
+  it("a withheld decile has no bars and no net, and its CSV cells read withheld, never blank", () => {
+    const measures = [
+      { id: "a", seriesKey: "measure:a", label: "A" },
+      { id: "b", seriesKey: "measure:b", label: "B" },
+    ];
+    const cells = [
+      { measure_id: "a", year: 2027, decile: 1, avg_change_gbp: 5, pct_change: 0.1 },
+      { measure_id: "b", year: 2027, decile: 1, avg_change_gbp: null, pct_change: null, withheld: WITHHELD },
+      { measure_id: "a", year: 2027, decile: 2, avg_change_gbp: 4, pct_change: 0.1 },
+      { measure_id: "b", year: 2027, decile: 2, avg_change_gbp: -1, pct_change: 0 },
+    ];
+    const points = decilePoints(cells, measures, 2027, "avg_change_gbp");
+    expect(points[0]).toMatchObject({ withheld: true, netChange: null, "measure:a": null, "measure:b": null });
+    expect(points[1]).toMatchObject({ withheld: false, netChange: 3 });
+    const csv = decileCsv(points, measures, { metric: "avg_change_gbp", year: 2027 });
+    const lines = csv.trim().split(/\r\n/);
+    expect(lines[2]).toBe("Income decile,A,B,Net change");
+    expect(lines[3]).toBe("1,withheld,withheld,withheld");
+    expect(lines[4]).toBe("2,4,-1,3");
+  });
+
+  it("never puts a withheld end into words", () => {
+    const measures = [{ id: "a", seriesKey: "measure:a" }];
+    const cells = Array.from({ length: 10 }, (_, i) => ({
+      measure_id: "a",
+      year: 2027,
+      decile: i + 1,
+      avg_change_gbp: i === 9 ? null : 20,
+      withheld: i === 9 ? WITHHELD : undefined,
+    }));
+    expect(decileSentence(decilePoints(cells, measures, 2027, "avg_change_gbp"), "absolute")).toBeNull();
+    cells[9] = { measure_id: "a", year: 2027, decile: 10, avg_change_gbp: -20 };
+    expect(decileSentence(decilePoints(cells, measures, 2027, "avg_change_gbp"), "absolute")).toBe(
+      "The lowest-income tenth gains about £20 a year and the highest loses about £20.",
+    );
+  });
+});
+
+describe("winners and losers", () => {
+  it("shows a withheld row as withheld in every share, never as all unchanged", () => {
+    const rows = [{ measure_id: "package", year: 2027, gain_share: null, lose_share: null, survey_households: null, withheld: WITHHELD }];
+    render(<WinnersLosersCard rows={rows} years={years} year={years[0]} />);
+    const table = screen.getByTestId("winners-rows");
+    expect(within(table).getAllByText("withheld")).toHaveLength(4);
+    expect(table.textContent).not.toContain("100.0%");
+    expect(winnersCsv(winnersRows(rows, years))).toContain("2027-28,withheld,withheld,withheld");
+  });
+
+  it("shows each year's shares, with the little-change share the rest", () => {
+    const rows = [
+      { measure_id: "package", year: 2027, gain_share: 0.25, lose_share: 0.25, survey_households: "30+" },
+      { measure_id: "package", year: 2028, gain_share: 0.5, lose_share: 0.25, survey_households: "30+" },
+    ];
+    render(<WinnersLosersCard rows={rows} years={years} year={years[1]} />);
+    const table = screen.getByTestId("winners-rows");
+    expect(within(table).getAllByText("25.0%")).toHaveLength(4);
+    expect(within(table).getAllByText("50.0%")).toHaveLength(2);
+    expect(table.querySelector(".share-row.is-focus").textContent).toContain(years[1].label);
+  });
+});
+
+describe("council tax bands", () => {
+  it("is pending while results.json has no band cells", () => {
+    render(<CouncilTaxBandsCard cells={[]} year={years[0]} />);
+    expect(screen.getByText(PENDING)).toBeTruthy();
+  });
+
+  it("writes a withheld band as withheld in its CSV", () => {
+    const cells = [
+      { measure_id: "package", year: 2027, band: "A", avg_change_gbp: 12.5, survey_households: "30+" },
+      { measure_id: "package", year: 2027, band: "H", avg_change_gbp: null, survey_households: null, withheld: WITHHELD },
+    ];
+    const rows = bandRows(cells, 2027);
+    expect(rows.map((r) => r.withheld)).toEqual([false, true]);
+    const lines = bandCsv(rows, 2027).trim().split(/\r\n/);
+    expect(lines.slice(-2)).toEqual(["A,12.5", "H,withheld"]);
+    render(<CouncilTaxBandsCard cells={cells} year={years[0]} />);
+    expect(screen.queryByText(PENDING)).toBeNull();
+  });
+});

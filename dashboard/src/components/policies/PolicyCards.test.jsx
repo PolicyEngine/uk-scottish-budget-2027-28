@@ -1,0 +1,171 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import results from "../../../public/data/results.json";
+import PoliciesView from "../../views/PoliciesView";
+import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
+import { yearLabel } from "../../utils/displayYears";
+import { OPEN_VIEW_EVENT } from "../../utils/methodLink";
+import { isModelled, STATUS_LABEL, whyNotModelled } from "./policyStatus";
+import { cardFacts, cardPills, WHAT_CHANGES_PENDING } from "./PolicyCard";
+import { COSTING_PENDING, costingPreview, costingRows } from "./OfficialCosting";
+import { UNMODELLED_TITLE } from "./UnmodelledMeasures";
+
+const REPO = "https://github.com/PolicyEngine/uk-scottish-budget-2027-28";
+const catalogue = buildMeasureCatalogue(results.measures);
+const budgetYear = results.meta.years[0].year;
+const modelled = catalogue.measures.filter(isModelled);
+const notModelled = catalogue.measures.filter((m) => !isModelled(m));
+
+// Internal ids, route slugs and code paths, which no card may show
+const INTERNAL = /PLACEHOLDER|TRAP|measures\/|\b[a-z]+_[a-z_]+\b|dashboard-param|dashboard-structural|needs-pe-uk-first|not-computable/;
+
+function renderView(overrides = {}) {
+  const onShowEffect = vi.fn();
+  const view = render(
+    <PoliciesView
+      data={results}
+      catalogue={catalogue}
+      years={results.meta.years}
+      repoUrl={REPO}
+      onShowEffect={onShowEffect}
+      {...overrides}
+    />,
+  );
+  return { ...view, onShowEffect };
+}
+
+const cardOf = (id) => document.getElementById(`policy-${id}`);
+
+beforeEach(() => window.history.replaceState(null, "", "/?tab=policies"));
+afterEach(cleanup);
+
+describe("Policies view", () => {
+  it("gives every measure in results.json one card, with its anchor", () => {
+    renderView();
+    const cards = screen.getAllByTestId("policy-card");
+    expect(cards).toHaveLength(results.measures.length);
+    expect(screen.getAllByTestId("policy-card-text")).toHaveLength(results.measures.length);
+    for (const m of results.measures) expect(cardOf(m.id)).toBeTruthy();
+  });
+
+  it("lists the modelled measures in the catalogue's order, then those it does not model", () => {
+    renderView();
+    const order = screen.getAllByTestId("policy-card").map((card) => card.dataset.measure);
+    expect(order).toEqual([...modelled, ...notModelled].map((m) => m.id));
+    expect(modelled.length).toBeGreaterThan(0);
+    expect(notModelled.length).toBeGreaterThan(0);
+  });
+
+  it("shows no internal ids, route slugs or code paths anywhere on a card", () => {
+    renderView();
+    for (const card of screen.getAllByTestId("policy-card")) {
+      expect(card.textContent, card.dataset.measure).not.toMatch(INTERNAL);
+    }
+  });
+
+  it("says each status in plain words, and the route only where it adds to it", () => {
+    const placeholder = modelled[0];
+    expect(cardFacts(placeholder, budgetYear).map((f) => f.value)).toEqual([
+      yearLabel(budgetYear),
+      STATUS_LABEL[placeholder.status],
+      placeholder.route_label,
+    ]);
+    const ledger = { ...notModelled[0], status: "ledger", route_label: STATUS_LABEL.ledger };
+    expect(cardFacts(ledger, budgetYear).map((f) => f.key)).toEqual(["starts", "status"]);
+    expect(cardFacts({ status: "something-new" }, budgetYear)[1].value).toBe("Status not stated");
+  });
+
+  it("flags a measure that starts after the Budget year, and one already in current law", () => {
+    renderView();
+    const later = results.measures.filter((m) => m.first_year);
+    expect(later.length).toBeGreaterThan(0);
+    for (const m of later) {
+      expect(within(cardOf(m.id)).getByText(`From ${yearLabel(m.first_year)}`)).toBeTruthy();
+    }
+    for (const m of results.measures.filter((x) => x.in_baseline)) {
+      expect(within(cardOf(m.id)).getByText("Already in current law")).toBeTruthy();
+    }
+    expect(cardPills({})).toEqual([]);
+  });
+
+  it("offers See its effect for measures with figures only, and passes the measure", () => {
+    const { onShowEffect } = renderView();
+    const buttons = screen.getAllByRole("button", { name: /^See its effect:/ });
+    expect(buttons).toHaveLength(catalogue.displayable.length);
+    fireEvent.click(within(cardOf(catalogue.displayable[0].id)).getByRole("button", { name: /^See its effect:/ }));
+    expect(onShowEffect).toHaveBeenCalledWith(catalogue.displayable[0].id);
+  });
+
+  it("says What changes is not available for this analysis yet on each modelled card", () => {
+    renderView();
+    for (const m of modelled) {
+      const card = cardOf(m.id);
+      expect(within(card).getByText("What changes")).toBeTruthy();
+      expect(within(card).getByText("Not available for this analysis yet")).toBeTruthy();
+      expect(within(card).getByText(WHAT_CHANGES_PENDING)).toBeTruthy();
+    }
+    for (const m of notModelled) expect(within(cardOf(m.id)).queryByText("What changes")).toBeNull();
+  });
+
+  it("says why each measure it does not model is left out, in the registry's words", () => {
+    renderView();
+    for (const m of notModelled) {
+      const card = cardOf(m.id);
+      expect(within(card).getByText("Why we don't model it")).toBeTruthy();
+      expect(within(card).getByText(whyNotModelled(m))).toBeTruthy();
+    }
+  });
+
+  it("keeps the not-modelled cards closed until asked, and opens them for a link to one", () => {
+    renderView();
+    const toggle = screen.getByRole("button", { name: UNMODELLED_TITLE });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(cardOf(notModelled[0].id).closest("[hidden]")).toBeTruthy();
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(OPEN_VIEW_EVENT, { detail: { tab: "policies", anchor: `policy-${notModelled[0].id}` } }),
+      );
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(cardOf(notModelled[0].id).closest("[hidden]")).toBeNull();
+  });
+
+  it("opens the not-modelled section when the address links to one of its cards", () => {
+    window.history.replaceState(null, "", `/?tab=policies#policy-${notModelled[0].id}`);
+    renderView();
+    expect(screen.getByRole("button", { name: UNMODELLED_TITLE }).getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("links each card's model notes to the repository's issues", () => {
+    renderView();
+    const withIssues = results.measures.filter((m) => m.issues.length);
+    expect(withIssues.length).toBeGreaterThan(0);
+    for (const m of withIssues) {
+      // (a closed section's cards too)
+      const links = within(cardOf(m.id)).getAllByRole("link", { name: /^issue \d+/, hidden: true });
+      expect(links.map((a) => a.getAttribute("href"))).toEqual(m.issues.map((n) => `${REPO}/issues/${n}`));
+    }
+  });
+
+  it("says when an official costing fills in, and shows one from results.json once there", () => {
+    const m = notModelled[0];
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: UNMODELLED_TITLE }));
+    fireEvent.click(within(cardOf(m.id)).getByRole("button", { name: /Official costing/ }));
+    expect(within(cardOf(m.id)).getByText(COSTING_PENDING)).toBeTruthy();
+    cleanup();
+
+    // A synthetic costing row, not a published figure
+    const costings = [{ measure_id: m.id, year: budgetYear, official_value_bn: 1.23, source: "Test source", basis: "Test basis" }];
+    renderView({ data: { ...results, official_costings: costings } });
+    fireEvent.click(screen.getByRole("button", { name: UNMODELLED_TITLE }));
+    fireEvent.click(within(cardOf(m.id)).getByRole("button", { name: /Official costing/ }));
+    const table = within(cardOf(m.id)).getByTestId("official-costing");
+    expect(table.textContent).toContain("+£1.23bn");
+    expect(table.textContent).toContain(yearLabel(budgetYear));
+    expect(cardOf(m.id).textContent).toContain("Source: Test source");
+    expect(cardOf(m.id).textContent).toContain("Basis: Test basis");
+    expect(costingPreview(costingRows(costings, m.id))).toBe(`£bn, ${yearLabel(budgetYear)} · Source`);
+    expect(costingPreview([])).toBe("Not published yet");
+  });
+});

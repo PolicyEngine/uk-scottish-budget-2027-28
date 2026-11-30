@@ -1,0 +1,201 @@
+import { useRef, useState } from "react";
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import ChartCard from "../ChartCard";
+import NotAvailable from "../NotAvailable";
+import { TOOLTIP_PROPS } from "../ChartTooltip";
+import ControlBar from "../ControlBar";
+import UnitLabel from "../households/UnitLabel";
+import {
+  AXIS_LINE,
+  CHART_COLOURS,
+  GRID_PROPS,
+  TICK_STYLE,
+  UNSELECTED_OPACITY,
+  axisWidth,
+  barShape,
+  chartMargin,
+  divergingAxis,
+  useNarrowViewport,
+} from "../../utils/chartTheme";
+import { chartMotion } from "../../utils/chartMotion";
+import { CHART_LOGO } from "../../utils/chartLogo";
+import { formatCount, formatShare } from "../../utils/format";
+import { BASES, basisLabel, formatPoints, povertyCsv, povertyPoints, povertySentence } from "./povertyData";
+import "./poverty.css";
+
+// The address keeps the choice when it is not the default (?poverty=bhc)
+const PARAM = "poverty";
+
+function readBasis() {
+  if (typeof window === "undefined") return "ahc";
+  return new URLSearchParams(window.location.search).get(PARAM) === "bhc" ? "bhc" : "ahc";
+}
+
+function writeBasis(value) {
+  if (typeof window === "undefined") return;
+  const params = new URLSearchParams(window.location.search);
+  if (value === "bhc") params.set(PARAM, value);
+  else params.delete(PARAM);
+  const search = params.toString();
+  window.history.replaceState(window.history.state, "", `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`);
+}
+
+const INFO = {
+  shows:
+    "The change in the share of children in Scotland in relative poverty, with every measure together, in each year; the band's year is the darker bar.",
+  how: [
+    "One run of every measure together against current law: poverty changes do not add across measures, so they do not follow the policy selection.",
+    "A fall in poverty is drawn in the gain colour, a rise in the loss colour.",
+  ],
+  definitions: [{ ref: "relativePoverty" }, { ref: "housingCosts" }, { ref: "points" }, { ref: "withheld" }],
+};
+
+function YearTick({ x, y, payload, withheld }) {
+  const isWithheld = withheld.has(payload?.value);
+  return (
+    <g transform={`translate(${x},${y})`}>
+      {isWithheld && <title>{`${payload.value}: withheld, as it rests on too few survey households`}</title>}
+      <text dy={12} textAnchor="middle" fontSize={12} fill={CHART_COLOURS.tick}>
+        {payload?.value}
+      </text>
+      {isWithheld && (
+        <text dy={26} textAnchor="middle" fontSize={11} fontStyle="italic" fill={CHART_COLOURS.tick}>
+          withheld
+        </text>
+      )}
+    </g>
+  );
+}
+
+function PovertyTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0].payload;
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-label">{point.label}</p>
+      <div className="chart-tooltip-row">
+        <span className="chart-tooltip-name">Change in the rate</span>
+        <span className="chart-tooltip-value">{point.withheld ? "withheld" : formatPoints(point.change)}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Child poverty, every measure together, in the Autumn Budget dashboard's
+ * poverty card style (its SummaryMetricChart): the change in the rate by
+ * year, the band's year full strength and the others faded, with before or
+ * after housing costs in its Options; under it the band's year's figures
+ * (current law, with the measures, children). The Scottish template's
+ * child poverty table, drawn as a card. Shown once the model has run.
+ */
+export default function ChildPovertyCard({ rows = [], years, year }) {
+  const chartRef = useRef(null);
+  const narrow = useNarrowViewport();
+  const [basis, setBasis] = useState(readBasis);
+  const points = povertyPoints(rows, years, basis);
+  const published = points.some((p) => !p.missing);
+  const current = points.find((p) => p.year === year.year);
+  const withheld = new Set(points.filter((p) => p.withheld).map((p) => p.label));
+  const plotted = points.filter((p) => !p.missing).map((p) => ({ ...p, bar: p.change }));
+  const { domain, ticks } = divergingAxis([0, ...plotted.filter((p) => !p.withheld).map((p) => p.change)]);
+  const tickFormat = (value) => `${value < 0 ? "-" : value > 0 ? "+" : ""}${Math.abs(value).toFixed(1)}`;
+  const title = "Change in the child poverty rate";
+  const controls = (
+    <ControlBar
+      name="Change in the child poverty rate"
+      options={[
+        {
+          label: "Housing costs",
+          value: basis,
+          onChange: (value) => {
+            setBasis(value);
+            writeBasis(value);
+          },
+          options: BASES,
+        },
+      ]}
+    />
+  );
+  const tiles = current && !current.missing && [
+    { key: "baseline", label: "Children in poverty, current law", value: current.withheld ? "withheld" : formatShare(current.baseline) },
+    { key: "reform", label: "Children in poverty, with the measures", value: current.withheld ? "withheld" : formatShare(current.reform) },
+    { key: "count", label: "Children in poverty, change", value: current.withheld ? "withheld" : formatCount(current.count) },
+  ];
+  return (
+    <ChartCard
+      icon="users"
+      title={title}
+      description={
+        povertySentence(current, basis) ??
+        `The change in the share of children in relative poverty ${basisLabel(basis).toLowerCase()}, every measure together.`
+      }
+      controls={controls}
+      download={
+        published
+          ? {
+              chartRef,
+              name: `child-poverty-${basis}`,
+              exportOptions: { title: `${title}, ${basisLabel(basis).toLowerCase()}`, logo: CHART_LOGO },
+              csv: () => povertyCsv(points, basis),
+            }
+          : null
+      }
+      downloadDisabledReason="Nothing to download until the model has run"
+      chartRef={chartRef}
+      info={published ? { info: INFO } : null}
+      testId="child-poverty-card"
+    >
+      {published ? (
+        <>
+          <ResponsiveContainer width="100%" height={300} initialDimension={{ width: 900, height: 300 }}>
+            <BarChart data={plotted} margin={chartMargin(narrow)}>
+              <CartesianGrid {...GRID_PROPS} />
+              <XAxis
+                dataKey="label"
+                tick={<YearTick withheld={withheld} />}
+                axisLine={AXIS_LINE}
+                tickLine={false}
+                interval={0}
+                height={withheld.size ? 48 : 32}
+              />
+              <YAxis
+                domain={domain}
+                ticks={ticks}
+                tickFormatter={tickFormat}
+                tick={TICK_STYLE}
+                width={axisWidth(ticks, tickFormat)}
+                axisLine={false}
+                tickLine={false}
+              />
+              <ReferenceLine y={0} stroke={CHART_COLOURS.zeroLine} strokeWidth={1} />
+              <Tooltip {...TOOLTIP_PROPS} cursor={{ fill: CHART_COLOURS.hover }} content={<PovertyTooltip />} />
+              <Bar dataKey="bar" name="Change in the rate" shape={barShape(["bar"])} {...chartMotion()}>
+                {plotted.map((p) => (
+                  <Cell
+                    key={p.year}
+                    fill={(p.change ?? 0) <= 0 ? CHART_COLOURS.gain : CHART_COLOURS.loss}
+                    fillOpacity={p.year === year.year ? 1 : UNSELECTED_OPACITY}
+                  />
+                ))}
+              </Bar>
+              <UnitLabel text="Change (points)" />
+            </BarChart>
+          </ResponsiveContainer>
+          {tiles && (
+            <div className="stat-tiles-row poverty-tiles" style={{ "--stat-count": tiles.length }} data-testid="poverty-tiles">
+              {tiles.map((t) => (
+                <div key={t.key} className="stat-tile">
+                  <p className={`stat-value${t.value === "withheld" ? " withheld" : ""}`}>{t.value}</p>
+                  <p className="stat-label">{t.label}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
+        <NotAvailable kind="pending" height={300} />
+      )}
+    </ChartCard>
+  );
+}

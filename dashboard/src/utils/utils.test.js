@@ -1,10 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { decileRows } from "../components/DistributionalChart";
-import { curveRows } from "../components/IncomeTaxCurve";
+import { decileRows } from "../components/households/decileData";
+import { curveRows } from "../components/ruk/curveData";
 import { calculatorMeasures, chartedMeasures } from "./calculatorOnlyMeasures";
-import { yearColour } from "./chartTheme";
 import { formatBn, toCsv } from "./format";
 import { policyDetail } from "./policyDetails";
 
@@ -52,14 +49,7 @@ describe("utils", () => {
     expect(formatBn(-0.2)).toBe("−£0.20bn");
     expect(formatBn(null)).toBe("–");
     expect(toCsv([{ a: 1, b: "x,y" }])).toBe('a,b\n1,"x,y"');
-    expect(() => yearColour(5)).toThrow();
   });
 
-  it("components take colours from chartTheme, never a hex literal", () => {
-    const dir = resolve(__dirname, "../components");
-    for (const file of readdirSync(dir).filter((f) => f.endsWith(".jsx") && !f.includes(".test."))) {
-      const source = readFileSync(resolve(dir, file), "utf8").replace(/var\([^)]*\)/g, "");
-      expect(source, file).not.toMatch(/#[0-9a-fA-F]{6}\b/);
-    }
-  });
+  // Colours: src/colourGuard.test.js checks every file (docs/COLOURS.md)
 });

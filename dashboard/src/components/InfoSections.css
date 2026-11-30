@@ -1,0 +1,118 @@
+/* A card's "About this chart" (InfoSections): short sections, each an
+   icon and heading over bullets, in a fixed order. Compact text: 0.9rem,
+   line-height 1.5. */
+.info-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--pe-gray-700);
+  container-type: inline-size;
+}
+
+.info-section {
+  min-width: 0;
+}
+
+.info-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 1px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--pe-gray-800);
+}
+
+.info-heading svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: var(--pe-teal-700);
+}
+
+/* The body lines up with the heading's text, past the icon */
+.info-body {
+  min-width: 0;
+  padding-left: 23px;
+}
+
+.info-text {
+  margin: 0;
+}
+
+.info-list {
+  margin: 0;
+  padding-left: 16px;
+  list-style: disc;
+}
+
+.info-list li + li {
+  margin-top: 2px;
+}
+
+.info-list li::marker {
+  color: var(--pe-gray-400);
+}
+
+/* A point's own points (the policies with no effect): open circles, close under their lead */
+.info-list.info-sublist {
+  margin-top: 2px;
+  list-style: circle;
+}
+
+.info-text > div > .info-list.info-sublist {
+  list-style: disc;
+}
+
+/* Definitions: compact rows, the term in semibold, a dash, then its meaning */
+.info-terms {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.info-term dt {
+  display: inline;
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.info-term dd {
+  display: inline;
+  margin: 0;
+  color: var(--pe-gray-600);
+}
+
+.info-sections a {
+  color: var(--pe-teal-700);
+  text-underline-offset: 2px;
+}
+
+.info-date,
+.info-source-note {
+  color: var(--pe-gray-600);
+}
+
+/* "More in Methodology:" the card's section and its shared terms, last */
+.info-method {
+  margin: 0;
+  padding-left: 23px;
+  font-weight: 500;
+}
+
+.info-method-label {
+  font-weight: 400;
+  color: var(--pe-gray-600);
+}
+
+.info-method a {
+  text-decoration: none;
+}
+
+.info-method a:hover {
+  text-decoration: underline;
+}

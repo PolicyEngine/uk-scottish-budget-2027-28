@@ -1,0 +1,157 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
+import HeadlineTiles, { revenueTile } from "./HeadlineTiles";
+import OfficialCostingsCard from "./OfficialCostingsCard";
+import RevenueImpactCard from "./RevenueImpactCard";
+import { comparisonCsv, comparisonRows, comparisonSentence } from "./officialCostings";
+import { laterRevenueNote, revenueChartData, revenueCsv, revenueSentence, withheldFigures } from "./revenueData";
+
+afterEach(cleanup);
+
+// Synthetic measures: illustrative values, not model figures. A figure
+// resting on too few survey households comes with value_bn null and the
+// reason in `withheld` (src/scottish_budget/publication.py).
+const WITHHELD = "fewer than 3 survey households";
+const YEARS = [
+  { year: 2027, label: "2027-28" },
+  { year: 2028, label: "2028-29" },
+];
+const ROWS = [
+  {
+    id: "a",
+    name: "Measure A",
+    description: "A",
+    topic: "income_tax",
+    budgetary_impact: [
+      { year: 2027, value_bn: -0.25, survey_households: "30+" },
+      { year: 2028, value_bn: -0.2, survey_households: "30+" },
+    ],
+  },
+  {
+    id: "b",
+    name: "Measure B",
+    description: "B",
+    topic: "social_security",
+    budgetary_impact: [
+      { year: 2027, value_bn: null, survey_households: null, withheld: WITHHELD },
+      { year: 2028, value_bn: 0.1, survey_households: "<10" },
+    ],
+  },
+  { id: "c", name: "Measure C", description: "C", topic: "other", budgetary_impact: null },
+];
+const catalogue = buildMeasureCatalogue(ROWS);
+const charted = catalogue.displayable;
+const withCatalogue = (node) => <MeasureCatalogueProvider catalogue={catalogue}>{node}</MeasureCatalogueProvider>;
+
+describe("revenue data", () => {
+  it("gives a withheld figure no value, lists it, and leaves it out of the net", () => {
+    const data = revenueChartData(charted, YEARS);
+    const a = catalogue.byId.get("a").seriesKey;
+    const b = catalogue.byId.get("b").seriesKey;
+    expect(data[0][b]).toBeNull();
+    expect(data[0].withheld).toEqual([b]);
+    expect(data[0].netImpact).toBe(-0.25);
+    expect(data[1][a]).toBe(-0.2);
+    expect(data[1].netImpact).toBe(-0.1);
+    expect(withheldFigures(charted, YEARS).map((w) => [w.measure.id, w.label])).toEqual([["b", "2027-28"]]);
+  });
+
+  it("has no net when every figure in a year is withheld, never 0", () => {
+    const only = charted.filter((m) => m.id === "b");
+    expect(revenueChartData(only, YEARS)[0].netImpact).toBeNull();
+  });
+
+  it("writes withheld in the CSV, not a blank or 0", () => {
+    const csv = revenueCsv(revenueChartData(charted, YEARS), charted);
+    const lines = csv.replace(/^﻿/, "").split("\r\n");
+    const header = lines[2].split(",");
+    const first = lines[3].split(",");
+    expect(first[header.indexOf("Measure B")]).toBe("withheld");
+    expect(first[header.indexOf("Measure A")]).toBe("-0.25");
+    expect(csv).toContain("the net change leaves it out");
+  });
+
+  it("says a withheld figure is left out of the year's net", () => {
+    expect(revenueSentence(-0.25, "2027-28", 1)).toBe(
+      "In 2027-28, the selected policies cost the Scottish Government £250 million. This leaves out 1 withheld figure.",
+    );
+    expect(revenueSentence(null, "2027-28", 2)).toBe("In 2027-28, every selected figure is withheld.");
+    expect(revenueSentence(0.3, "2028-29")).toBe("In 2028-29, the selected policies raise £300 million for the Scottish Government.");
+  });
+
+  it("names a later year that turns the picture round, never a figure", () => {
+    expect(laterRevenueNote(-0.3, [{ yearLabel: "2028-29", net: 0.4 }])).toBe(
+      "Later years differ: in 2028-29, the selected policies raise revenue.",
+    );
+    expect(laterRevenueNote(-0.3, [{ yearLabel: "2028-29", net: -0.2 }])).toBeNull();
+  });
+});
+
+describe("headline figures", () => {
+  it("leaves a withheld cost out of the revenue total and says so", () => {
+    const tile = revenueTile(charted, YEARS[0], false);
+    expect(tile.value).toBe("−£250m");
+    expect(tile.sub).toContain("Leaves out 1 withheld figure.");
+  });
+
+  it("shows withheld rows as withheld and empty tables as pending", () => {
+    const versus = [{ year: 2027, scenario: "with_measures", share_paying_less: null, withheld: WITHHELD }];
+    const poverty = [{ year: 2027, group: "children", basis: "ahc", change_count: null, withheld: WITHHELD }];
+    render(<HeadlineTiles measures={charted} year={YEARS[0]} versus={versus} poverty={poverty} />);
+    expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("withheld");
+    expect(screen.getByTestId("tile-child-poverty").textContent).toContain("withheld");
+    cleanup();
+    render(<HeadlineTiles measures={charted} year={YEARS[0]} />);
+    expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("Shown once the measures are run");
+    expect(screen.getByTestId("tile-child-poverty").textContent).toContain("—");
+  });
+});
+
+describe("revenue impact card", () => {
+  it("draws no bar for a withheld figure and names it under the key", () => {
+    render(withCatalogue(<RevenueImpactCard measures={charted} years={YEARS} selectedYear={2027} meta={{ headline_floor: 3 }} />));
+    const card = screen.getByTestId("revenue-impact");
+    // Measure A in both years and Measure B in 2028-29: B's 2027-28 is withheld
+    expect(card.querySelectorAll("path.recharts-rectangle")).toHaveLength(3);
+    expect(card.querySelectorAll(".selected-year-shade")).toHaveLength(1);
+    expect(screen.getByTestId("revenue-withheld").textContent).toMatch(/Measure B, 2027-28: withheld/);
+    expect(screen.getByTestId("revenue-sentence").textContent).toContain("This leaves out 1 withheld figure.");
+  });
+});
+
+describe("official costings comparison", () => {
+  const costings = [
+    { measure_id: "a", year: 2027, official_value_bn: -0.3, source: "Synthetic source", basis: "post-behavioural" },
+    { measure_id: "b", year: 2027, official_value_bn: -0.05, source: "Synthetic source", basis: "post-behavioural" },
+  ];
+
+  it("says when it fills in while there are no official costings", () => {
+    render(withCatalogue(<OfficialCostingsCard costings={[]} measures={charted} year={YEARS[0]} />));
+    expect(screen.getByTestId("official-pending").textContent).toContain(
+      "Filled from the Scottish Fiscal Commission's costings when they are published.",
+    );
+  });
+
+  it("never differences a withheld estimate", () => {
+    const rows = comparisonRows(costings, charted, 2027);
+    expect(rows.map((row) => row.id)).toEqual(["a", "b"]);
+    const withheld = rows.find((row) => row.id === "b");
+    expect(withheld.peWithheld).toBe(true);
+    expect(withheld.pe).toBeNull();
+    const csv = comparisonCsv(rows, { title: "T" });
+    const line = csv.split("\r\n").find((l) => l.startsWith("Measure B"));
+    expect(line.split(",").slice(1, 4)).toEqual(["withheld", "-0.05", "withheld"]);
+    expect(comparisonSentence(rows)).toContain("1 of ours is withheld");
+  });
+
+  it("renders the rows once costings exist, with withheld in the table", () => {
+    render(withCatalogue(<OfficialCostingsCard costings={costings} measures={charted} year={YEARS[0]} />));
+    expect(screen.getByTestId("official-chart")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Show as table" }));
+    const table = screen.getByTestId("official-table");
+    const row = within(table).getByText("Measure B").closest("tr");
+    expect(within(row).getAllByText("withheld")).toHaveLength(2);
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+  });
+});
