@@ -18,7 +18,11 @@ def test_guard_catches_ids_floor_and_area_codes(tmp_path):
             {
                 "rows": [
                     {"person_id": 1},
-                    {"avg_change_gbp": 3.0, "n_records": 4},
+                    {
+                        "avg_change_gbp": 3.0,
+                        "n_records": 40,
+                        "n_survey_households": 4,
+                    },
                     {"code": "S12000033"},
                 ]
             }
@@ -28,9 +32,39 @@ def test_guard_catches_ids_floor_and_area_codes(tmp_path):
     problems = check_public_data.check_folder(tmp_path)
     text = "\n".join(problems)
     assert "identifier" in text
-    assert "4 records" in text
+    assert "4 survey households" in text
     assert "area codes" in text
     assert "only .json and .csv" in text
+
+
+def test_guard_counts_survey_households_not_rows(tmp_path):
+    """A cell on enough rows but too few survey households fails, and so
+    does a cell counted in rows only (#22). Withheld cells pass."""
+    cells = [
+        {"avg_change_gbp": 3.0, "n_records": 40, "n_survey_households": 9},
+        {"pct_change": 0.1, "n_records": 40},
+        {"avg_change_gbp": None, "n_records": 40, "n_survey_households": 3},
+        {"avg_change_gbp": 3.0, "n_records": 40, "n_survey_households": 10},
+        {"avg_change_gbp": None, "n_records": 3, "n_survey_households": None},
+    ]
+    (tmp_path / "cells.json").write_text(json.dumps({"cells": cells}))
+    (tmp_path / "cells.csv").write_text(
+        "avg_change_gbp,n_records,n_survey_households\n"
+        "3.0,40,9\n"
+        "3.0,40,\n"
+        "3.0,40,10\n"
+        ",3,\n"
+    )
+    problems = check_public_data.check_folder(tmp_path)
+    assert len(problems) == 5, problems
+    text = "\n".join(problems)
+    assert "cells[0].avg_change_gbp: value on a cell of 9 survey" in text
+    assert (
+        "cells[1].pct_change: value on a cell with no survey-household" in text
+    )
+    assert "cells[2].n_survey_households: a count below the floor" in text
+    assert "row 0.avg_change_gbp: value on a cell of 9 survey" in text
+    assert "row 1.avg_change_gbp: value on a cell with no survey" in text
 
 
 def test_guard_catches_a_local_directory(tmp_path):

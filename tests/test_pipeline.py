@@ -84,10 +84,25 @@ def test_no_internal_notes_or_jargon_in_public_text():
             assert row["reason"] != row["basis_note"]
 
 
-def test_floor_withholds_small_cells():
-    cells = apply_floor([{"avg_change_gbp": 5.0, "n_records": 3}])
-    assert cells[0]["avg_change_gbp"] is None
-    assert "withheld" in cells[0]
+def test_floor_counts_survey_households_not_rows():
+    thin, uncounted, enough = apply_floor(
+        [
+            {"avg_change_gbp": 5.0, "n_records": 40, "n_survey_households": 9},
+            {"avg_change_gbp": 5.0, "n_records": 40},
+            {
+                "avg_change_gbp": 5.0,
+                "n_records": 12,
+                "n_survey_households": 10,
+            },
+        ]
+    )
+    assert thin["avg_change_gbp"] is None
+    assert thin["withheld"] == "fewer than 10 survey households"
+    # No count below the floor is published.
+    assert thin["n_survey_households"] is None
+    assert uncounted["avg_change_gbp"] is None
+    assert uncounted["withheld"] == "no survey-household count"
+    assert enough["avg_change_gbp"] == 5.0 and "withheld" not in enough
 
 
 def test_validation_rejects_a_zero_for_a_not_computable_measure(template):

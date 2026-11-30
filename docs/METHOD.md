@@ -52,7 +52,7 @@ Air Departure Tax, non-domestic rates, behaviour in Land and Buildings Transacti
 
 ## Disclosure
 
-Public files carry no record identifiers or weights. A cell resting on fewer than 10 survey households is withheld.
+Public files carry no record identifiers or weights. A cell resting on fewer than 10 survey households is withheld. Microcosm holds several rows per survey household, so a cell counts distinct survey households (`source_household_id`), not rows. A change rests on the survey households whose net income changes: a decile where two survey households gain is withheld, however many others it holds. A withheld cell shows no count (#22).
 
 ## Geography
 

@@ -14,7 +14,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `forecast` | `{vintage, source_url}` | The forecast overlay |
 | `basis` | object | The declared basis (METHOD.md) |
 | `years` | list of `{year, label}` | Policy years, e.g. `{2027, "2027-28"}` |
-| `disclosure_floor` | int | Survey households below which a cell is withheld (10) |
+| `disclosure_floor` | int | Survey households (not Microcosm rows) below which a cell is withheld (10) |
 
 ## measures[]
 
@@ -34,8 +34,8 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 
 ## Tables
 
-- `decile_impact[]`: `{measure_id, year, decile, avg_change_gbp, pct_change, n_records}`, by Scottish decile, per measure (they add across measures). `pct_change` is in per cent. Values are null with `withheld` set below the floor.
-- `winners_losers[]`, `poverty[]`, `council_tax_bands[]`, `scotland_vs_rest_of_uk[]`: from the package run (`measure_id` `package`), because they do not add across measures.
+- `decile_impact[]`: `{measure_id, year, decile, avg_change_gbp, pct_change, n_records, n_survey_households}`, by Scottish decile, per measure (they add across measures). `pct_change` is in per cent. `n_records` counts Microcosm rows. `n_survey_households` counts the distinct survey households the value rests on: those whose net income changes, or every household in the cell where none does. Below the floor, the values and `n_survey_households` are null and `withheld` gives the reason.
+- `winners_losers[]`, `poverty[]`, `council_tax_bands[]`, `scotland_vs_rest_of_uk[]`: from the package run (`measure_id` `package`), because they do not add across measures. `council_tax_bands[]` cells (`{measure_id, year, band, avg_change_gbp, n_records, n_survey_households}`) are floored as decile cells are.
 - `official_costings[]`: `{measure_id, year, official_value_bn, source, basis}` once the costings file exists.
 - `households[]`: `{id, label, year, baseline_net_income, reform_net_income, change, rest_of_uk_net_income, scotland_minus_rest_of_uk}`, £ a year. All null in the pre-release file.
 - `income_tax_curve[]`: `{year, gross, scotland_current_law, scotland_with_measures, rest_of_uk}`, a single adult's income tax at each £1,000 of gross earnings to £150,000 in the Budget year. Empty in the pre-release file.

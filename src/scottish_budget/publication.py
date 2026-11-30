@@ -3,7 +3,9 @@
 The figures come from UKDS-licensed survey microdata, so public files
 carry no record identifiers or weights, and any cell resting on fewer than
 ``DISCLOSURE_FLOOR`` survey households is withheld (published as null with
-a reason, never as 0).
+a reason, never as 0). A cell's ``n_survey_households`` counts distinct
+survey households (``national.survey_households``); ``n_records`` counts
+Microcosm rows, several to a survey household, and sets nothing (#22).
 """
 
 import hashlib
@@ -12,6 +14,8 @@ import json
 from scottish_budget import sign_off
 
 DISCLOSURE_FLOOR = 10
+VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
+FLOORED_TABLES = ("decile_impact", "council_tax_bands")
 
 FORBIDDEN_KEYS = frozenset(
     {
@@ -63,17 +67,56 @@ class PublicationError(ValueError):
 
 
 def apply_floor(cells: list[dict], floor: int = DISCLOSURE_FLOOR):
-    """Withhold cells with fewer than ``floor`` records (value -> None)."""
+    """Withhold cells resting on fewer than ``floor`` survey households:
+    values become None and the count is dropped, so no count below the
+    floor is published. A cell without a survey-household count is
+    withheld too."""
     out = []
     for cell in cells:
         cell = dict(cell)
-        if cell.get("n_records", 0) < floor:
-            for key in ("avg_change_gbp", "pct_change", "value"):
+        n = cell.get("n_survey_households")
+        if n is None or n < floor:
+            for key in VALUE_KEYS:
                 if key in cell:
                     cell[key] = None
-            cell["withheld"] = "fewer than %d survey households" % floor
+            cell["n_survey_households"] = None
+            cell["withheld"] = (
+                "no survey-household count"
+                if n is None
+                else "fewer than %d survey households" % floor
+            )
         out.append(cell)
     return out
+
+
+def floor_problems(results: dict) -> list[str]:
+    """Cells in the floored tables that break the survey-household floor:
+    a value on a cell below it or with no survey-household count (a
+    partial made before #22), or a count below it shown at all."""
+    floor = results.get("meta", {}).get("disclosure_floor", DISCLOSURE_FLOOR)
+    problems = []
+    for table in FLOORED_TABLES:
+        for cell in results.get(table, []):
+            where = "{} cell {}/{}/{}".format(
+                table,
+                cell.get("measure_id"),
+                cell.get("decile", cell.get("band")),
+                cell.get("year"),
+            )
+            n = cell.get("n_survey_households")
+            shown = any(cell.get(key) is not None for key in VALUE_KEYS)
+            if shown and not isinstance(n, int):
+                problems.append(
+                    f"{where}: no survey-household count (made before "
+                    "survey households were counted: re-run the measure)"
+                )
+            elif isinstance(n, int) and n < floor:
+                problems.append(
+                    f"{where}: below the disclosure floor"
+                    if shown
+                    else f"{where}: a count below the disclosure floor"
+                )
+    return problems
 
 
 def _walk_keys(obj, path="$"):
@@ -142,18 +185,7 @@ def validate_results(results: dict) -> None:
                 problems.append(
                     f"{table}: unknown measure {cell.get('measure_id')!r}"
                 )
-    for cell in [
-        *results.get("decile_impact", []),
-        *results.get("council_tax_bands", []),
-    ]:
-        n = cell.get("n_records", 0)
-        if n < meta.get("disclosure_floor", DISCLOSURE_FLOOR) and (
-            cell.get("avg_change_gbp") is not None
-        ):
-            problems.append(
-                f"decile cell {cell.get('measure_id')}/{cell.get('decile')}: "
-                "below the disclosure floor"
-            )
+    problems += floor_problems(results)
     if problems:
         raise PublicationError("; ".join(problems))
 

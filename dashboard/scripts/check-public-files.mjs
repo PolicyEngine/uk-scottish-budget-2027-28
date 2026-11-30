@@ -1,8 +1,10 @@
 // Build-time guard on public/data (the JavaScript twin of
 // scripts/check_public_data.py). Fails the build if a public file carries
 // record identifiers or weights, a value on a cell below the floor of 10
-// survey households, or area codes; or if results.json is a placeholder
-// file without its placeholder flag and notice.
+// survey households (n_survey_households; n_records counts Microcosm rows,
+// several to a survey household, #22) or with no such count, a count below
+// the floor, or area codes; or if results.json is a placeholder file
+// without its placeholder flag and notice.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -20,8 +22,11 @@ function walk(obj, where) {
       if (FORBIDDEN.has(k.toLowerCase())) problems.push(`${where}.${k}: identifier or weight`);
       walk(v, `${where}.${k}`);
     }
-    if (Number.isInteger(obj.n_records) && obj.n_records < FLOOR) {
-      for (const k of VALUE_KEYS) if (obj[k] !== null && obj[k] !== undefined) problems.push(`${where}.${k}: below the floor`);
+    if ("n_records" in obj || "n_survey_households" in obj) {
+      const n = Number.isInteger(obj.n_survey_households) ? obj.n_survey_households : null;
+      const shown = VALUE_KEYS.filter((k) => obj[k] !== null && obj[k] !== undefined);
+      if (shown.length && n === null) problems.push(`${where}.${shown[0]}: value on a cell with no survey-household count`);
+      else if (n !== null && n < FLOOR) problems.push(shown.length ? `${where}.${shown[0]}: below the floor` : `${where}.n_survey_households: a count below the floor`);
     }
   }
 }

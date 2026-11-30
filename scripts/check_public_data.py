@@ -5,7 +5,10 @@ The repository is public and the figures come from UKDS-licensed survey
 microdata. This fails if any file under dashboard/public/data:
 
 1. carries a record identifier or a weight (by key name);
-2. carries a cell below the survey-household floor with a value in it;
+2. carries a value on a cell resting on fewer than 10 survey households,
+   or on a cell counted in rows only: ``n_survey_households`` counts
+   distinct survey households, and ``n_records`` Microcosm rows, several
+   to a survey household (#22). A count below the floor is never shown;
 3. carries area codes (Scottish council S12, Scottish Parliament S16,
    UK constituency S14/E14/W07/N06, data zone S01), which would need a
    reviewed reference-geography file first;
@@ -41,6 +44,24 @@ LOCAL_PATH = re.compile(
     r"|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]"
 )
 VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
+COUNT_KEYS = ("n_records", "n_survey_households")
+
+
+def _floor(n, shown, where):
+    """Problems with a counted cell: ``n`` is its survey-household count
+    (None if absent) and ``shown`` the value keys that hold a value."""
+    if shown and n is None:
+        return [
+            f"{where}.{shown[0]}: value on a cell with no survey-household "
+            "count (rows are not survey households)"
+        ]
+    if n is not None and n < FLOOR:
+        if shown:
+            return [
+                f"{where}.{shown[0]}: value on a cell of {n} survey households"
+            ]
+        return [f"{where}.n_survey_households: a count below the floor"]
+    return []
 
 
 def _walk(obj, where, problems):
@@ -49,13 +70,10 @@ def _walk(obj, where, problems):
             if str(key).lower() in FORBIDDEN:
                 problems.append(f"{where}.{key}: identifier or weight")
             _walk(value, f"{where}.{key}", problems)
-        n = obj.get("n_records")
-        if isinstance(n, int) and n < FLOOR:
-            for key in VALUE_KEYS:
-                if obj.get(key) is not None:
-                    problems.append(
-                        f"{where}.{key}: value on a cell of {n} records"
-                    )
+        if any(key in obj for key in COUNT_KEYS):
+            n = obj.get("n_survey_households")
+            shown = [key for key in VALUE_KEYS if obj.get(key) is not None]
+            problems += _floor(n if isinstance(n, int) else None, shown, where)
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems)
@@ -75,11 +93,15 @@ def check_file(path: Path) -> list[str]:
         for field in reader.fieldnames or []:
             if field.lower() in FORBIDDEN:
                 problems.append(f"{path}: column {field}")
+        counted = any(key in (reader.fieldnames or []) for key in COUNT_KEYS)
         for i, row in enumerate(reader):
-            n = row.get("n_records")
-            if n and n.isdigit() and int(n) < FLOOR:
-                if any(row.get(k) not in (None, "") for k in VALUE_KEYS):
-                    problems.append(f"{path} row {i}: below the floor")
+            if not counted:
+                continue
+            n = row.get("n_survey_households") or ""
+            shown = [k for k in VALUE_KEYS if row.get(k) not in (None, "")]
+            problems += _floor(
+                int(n) if n.isdigit() else None, shown, f"{path} row {i}"
+            )
     else:
         problems.append(f"{path}: only .json and .csv are allowed")
     return problems

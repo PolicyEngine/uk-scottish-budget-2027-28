@@ -293,6 +293,52 @@ def test_managed_runs_start_from_the_repository_root(monkeypatch, tmp_path):
     assert sim.scottish_budget_provenance["runtime_dataset_source"] == (
         "data/file.h5"
     )
+    # Survey households are read from the file it loaded (#22).
+    assert sim.scottish_budget_dataset_file == engine.ROOT / "data/file.h5"
+
+
+def test_survey_households_follow_the_simulation_order(monkeypatch, tmp_path):
+    import types
+
+    import numpy as np
+    import pytest
+
+    from scottish_budget import engine
+
+    table = (np.array([10, 11, 12, 13]), np.array([7, 7, 8, 9]))
+    monkeypatch.setattr(engine, "survey_household_table", lambda path: table)
+
+    def sim_with(ids):
+        return types.SimpleNamespace(
+            scottish_budget_dataset_file=tmp_path / "file.h5",
+            calculate=lambda name, year, map_to: types.SimpleNamespace(
+                values=np.array(ids)
+            ),
+        )
+
+    found = engine.survey_household_ids(sim_with([13, 10, 12, 11]), 2027)
+    assert list(found) == [9, 7, 8, 7]
+    with pytest.raises(engine.DatasetMismatch, match="missing"):
+        engine.survey_household_ids(sim_with([10, 14]), 2027)
+
+
+def test_survey_households_are_read_from_the_household_table(tmp_path):
+    import pytest
+
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("tables")
+    from scottish_budget import engine
+
+    path = tmp_path / "file.h5"
+    pd.DataFrame(
+        {"household_id": [12, 10, 11], "source_household_id": [8, 7, 7]}
+    ).to_hdf(path, key="household")
+    ids, sources = engine.survey_household_table(str(path))
+    assert list(ids) == [10, 11, 12] and list(sources) == [7, 7, 8]
+    bare = tmp_path / "bare.h5"
+    pd.DataFrame({"household_id": [1]}).to_hdf(bare, key="household")
+    with pytest.raises(engine.DatasetMismatch, match="source_household_id"):
+        engine.survey_household_table(str(bare))
 
 
 def test_local_paths_are_recorded_relative_to_the_repository(tmp_path):

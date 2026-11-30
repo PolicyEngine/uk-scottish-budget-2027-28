@@ -15,13 +15,20 @@ ranked within Scotland and weighted by people (household weight times
 household size), as the Scottish Government's distributional analysis
 ranks them. Budgetary impact is static: minus the weighted change in
 Scottish household net income.
+
+The disclosure floor counts survey households (``survey_households``),
+not Microcosm rows: several rows share one survey household (#22).
 """
 
 import gc
 
 import numpy as np
 
-from scottish_budget.engine import build_microsimulation, simulation_provenance
+from scottish_budget.engine import (
+    build_microsimulation,
+    simulation_provenance,
+    survey_household_ids,
+)
 from scottish_budget.publication import DISCLOSURE_FLOOR, apply_floor
 from scottish_budget.years import POLICY_YEARS, fiscal_year_label
 
@@ -53,6 +60,7 @@ def _read(sim, years) -> dict:
             "person_weight": sim.calculate(
                 "person_weight", year, map_to="person"
             ).values,
+            "survey_household": survey_household_ids(sim, year),
         }
         for name in HOUSEHOLD_VARIABLES:
             frame[name] = sim.calculate(name, year, map_to="household").values
@@ -85,6 +93,24 @@ def scottish_deciles(income, weight) -> np.ndarray:
     return ranks
 
 
+def survey_households(source, weight, change) -> int:
+    """The number of distinct survey households a cell's value rests on.
+
+    Rows made from one survey household share its ``source`` id and count
+    once (#22). A change rests on the households with weight whose net
+    income changes, as ``policyengine.disclosure`` counts support: a decile
+    where two survey households gain rests on those two, however many
+    others it holds. Where none changes, the value is 0 and rests on every
+    household with weight in the cell, so an empty or thin cell is still
+    withheld, never shown as 0. A row without weight counts for nothing.
+    """
+    source = np.asarray(source)
+    present = np.asarray(weight, dtype=float) > 0
+    moved = present & (np.asarray(change, dtype=float) != 0)
+    rows = moved if moved.any() else present
+    return int(len(np.unique(source[rows])))
+
+
 def summarise(measure_id: str, base: dict, reform: dict) -> dict:
     """Costs, decile cells, winners and losers, child poverty."""
     figures, cells, winners, poverty = [], [], [], []
@@ -92,6 +118,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
         b, r = base[year], reform[year]
         scot = b["in_scotland"]
         w = b["household_weight"][scot]
+        source = b["survey_household"][scot]
         change = (r["household_net_income"] - b["household_net_income"])[scot]
         figures.append(
             {
@@ -126,6 +153,9 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                     "avg_change_gbp": round(avg, 2),
                     "pct_change": None if pct is None else round(pct, 3),
                     "n_records": int(mask.sum()),
+                    "n_survey_households": survey_households(
+                        source[mask], wd, change[mask]
+                    ),
                 }
             )
         gain = change > CHANGE_THRESHOLD_GBP
@@ -208,6 +238,7 @@ def by_council_tax_band(measure_id: str, base: dict, reform: dict) -> list:
         scot = b["in_scotland"]
         w = b["household_weight"][scot]
         change = (r["household_net_income"] - b["household_net_income"])[scot]
+        source = b["survey_household"][scot]
         band = b["council_tax_band"][scot]
         for name in BANDS:
             mask = band == name
@@ -223,6 +254,9 @@ def by_council_tax_band(measure_id: str, base: dict, reform: dict) -> list:
                     if total
                     else None,
                     "n_records": int(mask.sum()),
+                    "n_survey_households": survey_households(
+                        source[mask], w[mask], change[mask]
+                    ),
                 }
             )
     return apply_floor(cells, DISCLOSURE_FLOOR)

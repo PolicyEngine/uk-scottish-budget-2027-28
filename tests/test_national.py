@@ -1,6 +1,10 @@
 import numpy as np
 
-from scottish_budget.national import scottish_deciles, summarise
+from scottish_budget.national import (
+    scottish_deciles,
+    summarise,
+    survey_households,
+)
 from scottish_budget.years import POLICY_YEARS
 
 
@@ -16,11 +20,12 @@ def test_deciles_follow_weights():
     assert deciles[0] < deciles[1]
 
 
-def _frame(n, change=0.0, poverty=0):
+def _frame(n, change=0.0, poverty=0, rows_per_survey_household=1):
     rng = np.arange(n, dtype=float)
     return {
         "in_scotland": rng % 2 == 0,
         "person_in_scotland": np.repeat(rng % 2 == 0, 2),
+        "survey_household": np.arange(n) // rows_per_survey_household,
         "household_weight": np.full(n, 100.0),
         "person_weight": np.full(2 * n, 100.0),
         "household_net_income": 20_000 + 100 * rng + change,
@@ -45,6 +50,62 @@ def test_summarise_costs_a_gain_and_counts_scotland_only():
     assert out["winners_losers"][0]["gain_share"] == 1.0
     child = [p for p in out["poverty"] if p["basis"] == "ahc"][0]
     assert child["change_count"] == 0
+
+
+def test_a_cell_on_enough_rows_but_too_few_survey_households_is_withheld():
+    # Five Microcosm rows to a survey household: each Scottish decile has
+    # 20 rows but 8 survey households, under the floor of 10 (#22).
+    base = {y: _frame(400, rows_per_survey_household=5) for y in POLICY_YEARS}
+    reform = {
+        y: _frame(400, change=10.0, rows_per_survey_household=5)
+        for y in POLICY_YEARS
+    }
+    cells = summarise("m", base, reform)["decile_impact"]
+    assert all(c["n_records"] == 20 for c in cells)
+    assert all(c["avg_change_gbp"] is None for c in cells)
+    assert all(c["pct_change"] is None for c in cells)
+    assert all(c["n_survey_households"] is None for c in cells)
+    assert all(
+        c["withheld"] == "fewer than 10 survey households" for c in cells
+    )
+    # One survey household per row: 20 survey households, shown.
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400, change=10.0) for y in POLICY_YEARS}
+    cells = summarise("m", base, reform)["decile_impact"]
+    assert all(c["n_survey_households"] == 20 for c in cells)
+    assert all(c["avg_change_gbp"] == 10.0 for c in cells)
+
+
+def test_a_change_rests_on_the_survey_households_it_moves():
+    # Every decile has 20 survey households, but in the bottom one only two
+    # gain: that cell rests on two and is withheld. Where nobody gains the
+    # cell shows 0, resting on all 20.
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400) for y in POLICY_YEARS}
+    for frame in reform.values():
+        frame["household_net_income"][[0, 2]] += 50.0
+    year = POLICY_YEARS[0]
+    cells = [
+        c
+        for c in summarise("m", base, reform)["decile_impact"]
+        if c["year"] == year
+    ]
+    assert cells[0]["decile"] == 1 and cells[0]["avg_change_gbp"] is None
+    assert cells[0]["n_survey_households"] is None
+    for c in cells[1:]:
+        assert c["avg_change_gbp"] == 0.0 and c["n_survey_households"] == 20
+
+
+def test_survey_households_count_sources_with_weight():
+    source = np.array([1, 1, 2, 3, 3, 4])
+    weight = np.array([1.0, 1.0, 1.0, 0.0, 1.0, 1.0])
+    # Rows of survey households 1 and 3 change: two survey households.
+    assert survey_households(source, weight, [5, 5, 0, 0, 5, 0]) == 2
+    # The only row that changes has no weight, so the value is 0 and rests
+    # on every survey household with weight.
+    assert survey_households(source, weight, [0, 0, 0, 5, 0, 0]) == 4
+    assert survey_households(source, weight, np.zeros(6)) == 4
+    assert survey_households([], [], []) == 0
 
 
 def test_summarise_counts_children_lifted_out_of_poverty():
@@ -74,9 +135,11 @@ def test_band_cells_and_scotland_against_rest_of_uk():
     bands = by_council_tax_band("package", base, reform)
     a = [c for c in bands if c["band"] == "A" and c["year"] == POLICY_YEARS[0]]
     assert a[0]["n_records"] == 200
+    assert a[0]["n_survey_households"] == 200
     # Band H has no records, so it is withheld, never shown as 0.
     h = [c for c in bands if c["band"] == "H"][0]
     assert h["avg_change_gbp"] is None and "withheld" in h
+    assert h["n_survey_households"] is None
     rows = scotland_vs_rest_of_uk(base, reform, twin)
     now = [r for r in rows if r["scenario"] == "current_law"][0]
     after = [r for r in rows if r["scenario"] == "with_measures"][0]

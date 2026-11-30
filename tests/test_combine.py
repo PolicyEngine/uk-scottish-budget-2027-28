@@ -32,6 +32,7 @@ def _partial(measure_id):
                 "avg_change_gbp": 10.0,
                 "pct_change": 0.1,
                 "n_records": 500,
+                "n_survey_households": 120,
             }
             for y in POLICY_YEARS
             for d in range(1, 11)
@@ -259,7 +260,9 @@ def _package(measure_ids):
             "year": 2027,
             "band": "H",
             "avg_change_gbp": 3.0,
-            "n_records": 4,
+            # Enough rows, too few survey households (#22).
+            "n_records": 40,
+            "n_survey_households": 4,
         }
     ]
     p["scotland_vs_rest_of_uk"] = [
@@ -271,6 +274,7 @@ def _package(measure_ids):
 def test_package_tables_come_from_the_package_run(day):
     package = _package(["starter_basic_thresholds", "scp_increase"])
     package["council_tax_bands"][0]["avg_change_gbp"] = None
+    package["council_tax_bands"][0]["n_survey_households"] = None
     (day / "package.json").write_text(json.dumps(package))
     results, receipt = pipeline.combine(
         provisional=True, out_dir=day, with_households=False
@@ -296,6 +300,20 @@ def test_cells_below_the_floor_must_be_withheld(day):
         json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
     )
     with pytest.raises(PublicationError, match="below the disclosure floor"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_partials_counted_in_rows_are_refused(day):
+    """A partial made before survey households were counted (#22) holds
+    cells floored on rows: it must be re-run, not published."""
+    from scottish_budget.publication import PublicationError
+
+    path = day / "starter_basic_thresholds.json"
+    partial = json.loads(path.read_text())
+    for cell in partial["decile_impact"]:
+        del cell["n_survey_households"]
+    path.write_text(json.dumps(partial))
+    with pytest.raises(PublicationError, match="no survey-household count"):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 

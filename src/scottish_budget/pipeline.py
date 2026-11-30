@@ -141,6 +141,9 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                 seed = _seed(row["id"], year, decile)
                 # A household's gain is the government's cost.
                 gain = -sign * (seed % 200 + 1) / 4
+                # Illustrative: some top-decile cells rest on enough rows
+                # but too few survey households, to show a withheld cell.
+                thin = decile == 10 and seed % 5 == 0
                 cells.append(
                     {
                         "measure_id": row["id"],
@@ -148,11 +151,8 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                         "decile": decile,
                         "avg_change_gbp": round(gain, 2),
                         "pct_change": round(gain / 400, 3),
-                        # Illustrative: some top-decile cells sit below the
-                        # floor to show a withheld cell.
-                        "n_records": 6
-                        if (decile == 10 and seed % 5 == 0)
-                        else 700,
+                        "n_records": 40 if thin else 700,
+                        "n_survey_households": 6 if thin else 150,
                     }
                 )
     return apply_floor(cells)
