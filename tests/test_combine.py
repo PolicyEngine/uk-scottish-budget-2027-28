@@ -21,7 +21,12 @@ def _partial(measure_id):
     return {
         "measure_id": measure_id,
         "budgetary_impact": [
-            {"year": y, "label": f"{y}-{str(y + 1)[-2:]}", "value_bn": -0.1}
+            {
+                "year": y,
+                "label": f"{y}-{str(y + 1)[-2:]}",
+                "value_bn": -0.1,
+                "n_survey_households": 900,
+            }
             for y in POLICY_YEARS
         ],
         "decile_impact": [
@@ -44,6 +49,7 @@ def _partial(measure_id):
                 "gain_share": 0.3,
                 "lose_share": 0.0,
                 "n_records": 9000,
+                "n_survey_households": 500,
             }
             for y in POLICY_YEARS
         ],
@@ -252,6 +258,7 @@ def _package(measure_ids):
             "reform_rate": 0.19,
             "change_count": -5000,
             "n_records": 3000,
+            "n_survey_households": 40,
         }
     ]
     p["council_tax_bands"] = [
@@ -266,7 +273,12 @@ def _package(measure_ids):
         }
     ]
     p["scotland_vs_rest_of_uk"] = [
-        {"year": 2027, "scenario": "current_law", "share_paying_less": 0.55}
+        {
+            "year": 2027,
+            "scenario": "current_law",
+            "share_paying_less": 0.55,
+            "n_survey_households": 300,
+        }
     ]
     return p
 
@@ -315,6 +327,37 @@ def test_partials_counted_in_rows_are_refused(day):
     path.write_text(json.dumps(partial))
     with pytest.raises(PublicationError, match="no survey-household count"):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_figures_on_one_or_two_survey_households_are_refused(day):
+    """Each measure's cost and the package's Scotland-wide tables need 3
+    survey households (CD171's absolute floor), and a count to show it."""
+    from scottish_budget.publication import PublicationError
+
+    path = day / "starter_basic_thresholds.json"
+    partial = json.loads(path.read_text())
+    partial["budgetary_impact"][0]["n_survey_households"] = 2
+    path.write_text(json.dumps(partial))
+    with pytest.raises(PublicationError, match="2027 cost: below the"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    del partial["budgetary_impact"][0]["n_survey_households"]
+    path.write_text(json.dumps(partial))
+    with pytest.raises(PublicationError, match="cost: no survey-household"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    partial["budgetary_impact"][0]["n_survey_households"] = 3
+    path.write_text(json.dumps(partial))
+    package = _package(["starter_basic_thresholds", "scp_increase"])
+    package["council_tax_bands"] = []
+    package["poverty"][0]["n_survey_households"] = 2
+    (day / "package.json").write_text(json.dumps(package))
+    with pytest.raises(PublicationError, match="poverty 2027 ahc: below"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    package["poverty"][0]["n_survey_households"] = 3
+    (day / "package.json").write_text(json.dumps(package))
+    results, _ = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert results["meta"]["headline_floor"] == 3
 
 
 def test_combine_reads_the_costings_file_it_is_given(day, tmp_path):

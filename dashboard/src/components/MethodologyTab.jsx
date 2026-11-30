@@ -50,7 +50,12 @@ export default function MethodologyTab({ meta, measures, repoUrl, onOpenPolicy }
         <h2 id="disclosure-heading" className="mb-2 text-lg font-semibold">
           Disclosure
         </h2>
-        <p className="text-sm">Cells resting on fewer than {meta.disclosure_floor} survey households are withheld.</p>
+        <p className="text-sm">
+          Decile and council tax band cells resting on fewer than {meta.disclosure_floor} survey households are withheld,
+          and so are Scotland-wide figures (a measure&apos;s cost, winners and losers, child poverty, and taxpayers
+          compared with the rest of the UK) resting on fewer than {meta.headline_floor}. The counts are of survey
+          households: the model&apos;s data holds several records for each.
+        </p>
       </section>
       <section className="panel" id="limits" aria-labelledby="limits-heading">
         <h2 id="limits-heading" className="mb-2 text-lg font-semibold">

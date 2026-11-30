@@ -5,10 +5,12 @@ The repository is public and the figures come from UKDS-licensed survey
 microdata. This fails if any file under dashboard/public/data:
 
 1. carries a record identifier or a weight (by key name);
-2. carries a value on a cell resting on fewer than 10 survey households,
-   or on a cell counted in rows only: ``n_survey_households`` counts
-   distinct survey households, and ``n_records`` Microcosm rows, several
-   to a survey household (#22). A count below the floor is never shown;
+2. carries a value resting on too few survey households: a decile or
+   council tax band cell below 10, or a Scotland-wide figure (a cost, a
+   share, a poverty rate or count) below 3; or a value counted in rows
+   only. ``n_survey_households`` counts distinct survey households, and
+   ``n_records`` Microcosm rows, several to a survey household (#22). A
+   count below its floor is never shown;
 3. carries area codes (Scottish council S12, Scottish Parliament S16,
    UK constituency S14/E14/W07/N06, data zone S01), which would need a
    reviewed reference-geography file first;
@@ -23,7 +25,8 @@ import re
 import sys
 from pathlib import Path
 
-FLOOR = 10
+FLOOR = 10  # decile and council tax band cells
+HEADLINE_FLOOR = 3  # Scotland-wide figures
 FORBIDDEN = {
     "household_id",
     "person_id",
@@ -44,23 +47,48 @@ LOCAL_PATH = re.compile(
     r"|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]"
 )
 VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
+HEADLINE_KEYS = (
+    "value_bn",
+    "gain_share",
+    "lose_share",
+    "baseline_rate",
+    "reform_rate",
+    "change_count",
+    "share_paying_less",
+    "share_paying_more",
+    "taxpayers",
+)
 COUNT_KEYS = ("n_records", "n_survey_households")
 
 
-def _floor(n, shown, where):
-    """Problems with a counted cell: ``n`` is its survey-household count
-    (None if absent) and ``shown`` the value keys that hold a value."""
+def _kind(keys):
+    """``(floor, value keys)`` for an item with these keys, or None if it
+    is not a figure from the microdata: a Scotland-wide figure carries a
+    headline key, a cell a count."""
+    if any(key in keys for key in HEADLINE_KEYS):
+        return HEADLINE_FLOOR, HEADLINE_KEYS
+    if any(key in keys for key in COUNT_KEYS):
+        return FLOOR, VALUE_KEYS
+    return None
+
+
+def _floor(n, shown, where, floor):
+    """Problems with a figure: ``n`` is its survey-household count (None
+    if absent) and ``shown`` the value keys that hold a value."""
     if shown and n is None:
         return [
-            f"{where}.{shown[0]}: value on a cell with no survey-household "
-            "count (rows are not survey households)"
+            f"{where}.{shown[0]}: value with no survey-household count "
+            "(rows are not survey households)"
         ]
-    if n is not None and n < FLOOR:
+    if n is not None and n < floor:
         if shown:
             return [
-                f"{where}.{shown[0]}: value on a cell of {n} survey households"
+                f"{where}.{shown[0]}: value resting on {n} survey "
+                f"households, under the floor of {floor}"
             ]
-        return [f"{where}.n_survey_households: a count below the floor"]
+        return [
+            f"{where}.n_survey_households: a count under the floor of {floor}"
+        ]
     return []
 
 
@@ -70,10 +98,13 @@ def _walk(obj, where, problems):
             if str(key).lower() in FORBIDDEN:
                 problems.append(f"{where}.{key}: identifier or weight")
             _walk(value, f"{where}.{key}", problems)
-        if any(key in obj for key in COUNT_KEYS):
+        kind = _kind(obj)
+        if kind:
+            floor, keys = kind
             n = obj.get("n_survey_households")
-            shown = [key for key in VALUE_KEYS if obj.get(key) is not None]
-            problems += _floor(n if isinstance(n, int) else None, shown, where)
+            n = n if isinstance(n, int) else None
+            shown = [key for key in keys if obj.get(key) is not None]
+            problems += _floor(n, shown, where, floor)
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems)
@@ -93,14 +124,16 @@ def check_file(path: Path) -> list[str]:
         for field in reader.fieldnames or []:
             if field.lower() in FORBIDDEN:
                 problems.append(f"{path}: column {field}")
-        counted = any(key in (reader.fieldnames or []) for key in COUNT_KEYS)
-        for i, row in enumerate(reader):
-            if not counted:
-                continue
+        kind = _kind(reader.fieldnames or [])
+        for i, row in enumerate(reader if kind else []):
+            floor, keys = kind
             n = row.get("n_survey_households") or ""
-            shown = [k for k in VALUE_KEYS if row.get(k) not in (None, "")]
+            shown = [k for k in keys if row.get(k) not in (None, "")]
             problems += _floor(
-                int(n) if n.isdigit() else None, shown, f"{path} row {i}"
+                int(n) if n.isdigit() else None,
+                shown,
+                f"{path} row {i}",
+                floor,
             )
     else:
         problems.append(f"{path}: only .json and .csv are allowed")

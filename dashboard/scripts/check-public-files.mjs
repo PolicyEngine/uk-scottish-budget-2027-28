@@ -1,17 +1,30 @@
 // Build-time guard on public/data (the JavaScript twin of
 // scripts/check_public_data.py). Fails the build if a public file carries
-// record identifiers or weights, a value on a cell below the floor of 10
-// survey households (n_survey_households; n_records counts Microcosm rows,
-// several to a survey household, #22) or with no such count, a count below
-// the floor, or area codes; or if results.json is a placeholder file
-// without its placeholder flag and notice.
+// record identifiers or weights; a value resting on too few survey
+// households (n_survey_households: 10 for a decile or band cell, 3 for a
+// Scotland-wide figure; n_records counts Microcosm rows, several to a
+// survey household, #22), a value with no such count, or a count below its
+// floor; or area codes; or if results.json is a placeholder file without
+// its placeholder flag and notice.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const FLOOR = 10;
+const FLOOR = 10; // decile and council tax band cells
+const HEADLINE_FLOOR = 3; // Scotland-wide figures
 const FORBIDDEN = new Set(["household_id", "person_id", "benunit_id", "household_weight", "person_weight", "benunit_weight", "weight"]);
 const AREA_CODE = /\b(S12|S14|S16|S01|E14|W07|N06)\d{6}\b/;
 const VALUE_KEYS = ["avg_change_gbp", "pct_change", "value"];
+const HEADLINE_KEYS = [
+  "value_bn",
+  "gain_share",
+  "lose_share",
+  "baseline_rate",
+  "reform_rate",
+  "change_count",
+  "share_paying_less",
+  "share_paying_more",
+  "taxpayers",
+];
 const dir = new URL("../public/data/", import.meta.url).pathname;
 const problems = [];
 
@@ -22,11 +35,18 @@ function walk(obj, where) {
       if (FORBIDDEN.has(k.toLowerCase())) problems.push(`${where}.${k}: identifier or weight`);
       walk(v, `${where}.${k}`);
     }
-    if ("n_records" in obj || "n_survey_households" in obj) {
+    const headline = HEADLINE_KEYS.some((k) => k in obj);
+    if (headline || "n_records" in obj || "n_survey_households" in obj) {
+      const [floor, keys] = headline ? [HEADLINE_FLOOR, HEADLINE_KEYS] : [FLOOR, VALUE_KEYS];
       const n = Number.isInteger(obj.n_survey_households) ? obj.n_survey_households : null;
-      const shown = VALUE_KEYS.filter((k) => obj[k] !== null && obj[k] !== undefined);
-      if (shown.length && n === null) problems.push(`${where}.${shown[0]}: value on a cell with no survey-household count`);
-      else if (n !== null && n < FLOOR) problems.push(shown.length ? `${where}.${shown[0]}: below the floor` : `${where}.n_survey_households: a count below the floor`);
+      const shown = keys.filter((k) => obj[k] !== null && obj[k] !== undefined);
+      if (shown.length && n === null) problems.push(`${where}.${shown[0]}: value with no survey-household count`);
+      else if (n !== null && n < floor)
+        problems.push(
+          shown.length
+            ? `${where}.${shown[0]}: value resting on ${n} survey households, under the floor of ${floor}`
+            : `${where}.n_survey_households: a count under the floor of ${floor}`,
+        );
     }
   }
 }

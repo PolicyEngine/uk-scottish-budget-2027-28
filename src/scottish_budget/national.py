@@ -16,8 +16,11 @@ household size), as the Scottish Government's distributional analysis
 ranks them. Budgetary impact is static: minus the weighted change in
 Scottish household net income.
 
-The disclosure floor counts survey households (``survey_households``),
-not Microcosm rows: several rows share one survey household (#22).
+The disclosure floors count survey households (``survey_households``,
+``weakest_side``), not Microcosm rows: several rows share one survey
+household (#22). Decile and band cells need 10, and the Scotland-wide
+figures (each measure's cost, winners and losers, child poverty, Scotland
+against the rest of the UK) need 3.
 """
 
 import gc
@@ -29,7 +32,12 @@ from scottish_budget.engine import (
     simulation_provenance,
     survey_household_ids,
 )
-from scottish_budget.publication import DISCLOSURE_FLOOR, apply_floor
+from scottish_budget.publication import (
+    DISCLOSURE_FLOOR,
+    HEADLINE_FLOOR,
+    HEADLINE_KEYS,
+    apply_floor,
+)
 from scottish_budget.years import POLICY_YEARS, fiscal_year_label
 
 HOUSEHOLD_VARIABLES = (
@@ -61,6 +69,9 @@ def _read(sim, years) -> dict:
                 "person_weight", year, map_to="person"
             ).values,
             "survey_household": survey_household_ids(sim, year),
+            "person_survey_household": survey_household_ids(
+                sim, year, map_to="person"
+            ),
         }
         for name in HOUSEHOLD_VARIABLES:
             frame[name] = sim.calculate(name, year, map_to="household").values
@@ -111,6 +122,25 @@ def survey_households(source, weight, change) -> int:
     return int(len(np.unique(source[rows])))
 
 
+def weakest_side(source, weight, *groups) -> int:
+    """The fewest survey households any non-empty group rests on.
+
+    A share or rate splits its rows into groups (gain, lose, little or no
+    change), and any group's share can be had from the others by
+    subtraction, so every side must clear the floor, as
+    ``policyengine.disclosure`` binds a share to its weaker side. Counted
+    as ``survey_households`` counts: rows with weight, each survey
+    household once. 0 when every group is empty.
+    """
+    source = np.asarray(source)
+    present = np.asarray(weight, dtype=float) > 0
+    counts = [
+        len(np.unique(source[present & np.asarray(group, dtype=bool)]))
+        for group in groups
+    ]
+    return int(min([c for c in counts if c], default=0))
+
+
 def summarise(measure_id: str, base: dict, reform: dict) -> dict:
     """Costs, decile cells, winners and losers, child poverty."""
     figures, cells, winners, poverty = [], [], [], []
@@ -125,6 +155,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                 "year": year,
                 "label": fiscal_year_label(year),
                 "value_bn": round(-float((change * w).sum()) / 1e9, 3),
+                "n_survey_households": survey_households(source, w, change),
             }
         )
         people_w = w * b["household_count_people"][scot]
@@ -171,11 +202,15 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                     float(people_w[lose].sum() / people_w.sum()), 4
                 ),
                 "n_records": int(scot.sum()),
+                "n_survey_households": weakest_side(
+                    source, w, gain, lose, ~(gain | lose)
+                ),
             }
         )
         pscot = b["person_in_scotland"]
         child = pscot & b["is_child"].astype(bool)
         pw = b["person_weight"]
+        child_source = b["person_survey_household"][child]
         for basis, name in (
             ("bhc", "in_poverty_bhc"),
             ("ahc", "in_poverty_ahc"),
@@ -183,6 +218,8 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
             before = float((b[name][child] * pw[child]).sum())
             after = float((r[name][child] * pw[child]).sum())
             children = float(pw[child].sum())
+            was = b[name][child].astype(bool)
+            now = r[name][child].astype(bool)
             poverty.append(
                 {
                     "measure_id": measure_id,
@@ -193,14 +230,28 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                     "reform_rate": round(after / children, 4),
                     "change_count": round(after - before),
                     "n_records": int(child.sum()),
+                    # Poor and not poor before and after, and the children
+                    # whose status changes (the change count rests on
+                    # them, and the two rates give it back).
+                    "n_survey_households": weakest_side(
+                        child_source,
+                        pw[child],
+                        was,
+                        ~was,
+                        now,
+                        ~now,
+                        was != now,
+                    ),
                 }
             )
     return {
         "measure_id": measure_id,
-        "budgetary_impact": figures,
+        "budgetary_impact": apply_floor(
+            figures, HEADLINE_FLOOR, HEADLINE_KEYS
+        ),
         "decile_impact": apply_floor(cells, DISCLOSURE_FLOOR),
-        "winners_losers": winners,
-        "poverty": poverty,
+        "winners_losers": apply_floor(winners, HEADLINE_FLOOR, HEADLINE_KEYS),
+        "poverty": apply_floor(poverty, HEADLINE_FLOOR, HEADLINE_KEYS),
     }
 
 
@@ -270,6 +321,7 @@ def scotland_vs_rest_of_uk(base: dict, reform: dict, twin: dict) -> list:
         b = base[year]
         payer = b["person_in_scotland"] & (b["income_tax"] > 0)
         w = b["person_weight"][payer]
+        source = b["person_survey_household"][payer]
         ruk = twin[year]["income_tax"][payer]
         for scenario, frame in (
             ("current_law", b),
@@ -290,9 +342,12 @@ def scotland_vs_rest_of_uk(base: dict, reform: dict, twin: dict) -> list:
                     ),
                     "taxpayers": round(float(w.sum())),
                     "n_records": int(payer.sum()),
+                    "n_survey_households": weakest_side(
+                        source, w, less, more, ~(less | more)
+                    ),
                 }
             )
-    return rows
+    return apply_floor(rows, HEADLINE_FLOOR, HEADLINE_KEYS)
 
 
 def _rest_of_uk_schedule(sim):

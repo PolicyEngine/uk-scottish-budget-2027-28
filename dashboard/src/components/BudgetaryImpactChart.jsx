@@ -57,6 +57,7 @@ function BarList({ rows, years, placeholder }) {
 export default function BudgetaryImpactChart({ measures, years, placeholder }) {
   const narrow = useNarrow();
   const rows = budgetRows(measures, years);
+  const withheld = measures.some((m) => (m.budgetary_impact ?? []).some((f) => f.withheld));
   const height = Math.max(240, 44 * rows.length + 60);
   const format = (v) => `${formatBn(v)}${placeholder ? " (placeholder)" : ""}`;
   return (
@@ -69,6 +70,7 @@ export default function BudgetaryImpactChart({ measures, years, placeholder }) {
       </div>
       <p className="mb-3 text-sm text-slate-600">
         £bn a year. Positive is more revenue, negative is a cost.
+        {withheld && " A figure shown as – rests on too few survey households and is withheld."}
         {placeholder && " * Placeholder figures."}
       </p>
       {narrow ? (

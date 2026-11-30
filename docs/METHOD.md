@@ -52,7 +52,7 @@ Air Departure Tax, non-domestic rates, behaviour in Land and Buildings Transacti
 
 ## Disclosure
 
-Public files carry no record identifiers or weights. A cell resting on fewer than 10 survey households is withheld. Microcosm holds several rows per survey household, so a cell counts distinct survey households (`source_household_id`), not rows. A change rests on the survey households whose net income changes: a decile where two survey households gain is withheld, however many others it holds. A withheld cell shows no count (#22).
+Public files carry no record identifiers or weights. A cell resting on fewer than 10 survey households is withheld. Microcosm holds several rows per survey household, so a cell counts distinct survey households (`source_household_id`), not rows. A change rests on the survey households whose net income changes: a decile where two survey households gain is withheld, however many others it holds. A withheld cell shows no count (#22). The Scotland-wide figures (each measure's cost, winners and losers, child poverty, and Scotland against the rest of the UK) have a floor of 3, CD171's absolute floor, counted the same way. A share or rate needs 3 on every side, since each side can be had from the others by subtraction: the people who gain, lose or see little change; the children in and out of poverty before and after, and those whose status changes; the taxpayers who pay less, more or the same as in the rest of the UK.
 
 ## Geography
 

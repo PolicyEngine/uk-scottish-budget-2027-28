@@ -36,6 +36,7 @@ from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
 from scottish_budget.publication import (
     DISCLOSURE_FLOOR,
+    HEADLINE_FLOOR,
     apply_floor,
     manifest,
     validate_results,
@@ -104,6 +105,8 @@ def _measure_row(m: Measure) -> dict:
                 "year": y,
                 "label": fiscal_year_label(y),
                 "value_bn": _placeholder_amount(m, y),
+                # Illustrative, as the figure is.
+                "n_survey_households": 300,
             }
             for y in POLICY_YEARS
         ]
@@ -201,6 +204,7 @@ def placeholder_results() -> dict:
             "basis": BASIS,
             "years": _years_meta(),
             "disclosure_floor": DISCLOSURE_FLOOR,
+            "headline_floor": HEADLINE_FLOOR,
         },
         "measures": rows,
         "decile_impact": _placeholder_cells(rows),
@@ -539,6 +543,7 @@ def combine(
             "basis": BASIS,
             "years": _years_meta(),
             "disclosure_floor": DISCLOSURE_FLOOR,
+            "headline_floor": HEADLINE_FLOOR,
         },
         "measures": rows,
         "decile_impact": cells,

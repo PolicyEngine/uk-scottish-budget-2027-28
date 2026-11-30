@@ -29,7 +29,8 @@
         "label": "2028-29"
       }
     ],
-    "disclosure_floor": 10
+    "disclosure_floor": 10,
+    "headline_floor": 3
   },
   "measures": [
     {
@@ -56,12 +57,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.23
+          "value_bn": -0.23,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.21
+          "value_bn": -0.21,
+          "n_survey_households": 300
         }
       ]
     },
@@ -107,12 +110,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": 0.13
+          "value_bn": 0.13,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": 0.19
+          "value_bn": 0.19,
+          "n_survey_households": 300
         }
       ]
     },
@@ -140,12 +145,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": 0.07
+          "value_bn": 0.07,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": 0.21
+          "value_bn": 0.21,
+          "n_survey_households": 300
         }
       ]
     },
@@ -173,12 +180,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": 0.06
+          "value_bn": 0.06,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": 0.24
+          "value_bn": 0.24,
+          "n_survey_households": 300
         }
       ]
     },
@@ -204,12 +213,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.22
+          "value_bn": -0.22,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.18
+          "value_bn": -0.18,
+          "n_survey_households": 300
         }
       ]
     },
@@ -235,12 +246,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.11
+          "value_bn": -0.11,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.13
+          "value_bn": -0.13,
+          "n_survey_households": 300
         }
       ]
     },
@@ -268,12 +281,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.09
+          "value_bn": -0.09,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.3
+          "value_bn": -0.3,
+          "n_survey_households": 300
         }
       ]
     },
@@ -301,12 +316,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.18
+          "value_bn": -0.18,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.17
+          "value_bn": -0.17,
+          "n_survey_households": 300
         }
       ]
     },
@@ -357,12 +374,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.06
+          "value_bn": -0.06,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.19
+          "value_bn": -0.19,
+          "n_survey_households": 300
         }
       ]
     },
@@ -412,12 +431,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.06
+          "value_bn": -0.06,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.25
+          "value_bn": -0.25,
+          "n_survey_households": 300
         }
       ]
     },
@@ -445,12 +466,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": -0.15
+          "value_bn": -0.15,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": -0.19
+          "value_bn": -0.19,
+          "n_survey_households": 300
         }
       ]
     },
@@ -476,12 +499,14 @@
         {
           "year": 2027,
           "label": "2027-28",
-          "value_bn": 0.27
+          "value_bn": 0.27,
+          "n_survey_households": 300
         },
         {
           "year": 2028,
           "label": "2028-29",
-          "value_bn": 0.15
+          "value_bn": 0.15,
+          "n_survey_households": 300
         }
       ]
     },

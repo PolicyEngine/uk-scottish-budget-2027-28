@@ -1,10 +1,14 @@
-"""Scaled-down publication layer: disclosure floor, validation, manifest.
+"""Scaled-down publication layer: disclosure floors, validation, manifest.
 
 The figures come from UKDS-licensed survey microdata, so public files
-carry no record identifiers or weights, and any cell resting on fewer than
-``DISCLOSURE_FLOOR`` survey households is withheld (published as null with
-a reason, never as 0). A cell's ``n_survey_households`` counts distinct
-survey households (``national.survey_households``); ``n_records`` counts
+carry no record identifiers or weights, and a figure resting on too few
+survey households is withheld (published as null with a reason, never as
+0): a decile or council tax band cell below ``DISCLOSURE_FLOOR`` (10), and
+a Scotland-wide figure below ``HEADLINE_FLOOR`` (3, CD171's absolute
+floor). The Scotland-wide figures are each measure's cost and the
+package's winners and losers, child poverty and Scotland against the rest
+of the UK. ``n_survey_households`` counts the distinct survey households a
+figure rests on (``national.survey_households``); ``n_records`` counts
 Microcosm rows, several to a survey household, and sets nothing (#22).
 """
 
@@ -14,8 +18,22 @@ import json
 from scottish_budget import sign_off
 
 DISCLOSURE_FLOOR = 10
+HEADLINE_FLOOR = 3
+# The values each floor withholds.
 VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
+HEADLINE_KEYS = (
+    "value_bn",
+    "gain_share",
+    "lose_share",
+    "baseline_rate",
+    "reform_rate",
+    "change_count",
+    "share_paying_less",
+    "share_paying_more",
+    "taxpayers",
+)
 FLOORED_TABLES = ("decile_impact", "council_tax_bands")
+HEADLINE_TABLES = ("winners_losers", "poverty", "scotland_vs_rest_of_uk")
 
 FORBIDDEN_KEYS = frozenset(
     {
@@ -38,6 +56,7 @@ REQUIRED_META = (
     "basis",
     "years",
     "disclosure_floor",
+    "headline_floor",
 )
 REQUIRED_MEASURE = (
     "id",
@@ -66,17 +85,20 @@ class PublicationError(ValueError):
     pass
 
 
-def apply_floor(cells: list[dict], floor: int = DISCLOSURE_FLOOR):
-    """Withhold cells resting on fewer than ``floor`` survey households:
-    values become None and the count is dropped, so no count below the
-    floor is published. A cell without a survey-household count is
-    withheld too."""
+def apply_floor(
+    cells: list[dict], floor: int = DISCLOSURE_FLOOR, keys=VALUE_KEYS
+):
+    """Withhold each item resting on fewer than ``floor`` survey
+    households: its ``keys`` become None and its count is dropped, so no
+    count below the floor is published. An item without a survey-household
+    count is withheld too. Cells take the defaults; Scotland-wide figures
+    take ``HEADLINE_FLOOR`` and ``HEADLINE_KEYS``."""
     out = []
     for cell in cells:
         cell = dict(cell)
         n = cell.get("n_survey_households")
         if n is None or n < floor:
-            for key in VALUE_KEYS:
+            for key in keys:
                 if key in cell:
                     cell[key] = None
             cell["n_survey_households"] = None
@@ -89,12 +111,32 @@ def apply_floor(cells: list[dict], floor: int = DISCLOSURE_FLOOR):
     return out
 
 
+def _floor_problem(where, item, floor, keys):
+    n = item.get("n_survey_households")
+    shown = any(item.get(key) is not None for key in keys)
+    if shown and not isinstance(n, int):
+        return (
+            f"{where}: no survey-household count (made before survey "
+            "households were counted: re-run it)"
+        )
+    if isinstance(n, int) and n < floor:
+        return (
+            f"{where}: below the disclosure floor"
+            if shown
+            else f"{where}: a count below the disclosure floor"
+        )
+    return None
+
+
 def floor_problems(results: dict) -> list[str]:
-    """Cells in the floored tables that break the survey-household floor:
-    a value on a cell below it or with no survey-household count (a
-    partial made before #22), or a count below it shown at all."""
-    floor = results.get("meta", {}).get("disclosure_floor", DISCLOSURE_FLOOR)
-    problems = []
+    """Figures that break their survey-household floor: a value below it
+    or with no survey-household count (made before #22), or a count below
+    it shown at all. Cells take the disclosure floor; each measure's cost
+    and the package's Scotland-wide tables take the headline floor."""
+    meta = results.get("meta", {})
+    cell_floor = meta.get("disclosure_floor", DISCLOSURE_FLOOR)
+    headline_floor = meta.get("headline_floor", HEADLINE_FLOOR)
+    checks = []
     for table in FLOORED_TABLES:
         for cell in results.get(table, []):
             where = "{} cell {}/{}/{}".format(
@@ -103,20 +145,17 @@ def floor_problems(results: dict) -> list[str]:
                 cell.get("decile", cell.get("band")),
                 cell.get("year"),
             )
-            n = cell.get("n_survey_households")
-            shown = any(cell.get(key) is not None for key in VALUE_KEYS)
-            if shown and not isinstance(n, int):
-                problems.append(
-                    f"{where}: no survey-household count (made before "
-                    "survey households were counted: re-run the measure)"
-                )
-            elif isinstance(n, int) and n < floor:
-                problems.append(
-                    f"{where}: below the disclosure floor"
-                    if shown
-                    else f"{where}: a count below the disclosure floor"
-                )
-    return problems
+            checks.append((where, cell, cell_floor, VALUE_KEYS))
+    for m in results.get("measures", []):
+        for figure in m.get("budgetary_impact") or []:
+            where = f"measure {m.get('id')} {figure.get('year')} cost"
+            checks.append((where, figure, headline_floor, HEADLINE_KEYS))
+    for table in HEADLINE_TABLES:
+        for row in results.get(table, []):
+            side = row.get("basis") or row.get("scenario") or ""
+            where = f"{table} {row.get('year')} {side}".rstrip()
+            checks.append((where, row, headline_floor, HEADLINE_KEYS))
+    return [p for p in (_floor_problem(*check) for check in checks) if p]
 
 
 def _walk_keys(obj, path="$"):

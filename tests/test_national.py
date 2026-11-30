@@ -4,6 +4,7 @@ from scottish_budget.national import (
     scottish_deciles,
     summarise,
     survey_households,
+    weakest_side,
 )
 from scottish_budget.years import POLICY_YEARS
 
@@ -26,6 +27,9 @@ def _frame(n, change=0.0, poverty=0, rows_per_survey_household=1):
         "in_scotland": rng % 2 == 0,
         "person_in_scotland": np.repeat(rng % 2 == 0, 2),
         "survey_household": np.arange(n) // rows_per_survey_household,
+        "person_survey_household": np.repeat(
+            np.arange(n) // rows_per_survey_household, 2
+        ),
         "household_weight": np.full(n, 100.0),
         "person_weight": np.full(2 * n, 100.0),
         "household_net_income": 20_000 + 100 * rng + change,
@@ -108,6 +112,77 @@ def test_survey_households_count_sources_with_weight():
     assert survey_households([], [], []) == 0
 
 
+def test_survey_households_on_the_weakest_side():
+    source = np.array([1, 1, 2, 3, 4, 5])
+    weight = np.array([1.0, 1.0, 1.0, 0.0, 1.0, 1.0])
+    gain = np.array([True, True, False, True, False, False])
+    # Gainers: survey household 1 (two rows) and 3 (no weight): one.
+    assert weakest_side(source, weight, gain, ~gain) == 1
+    # An empty side does not bind.
+    assert (
+        weakest_side(source, weight, np.ones(6, bool), np.zeros(6, bool)) == 4
+    )
+    assert weakest_side(source, weight, np.zeros(6, bool)) == 0
+
+
+def _gain(rows, amount=50.0, rows_per_survey_household=1):
+    """Base and reform where only ``rows`` (Scottish: even) gain."""
+    base = {
+        y: _frame(400, rows_per_survey_household=rows_per_survey_household)
+        for y in POLICY_YEARS
+    }
+    reform = {
+        y: _frame(400, rows_per_survey_household=rows_per_survey_household)
+        for y in POLICY_YEARS
+    }
+    for frame in reform.values():
+        frame["household_net_income"][rows] += amount
+    return base, reform
+
+
+def test_a_cost_on_two_survey_households_is_withheld():
+    out = summarise("m", *_gain([0, 2]))
+    cost = out["budgetary_impact"][0]
+    assert cost["value_bn"] is None and cost["n_survey_households"] is None
+    assert cost["withheld"] == "fewer than 3 survey households"
+    # Winners and losers rest on the two who gain, so they go too.
+    row = out["winners_losers"][0]
+    assert row["gain_share"] is None and row["lose_share"] is None
+    # On three survey households the cost is shown.
+    cost = summarise("m", *_gain([0, 2, 4]))["budgetary_impact"][0]
+    assert cost["value_bn"] is not None and cost["n_survey_households"] == 3
+    assert "withheld" not in cost
+    # Three rows of one survey household are one, not three.
+    shared = summarise("m", *_gain([0, 2, 4], rows_per_survey_household=5))
+    assert shared["budgetary_impact"][0]["value_bn"] is None
+
+
+def test_child_poverty_on_two_survey_households_is_withheld():
+    base = {y: _frame(400, poverty=1) for y in POLICY_YEARS}
+    reform = {y: _frame(400, poverty=1) for y in POLICY_YEARS}
+    for frame in reform.values():
+        # The children of Scottish households 0 and 2 leave poverty.
+        for name in ("in_poverty_bhc", "in_poverty_ahc"):
+            frame[name][[1, 5]] = 0
+    for row in summarise("m", base, reform)["poverty"]:
+        assert row["change_count"] is None and row["reform_rate"] is None
+        assert row["baseline_rate"] is None and "withheld" in row
+    # Nobody moves, but only one survey household's child is not poor.
+    base = {y: _frame(400, poverty=1) for y in POLICY_YEARS}
+    for frame in base.values():
+        for name in ("in_poverty_bhc", "in_poverty_ahc"):
+            frame[name][1] = 0
+    row = summarise("m", base, base)["poverty"][0]
+    assert row["baseline_rate"] is None and "withheld" in row
+    # Twenty children leave poverty: shown.
+    row = summarise(
+        "m",
+        {y: _frame(40, poverty=1) for y in POLICY_YEARS},
+        {y: _frame(40, poverty=0) for y in POLICY_YEARS},
+    )["poverty"][0]
+    assert row["change_count"] == -2000 and row["n_survey_households"] == 20
+
+
 def test_summarise_counts_children_lifted_out_of_poverty():
     base = {y: _frame(40, poverty=1) for y in POLICY_YEARS}
     reform = {y: _frame(40, poverty=0) for y in POLICY_YEARS}
@@ -144,4 +219,15 @@ def test_band_cells_and_scotland_against_rest_of_uk():
     now = [r for r in rows if r["scenario"] == "current_law"][0]
     after = [r for r in rows if r["scenario"] == "with_measures"][0]
     assert now["share_paying_more"] == 1.0
+    assert after["share_paying_less"] == 1.0
+    assert now["n_survey_households"] == 200
+    # The taxpayers of two survey households pay the same as in the rest
+    # of the UK today: that side rests on two, so the row is withheld.
+    for frame in twin.values():
+        frame["income_tax"][[0, 1, 4, 5]] = 1000.0
+    rows = scotland_vs_rest_of_uk(base, reform, twin)
+    now = [r for r in rows if r["scenario"] == "current_law"][0]
+    after = [r for r in rows if r["scenario"] == "with_measures"][0]
+    assert now["share_paying_more"] is None and now["taxpayers"] is None
+    assert now["withheld"] == "fewer than 3 survey households"
     assert after["share_paying_less"] == 1.0

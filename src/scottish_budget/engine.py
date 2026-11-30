@@ -462,16 +462,17 @@ def survey_household_table(path: str) -> tuple:
     return ids[order], table[SURVEY_HOUSEHOLD].to_numpy()[order]
 
 
-def survey_household_ids(sim, year):
+def survey_household_ids(sim, year, map_to="household"):
     """Each household's survey household (``source_household_id``), in
-    the simulation's household order, from the file it loaded. Every year
-    has the same households, so the ids hold for every year."""
+    the simulation's order of households, or of people with
+    ``map_to="person"`` (each takes their household's), from the file it
+    loaded. Every year has the same households."""
     import numpy as np
 
     path = sim.scottish_budget_dataset_file
     ids, sources = survey_household_table(str(path))
     wanted = np.asarray(
-        sim.calculate("household_id", year, map_to="household").values
+        sim.calculate("household_id", year, map_to=map_to).values
     )
     at = np.minimum(np.searchsorted(ids, wanted), max(len(ids) - 1, 0))
     if not len(ids) or not (ids[at] == wanted).all():

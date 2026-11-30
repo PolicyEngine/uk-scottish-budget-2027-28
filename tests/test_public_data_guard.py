@@ -58,13 +58,48 @@ def test_guard_counts_survey_households_not_rows(tmp_path):
     problems = check_public_data.check_folder(tmp_path)
     assert len(problems) == 5, problems
     text = "\n".join(problems)
-    assert "cells[0].avg_change_gbp: value on a cell of 9 survey" in text
+    assert "cells[0].avg_change_gbp: value resting on 9 survey" in text
+    assert "cells[1].pct_change: value with no survey-household" in text
+    assert "cells[2].n_survey_households: a count under the floor of" in text
+    assert "row 0.avg_change_gbp: value resting on 9 survey" in text
+    assert "row 1.avg_change_gbp: value with no survey" in text
+
+
+def test_scotland_wide_figures_need_three_survey_households(tmp_path):
+    """Costs, shares and poverty take the floor of 3, not the cells' 10."""
+    results = {
+        "measures": [
+            {
+                "budgetary_impact": [
+                    {"year": 2027, "value_bn": -0.1, "n_survey_households": 2},
+                    {"year": 2028, "value_bn": -0.1, "n_survey_households": 3},
+                    {"year": 2029, "value_bn": -0.1},
+                    {
+                        "year": 2030,
+                        "value_bn": None,
+                        "n_survey_households": None,
+                        "withheld": "fewer than 3 survey households",
+                    },
+                ]
+            }
+        ],
+        "winners_losers": [
+            {"gain_share": 0.3, "n_records": 40, "n_survey_households": 4},
+            {"gain_share": 0.3, "n_records": 40},
+        ],
+        "poverty": [{"change_count": None, "n_survey_households": 2}],
+        "official_costings": [{"official_value_bn": -0.1}],
+    }
+    (tmp_path / "results.json").write_text(json.dumps(results))
+    problems = check_public_data.check_folder(tmp_path)
+    assert len(problems) == 4, problems
+    text = "\n".join(problems)
+    assert "budgetary_impact[0].value_bn: value resting on 2 survey" in text
+    assert "budgetary_impact[2].value_bn: value with no survey" in text
+    assert "winners_losers[1].gain_share: value with no survey" in text
     assert (
-        "cells[1].pct_change: value on a cell with no survey-household" in text
+        "poverty[0].n_survey_households: a count under the floor of 3" in text
     )
-    assert "cells[2].n_survey_households: a count below the floor" in text
-    assert "row 0.avg_change_gbp: value on a cell of 9 survey" in text
-    assert "row 1.avg_change_gbp: value on a cell with no survey" in text
 
 
 def test_guard_catches_a_local_directory(tmp_path):
