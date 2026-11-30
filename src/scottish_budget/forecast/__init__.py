@@ -44,15 +44,15 @@ FUEL_DUTY_STATUTORY = ("2027-03-01", 0.5795)
 # April to it (costings document, "Fuel Duty: Extend the temporary
 # 5p-per-litre duty cut and defer the planned RPI increase"). The engine
 # carries that timetable (52.95p to 30 June 2027) from policyengine-uk
-# 2.174.1, so the path starts on 1 July and April to June stay the
-# engine's: fuel duty is blended across the fiscal year, and a step from
-# 1 April would tax those three months at 60.59p too (#17). The OBR does
-# not say which RPI period gives 57.95p to 60.59p (+4.56%); it is not
-# calendar-year 2026 RPI (3.6%).
+# 2.174.1, so the path starts on 1 July and the days before it stay the
+# engine's. Fuel duty is blended by days across the fiscal year, so a step
+# from 1 April taxed 1 April to 30 June 2027 at 60.59p too (#17).
+# policyengine-uk's note on the step reads the rise (57.95p to 60.59p,
+# +4.56%) as RPI growth in the year to 2027 Q1.
 FUEL_DUTY_FIRST_RPI_STEP = ("2027-07-01", 0.6059)
 # Later 1 April steps: the previous calendar year's RPI growth on the
 # forecast, rounded to the nearest hundredth of a penny, as policyengine-uk's
-# calculate_fuel_duty_rates.py writes its own (March 2026) path.
+# calculate_fuel_duty_rates.py writes its own path.
 FUEL_DUTY_RPI_YEARS = range(2028, 2033)
 PENNY_HUNDREDTH = Decimal("0.0001")
 
