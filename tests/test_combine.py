@@ -17,9 +17,20 @@ LABEL = (
 )
 
 
+def _fingerprint(measure_id):
+    """What a run of the measure as the registry holds it records."""
+    return {
+        "measure": pipeline.measure_fingerprint(pipeline.measure(measure_id)),
+        "forecast": pipeline.forecast_fingerprint(),
+    }
+
+
 def _partial(measure_id):
     return {
         "measure_id": measure_id,
+        "fingerprint": None
+        if measure_id == "package"
+        else _fingerprint(measure_id),
         "budgetary_impact": [
             {
                 "year": y,
@@ -248,6 +259,13 @@ def test_computable_measure_without_a_partial_is_refused(day):
 def _package(measure_ids):
     p = _partial("package")
     p["measures"] = measure_ids
+    p["fingerprint"] = {
+        "measures": {
+            i: pipeline.measure_fingerprint(pipeline.measure(i))
+            for i in measure_ids
+        },
+        "forecast": pipeline.forecast_fingerprint(),
+    }
     p["poverty"] = [
         {
             "measure_id": "package",
@@ -361,6 +379,93 @@ def test_scotland_wide_figures_carry_a_band_never_a_count(day):
         provisional=True, out_dir=day, with_households=False
     )
     assert results["meta"]["headline_floor"] == 3
+
+
+def _correct(monkeypatch, measure_id):
+    """The registry after a correction to ``measure_id`` (G5): every value
+    of its first parameter moves."""
+    m = pipeline.measure(measure_id)
+    path, values = next(iter(m.reform.parameter_changes.items()))
+    moved = {k: v + 1 for k, v in values.items()}
+    reform = m.reform.model_copy(
+        update={
+            "parameter_changes": {**m.reform.parameter_changes, path: moved}
+        }
+    )
+    corrected = dataclasses.replace(m, reform=reform)
+    measures = tuple(
+        corrected if x.id == measure_id else x for x in pipeline.MEASURES
+    )
+    by_id = {x.id: x for x in measures}
+    monkeypatch.setattr(pipeline, "MEASURES", measures)
+    monkeypatch.setattr(pipeline, "measure", lambda i: by_id[i])
+
+
+def test_a_partial_from_before_a_correction_is_refused(day, monkeypatch):
+    """Max's review of #10: a measure corrected after its run kept its old
+    figure. Now combine refuses until it is re-run."""
+    _correct(monkeypatch, "starter_basic_thresholds")
+    with pytest.raises(pipeline.CombineError, match="starter_basic_thresh"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    # Re-run (a new partial from the corrected definition): accepted.
+    (day / "starter_basic_thresholds.json").write_text(
+        json.dumps(_partial("starter_basic_thresholds"))
+    )
+    pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_partials_on_another_forecast_are_refused(day, monkeypatch):
+    """Switching the overlay (say, to the SFC forecast) leaves every
+    partial made before it out of date."""
+    monkeypatch.setattr(pipeline, "forecast_fingerprint", lambda: "another")
+    with pytest.raises(
+        pipeline.CombineError, match="starter_basic_thresholds, scp_increase"
+    ):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_a_partial_without_a_fingerprint_is_refused(day):
+    path = day / "scp_increase.json"
+    partial = json.loads(path.read_text())
+    del partial["fingerprint"]
+    path.write_text(json.dumps(partial))
+    with pytest.raises(pipeline.CombineError, match="scp_increase"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_a_package_from_before_a_correction_is_refused(day, monkeypatch):
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
+    )
+    _correct(monkeypatch, "scp_increase")
+    for name in ("scp_increase",):
+        (day / f"{name}.json").write_text(json.dumps(_partial(name)))
+    with pytest.raises(pipeline.CombineError, match=": package"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_row_counts_stay_in_the_partials(day):
+    """n_records counts Microcosm rows: the partials keep it, the public
+    file does not."""
+    package = _package(["starter_basic_thresholds", "scp_increase"])
+    package["council_tax_bands"][0].update(
+        avg_change_gbp=None, survey_households=None
+    )
+    (day / "package.json").write_text(json.dumps(package))
+    results, _ = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    tables = (
+        "decile_impact",
+        "winners_losers",
+        "poverty",
+        "council_tax_bands",
+        "scotland_vs_rest_of_uk",
+    )
+    assert all(results[t] for t in tables)
+    assert not any("n_records" in row for t in tables for row in results[t])
+    partial = json.loads((day / "starter_basic_thresholds.json").read_text())
+    assert all("n_records" in c for c in partial["decile_impact"])
 
 
 def test_combine_reads_the_costings_file_it_is_given(day, tmp_path):
