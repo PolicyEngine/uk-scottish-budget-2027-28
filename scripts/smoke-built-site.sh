@@ -12,7 +12,7 @@ set -euo pipefail
 SITE="${1:-http://127.0.0.1:3000/uk/scottish-budget-2027-28}"
 SITE="${SITE%/}"
 BANNER_PREFIX="${2:-}"
-TABS=("" "?tab=household" "?tab=policies" "?tab=methodology")
+TABS=("" "?tab=dashboard" "?tab=household" "?tab=outlook" "?tab=policies" "?tab=methodology")
 
 failures=0
 body=$(mktemp)
