@@ -36,16 +36,20 @@ FUEL_DUTY = "gov.hmrc.fuel_duty.petrol_and_diesel"
 # The last statutory rate (Hydrocarbon Oil Duties Act 1979, from 1 March
 # 2027).
 FUEL_DUTY_STATUTORY = ("2027-03-01", 0.5795)
-# The first RPI rise, as the OBR states it: "on 1 July 2027 the temporary
-# five pence cut ... will be reversed in full alongside an uprating of fuel
-# duty rates ... rising from 52.95 pence per litre to 60.59 pence per
-# litre" (EFO October 2026, paragraph 3.19, PDF page 73). The Budget defers
-# the planned RPI increase from April to 1 July 2027 (costings document,
-# "Fuel Duty: Extend the temporary 5p-per-litre duty cut and defer the
-# planned RPI increase"), so current law takes that same increase in April
-# 2027: 57.95p to 60.59p (+4.56%). The OBR does not say which RPI period
-# gives 4.56%; it is not calendar-year 2026 RPI (3.6%).
-FUEL_DUTY_FIRST_RPI_STEP = ("2027-04-01", 0.6059)
+# The first RPI rise, on 1 July 2027 as the OBR states it: "on 1 July 2027
+# the temporary five pence cut ... will be reversed in full alongside an
+# uprating of fuel duty rates ... rising from 52.95 pence per litre to 60.59
+# pence per litre" (EFO October 2026, paragraph 3.19, PDF page 73). Budget
+# 2026 keeps the cut to that date and defers the planned RPI increase from
+# April to it (costings document, "Fuel Duty: Extend the temporary
+# 5p-per-litre duty cut and defer the planned RPI increase"). The engine
+# carries that timetable (52.95p to 30 June 2027) from policyengine-uk
+# 2.174.1, so the path starts on 1 July and April to June stay the
+# engine's: fuel duty is blended across the fiscal year, and a step from
+# 1 April would tax those three months at 60.59p too (#17). The OBR does
+# not say which RPI period gives 57.95p to 60.59p (+4.56%); it is not
+# calendar-year 2026 RPI (3.6%).
+FUEL_DUTY_FIRST_RPI_STEP = ("2027-07-01", 0.6059)
 # Later 1 April steps: the previous calendar year's RPI growth on the
 # forecast, rounded to the nearest hundredth of a penny, as policyengine-uk's
 # calculate_fuel_duty_rates.py writes its own (March 2026) path.
@@ -74,11 +78,10 @@ def forecast_rpi(year: int) -> float:
 
 
 def fuel_duty_rpi_steps() -> tuple:
-    """Current law's fuel duty rate on each 1 April from 2027, ``(date,
-    rate)``: the OBR's 60.59p (``FUEL_DUTY_FIRST_RPI_STEP``), then the
-    forecast's RPI each April. Both the baseline
-    (``forecast_parameter_changes``) and the fuel duty measure
-    read it from here."""
+    """Current law's fuel duty steps from 1 July 2027, ``(date, rate)``:
+    the OBR's 60.59p on 1 July 2027 (``FUEL_DUTY_FIRST_RPI_STEP``), then
+    the forecast's RPI each 1 April from 2028. The baseline reads them
+    through ``forecast_parameter_changes``."""
     rate = Decimal(str(FUEL_DUTY_FIRST_RPI_STEP[1]))
     steps = [FUEL_DUTY_FIRST_RPI_STEP]
     for year in FUEL_DUTY_RPI_YEARS:
@@ -95,8 +98,9 @@ def forecast_parameter_changes() -> dict[str, dict[str, float]]:
 
     The stored growth rates, plus current law's fuel duty RPI path on the
     forecast's RPI: policyengine-uk stores that path as values (computed
-    from its March RPI), so editing RPI alone would not move it. Each step
-    is keyed by the year it is in force, 1 April to 31 March.
+    from its own RPI forecast), so editing RPI alone would not move it.
+    Each step is keyed from the day it takes effect to the next 31 March;
+    before the first (1 July 2027) the engine's own rates stand.
     """
     changes = _stored_changes()
     changes[FUEL_DUTY] = {

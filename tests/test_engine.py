@@ -147,6 +147,38 @@ def test_council_tax_freeze_reads_weight_growth_from_the_release():
     assert values == {"2027-01-01.2027-12-31": round(float(w), 6)}
 
 
+def test_fuel_duty_on_the_forecast_keeps_the_july_2027_step():
+    """The overlay leaves the engine's fuel duty as it is (#17): Budget 2026
+    keeps 52.95p to 30 June 2027 and 60.59p from 1 July, so 2027-28 blends
+    the two, and a household's fuel duty is the same on the forecast."""
+    from policyengine_uk import Simulation
+    from policyengine_uk.system import system
+
+    from scottish_budget.forecast import (
+        FUEL_DUTY,
+        forecast_parameters,
+        with_forecast,
+    )
+
+    engine = system.parameters.get_child(FUEL_DUTY)
+    overlay = forecast_parameters().get_child(FUEL_DUTY)
+    assert 0.5295 < overlay(f"{YEAR}-01-01") < 0.6059
+    for year in POLICY_YEARS:
+        assert overlay(f"{year}-01-01") == pytest.approx(
+            engine(f"{year}-01-01")
+        )
+    s = _single(employment_income=30_000)
+    s["households"]["h"]["petrol_litres"] = {str(YEAR): 1_000}
+    duty = Simulation(situation=s).calculate("fuel_duty", YEAR).sum()
+    on_forecast = (
+        Simulation(situation=s, scenario=with_forecast(None))
+        .calculate("fuel_duty", YEAR)
+        .sum()
+    )
+    assert duty > 500
+    assert on_forecast == pytest.approx(duty, abs=0.01)
+
+
 def _value(parameters, path, instant):
     node = parameters
     for part in path.replace("]", "").replace("[", ".").split("."):
