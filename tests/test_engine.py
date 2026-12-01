@@ -196,13 +196,14 @@ def test_the_baseline_pays_the_under_one_premium_part_year_then_full():
         assert scp[baby] == pytest.approx(weekly * 52, abs=0.01), year
 
 
-def test_the_premium_path_rests_on_the_standard_rate_on_the_forecast():
-    """The premium is £40 less the 2027-28 standard rate (half of it over
-    2027-28), raised each April by September CPI to the nearest 5p, as the
-    standard rate is; the overlay's totals add the two. If the forecast
-    moves either, recompute ``UNDER_ONE_WEEKLY``."""
+def test_the_premium_and_standard_rate_rest_on_the_forecast():
+    """Each part of the under-one total, checked apart: the standard rate
+    is the forecast's, and the premium is £40 less the 2027-28 standard
+    rate (half of it over 2027-28), raised each April by September CPI to
+    the nearest 5p, as the standard rate is. If the forecast's CPI moves,
+    this fails on the part that drifted: recompute ``UNDER_ONE_PARTS``."""
     from scottish_budget.forecast import (
-        CURRENT_POLICY_LAST_YEAR,
+        UNDER_ONE_PARTS,
         UNDER_ONE_WEEKLY,
         forecast_parameters,
     )
@@ -210,15 +211,34 @@ def test_the_premium_path_rests_on_the_standard_rate_on_the_forecast():
     params = forecast_parameters()
     index = params.gov.benefit_uprating_cpi
     rate = params.gov.social_security_scotland.scottish_child_payment.amount
-    standard = rate(f"{YEAR}-06-01")
-    assert standard == pytest.approx(29.20)
-    premium = 40.00 - standard
-    assert UNDER_ONE_WEEKLY[str(YEAR)] == pytest.approx(standard + premium / 2)
-    for year in range(YEAR + 1, CURRENT_POLICY_LAST_YEAR + 1):
-        rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
-        premium = round(premium * rise / 0.05) * 0.05
-        total = rate(f"{year}-06-01") + premium
-        assert UNDER_ONE_WEEKLY[str(year)] == pytest.approx(total), year
+    full = 40.00 - rate(f"{YEAR}-06-01")
+    for key, (standard, premium) in UNDER_ONE_PARTS.items():
+        year = int(key)
+        if year > YEAR:
+            rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
+            full = round(full * rise / 0.05) * 0.05
+        assert standard == pytest.approx(rate(f"{year}-06-01")), year
+        assert premium == pytest.approx(full / 2 if year == YEAR else full)
+        assert UNDER_ONE_WEEKLY[key] == pytest.approx(standard + premium)
+
+
+def test_scotlands_two_child_limit_payment_is_nil_once_the_uk_limit_goes():
+    """The UK removed the two-child limit from April 2026 (a baseline row),
+    so Scotland's payment that would have made it up pays nothing from
+    2026-27, even switched on: no child is affected. Under the limit, in
+    2025-26, some of this family's four children are."""
+    from policyengine_uk.utils.scenario import Scenario
+
+    path = "gov.social_security_scotland.two_child_limit_payment.in_effect"
+    affected = "uc_is_child_limit_affected"
+    assert sum(_baseline(_capped_family(7_800, year=2025), affected, 2025)) > 0
+    for year in (2026, 2027, 2028):
+        s = _capped_family(7_800, year=year)
+        assert sum(_baseline(s, affected, year)) == 0, year
+        on = Scenario(parameter_changes={path: {str(year): True}})
+        for scenario in (None, on):
+            paid = _baseline(s, "two_child_limit_payment", year, scenario)
+            assert sum(paid) == 0, (year, scenario)
 
 
 def test_the_baseline_mitigates_the_benefit_cap_up_to_the_rent():

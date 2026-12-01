@@ -79,15 +79,27 @@ SCP_CONTRIB = "gov.contrib.scotland.scottish_child_payment"
 # The last year the dashboard shows: 2030-31, the outlook's last year (the
 # year of the child poverty targets). Current policy runs to it.
 CURRENT_POLICY_LAST_YEAR = 2030
-# The under-one total, a week. 2027-28 is a part year on the SFC's timing
-# (María, 1 December): the standard £29.20 plus half the £10.80 premium
-# (£40 less £29.20). From 2028-29 the standard rate plus the premium,
-# which rises each April by September CPI to the nearest 5p, as the
-# standard rate does (the SFC's method, its Figure A.13): £30.20 + £11.15,
-# £30.80 + £11.35, £31.50 + £11.60 on this forecast. The SFC costs it in
-# every year to 2030-31. Recompute if the statement sets the start date or
-# another standard rate (tests/test_engine.py checks the path).
-UNDER_ONE_WEEKLY = {"2027": 34.60, "2028": 41.35, "2029": 42.15, "2030": 43.10}
+# The under-one total a week is the standard rate plus the premium, kept
+# apart here as (standard rate, premium) on this forecast. 2027-28 is a part
+# year on the SFC's timing (María, 1 December): half the £10.80 premium
+# (£40 less the £29.20 standard rate) over the year. The premium then rises
+# each April by September CPI to the nearest 5p, as the standard rate does
+# (the SFC's method, its Figure A.13); the SFC costs it in every year to
+# 2030-31. The engine needs one total, and the overlay is read without
+# the engine, so both parts are stored: tests/test_engine.py checks each
+# against the forecast, so a change to its CPI, or a statement that moves
+# the start date or the standard rate, fails there until both are
+# recomputed.
+UNDER_ONE_PARTS = {
+    "2027": (29.20, 10.80 / 2),
+    "2028": (30.20, 11.15),
+    "2029": (30.80, 11.35),
+    "2030": (31.50, 11.60),
+}
+UNDER_ONE_WEEKLY = {
+    year: round(standard + premium, 2)
+    for year, (standard, premium) in UNDER_ONE_PARTS.items()
+}
 CURRENT_POLICY = {
     "scp_under_one_premium": {
         "decided": "Scottish Budget 2026-27 (13 January 2026)",
@@ -126,6 +138,13 @@ CURRENT_POLICY = {
 # In 2025-26 councils spent £5.4m of £9.5m:
 # https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2025-to-31-march-2026/pages/funding-for-2025-26/
 CAP_MITIGATION_START = 2024
+# Full take-up (María, 1 December). The engine caps about 1.3 times DWP's
+# count (policyengine-uk#1818), so check the modelled 2025-26 and 2026-27
+# cost against outturn on the first data run of the baseline (RUNBOOK):
+# councils spent £5.4m of £9.5m in 2025-26, and 2026-27 adds £8m. If the
+# model is several times higher, scale this to the outturn (Vahid
+# Ahmadi's review of #40).
+CAP_MITIGATION_TAKE_UP = 1.0
 
 
 @lru_cache(maxsize=None)
@@ -232,12 +251,12 @@ def forecast_parameters():
 def current_policy_modifiers() -> tuple:
     """The modifiers for current policy the release lacks, in the order
     they run: benefit cap mitigation for families that can get a DHP, up
-    to the rent, full take-up, from 2024-25 (``CAP_MITIGATION_START``).
-    Read whole by ``forecast_fingerprint``."""
+    to the rent, at ``CAP_MITIGATION_TAKE_UP``, from 2024-25
+    (``CAP_MITIGATION_START``). Read whole by ``forecast_fingerprint``."""
     return (
         functools.partial(
             benefit_cap_mitigation,
-            take_up=1.0,
+            take_up=CAP_MITIGATION_TAKE_UP,
             start_year=CAP_MITIGATION_START,
             limit_to_rent=True,
         ),
