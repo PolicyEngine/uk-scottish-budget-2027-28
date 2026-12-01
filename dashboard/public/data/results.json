@@ -43,6 +43,8 @@
       "topic": "income_tax",
       "likelihood": "high",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [
         1
@@ -78,13 +80,15 @@
       "topic": "income_tax",
       "likelihood": "high",
       "in_baseline": true,
+      "origin": "scottish_budget_2026_27",
+      "origin_label": "Scottish Budget 2026-27",
       "calculator": false,
       "issues": [],
       "status": "ledger",
       "reason": null,
       "basis_note": "Already current law, so it costs nothing against the baseline.",
       "first_year": null,
-      "placeholder": true,
+      "placeholder": false,
       "publish": false,
       "budgetary_impact": null
     },
@@ -98,6 +102,8 @@
       "topic": "income_tax",
       "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [],
       "status": "placeholder",
@@ -131,13 +137,15 @@
       "topic": "income_tax",
       "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [
         7
       ],
       "status": "placeholder",
       "reason": null,
-      "basis_note": "Static. Official costings include behaviour, so expect this figure to be larger.",
+      "basis_note": "Static, like the Commission's static costing it is compared with; its figure after behaviour shows beside it.",
       "first_year": null,
       "placeholder": true,
       "publish": false,
@@ -166,6 +174,8 @@
       "topic": "income_tax",
       "likelihood": "medium",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [
         2
@@ -199,8 +209,10 @@
       "route_label": "Modelled",
       "cause": "parameter",
       "topic": "social_security",
-      "likelihood": "medium",
+      "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [],
       "status": "placeholder",
@@ -227,70 +239,24 @@
     {
       "id": "scp_under_one_premium",
       "name": "Scottish Child Payment premium for children under one",
-      "description": "£40 a week for each child under one from 2027-28, uprated in 2028-29.",
-      "route": "dashboard-param",
-      "route_label": "Modelled",
-      "cause": "timing_fiscal_calendar",
+      "description": "Scottish Child Payment of £40 a week in total for each child under one, from a date during 2027-28.",
+      "route": "ledger",
+      "route_label": "Recorded, not modelled",
+      "cause": "baseline_mismatch",
       "topic": "social_security",
       "likelihood": "high",
-      "in_baseline": false,
-      "calculator": true,
+      "in_baseline": true,
+      "origin": "scottish_budget_2026_27",
+      "origin_label": "Scottish Budget 2026-27",
+      "calculator": false,
       "issues": [],
-      "status": "placeholder",
+      "status": "ledger",
       "reason": null,
-      "basis_note": "Costed for a full year from April 2027.",
+      "basis_note": "In the baseline for part of 2027-28 on the Scottish Fiscal Commission's timing, an average of £34.60 a week over the year, and £41.35 a week from 2028-29.",
       "first_year": null,
-      "placeholder": true,
+      "placeholder": false,
       "publish": false,
-      "budgetary_impact": [
-        {
-          "year": 2027,
-          "label": "2027-28",
-          "value_bn": -0.11,
-          "survey_households": "30+"
-        },
-        {
-          "year": 2028,
-          "label": "2028-29",
-          "value_bn": -0.13,
-          "survey_households": "30+"
-        }
-      ]
-    },
-    {
-      "id": "energy_payment_bands_a_d",
-      "name": "£100 payment for homes in council tax Bands A to D",
-      "description": "A one-off £100 for each Scottish household in Bands A to D.",
-      "route": "dashboard-structural",
-      "route_label": "Modelled",
-      "cause": "coverage",
-      "topic": "council_tax",
-      "likelihood": "high",
-      "in_baseline": false,
-      "calculator": true,
-      "issues": [
-        3
-      ],
-      "status": "placeholder",
-      "reason": null,
-      "basis_note": "Counted in 2027-28; the tax year is to be confirmed.",
-      "first_year": null,
-      "placeholder": true,
-      "publish": false,
-      "budgetary_impact": [
-        {
-          "year": 2027,
-          "label": "2027-28",
-          "value_bn": -0.09,
-          "survey_households": "30+"
-        },
-        {
-          "year": 2028,
-          "label": "2028-29",
-          "value_bn": -0.3,
-          "survey_households": "30+"
-        }
-      ]
+      "budgetary_impact": null
     },
     {
       "id": "council_tax_freeze",
@@ -300,8 +266,10 @@
       "route_label": "Modelled",
       "cause": "data_calibration",
       "topic": "council_tax",
-      "likelihood": "medium",
+      "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [
         4
@@ -328,28 +296,6 @@
       ]
     },
     {
-      "id": "council_tax_bands_i_j",
-      "name": "Council tax Bands I and J",
-      "description": "New bands for homes worth £1m to £2m and over £2m, from April 2028.",
-      "route": "not-computable",
-      "route_label": "Not computable",
-      "cause": "coverage",
-      "topic": "council_tax",
-      "likelihood": "medium",
-      "in_baseline": false,
-      "calculator": true,
-      "issues": [
-        5
-      ],
-      "status": "not-computable",
-      "reason": "Bands I and J apply from 2028-29. Scottish home values in the data are not revalued from sale prices, no Scottish home in the data is worth over £2m and the model has no Band J, so the new bands cannot be costed.",
-      "basis_note": null,
-      "first_year": 2028,
-      "placeholder": true,
-      "publish": false,
-      "budgetary_impact": null
-    },
-    {
       "id": "carer_supplement_increase",
       "name": "Scottish Carer Supplement raised",
       "description": "Carer Supplement of £12.50 in 2027-28, uprated in 2028-29.",
@@ -357,8 +303,10 @@
       "route_label": "Modelled",
       "cause": "baseline_mismatch",
       "topic": "social_security",
-      "likelihood": "medium",
+      "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [
         1,
@@ -395,6 +343,8 @@
       "topic": "social_security",
       "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": false,
       "issues": [
         6
@@ -417,6 +367,8 @@
       "topic": "social_security",
       "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": true,
       "issues": [
         6
@@ -445,37 +397,26 @@
     {
       "id": "benefit_cap_mitigation",
       "name": "Benefit cap mitigation",
-      "description": "Payments that make up the benefit cap reduction for capped families.",
-      "route": "dashboard-structural",
-      "route_label": "Modelled",
-      "cause": "formula",
+      "description": "Discretionary Housing Payments that make up the benefit cap reduction for capped families in Scotland.",
+      "route": "ledger",
+      "route_label": "Recorded, not modelled",
+      "cause": "baseline_mismatch",
       "topic": "social_security",
-      "likelihood": "low",
-      "in_baseline": false,
-      "calculator": true,
+      "likelihood": "medium",
+      "in_baseline": true,
+      "origin": "existing_policy",
+      "origin_label": "Existing policy",
+      "calculator": false,
       "issues": [
         6
       ],
-      "status": "placeholder",
+      "status": "ledger",
       "reason": null,
-      "basis_note": "Full take-up assumed.",
+      "basis_note": "In the baseline: each capped family gets its cap reduction, no more than its rent, and every eligible family is assumed to claim. In 2025-26 councils spent £5.4m of a £9.5m budget for it.",
       "first_year": null,
-      "placeholder": true,
+      "placeholder": false,
       "publish": false,
-      "budgetary_impact": [
-        {
-          "year": 2027,
-          "label": "2027-28",
-          "value_bn": -0.15,
-          "survey_households": "30+"
-        },
-        {
-          "year": 2028,
-          "label": "2028-29",
-          "value_bn": -0.19,
-          "survey_households": "30+"
-        }
-      ]
+      "budgetary_impact": null
     },
     {
       "id": "lbtt_ads_increase",
@@ -487,6 +428,8 @@
       "topic": "property_tax",
       "likelihood": "low",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": false,
       "issues": [],
       "status": "placeholder",
@@ -520,6 +463,8 @@
       "topic": "other",
       "likelihood": "medium",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": false,
       "issues": [],
       "status": "ledger",
@@ -540,6 +485,8 @@
       "topic": "other",
       "likelihood": "medium",
       "in_baseline": false,
+      "origin": null,
+      "origin_label": null,
       "calculator": false,
       "issues": [],
       "status": "ledger",
@@ -547,6 +494,94 @@
       "basis_note": "A business tax, outside the model; the official costing is recorded.",
       "first_year": null,
       "placeholder": true,
+      "publish": false,
+      "budgetary_impact": null
+    },
+    {
+      "id": "uk_savings_rates",
+      "name": "Savings income tax rates of 24%, 44% and 49%",
+      "description": "Income tax on savings income at 24%, 44% and 49% from April 2027, across the UK.",
+      "route": "ledger",
+      "route_label": "Recorded, not modelled",
+      "cause": "baseline_mismatch",
+      "topic": "income_tax",
+      "likelihood": "low",
+      "in_baseline": true,
+      "origin": "uk_autumn_budget_2026",
+      "origin_label": "UK Autumn Budget 2026",
+      "calculator": false,
+      "issues": [],
+      "status": "ledger",
+      "reason": null,
+      "basis_note": "Savings income is taxed on UK rates, so Scottish taxpayers pay the same as the rest of the UK.",
+      "first_year": null,
+      "placeholder": false,
+      "publish": false,
+      "budgetary_impact": null
+    },
+    {
+      "id": "uk_pension_tax_allowance",
+      "name": "Pension Tax Allowance",
+      "description": "Up to £94 off the income tax of people over State Pension age on low incomes, from 2027-28 to 2029-30.",
+      "route": "ledger",
+      "route_label": "Recorded, not modelled",
+      "cause": "baseline_mismatch",
+      "topic": "income_tax",
+      "likelihood": "low",
+      "in_baseline": true,
+      "origin": "uk_autumn_budget_2026",
+      "origin_label": "UK Autumn Budget 2026",
+      "calculator": false,
+      "issues": [],
+      "status": "ledger",
+      "reason": null,
+      "basis_note": "Worked out at 20% for Scottish taxpayers too, as in HM Treasury's explainer.",
+      "first_year": null,
+      "placeholder": false,
+      "publish": false,
+      "budgetary_impact": null
+    },
+    {
+      "id": "ruk_property_rates",
+      "name": "Property income tax rates of 24%, 44% and 49% outside Scotland",
+      "description": "Income tax on property income at 24%, 44% and 49% from April 2027 for taxpayers outside Scotland.",
+      "route": "ledger",
+      "route_label": "Recorded, not modelled",
+      "cause": "baseline_mismatch",
+      "topic": "income_tax",
+      "likelihood": "low",
+      "in_baseline": true,
+      "origin": "uk_autumn_budget_2026",
+      "origin_label": "UK Autumn Budget 2026",
+      "calculator": false,
+      "issues": [],
+      "status": "ledger",
+      "reason": null,
+      "basis_note": "Scottish rates on property income are Holyrood's decision; these are the rates they are compared with.",
+      "first_year": null,
+      "placeholder": false,
+      "publish": false,
+      "budgetary_impact": null
+    },
+    {
+      "id": "uk_two_child_limit_removed",
+      "name": "Two-child limit removed from Universal Credit",
+      "description": "Universal Credit pays a child element for every child from April 2026, so no Scottish payment replaces the limit.",
+      "route": "ledger",
+      "route_label": "Recorded, not modelled",
+      "cause": "baseline_mismatch",
+      "topic": "social_security",
+      "likelihood": "low",
+      "in_baseline": true,
+      "origin": "uk_budget_2025",
+      "origin_label": "UK Budget 2025",
+      "calculator": false,
+      "issues": [],
+      "status": "ledger",
+      "reason": null,
+      "basis_note": null,
+      "first_year": null,
+      "placeholder": false,
       "publish": false,
       "budgetary_impact": null
     }
@@ -1354,327 +1389,6 @@
       "survey_households": "30+"
     },
     {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 1,
-      "avg_change_gbp": 46.75,
-      "pct_change": 0.117,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 2,
-      "avg_change_gbp": 39.0,
-      "pct_change": 0.098,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 3,
-      "avg_change_gbp": 10.0,
-      "pct_change": 0.025,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 4,
-      "avg_change_gbp": 17.25,
-      "pct_change": 0.043,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 5,
-      "avg_change_gbp": 44.0,
-      "pct_change": 0.11,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 6,
-      "avg_change_gbp": 16.75,
-      "pct_change": 0.042,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 7,
-      "avg_change_gbp": 22.5,
-      "pct_change": 0.056,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 8,
-      "avg_change_gbp": 46.0,
-      "pct_change": 0.115,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 9,
-      "avg_change_gbp": 20.5,
-      "pct_change": 0.051,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2027,
-      "decile": 10,
-      "avg_change_gbp": 47.0,
-      "pct_change": 0.117,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 1,
-      "avg_change_gbp": 47.25,
-      "pct_change": 0.118,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 2,
-      "avg_change_gbp": 50.0,
-      "pct_change": 0.125,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 3,
-      "avg_change_gbp": 22.0,
-      "pct_change": 0.055,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 4,
-      "avg_change_gbp": 44.0,
-      "pct_change": 0.11,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 5,
-      "avg_change_gbp": 13.25,
-      "pct_change": 0.033,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 6,
-      "avg_change_gbp": 21.0,
-      "pct_change": 0.052,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 7,
-      "avg_change_gbp": 42.0,
-      "pct_change": 0.105,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 8,
-      "avg_change_gbp": 9.5,
-      "pct_change": 0.024,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 9,
-      "avg_change_gbp": 31.0,
-      "pct_change": 0.077,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scp_under_one_premium",
-      "year": 2028,
-      "decile": 10,
-      "avg_change_gbp": 23.25,
-      "pct_change": 0.058,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 1,
-      "avg_change_gbp": 18.75,
-      "pct_change": 0.047,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 2,
-      "avg_change_gbp": 21.5,
-      "pct_change": 0.054,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 3,
-      "avg_change_gbp": 6.5,
-      "pct_change": 0.016,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 4,
-      "avg_change_gbp": 24.25,
-      "pct_change": 0.061,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 5,
-      "avg_change_gbp": 38.5,
-      "pct_change": 0.096,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 6,
-      "avg_change_gbp": 22.5,
-      "pct_change": 0.056,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 7,
-      "avg_change_gbp": 28.5,
-      "pct_change": 0.071,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 8,
-      "avg_change_gbp": 40.75,
-      "pct_change": 0.102,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 9,
-      "avg_change_gbp": 5.5,
-      "pct_change": 0.014,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2027,
-      "decile": 10,
-      "avg_change_gbp": 18.5,
-      "pct_change": 0.046,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 1,
-      "avg_change_gbp": 4.0,
-      "pct_change": 0.01,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 2,
-      "avg_change_gbp": 13.0,
-      "pct_change": 0.033,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 3,
-      "avg_change_gbp": 20.5,
-      "pct_change": 0.051,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 4,
-      "avg_change_gbp": 45.5,
-      "pct_change": 0.114,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 5,
-      "avg_change_gbp": 13.25,
-      "pct_change": 0.033,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 6,
-      "avg_change_gbp": 17.25,
-      "pct_change": 0.043,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 7,
-      "avg_change_gbp": 20.25,
-      "pct_change": 0.051,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 8,
-      "avg_change_gbp": 32.75,
-      "pct_change": 0.082,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 9,
-      "avg_change_gbp": 16.25,
-      "pct_change": 0.041,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "energy_payment_bands_a_d",
-      "year": 2028,
-      "decile": 10,
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
       "measure_id": "council_tax_freeze",
       "year": 2027,
       "decile": 1,
@@ -2154,167 +1868,6 @@
       "avg_change_gbp": 18.25,
       "pct_change": 0.046,
       "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 1,
-      "avg_change_gbp": 47.75,
-      "pct_change": 0.119,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 2,
-      "avg_change_gbp": 19.0,
-      "pct_change": 0.048,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 3,
-      "avg_change_gbp": 32.75,
-      "pct_change": 0.082,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 4,
-      "avg_change_gbp": 26.25,
-      "pct_change": 0.066,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 5,
-      "avg_change_gbp": 10.75,
-      "pct_change": 0.027,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 6,
-      "avg_change_gbp": 46.25,
-      "pct_change": 0.116,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 7,
-      "avg_change_gbp": 42.0,
-      "pct_change": 0.105,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 8,
-      "avg_change_gbp": 10.5,
-      "pct_change": 0.026,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 9,
-      "avg_change_gbp": 38.25,
-      "pct_change": 0.096,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2027,
-      "decile": 10,
-      "avg_change_gbp": 25.75,
-      "pct_change": 0.064,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 1,
-      "avg_change_gbp": 32.75,
-      "pct_change": 0.082,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 2,
-      "avg_change_gbp": 17.25,
-      "pct_change": 0.043,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 3,
-      "avg_change_gbp": 26.5,
-      "pct_change": 0.066,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 4,
-      "avg_change_gbp": 43.0,
-      "pct_change": 0.107,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 5,
-      "avg_change_gbp": 33.25,
-      "pct_change": 0.083,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 6,
-      "avg_change_gbp": 24.75,
-      "pct_change": 0.062,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 7,
-      "avg_change_gbp": 28.25,
-      "pct_change": 0.071,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 8,
-      "avg_change_gbp": 11.5,
-      "pct_change": 0.029,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 9,
-      "avg_change_gbp": 2.25,
-      "pct_change": 0.006,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "benefit_cap_mitigation",
-      "year": 2028,
-      "decile": 10,
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
     },
     {
       "measure_id": "lbtt_ads_increase",

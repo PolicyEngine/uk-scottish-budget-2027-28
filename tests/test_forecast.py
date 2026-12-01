@@ -1,8 +1,19 @@
+import functools
+import sys
+import types
+
+import pytest
+
 from scottish_budget.forecast import (
+    CURRENT_POLICY,
     FUEL_DUTY,
+    SCP_CONTRIB,
+    current_policy_modifiers,
     forecast_parameter_changes,
     forecast_record,
+    with_forecast,
 )
+from scottish_budget.measure_templates import threshold_change
 from scottish_budget.measures.council_tax_freeze import (
     GROWTH,
     calendar_key,
@@ -10,6 +21,14 @@ from scottish_budget.measures.council_tax_freeze import (
     growth_for_cash_change,
 )
 from scottish_budget.reforms import MEASURES
+from scottish_budget.years import POLICY_YEARS
+
+# Thursday measures that change an overlay path on purpose, by measure id
+# and path, each with its reason; none in the template. A premium above the
+# earlier decision's £40, say, would be listed as
+# ("scp_under_one_premium_raised", f"{SCP_CONTRIB}.under_one"): "The
+# statement raises the under-one total above £40 a week".
+DELIBERATE: dict[tuple[str, str], str] = {}
 
 
 def test_forecast_is_the_october_2026_obr_vintage():
@@ -32,10 +51,130 @@ def test_fuel_duty_overlay_starts_at_the_july_2027_step():
 
 
 def test_no_registry_measure_changes_a_forecast_path():
+    """The overlay, current policy included, is every run's baseline: a
+    measure that sets one of its paths changes the baseline item, so it
+    must be listed in ``DELIBERATE`` with its reason."""
     forecast = set(forecast_parameter_changes())
     for m in MEASURES:
         overlap = forecast & set(m.reform.parameter_changes or {})
+        overlap -= {path for (mid, path) in DELIBERATE if mid == m.id}
         assert not overlap, (m.id, overlap)
+    for (measure_id, path), reason in DELIBERATE.items():
+        assert path in forecast and reason, (measure_id, path)
+
+
+def test_current_policy_is_in_the_overlay_as_the_templates_spell_it():
+    """Earlier decisions the release lacks reach every run through the
+    overlay, each with when it was decided and its sources. They are keyed
+    as the measure templates key a year, so a Thursday measure on the same
+    path replaces the same periods when the scenarios are added."""
+    changes = forecast_parameter_changes()
+    for item, entry in CURRENT_POLICY.items():
+        assert entry["decided"] and entry["sources"], item
+        for path, values in entry["parameter_changes"].items():
+            assert changes[path] == values, path
+            assert set(values) == {str(y) for y in POLICY_YEARS}, path
+    under_one = f"{SCP_CONTRIB}.under_one"
+    thursday = threshold_change(under_one, {"2027": 40.0, "2028": 41.35})
+    assert set(thursday[under_one]) == set(changes[under_one])
+    # Part year in 2027-28 on the SFC's timing: the standard £29.20 plus
+    # half the £10.80 premium (£40 in total); the full rate from 2028-29.
+    assert changes[under_one] == {"2027": 34.60, "2028": 41.35}
+    assert round(29.20 + (40.00 - 29.20) / 2, 2) == 34.60
+    in_effect = changes[f"{SCP_CONTRIB}.in_effect"]
+    assert in_effect == {"2027": True, "2028": True}
+
+
+def test_benefit_cap_mitigation_is_a_current_policy_modifier():
+    """Up to the rent, full take-up, from before the policy years (María,
+    1 December 2026)."""
+    from scottish_budget.measures.benefit_cap_mitigation import (
+        benefit_cap_mitigation,
+    )
+
+    (cap,) = [
+        m
+        for m in current_policy_modifiers()
+        if getattr(m, "func", None) is benefit_cap_mitigation
+    ]
+    assert cap.keywords["limit_to_rent"] is True
+    assert cap.keywords["take_up"] == 1.0
+    assert cap.keywords["start_year"] < min(POLICY_YEARS)
+
+
+class _Scenario:
+    """Stands in for policyengine_uk's Scenario: a sum keeps its parts in
+    the order added."""
+
+    def __init__(
+        self,
+        parameter_changes=None,
+        simulation_modifier=None,
+        applied_before_data_load=False,
+    ):
+        self.parts = [
+            {
+                "parameter_changes": parameter_changes,
+                "simulation_modifier": simulation_modifier,
+                "applied_before_data_load": applied_before_data_load,
+            }
+        ]
+
+    def __add__(self, other):
+        total = _Scenario()
+        total.parts = self.parts + other.parts
+        return total
+
+
+@pytest.fixture
+def scenario_class(monkeypatch):
+    """``_Scenario`` where ``with_forecast`` imports policyengine_uk's, so
+    this runs without the engine."""
+    module = types.ModuleType("policyengine_uk.utils.scenario")
+    module.Scenario = _Scenario
+    utils = types.ModuleType("policyengine_uk.utils")
+    utils.scenario = module
+    package = types.ModuleType("policyengine_uk")
+    package.utils = utils
+    monkeypatch.setitem(sys.modules, "policyengine_uk", package)
+    monkeypatch.setitem(sys.modules, "policyengine_uk.utils", utils)
+    monkeypatch.setitem(sys.modules, "policyengine_uk.utils.scenario", module)
+    return _Scenario
+
+
+def _same(one, other):
+    return (
+        isinstance(one, functools.partial)
+        and isinstance(other, functools.partial)
+        and one.func is other.func
+        and one.args == other.args
+        and one.keywords == other.keywords
+    )
+
+
+def _carries_the_layer(parts):
+    forecast, *layer = parts
+    assert forecast["applied_before_data_load"] is True
+    assert forecast["parameter_changes"] == forecast_parameter_changes()
+    modifiers = current_policy_modifiers()
+    assert len(layer) == len(modifiers)
+    for part, modifier in zip(layer, modifiers):
+        # A modifier replaces a formula, so it runs after data load.
+        assert part["applied_before_data_load"] is False
+        assert _same(part["simulation_modifier"], modifier)
+
+
+def test_both_branches_of_with_forecast_carry_the_current_policy(
+    scenario_class,
+):
+    """Current law (None) and every measure run on the forecast with the
+    current-policy layer, the layer left of the measure, so a measure's
+    modifier on the same variable adds to the layer's."""
+    _carries_the_layer(with_forecast(None).parts)
+    measure = scenario_class(parameter_changes={"gov.x": {"2027": 1.0}})
+    scored = with_forecast(measure).parts
+    _carries_the_layer(scored[:-1])
+    assert scored[-1] is measure.parts[0]
 
 
 def test_a_cash_freeze_is_g_equals_weight_growth():

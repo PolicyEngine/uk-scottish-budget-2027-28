@@ -118,19 +118,141 @@ def test_young_parent_top_up_pays_the_lone_parent_preset():
     assert gain == pytest.approx(10 * 52)
 
 
-def test_benefit_cap_mitigation_runs():
-    mitigate = _measure_code(
-        "benefit_cap_mitigation", "benefit_cap_mitigation"
-    )
+def _capped_family(rent, region="SCOTLAND"):
+    """A couple with four children and no earnings, on Universal Credit:
+    benefit capped (by about £14,170 a year in 2027-28)."""
+    y = str(YEAR)
+    people = {"adult_1": {"age": {y: 35}}, "adult_2": {"age": {y: 33}}}
+    for i, age in enumerate((2, 5, 8, 11), start=1):
+        people[f"child_{i}"] = {"age": {y: age}}
+    members = list(people)
+    return {
+        "people": people,
+        "benunits": {"benunit": {"members": members}},
+        "households": {
+            "household": {
+                "members": members,
+                "region": {y: region},
+                "rent": {y: rent},
+                "council_tax_band": {y: "B"},
+            }
+        },
+    }
+
+
+def _baseline(situation, variable, year=YEAR, scenario=None):
+    """``variable`` for each entity on the baseline (``with_forecast``)."""
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import with_forecast
+
+    sim = Simulation(situation=situation, scenario=with_forecast(scenario))
+    return [float(x) for x in sim.calculate(variable, year)]
+
+
+def test_the_release_still_lacks_what_the_overlay_adds():
+    """The overlay adds the under-one premium and benefit cap mitigation
+    because policyengine-uk 2.179.2 lacks them. A release that turns the
+    premium on by default, pays it without the switch, or gains a Scottish
+    DHP or cap mitigation variable fails this: take the item out of the
+    overlay (or check the two agree) before moving the pin, so it is not
+    paid twice."""
+    import re
+
+    from policyengine_uk import Simulation
+    from policyengine_uk.system import system
+
+    premium = system.parameters.gov.contrib.scotland.scottish_child_payment
+    for year in POLICY_YEARS:
+        assert not premium.in_effect(f"{year}-01-01"), year
+    s = presets()["lone_parent_under_one"]["situation"]
+    scp = Simulation(situation=s).calculate("scottish_child_payment", YEAR)
+    standard = system.parameters.gov.social_security_scotland
+    weekly = standard.scottish_child_payment.amount(f"{YEAR}-01-01")
+    baby = list(s["people"]).index("baby")
+    assert float(scp[baby]) == pytest.approx(weekly * 52, abs=0.01)
+    found = re.compile(r"discretionary_housing|(^|_)dhps?(_|$)|mitigat")
+    assert not [name for name in system.variables if found.search(name)]
+
+
+def test_the_baseline_pays_the_under_one_premium_part_year_then_full():
+    """£34.60 a week over 2027-28 (part year on the SFC's timing) and
+    £41.35 from 2028-29, in every run."""
+    for year, weekly in ((2027, 34.60), (2028, 41.35)):
+        s = presets(year)["lone_parent_under_one"]["situation"]
+        scp = _baseline(s, "scottish_child_payment", year)
+        baby = list(s["people"]).index("baby")
+        assert scp[baby] == pytest.approx(weekly * 52, abs=0.01), year
+
+
+def test_the_premium_blend_rests_on_the_standard_rate_on_the_forecast():
+    """The 2027-28 blend is £29.20 plus half the £10.80 premium: if the
+    standard rate on the forecast moves, recompute it."""
+    from scottish_budget.forecast import forecast_parameters
+
+    scp = forecast_parameters().gov.social_security_scotland
+    rate = scp.scottish_child_payment.amount(f"{YEAR}-01-01")
+    assert rate == pytest.approx(29.20)
+
+
+def test_the_baseline_mitigates_the_benefit_cap_up_to_the_rent():
+    """Existing policy in every run: a capped family in Scotland gets its
+    cap reduction, no more than its rent; a family in England gets none."""
+    low = _capped_family(7_800)
+    reduction = sum(_baseline(low, "benefit_cap_reduction"))
+    assert reduction > 7_800
+    paid = sum(_baseline(low, "ebr_council_tax_rebate"))
+    assert paid == pytest.approx(7_800, abs=0.01)
+    high = _capped_family(30_000)
+    reduction = sum(_baseline(high, "benefit_cap_reduction"))
+    assert 0 < reduction < 30_000
+    paid = sum(_baseline(high, "ebr_council_tax_rebate"))
+    assert paid == pytest.approx(reduction, abs=0.01)
+    england = _capped_family(7_800, region="NORTH_EAST")
+    assert sum(_baseline(england, "ebr_council_tax_rebate")) == 0
+
+
+def test_household_calculate_carries_the_current_policy():
+    """The example households and the calculator run on the baseline with
+    its modifiers, not on the forecast alone."""
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import forecast_scenario
+
+    s = _capped_family(7_800)
+    alone = Simulation(situation=s, scenario=forecast_scenario())
+    without = float(alone.calculate("household_net_income", YEAR).sum())
+    with_layer = calculate(s, YEAR)["household_net_income"]
+    assert with_layer - without == pytest.approx(7_800, abs=0.01)
+
+
+def test_a_measure_on_the_same_variable_adds_to_the_layer():
+    """A measure's modifier runs after the layer's, so the £100 payment
+    (also paid through ebr_council_tax_rebate) leaves the mitigation."""
+    pay = _measure_code("energy_payment_scotland", "energy_payment_scotland")
     reform = _modifier_reform(
-        lambda sim: mitigate(sim, take_up=1.0, start_year=YEAR)
+        lambda sim: pay(sim, amount=100, year=YEAR, bands=("A", "B", "C", "D"))
     )
-    s = presets()["couple_two_children_uc"]["situation"]
+    s = _capped_family(7_800)
     gain = (
         calculate(s, YEAR, [reform])["household_net_income"]
         - calculate(s, YEAR)["household_net_income"]
     )
-    assert gain >= 0
+    assert gain == pytest.approx(100)
+
+
+def test_the_young_parent_top_up_stacks_on_the_premium():
+    top_up = _measure_code("young_parent_top_up", "young_parent_top_up")
+    reform = _modifier_reform(
+        lambda sim: top_up(
+            sim, weekly_amount=10.0, max_age=25, start_year=YEAR
+        )
+    )
+    s = presets()["lone_parent_under_one"]["situation"]
+    scp = _baseline(s, "scottish_child_payment", scenario=reform.to_scenario())
+    people = list(s["people"])
+    assert scp[people.index("baby")] == pytest.approx(34.60 * 52, abs=0.01)
+    assert scp[people.index("parent")] == pytest.approx(10 * 52, abs=0.01)
 
 
 def test_council_tax_freeze_reads_weight_growth_from_the_release():

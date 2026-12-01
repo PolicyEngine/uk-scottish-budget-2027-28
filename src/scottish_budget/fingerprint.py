@@ -1,14 +1,16 @@
 """What a partial was computed from, so that a stale one is refused.
 
 ``combine`` matches a partial to its measure by id. Without more, a figure
-made before a correction (G5), or before the forecast overlay changed,
-would still pass. So each partial records two fingerprints: one of its
-measure's definition and one of the forecast. ``combine`` refuses a partial
-whose fingerprints no longer match the registry and the forecast as they
-stand. Structural measures keep their values in their modifier's code and
-defaults, so a modifier is read by its source, defaults and captured values,
-and a measure module's whole source is read. Nothing here needs the engine:
-the engine and data pair is checked separately.
+made before a correction (G5), or before the forecast overlay or its
+current-policy layer changed, would still pass. So each partial records
+fingerprints: one of its measure's definition and one of the forecast
+(with the current-policy layer's parameter changes and modifiers).
+``combine`` refuses a partial whose fingerprints no longer match the
+registry and the forecast as they stand. Structural measures keep their
+values in their modifier's code and defaults, so a modifier is read by its
+source, defaults and captured values, and a measure module's whole source
+is read. Nothing here needs the engine: the engine and data pair is
+checked separately.
 """
 
 import functools
@@ -19,7 +21,10 @@ import json
 import sys
 from pathlib import Path
 
-from scottish_budget.forecast import forecast_parameter_changes
+from scottish_budget.forecast import (
+    current_policy_modifiers,
+    forecast_parameter_changes,
+)
 
 PACKAGE = "scottish_budget"
 MEASURE_MODULES = "scottish_budget.measures."
@@ -142,5 +147,12 @@ def pipeline_fingerprint() -> str:
 
 
 def forecast_fingerprint() -> str:
-    """A digest of the forecast overlay every simulation is built on."""
-    return _digest(forecast_parameter_changes())
+    """A digest of the forecast overlay every simulation is built on: its
+    parameter changes, current policy's included, and the current-policy
+    modifiers, read as a measure's modifier is (their module whole)."""
+    return _digest(
+        {
+            "parameter_changes": forecast_parameter_changes(),
+            "modifiers": _describe(current_policy_modifiers(), set()),
+        }
+    )

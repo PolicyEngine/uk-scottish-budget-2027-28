@@ -29,7 +29,9 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `basis_note` | string or null | Public note; null when it would repeat `reason` |
 | `first_year` | int or null | First fiscal year, when after 2027-28 |
 | `placeholder`, `publish` | bool | A placeholder is never published; `published` needs `publish` |
-| `in_baseline`, `calculator` | bool | Trap row; shown with the example households |
+| `in_baseline` | bool | Decided before the statement, so in the baseline of every figure and never a dropdown policy: a `ledger` row, never a placeholder, with no figure and an `origin`. A statement line that restates it is recorded on it, not costed |
+| `origin`, `origin_label` | string or null | Where a baseline row was decided, and its label: `scottish_budget_2026_27` ("Scottish Budget 2026-27"), `uk_autumn_budget_2026` ("UK Autumn Budget 2026"), `uk_budget_2025` ("UK Budget 2025") or `existing_policy` ("Existing policy"). Null for the statement's own measures. `validate_results` refuses a baseline row without a known origin and label, or with a figure, and an origin on any other row |
+| `calculator` | bool | Shown with the example households |
 | `issues` | list of int | Issues in this repository |
 | `budgetary_impact` | list of `{year, label, value_bn, survey_households}` or null | £bn; negative is a cost. Null, never 0, when not computed. Below the headline floor a figure's `value_bn` and `survey_households` are null and `withheld` gives the reason |
 

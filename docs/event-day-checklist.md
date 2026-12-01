@@ -25,3 +25,5 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 4. Never show a not-computable measure as £0.
 5. Never deploy from a drill, and never merge without the go-ahead.
 6. Never print `HUGGING_FACE_TOKEN`.
+7. Never delete, cost or offer in the dropdown a baseline row (`in_baseline=True`) at G1. A statement line that restates one is recorded on it; one that settles a baseline assumption (the under-one premium's start date, the standard SCP rate in its blend) edits the overlay's `CURRENT_POLICY`; only a change beyond the earlier decision is a new measure (RUNBOOK, Decisions made before the statement).
+8. Never hand-check a G2 household on the bare release: the overlay and its current-policy layer apply, as in `household.calculate`.

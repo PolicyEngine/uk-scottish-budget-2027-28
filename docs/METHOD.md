@@ -1,6 +1,6 @@
 # Method
 
-Status: pre-release template. Every measure is a placeholder.
+Status: pre-release template. Every measure is a placeholder, except the decisions made before the Budget, which are in the baseline (below).
 
 ## Model and data
 
@@ -12,6 +12,19 @@ Status: pre-release template. Every measure is a placeholder.
 ## Forecast
 
 Every simulation, baseline and reform alike, runs on the OBR's October 2026 forecast (`src/scottish_budget/forecast/obr_october_2026.json`, the file the Autumn Budget 2026 dashboard uses), applied before data load. policyengine-uk 2.151.0 shipped the March 2026 forecast, so without the overlay 2027 CPI was 2.0% rather than 3.42%. policyengine-uk 2.174.1 already ships the October 2026 forecast (2.177.7 and 2.179.2 add series but change none of the overlay's) for CPI, RPI, average earnings and CPIH: 73 of the overlay's 103 year values equal the engine's, and the other 30 differ slightly (CPI AHC by 0.02 points, house prices, per-capita GDP and similar). The overlay sets values rather than adding to them, so it does not apply twice; whether to keep it is open. It also sets fuel duty from 1 July 2027, when Budget 2026 ends the 5p cut (60.59p, then RPI each April). Before that the engine's own rates stand, and 2027-28 blends the rates in force by days, as the engine does: 52.95p to 30 June 2027, 60.59p from 1 July, and the next RPI step from 1 April 2028 (#17). On the OBR path the overlay's fuel duty equals the engine's in every year. Fuel duty is reserved, so if the Scottish Fiscal Commission's forecast replaces the OBR's RPI on the day, the integrator also decides whether the fuel duty steps from 2028 follow the SFC's RPI or stay on the OBR's, and records that beside the forecast choice. On the day, the integrator decides whether Scottish earnings and prices should follow the Scottish Fiscal Commission's 3 December forecast instead, and records the choice here.
+
+## Baseline
+
+Measures are scored against a baseline of current law and the decisions made before the 3 December statement, the same in every run: population runs, the example households and the calculator (María Juaristi, 1 December 2026). Only what the statement announces is a policy in the dashboard's dropdown. The decisions made before it are listed as baseline rows, each with where it was decided, and are never costed; a statement line that restates one is recorded on its row.
+
+- **Current law on the release**: policyengine-uk 2.179.2 on the forecast above. It already has the Scottish Budget 2026-27's frozen higher, advanced and top thresholds (£43,662, £75,000 and £125,140 to 2028-29) and the CPI uprating of Scottish benefits, and the UK decisions that bear on Scottish households: savings income, and property income outside Scotland, taxed at 24%, 44% and 49% from April 2027 (UK Autumn Budget 2026); the Pension Tax Allowance from 2027-28 (UK Autumn Budget 2026); and Universal Credit without the two-child limit from April 2026 (UK Budget 2025).
+- **Added on top**, because the release lacks them (`src/scottish_budget/forecast/__init__.py`, `CURRENT_POLICY` and `current_policy_modifiers`):
+  - The Scottish Child Payment premium for children under one (Scottish Budget 2026-27): £40 a week in total, from a date during 2027-28 that is not yet set. On the Scottish Fiscal Commission's timing (£3.5m in 2027-28 against about £7m a year after) it is paid for half of 2027-28, so a child under one gets £34.60 a week over the year (the standard £29.20 plus half the £10.80 premium), and £41.35 a week from 2028-29. The release has the premium as a contributed reform, off by default; the baseline switches it on.
+  - Benefit cap mitigation through Discretionary Housing Payments (existing policy): each capped family in Scotland gets its cap reduction, no more than its rent, from 2025-26. Every eligible family is assumed to claim, though councils spent £5.4m of a £9.5m budget for it in 2025-26 (Scottish Government DHP statistics), so the baseline may mitigate more than councils pay. A modifier pays it (`measures/benefit_cap_mitigation.py`), since the release has no DHP variable.
+  - Scottish council tax growth: the published rise in the average Band D for 2025-26 (8.83%) and 2026-27 (7.14%), in place of the OBR's 3.86%, which stands from 2027-28. The forecast file's entry gives the source and the conversion.
+- **Not modelled**, as the release has no variable for them: Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment and Carer Additional Person Payment; council tax Bands I and J for homes worth over £1m, from April 2028; and the £100 credit on council tax accounts announced on 30 November 2026, which falls in 2026-27, before the dashboard's years. Low-income families' baseline incomes therefore run slightly low.
+
+The parameter changes and the modifiers above enter the forecast fingerprint, so a figure made before a change to either is refused (`src/scottish_budget/fingerprint.py`). A guard test fails if the pinned release gains the premium or a DHP variable itself, so neither is paid twice after an engine move.
 
 ## Basis (declared once)
 
@@ -39,6 +52,8 @@ A measure that acts only through an input the data lack is published as not comp
 ## Distribution
 
 Deciles are Scottish deciles of equivalised household net income: households in Scotland ranked against each other, weighted by people. Percentage changes are the change in net income over baseline net income in each decile. Winners and losers, child poverty (before and after housing costs) and council tax bands come from one run of all scored measures together, because they do not add up across measures.
+
+Child poverty is relative poverty: household income below 60% of the median in the same year (`in_relative_poverty_bhc` and `in_relative_poverty_ahc`). Scotland's statutory child poverty targets also use absolute poverty, below 60% of the 2010-11 median held in real terms; the model has it (`in_absolute_poverty_fye2011_bhc` and `_ahc`), but the dashboard does not show it.
 
 ## Rest-of-UK comparison
 

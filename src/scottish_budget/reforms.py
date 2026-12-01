@@ -9,6 +9,17 @@ integrator replaces the values with the statement's, sets
 ``publish=True`` only after G3 for that measure. Entries the statement does
 not contain are deleted.
 
+Only what the 3 December statement announces is a dropdown policy
+(María Juaristi, 1 December 2026). Decisions made before it, Scottish or
+UK, are baseline: they are in every simulation (the release, or the
+forecast overlay's current-policy layer, ``scottish_budget.forecast``)
+and appear here only as ledger rows with ``in_baseline=True`` and their
+``origin``. Those rows are not placeholders, so G1 and ``combine`` keep
+them, and they are never costed; a statement line that restates one is
+recorded on it. A line that settles a baseline assumption (the premium's
+start date, the standard SCP rate in its 2027-28 blend) edits the
+overlay; only a change beyond the earlier decision becomes a measure.
+
 ``description``, ``name`` and ``basis_note`` are public text (plain
 English, no code paths); ``internal_note`` is for the integrator and is
 never written to results.json.
@@ -21,17 +32,10 @@ from dataclasses import dataclass, field
 
 from scottish_budget.measure_templates import (
     rate_change,
-    switch_change,
     threshold_change,
-)
-from scottish_budget.measures.benefit_cap_mitigation import (
-    benefit_cap_mitigation,
 )
 from scottish_budget.measures.council_tax_freeze import (
     council_tax_growth_change,
-)
-from scottish_budget.measures.energy_payment_scotland import (
-    energy_payment_scotland,
 )
 from scottish_budget.measures.scottish_property_rates import (
     scottish_property_rates,
@@ -57,9 +61,19 @@ CAUSES = (
     "baseline_mismatch",
 )
 LIKELIHOOD = ("high", "medium", "low")
+# Where a baseline row was decided, and its public label. A measure the
+# statement announces has no origin.
+ORIGINS = {
+    "scottish_budget_2026_27": "Scottish Budget 2026-27",
+    "uk_autumn_budget_2026": "UK Autumn Budget 2026",
+    "uk_budget_2025": "UK Budget 2025",
+    "existing_policy": "Existing policy",
+}
 
 SCOT_RATES = "gov.hmrc.income_tax.rates.scotland.rates"
 SCP = "gov.social_security_scotland.scottish_child_payment"
+# The under-one premium's contributed reform: in the baseline overlay
+# (forecast CURRENT_POLICY); a measure on it changes the baseline item.
 SCP_CONTRIB = "gov.contrib.scotland.scottish_child_payment"
 CARER = "gov.social_security_scotland.carer_support_payment"
 LBTT = "gov.revenue_scotland.lbtt.residential"
@@ -83,7 +97,13 @@ class Measure:
     data_limits: tuple[str, ...] = ()
     model_limits: tuple[str, ...] = ()
     in_baseline: bool = False
-    """Trap row: the statement repeats something already in the baseline."""
+    """Decided before the statement, so baseline in every figure and never
+    a dropdown policy: a ledger row (cause ``baseline_mismatch``), never
+    costed, kept at G1 (``placeholder=False``). Also the trap row for a
+    statement line that restates it."""
+    origin: str | None = None
+    """For a baseline row, where it was decided (a key of ``ORIGINS``);
+    None for the statement's own measures."""
     calculator: bool = True
     """Shown in the household calculator."""
     placeholder: bool = True
@@ -99,6 +119,11 @@ class Measure:
     @property
     def id(self) -> str:
         return self.reform.id
+
+    @property
+    def origin_label(self) -> str | None:
+        """The public label of ``origin`` (``ORIGINS``), or None."""
+        return ORIGINS[self.origin] if self.origin is not None else None
 
 
 def _years(v2027, v2028):
@@ -166,9 +191,14 @@ MEASURES: tuple[Measure, ...] = (
         basis_note=(
             "Already current law, so it costs nothing against the baseline."
         ),
-        internal_note="Trap row: record in the ledger, do not cost.",
+        internal_note=(
+            "Baseline row: the release holds the thresholds. Record a "
+            "restatement in the ledger, do not cost."
+        ),
         in_baseline=True,
+        origin="scottish_budget_2026_27",
         calculator=False,
+        placeholder=False,
     ),
     Measure(
         reform=Reform(
@@ -203,8 +233,8 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="low",
         topic="income_tax",
         basis_note=(
-            "Static. Official costings include behaviour, so expect this "
-            "figure to be larger."
+            "Static, like the Commission's static costing it is compared "
+            "with; its figure after behaviour shows beside it."
         ),
         issues=(7,),
         placeholder_sign=1,
@@ -247,13 +277,19 @@ MEASURES: tuple[Measure, ...] = (
         ),
         route="dashboard-param",
         cause="parameter",
-        likelihood="medium",
+        likelihood="low",
         topic="social_security",
         basis_note=(
             "Measured against CPI uprating to £29.20 a week, which is "
             "already current law."
         ),
-        internal_note="Weekly amount; rounded to 5p.",
+        internal_note=(
+            "Weekly amount; rounded to 5p. The baseline's under-one total "
+            "(forecast CURRENT_POLICY: £34.60 in 2027-28, a blend on £29.20) "
+            "does not follow this amount: if the statement raises the "
+            "standard rate, recompute the blend in the overlay, or change "
+            "under_one here too and list it in tests/test_forecast.py."
+        ),
         placeholder_sign=-1,
     ),
     Measure(
@@ -261,51 +297,30 @@ MEASURES: tuple[Measure, ...] = (
             id="scp_under_one_premium",
             name="Scottish Child Payment premium for children under one",
             description=(
-                "£40 a week for each child under one from 2027-28, uprated "
-                "in 2028-29."
+                "Scottish Child Payment of £40 a week in total for each "
+                "child under one, from a date during 2027-28."
             ),
-            parameter_changes={
-                **switch_change(f"{SCP_CONTRIB}.in_effect", _flat(True)),
-                **threshold_change(
-                    f"{SCP_CONTRIB}.under_one", _years(40.00, 41.35)
-                ),
-            },
         ),
-        route="dashboard-param",
-        cause="timing_fiscal_calendar",
+        route="ledger",
+        cause="baseline_mismatch",
         likelihood="high",
         topic="social_security",
-        basis_note="Costed for a full year from April 2027.",
+        basis_note=(
+            "In the baseline for part of 2027-28 on the Scottish Fiscal "
+            "Commission's timing, an average of £34.60 a week over the "
+            "year, and £41.35 a week from 2028-29."
+        ),
         internal_note=(
-            "Existing contributed reform, off in the baseline; its "
-            "parameter starts on 2027-04-01. Check the statement's start "
-            "date before costing a full year."
+            "Baseline row: the forecast overlay's CURRENT_POLICY switches "
+            "the release's contributed reform on, under_one £34.60 (2027) "
+            "and £41.35 (2028). If the statement sets the start date or "
+            "another standard rate, recompute the blend there; a higher "
+            "premium is a new measure."
         ),
-        placeholder_sign=-1,
-    ),
-    Measure(
-        reform=Reform(
-            id="energy_payment_bands_a_d",
-            name="£100 payment for homes in council tax Bands A to D",
-            description=(
-                "A one-off £100 for each Scottish household in Bands A to D."
-            ),
-            simulation_modifier=energy_payment_scotland,
-        ),
-        route="dashboard-structural",
-        cause="coverage",
-        likelihood="high",
-        topic="council_tax",
-        basis_note="Counted in 2027-28; the tax year is to be confirmed.",
-        internal_note=(
-            "measures/energy_payment_scotland.py pays it through "
-            "ebr_council_tax_rebate, which works on 2.151.0 and later. The "
-            "countries list parameter (2.170.2+) cannot take a Scenario "
-            "parameter change."
-        ),
-        issues=(3,),
-        data_limits=("main_homes_only",),
-        placeholder_sign=-1,
+        in_baseline=True,
+        origin="scottish_budget_2026_27",
+        calculator=False,
+        placeholder=False,
     ),
     Measure(
         reform=Reform(
@@ -316,7 +331,7 @@ MEASURES: tuple[Measure, ...] = (
         ),
         route="dashboard-structural",
         cause="data_calibration",
-        likelihood="medium",
+        likelihood="low",
         topic="council_tax",
         basis_note=(
             "Council tax is a cost to councils; any Scottish Government "
@@ -332,26 +347,6 @@ MEASURES: tuple[Measure, ...] = (
     ),
     Measure(
         reform=Reform(
-            id="council_tax_bands_i_j",
-            name="Council tax Bands I and J",
-            description=(
-                "New bands for homes worth £1m to £2m and over £2m, from "
-                "April 2028."
-            ),
-        ),
-        route="not-computable",
-        cause="coverage",
-        likelihood="medium",
-        topic="council_tax",
-        basis_note="",
-        internal_note="Needs a Bill; applies from 2028-29 only.",
-        issues=(5,),
-        data_limits=("no_band_j_homes",),
-        model_limits=("no_band_j",),
-        first_year=2028,
-    ),
-    Measure(
-        reform=Reform(
             id="carer_supplement_increase",
             name="Scottish Carer Supplement raised",
             description=(
@@ -363,7 +358,7 @@ MEASURES: tuple[Measure, ...] = (
         ),
         route="dashboard-param",
         cause="baseline_mismatch",
-        likelihood="medium",
+        likelihood="low",
         topic="social_security",
         basis_note=(
             "The current-law supplement depends on the model release; the "
@@ -428,22 +423,31 @@ MEASURES: tuple[Measure, ...] = (
             id="benefit_cap_mitigation",
             name="Benefit cap mitigation",
             description=(
-                "Payments that make up the benefit cap reduction for "
-                "capped families."
+                "Discretionary Housing Payments that make up the benefit "
+                "cap reduction for capped families in Scotland."
             ),
-            simulation_modifier=benefit_cap_mitigation,
         ),
-        route="dashboard-structural",
-        cause="formula",
-        likelihood="low",
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="medium",
         topic="social_security",
-        basis_note="Full take-up assumed.",
+        basis_note=(
+            "In the baseline: each capped family gets its cap reduction, no "
+            "more than its rent, and every eligible family is assumed to "
+            "claim. In 2025-26 councils spent £5.4m of a £9.5m budget for "
+            "it."
+        ),
         internal_note=(
-            "No DHP variable: measures/benefit_cap_mitigation.py pays "
-            "benefit_cap_reduction through ebr_council_tax_rebate."
+            "Baseline row: no DHP variable, so the forecast overlay's "
+            "current_policy_modifiers runs measures/benefit_cap_mitigation.py "
+            "(up to the rent, take-up 1.0, from 2025) in every run. No "
+            "modifier here: it would pay it twice."
         ),
         issues=(6,),
-        placeholder_sign=-1,
+        in_baseline=True,
+        origin="existing_policy",
+        calculator=False,
+        placeholder=False,
     ),
     Measure(
         reform=Reform(
@@ -493,6 +497,112 @@ MEASURES: tuple[Measure, ...] = (
         topic="other",
         basis_note="A business tax, outside the model; the official costing is recorded.",
         calculator=False,
+    ),
+    # UK decisions in the model that bear on Scottish households in
+    # 2027-28: baseline on both sides of every comparison. Proposed on
+    # 1 December 2026; María confirms the list at review.
+    Measure(
+        reform=Reform(
+            id="uk_savings_rates",
+            name="Savings income tax rates of 24%, 44% and 49%",
+            description=(
+                "Income tax on savings income at 24%, 44% and 49% from "
+                "April 2027, across the UK."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="low",
+        topic="income_tax",
+        basis_note=(
+            "Savings income is taxed on UK rates, so Scottish taxpayers "
+            "pay the same as the rest of the UK."
+        ),
+        internal_note=(
+            "Baseline row: in the release (gov.hmrc.income_tax.rates."
+            "savings, 2027 and 2028). Budget 2026 Table 6.1 row 62."
+        ),
+        in_baseline=True,
+        origin="uk_autumn_budget_2026",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="uk_pension_tax_allowance",
+            name="Pension Tax Allowance",
+            description=(
+                "Up to £94 off the income tax of people over State Pension "
+                "age on low incomes, from 2027-28 to 2029-30."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="low",
+        topic="income_tax",
+        basis_note=(
+            "Worked out at 20% for Scottish taxpayers too, as in HM "
+            "Treasury's explainer."
+        ),
+        internal_note=(
+            "Baseline row: in the release (pension_tax_allowance, from "
+            "2.170.2), whose formula takes the allowance's own 20% rate for "
+            "every taxpayer."
+        ),
+        in_baseline=True,
+        origin="uk_autumn_budget_2026",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="ruk_property_rates",
+            name="Property income tax rates of 24%, 44% and 49% outside Scotland",
+            description=(
+                "Income tax on property income at 24%, 44% and 49% from "
+                "April 2027 for taxpayers outside Scotland."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="low",
+        topic="income_tax",
+        basis_note=(
+            "Scottish rates on property income are Holyrood's decision; "
+            "these are the rates they are compared with."
+        ),
+        internal_note=(
+            "Baseline row: in the release (gov.hmrc.income_tax.rates."
+            "property, 2027 and 2028). UK Budget 2025's 22/42/47 plus 2p "
+            "at the UK Budget of 28 October 2026."
+        ),
+        in_baseline=True,
+        origin="uk_autumn_budget_2026",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="uk_two_child_limit_removed",
+            name="Two-child limit removed from Universal Credit",
+            description=(
+                "Universal Credit pays a child element for every child from "
+                "April 2026, so no Scottish payment replaces the limit."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="low",
+        topic="social_security",
+        basis_note="",
+        internal_note=(
+            "Baseline row: in the release (UC child limit count infinite; "
+            "the Scottish two child limit payment is off in every year)."
+        ),
+        in_baseline=True,
+        origin="uk_budget_2025",
+        calculator=False,
+        placeholder=False,
     ),
 )
 
