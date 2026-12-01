@@ -1,17 +1,57 @@
-"""Scaled-down publication layer: disclosure floor, validation, manifest.
+"""Scaled-down publication layer: disclosure floors, validation, manifest.
 
 The figures come from UKDS-licensed survey microdata, so public files
-carry no record identifiers or weights, and any cell resting on fewer than
-``DISCLOSURE_FLOOR`` survey households is withheld (published as null with
-a reason, never as 0).
+carry no record identifiers or weights, and a figure resting on too few
+survey households is withheld (published as null with a reason, never as
+0): a decile or council tax band cell below ``DISCLOSURE_FLOOR``, and a
+Scotland-wide figure below ``HEADLINE_FLOOR``. Both are 3, CD171's absolute
+floor (María's ruling of 29 October 2026), set in one file,
+``dashboard/src/lib/disclosureFloors.json``, which the pipeline and both
+public-data guards read. The Scotland-wide figures are each measure's cost and the
+package's winners and losers, child poverty and Scotland against the rest
+of the UK. The floors count the distinct survey households a figure rests
+on (``national.survey_households``), never Microcosm rows, several of
+which share a survey household (#22). That count is never published
+exactly, since one count can be subtracted from another: a figure shows
+its band (``survey_households``: ``<10``, ``10–29`` or ``30+``, the bands
+``policyengine.disclosure`` uses). ``n_records`` counts rows and sets
+nothing.
 """
 
 import hashlib
 import json
+from pathlib import Path
 
 from scottish_budget import sign_off
 
-DISCLOSURE_FLOOR = 10
+ROOT = Path(__file__).resolve().parents[2]
+FLOORS_FILE = ROOT / "dashboard" / "src" / "lib" / "disclosureFloors.json"
+_FLOORS = json.loads(FLOORS_FILE.read_text())
+DISCLOSURE_FLOOR = _FLOORS["disclosure_floor"]
+HEADLINE_FLOOR = _FLOORS["headline_floor"]
+BAND_UNDER_10, BAND_10_TO_29, BAND_30_PLUS = "<10", "10–29", "30+"
+# The most survey households a figure in each band can rest on: a shown
+# figure's band must reach its floor.
+BAND_MOST = {
+    BAND_UNDER_10: 9,
+    BAND_10_TO_29: 29,
+    BAND_30_PLUS: float("inf"),
+}
+# The values each floor withholds.
+VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
+HEADLINE_KEYS = (
+    "value_bn",
+    "gain_share",
+    "lose_share",
+    "baseline_rate",
+    "reform_rate",
+    "change_count",
+    "share_paying_less",
+    "share_paying_more",
+    "taxpayers",
+)
+FLOORED_TABLES = ("decile_impact", "council_tax_bands")
+HEADLINE_TABLES = ("winners_losers", "poverty", "scotland_vs_rest_of_uk")
 
 FORBIDDEN_KEYS = frozenset(
     {
@@ -34,6 +74,7 @@ REQUIRED_META = (
     "basis",
     "years",
     "disclosure_floor",
+    "headline_floor",
 )
 REQUIRED_MEASURE = (
     "id",
@@ -62,18 +103,113 @@ class PublicationError(ValueError):
     pass
 
 
-def apply_floor(cells: list[dict], floor: int = DISCLOSURE_FLOOR):
-    """Withhold cells with fewer than ``floor`` records (value -> None)."""
+def support_band(n: int) -> str:
+    """The published band for a figure on ``n`` survey households."""
+    if n >= 30:
+        return BAND_30_PLUS
+    return BAND_10_TO_29 if n >= 10 else BAND_UNDER_10
+
+
+def _is_count(n) -> bool:
+    return isinstance(n, int) and not isinstance(n, bool)
+
+
+def withhold(item: dict, keys, reason: str) -> dict:
+    """``item`` with its ``keys`` and band null, its exact count dropped,
+    and the reason it is withheld."""
+    item = {k: v for k, v in item.items() if k != "n_survey_households"}
+    for key in keys:
+        if key in item:
+            item[key] = None
+    item["survey_households"] = None
+    item["withheld"] = reason
+    return item
+
+
+def apply_floor(
+    cells: list[dict], floor: int = DISCLOSURE_FLOOR, keys=VALUE_KEYS
+):
+    """Withhold each item resting on fewer than ``floor`` survey
+    households, or with no count; show the rest with their band.
+
+    Items come with their exact count (``n_survey_households``, never
+    published) and leave with a band or withheld. An item already withheld
+    (a partner, ``national.remainder_partners``) is kept as it is. Cells
+    take the defaults; Scotland-wide figures take ``HEADLINE_FLOOR`` and
+    ``HEADLINE_KEYS``."""
     out = []
     for cell in cells:
-        cell = dict(cell)
-        if cell.get("n_records", 0) < floor:
-            for key in ("avg_change_gbp", "pct_change", "value"):
-                if key in cell:
-                    cell[key] = None
-            cell["withheld"] = "fewer than %d survey households" % floor
-        out.append(cell)
+        if "withheld" in cell:
+            out.append(cell)
+            continue
+        n = cell.get("n_survey_households")
+        if not _is_count(n):
+            out.append(withhold(cell, keys, "no survey-household count"))
+        elif n < floor:
+            reason = "fewer than %d survey households" % floor
+            out.append(withhold(cell, keys, reason))
+        else:
+            cell = {
+                k: v for k, v in cell.items() if k != "n_survey_households"
+            }
+            cell["survey_households"] = support_band(n)
+            out.append(cell)
     return out
+
+
+def _floor_problem(where, item, floor, keys):
+    if "n_survey_households" in item:
+        return f"{where}: an exact survey-household count (publish a band)"
+    band = item.get("survey_households")
+    if band is not None and band not in BAND_MOST:
+        return f"{where}: {band!r} is not a survey-household band"
+    if any(item.get(key) is not None for key in keys):
+        if band is None:
+            return (
+                f"{where}: no survey-household band (made before survey "
+                "households were counted: re-run it)"
+            )
+        if BAND_MOST[band] < floor:
+            return f"{where}: below the disclosure floor"
+    return None
+
+
+def floor_problems(results: dict) -> list[str]:
+    """Figures that break their floor: a value with no survey-household
+    band (made before #22) or a band under the floor, an exact count, or
+    something that is not a band. Cells take ``DISCLOSURE_FLOOR``; each
+    measure's cost and the package's Scotland-wide tables take
+    ``HEADLINE_FLOOR``. The floors are the code's: a file cannot lower its
+    own."""
+    meta = results.get("meta", {})
+    cell_floor, headline_floor = DISCLOSURE_FLOOR, HEADLINE_FLOOR
+    checks, problems = [], []
+    for key, floor in (
+        ("disclosure_floor", cell_floor),
+        ("headline_floor", headline_floor),
+    ):
+        if key in meta and meta[key] != floor:
+            problems.append(f"meta.{key} is {meta[key]!r}, not {floor}")
+    for table in FLOORED_TABLES:
+        for cell in results.get(table, []):
+            where = "{} cell {}/{}/{}".format(
+                table,
+                cell.get("measure_id"),
+                cell.get("decile", cell.get("band")),
+                cell.get("year"),
+            )
+            checks.append((where, cell, cell_floor, VALUE_KEYS))
+    for m in results.get("measures", []):
+        for figure in m.get("budgetary_impact") or []:
+            where = f"measure {m.get('id')} {figure.get('year')} cost"
+            checks.append((where, figure, headline_floor, HEADLINE_KEYS))
+    for table in HEADLINE_TABLES:
+        for row in results.get(table, []):
+            side = row.get("basis") or row.get("scenario") or ""
+            where = f"{table} {row.get('year')} {side}".rstrip()
+            checks.append((where, row, headline_floor, HEADLINE_KEYS))
+    problems += [p for p in (_floor_problem(*c) for c in checks) if p]
+    return problems
 
 
 def _walk_keys(obj, path="$"):
@@ -142,18 +278,7 @@ def validate_results(results: dict) -> None:
                 problems.append(
                     f"{table}: unknown measure {cell.get('measure_id')!r}"
                 )
-    for cell in [
-        *results.get("decile_impact", []),
-        *results.get("council_tax_bands", []),
-    ]:
-        n = cell.get("n_records", 0)
-        if n < meta.get("disclosure_floor", DISCLOSURE_FLOOR) and (
-            cell.get("avg_change_gbp") is not None
-        ):
-            problems.append(
-                f"decile cell {cell.get('measure_id')}/{cell.get('decile')}: "
-                "below the disclosure floor"
-            )
+    problems += floor_problems(results)
     if problems:
         raise PublicationError("; ".join(problems))
 

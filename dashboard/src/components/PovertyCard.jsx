@@ -1,4 +1,4 @@
-import { formatShare } from "../utils/format";
+import { formatCount, formatShare } from "../utils/format";
 import Pending from "./Pending";
 
 const BASIS = { bhc: "Before housing costs", ahc: "After housing costs" };
@@ -25,9 +25,9 @@ export default function PovertyCard({ rows, year }) {
             {mine.map((r) => (
               <tr key={r.basis}>
                 <th scope="row">{BASIS[r.basis]}</th>
-                <td>{formatShare(r.baseline_rate)}</td>
-                <td>{formatShare(r.reform_rate)}</td>
-                <td>{r.change_count.toLocaleString("en-GB")}</td>
+                <td>{r.withheld ? "withheld" : formatShare(r.baseline_rate)}</td>
+                <td>{r.withheld ? "withheld" : formatShare(r.reform_rate)}</td>
+                <td>{formatCount(r.change_count)}</td>
               </tr>
             ))}
           </tbody>

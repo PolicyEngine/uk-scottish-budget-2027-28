@@ -23,10 +23,13 @@ The figures will come from PolicyEngine UK, a static microsimulation model of th
 
 | Component | Version |
 |---|---|
-| policyengine (Python) | 6.14.0 (certified bundle; `uv.lock`) |
-| policyengine-uk | 2.151.0 (pinned by the bundle) |
-| Microcosm | `microcosm-uk-2024-25-national-20261025T091414Z-a6299504` |
+| policyengine.py | 6.20.3 (`uv.lock`): the certified bundle, through `pe.uk.managed_microsimulation` |
+| policyengine-uk | 2.179.2 (pinned by policyengine.py; the version the build below was made on) |
+| policyengine-core | 3.34.10 (likewise) |
+| Microcosm | build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69` (SHA-256 `ae116bc3cff7…`), certified in policyengine 6.20.3 |
 | Forecast | OBR October 2026, applied to every simulation |
+
+Every figure is labelled "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3".
 
 `docs/METHOD.md` explains the pin and what it lacks; a run records what it actually loaded in `receipt.json`.
 
@@ -36,9 +39,11 @@ Pipeline (Python 3.13, [uv](https://docs.astral.sh/uv/)):
 
 ```
 uv sync --extra dev
-uv run pytest
+uv run --extra dev pytest
 uv run scottish-budget generate --placeholder   # writes dashboard/public/data/results.json
 ```
+
+Name the extras on every `uv run`: it syncs the environment to the extras it is given, so a bare `uv run pytest` drops the dev extra and cannot import pytest.
 
 Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A placeholder measure refuses to run. `make help` lists the shortcuts.
 

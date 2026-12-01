@@ -4,13 +4,19 @@ From the model audits of 5 and 6 November 2026. Three tiers of release
 matter (issue #1):
 
 - 2.151.0: what policyengine.py 6.11.1 to 6.14.0 pin, with Microcosm
-  a6299504 (the certified pair this repo locks);
+  a6299504 (the pair this repo locked before 12 November 2026);
 - 2.165.1: what policyengine.py#731 (unreleased) would pin, with Microcosm
   0639b9c7; it uprates the carer supplement but has none of the Budget 2026
   measures;
 - 2.170.2 and later: the Budget 2026 measures (Pension Tax Allowance,
-  household energy payment, 24/44/49 property rates), with no certified
-  Microcosm build yet.
+  household energy payment, 24/44/49 property rates). policyengine.py
+  6.17.2 pins 2.174.1 with Microcosm eeb6093e (this repo's pair until 13
+  November 2026); from 13 to 26 November the repo ran 2.177.7 with build
+  6f918b81, outside any policyengine.py release. It now runs the bundle in
+  policyengine.py 6.20.3: policyengine-uk 2.179.2 with Microcosm build
+  uk-frs-calibration-attempt-20261122T100732Z-b891aa69
+  (``data_build.DATA_BUILD``). Releases up to 2.180.2 (checked 26 November
+  2026) lift none of the limits below that 2.177.7 had.
 
 A limit here is either worked round in this repo (a modifier in
 ``measures/``) or makes a measure ``needs-pe-uk-first``.
@@ -18,10 +24,11 @@ A limit here is either worked round in this repo (a modifier in
 
 from dataclasses import dataclass
 
-BUNDLE_RELEASE = "2.151.0"
+# The release this repo runs (``data_build.DATA_BUILD.engine``).
+PINNED_RELEASE = "2.179.2"
 NEXT_BUNDLE_RELEASE = "2.165.1"
 BUDGET_2026_RELEASE = "2.170.2"
-NEWEST_RELEASE = "2.175.7"
+NEWEST_RELEASE = "2.180.2"
 
 
 @dataclass(frozen=True)

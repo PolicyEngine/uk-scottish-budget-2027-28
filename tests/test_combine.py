@@ -5,18 +5,36 @@ import json
 
 import pytest
 
-from scottish_budget import pipeline, reforms
+from scottish_budget import pipeline
 from scottish_budget.publication import validate_results
 from scottish_budget.years import POLICY_YEARS
 
-SHA = "b96a8cd625b645a409c063b1de5158532708a2f0d3c3897a794a8fb0bbd5064e"
+SHA = "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
+BUILD = "uk-frs-calibration-attempt-20261122T100732Z-b891aa69"
+REVISION = "a80a4bf70ab4ffeac77357fe0633d3cee4ce7401"
+LABEL = (
+    "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3"
+)
+
+
+def _fingerprint(measure_id):
+    """What a run of the measure as the registry holds it records."""
+    return pipeline.partial_fingerprint(pipeline.measure(measure_id))
 
 
 def _partial(measure_id):
     return {
         "measure_id": measure_id,
+        "fingerprint": None
+        if measure_id == "package"
+        else _fingerprint(measure_id),
         "budgetary_impact": [
-            {"year": y, "label": f"{y}-{str(y + 1)[-2:]}", "value_bn": -0.1}
+            {
+                "year": y,
+                "label": f"{y}-{str(y + 1)[-2:]}",
+                "value_bn": -0.1,
+                "survey_households": "30+",
+            }
             for y in POLICY_YEARS
         ],
         "decile_impact": [
@@ -27,6 +45,7 @@ def _partial(measure_id):
                 "avg_change_gbp": 10.0,
                 "pct_change": 0.1,
                 "n_records": 500,
+                "survey_households": "30+",
             }
             for y in POLICY_YEARS
             for d in range(1, 11)
@@ -38,27 +57,30 @@ def _partial(measure_id):
                 "gain_share": 0.3,
                 "lose_share": 0.0,
                 "n_records": 9000,
+                "survey_households": "30+",
             }
             for y in POLICY_YEARS
         ],
         "poverty": [],
         "versions": {
-            "policyengine": "6.14.0",
-            "policyengine-uk": "2.151.0",
-            "policyengine-core": "3.33.3",
+            "policyengine": "6.20.3",
+            "policyengine-uk": "2.179.2",
+            "policyengine-core": "3.34.10",
         },
         "provenance": {
-            "runtime_dataset": "microcosm_uk_2024_25",
-            "runtime_dataset_revision": "microcosm-a6299504",
+            "runtime_dataset": BUILD,
+            "runtime_dataset_revision": REVISION,
             "runtime_dataset_sha256": SHA,
+            "label": LABEL,
         },
     }
 
 
 @pytest.fixture
-def day(monkeypatch, tmp_path):
-    """The registry as on the day: the two threshold-style measures real,
-    one signed off; everything else dropped as not in the statement."""
+def day(monkeypatch, tmp_path, template):
+    """The registry as on the day, built on the frozen template: the two
+    threshold-style measures real, one signed off; everything else
+    dropped as not in the statement."""
     real = {
         "starter_basic_thresholds": True,
         "scp_increase": False,
@@ -69,7 +91,7 @@ def day(monkeypatch, tmp_path):
         dataclasses.replace(m, placeholder=False, publish=real[m.id])
         if m.id in real
         else m
-        for m in reforms.MEASURES
+        for m in template
     )
     monkeypatch.setattr(pipeline, "MEASURES", measures)
     by_id = {m.id: m for m in measures}
@@ -104,6 +126,8 @@ def test_provisional_file_passes_validation(day):
     assert results["meta"]["status"] == "provisional"
     assert results["meta"]["placeholder"] is False
     assert results["meta"]["dataset_sha256"] == SHA
+    assert results["meta"]["dataset"] == BUILD
+    assert results["meta"]["engine_label"] == LABEL
     statuses = {m["id"]: m["status"] for m in results["measures"]}
     # Provisional mode never marks a measure published, signed off or not.
     assert statuses["starter_basic_thresholds"] == "provisional"
@@ -138,6 +162,91 @@ def test_mixed_engine_pairs_are_refused(day):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 
+def _old_pair(measure_id, **changes):
+    """A partial from a 6.17.2-era run: policyengine-uk 2.174.1 on build
+    eeb6093e. The fields can be set one at a time."""
+    partial = _partial(measure_id)
+    sha = changes.get("sha", "0a9b77db" + "0" * 56)
+    partial["versions"]["policyengine"] = changes.get("pe", "6.17.2")
+    partial["versions"]["policyengine-uk"] = changes.get("uk", "2.174.1")
+    partial["versions"]["policyengine-core"] = changes.get("core", "3.34.10")
+    partial["provenance"] = {
+        "runtime_dataset": changes.get("build", "microcosm-eeb6093e"),
+        "runtime_dataset_revision": changes.get("build", "microcosm-eeb6093e"),
+        "runtime_dataset_sha256": sha,
+    }
+    return partial
+
+
+def _write_all(day, make):
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        (day / f"{measure_id}.json").write_text(json.dumps(make(measure_id)))
+
+
+def test_partials_from_another_engine_and_data_pair_are_refused(day):
+    # They agree with each other, so only the DATA_BUILD check stops them.
+    _write_all(day, _old_pair)
+    with pytest.raises(pipeline.CombineError, match="not on build") as err:
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    message = str(err.value)
+    assert "2.174.1" in message and "0a9b77db" in message
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"sha": SHA, "build": BUILD, "pe": "6.20.3"},  # right file, old engine
+        {"pe": "6.20.3", "uk": "2.179.2"},  # right engine, old file
+        {
+            "sha": SHA,
+            "build": BUILD,
+            "pe": "6.20.3",
+            "uk": "2.179.2",
+            "core": "3.34.0",
+        },
+        # right file and engine, loaded outside policyengine.py (the old
+        # route for 2.177.7)
+        {"sha": SHA, "build": BUILD, "pe": None, "uk": "2.179.2"},
+    ],
+)
+def test_any_one_field_off_the_build_is_refused(day, changes):
+    _write_all(day, lambda i: _old_pair(i, **changes))
+    with pytest.raises(pipeline.CombineError, match="not on build"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_partials_on_the_pinned_pair_are_accepted(day):
+    results, _ = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert results["meta"]["dataset_sha256"] == SHA
+    assert results["meta"]["dataset"] == BUILD
+    assert results["meta"]["policyengine"] == "6.20.3"
+    assert results["meta"]["policyengine_uk"] == "2.179.2"
+    assert results["meta"]["policyengine_core"] == "3.34.10"
+    assert results["meta"]["engine_label"] == LABEL
+
+
+def test_household_rows_need_the_build_engine(day, monkeypatch):
+    from scottish_budget import engine
+
+    monkeypatch.setattr(engine, "installed_version", lambda name: "2.174.1")
+    with pytest.raises(engine.EngineMismatch):
+        pipeline.combine(provisional=True, out_dir=day)
+
+
+def test_injected_household_functions_skip_the_engine_check(day, monkeypatch):
+    from scottish_budget import engine
+
+    monkeypatch.setattr(engine, "installed_version", lambda name: "2.174.1")
+    pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        calculate=fake_calculate,
+        curve=lambda y, r: [],
+    )
+
+
 def test_computable_measure_without_a_partial_is_refused(day):
     (day / "scp_increase.json").unlink()
     with pytest.raises(pipeline.CombineError, match="no partial"):
@@ -147,6 +256,9 @@ def test_computable_measure_without_a_partial_is_refused(day):
 def _package(measure_ids):
     p = _partial("package")
     p["measures"] = measure_ids
+    p["fingerprint"] = pipeline.package_fingerprint(
+        [pipeline.measure(i) for i in measure_ids]
+    )
     p["poverty"] = [
         {
             "measure_id": "package",
@@ -157,6 +269,7 @@ def _package(measure_ids):
             "reform_rate": 0.19,
             "change_count": -5000,
             "n_records": 3000,
+            "survey_households": "30+",
         }
     ]
     p["council_tax_bands"] = [
@@ -165,11 +278,18 @@ def _package(measure_ids):
             "year": 2027,
             "band": "H",
             "avg_change_gbp": 3.0,
-            "n_records": 4,
+            # Enough rows, too few survey households (#22).
+            "n_records": 40,
+            "survey_households": "<10",
         }
     ]
     p["scotland_vs_rest_of_uk"] = [
-        {"year": 2027, "scenario": "current_law", "share_paying_less": 0.55}
+        {
+            "year": 2027,
+            "scenario": "current_law",
+            "share_paying_less": 0.55,
+            "survey_households": "30+",
+        }
     ]
     return p
 
@@ -177,6 +297,7 @@ def _package(measure_ids):
 def test_package_tables_come_from_the_package_run(day):
     package = _package(["starter_basic_thresholds", "scp_increase"])
     package["council_tax_bands"][0]["avg_change_gbp"] = None
+    package["council_tax_bands"][0]["survey_households"] = None
     (day / "package.json").write_text(json.dumps(package))
     results, receipt = pipeline.combine(
         provisional=True, out_dir=day, with_households=False
@@ -195,11 +316,345 @@ def test_a_package_over_other_measures_is_refused(day):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 
-def test_cells_below_the_floor_must_be_withheld(day):
+def test_a_higher_floor_refuses_a_band_under_it(day, monkeypatch):
+    """The floors are 3, but the checks follow whatever the floors file
+    says: at a cell floor of 10, a shown band cell under 10 is refused."""
+    from scottish_budget import publication
     from scottish_budget.publication import PublicationError
 
+    monkeypatch.setattr(publication, "DISCLOSURE_FLOOR", 10)
     (day / "package.json").write_text(
         json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
     )
     with pytest.raises(PublicationError, match="below the disclosure floor"):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_partials_counted_in_rows_are_refused(day):
+    """A partial made before survey households were counted (#22) holds
+    cells floored on rows: it must be re-run, not published."""
+    from scottish_budget.publication import PublicationError
+
+    path = day / "starter_basic_thresholds.json"
+    partial = json.loads(path.read_text())
+    for cell in partial["decile_impact"]:
+        del cell["survey_households"]
+    path.write_text(json.dumps(partial))
+    with pytest.raises(PublicationError, match="no survey-household band"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_scotland_wide_figures_carry_a_band_never_a_count(day):
+    """Each measure's cost and the package's Scotland-wide tables show a
+    band of survey households: no band, an exact count, or something that
+    is not a band is refused. A band under 10 clears their floor of 3."""
+    from scottish_budget.publication import PublicationError
+
+    path = day / "starter_basic_thresholds.json"
+    partial = json.loads(path.read_text())
+    cost = partial["budgetary_impact"][0]
+    del cost["survey_households"]
+    path.write_text(json.dumps(partial))
+    with pytest.raises(PublicationError, match="2027 cost: no survey-house"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    cost.update(survey_households="10–29", n_survey_households=12)
+    path.write_text(json.dumps(partial))
+    with pytest.raises(PublicationError, match="2027 cost: an exact survey"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    del cost["n_survey_households"]
+    cost["survey_households"] = "<10"
+    path.write_text(json.dumps(partial))
+    package = _package(["starter_basic_thresholds", "scp_increase"])
+    package["council_tax_bands"] = []
+    package["poverty"][0]["survey_households"] = "3"
+    (day / "package.json").write_text(json.dumps(package))
+    with pytest.raises(PublicationError, match="poverty 2027 ahc: '3' is not"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    package["poverty"][0]["survey_households"] = "<10"
+    (day / "package.json").write_text(json.dumps(package))
+    results, _ = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert results["meta"]["headline_floor"] == 3
+
+
+def _correct(monkeypatch, measure_id):
+    """The registry after a correction to ``measure_id`` (G5): every value
+    of its first parameter moves."""
+    m = pipeline.measure(measure_id)
+    path, values = next(iter(m.reform.parameter_changes.items()))
+    moved = {k: v + 1 for k, v in values.items()}
+    reform = m.reform.model_copy(
+        update={
+            "parameter_changes": {**m.reform.parameter_changes, path: moved}
+        }
+    )
+    corrected = dataclasses.replace(m, reform=reform)
+    measures = tuple(
+        corrected if x.id == measure_id else x for x in pipeline.MEASURES
+    )
+    by_id = {x.id: x for x in measures}
+    monkeypatch.setattr(pipeline, "MEASURES", measures)
+    monkeypatch.setattr(pipeline, "measure", lambda i: by_id[i])
+
+
+def test_a_partial_from_before_a_correction_is_refused(day, monkeypatch):
+    """Max's review of #10: a measure corrected after its run kept its old
+    figure. Now combine refuses until it is re-run."""
+    _correct(monkeypatch, "starter_basic_thresholds")
+    with pytest.raises(pipeline.CombineError, match="starter_basic_thresh"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    # Re-run (a new partial from the corrected definition): accepted.
+    (day / "starter_basic_thresholds.json").write_text(
+        json.dumps(_partial("starter_basic_thresholds"))
+    )
+    pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_partials_under_other_rules_are_refused(day, monkeypatch):
+    """A change to the code that counts and floors the figures, or to the
+    floors file, leaves every partial made before it out of date."""
+    monkeypatch.setattr(pipeline, "pipeline_fingerprint", lambda: "another")
+    with pytest.raises(
+        pipeline.CombineError, match="starter_basic_thresholds, scp_increase"
+    ):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_partials_on_another_forecast_are_refused(day, monkeypatch):
+    """Switching the overlay (say, to the SFC forecast) leaves every
+    partial made before it out of date."""
+    monkeypatch.setattr(pipeline, "forecast_fingerprint", lambda: "another")
+    with pytest.raises(
+        pipeline.CombineError, match="starter_basic_thresholds, scp_increase"
+    ):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_a_partial_without_a_fingerprint_is_refused(day):
+    path = day / "scp_increase.json"
+    partial = json.loads(path.read_text())
+    del partial["fingerprint"]
+    path.write_text(json.dumps(partial))
+    with pytest.raises(pipeline.CombineError, match="scp_increase"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_a_package_from_before_a_correction_is_refused(day, monkeypatch):
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
+    )
+    _correct(monkeypatch, "scp_increase")
+    for name in ("scp_increase",):
+        (day / f"{name}.json").write_text(json.dumps(_partial(name)))
+    with pytest.raises(pipeline.CombineError, match=": package"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_row_counts_stay_in_the_partials(day):
+    """n_records counts Microcosm rows: the partials keep it, the public
+    file does not."""
+    package = _package(["starter_basic_thresholds", "scp_increase"])
+    package["council_tax_bands"][0].update(
+        avg_change_gbp=None, survey_households=None
+    )
+    (day / "package.json").write_text(json.dumps(package))
+    results, _ = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    tables = (
+        "decile_impact",
+        "winners_losers",
+        "poverty",
+        "council_tax_bands",
+        "scotland_vs_rest_of_uk",
+    )
+    assert all(results[t] for t in tables)
+    assert not any("n_records" in row for t in tables for row in results[t])
+    partial = json.loads((day / "starter_basic_thresholds.json").read_text())
+    assert all("n_records" in c for c in partial["decile_impact"])
+
+
+def test_combine_reads_the_costings_file_it_is_given(day, tmp_path):
+    """After a correction, combine reads the corrected file and the
+    receipt records which one (drill 12 read the uncorrected file)."""
+    import hashlib
+
+    header = "measure_id,year,official_value_bn,official_source,basis\n"
+    first = tmp_path / "costings.csv"
+    first.write_text(header + "starter_basic_thresholds,2027,-0.10,SFC,\n")
+    corrected = tmp_path / "costings-corrected.csv"
+    corrected.write_text(header + "starter_basic_thresholds,2027,-0.12,SFC,\n")
+    for path, value in ((first, -0.10), (corrected, -0.12)):
+        results, receipt = pipeline.combine(
+            provisional=True,
+            out_dir=day,
+            with_households=False,
+            official=path,
+        )
+        assert [
+            r["official_value_bn"] for r in results["official_costings"]
+        ] == [value]
+        # Relative to the repository, or just the name outside it: the
+        # receipt is served with the page, so never a home directory.
+        assert receipt["official_costings"] == {
+            "path": path.name,
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
+
+
+def test_a_named_costings_file_must_exist(day, tmp_path):
+    """A misspelt --official is an error, never a page with no costings."""
+    missing = tmp_path / "costings-corected.csv"
+    with pytest.raises(pipeline.CombineError, match="No costings file"):
+        pipeline.combine(
+            provisional=True,
+            out_dir=day,
+            with_households=False,
+            official=missing,
+        )
+    with pytest.raises(pipeline.CombineError, match="No costings file"):
+        pipeline.choose_costings(missing, tmp_path / "receipt.json")
+
+
+def test_the_receipt_records_no_local_directory(day):
+    from pathlib import Path
+
+    from scottish_budget import engine
+
+    results, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    # The template fixture's absent default (outside the repository): its
+    # name only. The real default is named relative to the repository.
+    assert receipt["official_costings"] == {
+        "path": "sfc_costings_2027_28.csv",
+        "sha256": None,
+    }
+    real = (
+        pipeline.ROOT / "data_inputs" / "official" / "sfc_costings_2027_28.csv"
+    )
+    assert engine.repo_path(real) == (
+        "data_inputs/official/sfc_costings_2027_28.csv"
+    )
+    text = json.dumps(receipt)
+    assert str(pipeline.ROOT) not in text
+    assert str(Path.home()) not in text
+
+
+HEADER = "measure_id,year,official_value_bn,official_source,basis\n"
+
+
+@pytest.fixture
+def repo(monkeypatch, tmp_path):
+    """A stand-in repository root, so costings files can sit inside it."""
+    from scottish_budget import engine
+
+    root = tmp_path.resolve()
+    monkeypatch.setattr(engine, "ROOT", root)
+    monkeypatch.setattr(pipeline, "ROOT", root)
+    default = root / "data_inputs" / "official" / "sfc_costings_2027_28.csv"
+    monkeypatch.setattr(pipeline, "OFFICIAL_COSTINGS", default)
+    default.parent.mkdir(parents=True)
+    return root
+
+
+def test_a_plain_combine_never_undoes_a_correction(day, repo, capsys):
+    """Drill 12: after combine --official reads another costings file, a
+    plain combine refuses (one line, exit 1) instead of going back to the
+    default file. Naming the file again works. Output names paths
+    relative to the repository."""
+    from scottish_budget import cli
+
+    corrected = repo / "data_inputs" / "official" / "corrected.csv"
+    corrected.write_text(HEADER + "starter_basic_thresholds,2027,-0.12,SFC,\n")
+    out = repo / "site" / "results.json"
+    plain = [
+        "combine",
+        "--provisional",
+        "--no-households",
+        "--partial-dir",
+        str(day),
+        "--out",
+        str(out),
+    ]
+    assert cli.main(plain) == 0
+    capsys.readouterr()
+    assert cli.main([*plain, "--official", str(corrected)]) == 0
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["written"] == "site/results.json"
+    assert printed["official_costings"]["path"] == (
+        "data_inputs/official/corrected.csv"
+    )
+    assert cli.main(plain) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("error: ") and "Traceback" not in err
+    assert "--official data_inputs/official/corrected.csv" in err
+    assert "go back" not in err  # no default file to go back to yet
+    receipt = json.loads((out.parent / "receipt.json").read_text())
+    assert receipt["official_costings"]["path"] == (
+        "data_inputs/official/corrected.csv"
+    )
+    assert cli.main([*plain, "--official", str(corrected)]) == 0
+    pipeline.OFFICIAL_COSTINGS.write_text(HEADER)
+    assert cli.main(plain) == 1
+    assert "go back to the default file" in capsys.readouterr().err
+    # Naming another file than the last one read works, with a note.
+    default = str(pipeline.OFFICIAL_COSTINGS)
+    assert cli.main([*plain, "--official", default]) == 0
+    assert "note: the last combine here read the costings in" in (
+        capsys.readouterr().err
+    )
+
+
+def test_costings_outside_the_repository_are_refused(tmp_path):
+    outside = tmp_path / "corrected.csv"
+    outside.write_text(HEADER)
+    with pytest.raises(pipeline.CombineError, match="outside the repository"):
+        pipeline.choose_costings(outside, tmp_path / "receipt.json")
+
+
+def test_cli_defaults_sit_under_the_repository_root():
+    """Whatever directory a command starts in (G4 leaves the shell in
+    dashboard/), the default outputs are the repository's."""
+    from scottish_budget import cli, engine
+
+    for path in (cli.DEFAULT_OUT, cli.DEFAULT_RECONCILIATION):
+        assert path.is_absolute() and path.is_relative_to(engine.ROOT)
+    assert engine.repo_path(cli.DEFAULT_OUT) == (
+        "dashboard/public/data/results.json"
+    )
+
+
+def test_a_receipt_naming_the_default_file_allows_a_plain_combine(tmp_path):
+    """Including receipts written before paths were made relative."""
+    receipt = tmp_path / "receipt.json"
+    for recorded in (
+        str(pipeline.OFFICIAL_COSTINGS),
+        "data_inputs/official/sfc_costings_2027_28.csv",
+    ):
+        receipt.write_text(
+            json.dumps({"official_costings": {"path": recorded}})
+        )
+        assert pipeline.choose_costings(None, receipt) is None
+    assert pipeline.choose_costings(None, tmp_path / "none.json") is None
+
+
+def test_the_cli_runs_only_inside_its_own_checkout(
+    monkeypatch, tmp_path, capsys
+):
+    """Run from another checkout, the installed command would quietly use
+    this checkout's code, data and outputs: it refuses instead."""
+    from scottish_budget import cli
+
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["freeze"]) == 2
+    err = capsys.readouterr().err
+    assert "outside it" in err and str(tmp_path) not in err
+
+
+def test_an_unknown_measure_is_one_line(capsys):
+    from scottish_budget import cli
+
+    assert cli.main(["generate", "--reforms", "no_such_measure"]) == 2
+    assert capsys.readouterr().err == "error: no measure 'no_such_measure'\n"

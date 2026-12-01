@@ -23,16 +23,26 @@ import json
 from pathlib import Path
 
 from scottish_budget import __version__
+from scottish_budget.data_build import DATA_BUILD, LABEL
 from scottish_budget.data_limits import blocking_limits
 from scottish_budget.engine import (
-    bundle_dataset,
+    check_engine,
     git_identity,
     installed_versions,
+    pinned_dataset,
+    repo_path,
+)
+from scottish_budget.fingerprint import (
+    forecast_fingerprint,
+    measure_fingerprint,
+    pipeline_fingerprint,
 )
 from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
 from scottish_budget.publication import (
+    BAND_30_PLUS,
     DISCLOSURE_FLOOR,
+    HEADLINE_FLOOR,
     apply_floor,
     manifest,
     validate_results,
@@ -43,14 +53,15 @@ from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
 ROOT = Path(__file__).resolve().parents[2]
 PARTIAL_DIR = ROOT / "data_outputs" / "partials"
 
-# The certified pair in the lock file, for the placeholder file only. A
-# model run records what is installed (``installed_versions``) and what the
-# simulation loaded (the partials' provenance). tests/test_provenance.py
-# checks these against uv.lock.
+# The pinned bundle (``data_build.DATA_BUILD``), for the placeholder file
+# only. A model run records what is installed (``installed_versions``) and
+# what the simulation loaded (the partials' provenance).
+# tests/test_provenance.py checks these against uv.lock.
 LOCKED_ENGINE = {
-    "policyengine": "6.14.0",
-    "policyengine_uk": "2.151.0",
-    "dataset": "microcosm-uk-2024-25-national-20261025T091414Z-a6299504",
+    "policyengine": DATA_BUILD.policyengine,
+    "policyengine_uk": DATA_BUILD.engine,
+    "dataset": DATA_BUILD.id,
+    "engine_label": LABEL,
 }
 
 ROUTE_LABELS = {
@@ -100,6 +111,8 @@ def _measure_row(m: Measure) -> dict:
                 "year": y,
                 "label": fiscal_year_label(y),
                 "value_bn": _placeholder_amount(m, y),
+                # Illustrative, as the figure is.
+                "survey_households": BAND_30_PLUS,
             }
             for y in POLICY_YEARS
         ]
@@ -137,6 +150,9 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                 seed = _seed(row["id"], year, decile)
                 # A household's gain is the government's cost.
                 gain = -sign * (seed % 200 + 1) / 4
+                # Illustrative: some top-decile cells rest on too few survey
+                # households, to show a withheld cell.
+                thin = decile == 10 and seed % 5 == 0
                 cells.append(
                     {
                         "measure_id": row["id"],
@@ -144,11 +160,7 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                         "decile": decile,
                         "avg_change_gbp": round(gain, 2),
                         "pct_change": round(gain / 400, 3),
-                        # Illustrative: some top-decile cells sit below the
-                        # floor to show a withheld cell.
-                        "n_records": 6
-                        if (decile == 10 and seed % 5 == 0)
-                        else 700,
+                        "n_survey_households": 2 if thin else 150,
                     }
                 )
     return apply_floor(cells)
@@ -197,6 +209,7 @@ def placeholder_results() -> dict:
             "basis": BASIS,
             "years": _years_meta(),
             "disclosure_floor": DISCLOSURE_FLOOR,
+            "headline_floor": HEADLINE_FLOOR,
         },
         "measures": rows,
         "decile_impact": _placeholder_cells(rows),
@@ -225,8 +238,11 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
             f"{measure_id} is still a placeholder: set its values from the "
             "statement and placeholder=False first (G1)."
         )
+    # Read before the run, so it is what the run was made from.
+    fingerprint = partial_fingerprint(m)
     partial = run_measure(m, dataset_path)
     partial["versions"] = installed_versions()
+    partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{measure_id}.json"
     path.write_text(json.dumps(partial, indent=2) + "\n")
@@ -256,13 +272,66 @@ def run_package(
     measures = package_measures(provisional)
     if not measures:
         raise CombineError("No measure to run as a package.")
+    fingerprint = package_fingerprint(measures)
     partial = engine_package(measures, dataset_path)
     partial["versions"] = installed_versions()
     partial["provisional"] = provisional
+    partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{PACKAGE_ID}.json"
     path.write_text(json.dumps(partial, indent=2) + "\n")
     return path
+
+
+def last_costings(receipt) -> str | None:
+    """The costings file the last combine into a folder read, as its
+    receipt.json records it (relative to the repository), or None."""
+    receipt = Path(receipt)
+    if not receipt.is_file():
+        return None
+    last = (
+        json.loads(receipt.read_text()).get("official_costings") or {}
+    ).get("path")
+    if last and Path(last).is_absolute():  # receipts written before 27 Nov
+        last = repo_path(last)
+    return last
+
+
+def choose_costings(official, receipt) -> Path | None:
+    """The costings file a ``combine`` reads (None: the default file).
+
+    A named file must exist. With none named, combine reads the default
+    file (absent until G3), unless the last combine into the same folder
+    read another one, such as corrected costings after G5: then it
+    refuses, so a later plain ``combine`` never undoes a correction.
+    ``receipt`` is the receipt.json beside the output. A named file must
+    be inside the repository, so the published comparison rests on a file
+    the repository can hold."""
+    if official is not None:
+        given = str(official)
+        official = Path(official).resolve()
+        if not official.is_file():
+            raise CombineError(f"No costings file at {given}.")
+        if not official.is_relative_to(ROOT):
+            raise CombineError(
+                f"{official.name} is outside the repository: copy it into "
+                "data_inputs/official/ and name that copy."
+            )
+        return official
+    last = last_costings(receipt)
+    default = repo_path(OFFICIAL_COSTINGS)
+    if last and last != default:
+        back = (
+            f", or --official {default} to go back to the default file"
+            if OFFICIAL_COSTINGS.is_file()
+            else ""
+        )
+        raise CombineError(
+            f"The last combine into {repo_path(receipt.parent)} read the "
+            f"costings in {last}, not {default}. Name the file this combine "
+            f"should read: --official {last} to keep those costings{back}."
+        )
+    return None
 
 
 def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
@@ -283,6 +352,49 @@ def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
         }
         for row in read_official(path)
     ]
+
+
+def partial_fingerprint(m) -> dict:
+    """What a run of ``m`` is made from: its definition, the forecast, and
+    the code that computes and floors its figures."""
+    return {
+        "measure": measure_fingerprint(m),
+        "forecast": forecast_fingerprint(),
+        "pipeline": pipeline_fingerprint(),
+    }
+
+
+def package_fingerprint(measures) -> dict:
+    """What a package run of ``measures`` is made from."""
+    return {
+        "measures": {m.id: measure_fingerprint(m) for m in measures},
+        "forecast": forecast_fingerprint(),
+        "pipeline": pipeline_fingerprint(),
+    }
+
+
+def stale_partials(partials: dict, package, scored) -> list[str]:
+    """The partials made from another definition of their measure, on
+    another forecast, or by other code than the registry, the overlay and
+    the pipeline hold now: a figure from before a correction (G5), a
+    forecast change or a change to how figures are floored. A partial with
+    no fingerprint, or an older kind of one, is stale too."""
+    stale = [
+        m.id
+        for m in scored
+        if partials[m.id].get("fingerprint") != partial_fingerprint(m)
+    ]
+    if package is not None and (
+        package.get("fingerprint") != package_fingerprint(scored)
+    ):
+        stale.append(PACKAGE_ID)
+    return stale
+
+
+def _public(rows: list[dict]) -> list[dict]:
+    """Rows as published. The row count (``n_records``: Microcosm rows,
+    several to a survey household) stays in the partials."""
+    return [{k: v for k, v in r.items() if k != "n_records"} for r in rows]
 
 
 def read_partials(out_dir=PARTIAL_DIR) -> dict[str, dict]:
@@ -310,13 +422,44 @@ def _engine_meta(partials: dict[str, dict]) -> dict:
         )
     versions_json, sha, name = pairs.pop()
     versions = json.loads(versions_json) or {}
+    # Agreeing with each other is not enough: partials are git-ignored and
+    # survive branch switches, so old runs on another engine and data pair
+    # would otherwise be published. Refuse anything but DATA_BUILD's bundle.
+    expected = {
+        "dataset SHA-256": (sha, DATA_BUILD.sha256),
+        "policyengine": (
+            versions.get("policyengine"),
+            DATA_BUILD.policyengine,
+        ),
+        "policyengine-uk": (
+            versions.get("policyengine-uk"),
+            DATA_BUILD.engine,
+        ),
+        "policyengine-core": (
+            versions.get("policyengine-core"),
+            DATA_BUILD.core,
+        ),
+    }
+    wrong = [
+        f"{what} {got} (build wants {want})"
+        for what, (got, want) in expected.items()
+        if got != want
+    ]
+    if wrong:
+        raise CombineError(
+            f"The partials are not on build {DATA_BUILD.id} with "
+            f"policyengine-uk {DATA_BUILD.engine} (policyengine "
+            f"{DATA_BUILD.policyengine}): {'; '.join(wrong)}. "
+            "Delete them and re-run each measure on the pinned bundle."
+        )
     provenance = next(iter(partials.values())).get("provenance") or {}
     return {
         "policyengine": versions.get("policyengine"),
         "policyengine_uk": versions.get("policyengine-uk"),
         "policyengine_core": versions.get("policyengine-core"),
-        "dataset": provenance.get("runtime_dataset_revision") or name,
+        "dataset": name,
         "dataset_sha256": sha,
+        "engine_label": provenance.get("label"),
     }
 
 
@@ -324,14 +467,16 @@ def household_rows(measures, calculate=None) -> list[dict]:
     """Each preset and its rest-of-UK twin, current law and with the
     measures (``household.calculate``; injectable for tests)."""
     from scottish_budget.household import calculate as engine_calculate
-    from scottish_budget.household import rest_of_uk_twin
+    from scottish_budget.household import rest_of_uk_twin, situation_for
 
     calculate = calculate or engine_calculate
     reforms = [m.reform for m in measures if m.calculator]
     rows = []
     for key, preset in presets().items():
         year = preset["year"]
-        situation = preset["situation"]
+        # A preset marked "claims": False does not claim UC or SCP; one with
+        # "not_claiming": ["scp"] claims UC but not SCP.
+        situation = situation_for(preset)
         twin = rest_of_uk_twin(situation, year)
         base = calculate(situation, year)["household_net_income"]
         new = calculate(situation, year, reforms)["household_net_income"]
@@ -366,8 +511,21 @@ def combine(
     calculate=None,
     with_households: bool = True,
     curve=None,
+    official=None,
 ) -> tuple[dict, dict]:
-    """results.json and its receipt from the partials and the registry."""
+    """results.json and its receipt from the partials and the registry.
+
+    ``official`` is the official costings file (default
+    ``OFFICIAL_COSTINGS``, absent until G3). After a correction, pass the
+    corrected file; a named file must exist. The receipt records the path
+    (relative to the repository) and SHA-256 of the file read, so G5 can
+    show which costings the published comparison rests on."""
+    if official is None:
+        official = OFFICIAL_COSTINGS
+    else:
+        official = Path(official)
+        if not official.is_file():
+            raise CombineError(f"No costings file at {official}.")
     partials = read_partials(out_dir)
     if not partials:
         raise CombineError(
@@ -396,7 +554,7 @@ def combine(
                 row["status"] = "published"
             if signed or provisional:
                 row["budgetary_impact"] = partial["budgetary_impact"]
-                cells += partial["decile_impact"]
+                cells += _public(partial["decile_impact"])
                 scored.append(m)
             else:
                 row["reason"] = "Awaiting sign-off after reconciliation."
@@ -406,17 +564,30 @@ def combine(
         if sorted(package.get("measures", [])) != sorted(m.id for m in scored):
             raise CombineError(
                 "The package run covers other measures than this file: "
-                "re-run `scottish-budget generate --package`."
+                "re-run the package in this file's mode (`make package "
+                "MODE=final` for the final file, `MODE=provisional` for G2)."
             )
         # Winners and losers, poverty and the rest do not add up across
         # measures, so they come from the package run only.
-        winners = package["winners_losers"]
-        poverty = package["poverty"]
-        bands = package.get("council_tax_bands", [])
-        versus = package.get("scotland_vs_rest_of_uk", [])
+        winners = _public(package["winners_losers"])
+        poverty = _public(package["poverty"])
+        bands = _public(package.get("council_tax_bands", []))
+        versus = _public(package.get("scotland_vs_rest_of_uk", []))
+    stale = stale_partials(partials, package, scored)
+    if stale:
+        raise CombineError(
+            "These partials were made from another definition of the "
+            "measure or on another forecast than the registry and the "
+            f"overlay hold now: {', '.join(stale)}. Re-run each one (the "
+            "package with `make package`), then combine."
+        )
     engine = _engine_meta(
         {**partials, **({PACKAGE_ID: package} if package else {})}
     )
+    if with_households and (calculate is None or curve is None):
+        # The household rows and the curve run on the engine installed in
+        # this process, so it must be the build's too.
+        check_engine()
     status = "provisional" if provisional else "published"
     results = {
         "meta": {
@@ -433,6 +604,7 @@ def combine(
             "basis": BASIS,
             "years": _years_meta(),
             "disclosure_floor": DISCLOSURE_FLOOR,
+            "headline_floor": HEADLINE_FLOOR,
         },
         "measures": rows,
         "decile_impact": cells,
@@ -440,7 +612,7 @@ def combine(
         "poverty": poverty,
         "council_tax_bands": bands,
         "scotland_vs_rest_of_uk": versus,
-        "official_costings": official_costings(),
+        "official_costings": official_costings(official),
         "households": (
             household_rows(scored, calculate) if with_households else []
         ),
@@ -454,11 +626,19 @@ def combine(
         **git_identity(),
         "generated_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "versions": installed_versions(),
-        "bundle_dataset": bundle_dataset(),
+        "pinned_dataset": pinned_dataset(),
         "dataset": engine["dataset"],
         "dataset_sha256": engine["dataset_sha256"],
         "measures_scored": [m.id for m in scored],
         "placeholders_dropped": dropped,
+        "official_costings": {
+            "path": repo_path(official),
+            "sha256": (
+                hashlib.sha256(official.read_bytes()).hexdigest()
+                if official.exists()
+                else None
+            ),
+        },
         "results_sha256": manifest(results)["sha256"],
     }
     return results, receipt

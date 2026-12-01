@@ -1,0 +1,126 @@
+{
+  "about": "Cases both public-data guards must agree on: scripts/check_public_data.py (tests/test_public_data_guard.py) and dashboard/scripts/check-public-files.mjs (dashboard/src/utils/checkPublicFiles.test.js). Each case is one file in an empty folder; problems holds a piece of each problem expected, in any order. A case without floors is checked against dashboard/src/lib/disclosureFloors.json (3 and 3); floors, where given, replace them, to show a raised floor at work.",
+  "cases": [
+    {
+      "name": "a cell on under 10 survey households, whose floor is 3",
+      "file": "a.json",
+      "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "<10"}]},
+      "problems": []
+    },
+    {
+      "name": "a cell on under 10 survey households, at a cell floor of 10",
+      "file": "a.json",
+      "floors": {"disclosure_floor": 10, "headline_floor": 3},
+      "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "<10"}]},
+      "problems": ["avg_change_gbp: value on a band under the floor of 10"]
+    },
+    {
+      "name": "a cell on 10 to 29",
+      "file": "a.json",
+      "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "10–29"}]},
+      "problems": []
+    },
+    {
+      "name": "a cell counted in rows only",
+      "file": "a.json",
+      "content": {"rows": [{"pct_change": 0.1, "n_records": 40}]},
+      "problems": ["pct_change: value with no survey-household band"]
+    },
+    {
+      "name": "a cell with no count at all",
+      "file": "a.json",
+      "content": {"rows": [{"decile": 3, "avg_change_gbp": 3.0}]},
+      "problems": ["avg_change_gbp: value with no survey-household band"]
+    },
+    {
+      "name": "a withheld cell",
+      "file": "a.json",
+      "content": {"rows": [{"avg_change_gbp": null, "pct_change": null, "n_records": 40, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
+      "problems": []
+    },
+    {
+      "name": "an exact count, even on a withheld figure",
+      "file": "a.json",
+      "content": {"rows": [{"value_bn": null, "n_survey_households": 2}]},
+      "problems": ["an exact survey-household count"]
+    },
+    {
+      "name": "an exact count written as a float",
+      "file": "a.json",
+      "content": {"rows": [{"value_bn": -0.1, "n_survey_households": 5.5}]},
+      "problems": ["an exact survey-household count"]
+    },
+    {
+      "name": "an exact count written as true",
+      "file": "a.json",
+      "content": {"rows": [{"gain_share": null, "n_survey_households": true}]},
+      "problems": ["an exact survey-household count"]
+    },
+    {
+      "name": "bands that are not bands",
+      "file": "a.json",
+      "content": {"rows": [{"value_bn": -0.1, "survey_households": "2"}, {"value_bn": -0.1, "survey_households": 30}, {"value_bn": null, "survey_households": ["30+"]}]},
+      "problems": ["[0].survey_households: not a band", "[1].survey_households: not a band", "[2].survey_households: not a band"]
+    },
+    {
+      "name": "a cost on under 10 survey households, whose floor is 3",
+      "file": "a.json",
+      "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1, "survey_households": "<10"}]}]},
+      "problems": []
+    },
+    {
+      "name": "a cost on under 10 survey households, at a headline floor of 10",
+      "file": "a.json",
+      "floors": {"disclosure_floor": 3, "headline_floor": 10},
+      "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1, "survey_households": "<10"}]}]},
+      "problems": ["value_bn: value on a band under the floor of 10"]
+    },
+    {
+      "name": "a cost with no band",
+      "file": "a.json",
+      "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1}]}]},
+      "problems": ["value_bn: value with no survey-household band"]
+    },
+    {
+      "name": "a winners row with rows counted, on under 10, whose floor is 3",
+      "file": "a.json",
+      "content": {"winners_losers": [{"gain_share": 0.3, "lose_share": 0.0, "n_records": 40, "survey_households": "<10"}]},
+      "problems": []
+    },
+    {
+      "name": "figures that are not from the microdata",
+      "file": "a.json",
+      "content": {
+        "official_costings": [{"measure_id": "m", "year": 2027, "official_value_bn": -0.1}],
+        "households": [{"id": "h", "baseline_net_income": 20000, "change": 10}],
+        "income_tax_curve": [{"gross": 0, "scotland_current_law": 0}]
+      },
+      "problems": []
+    },
+    {
+      "name": "CSV cells",
+      "file": "a.csv",
+      "content": "avg_change_gbp,n_records,survey_households\n3.0,40,<10\n3.0,40,\n3.0,40,30+\n,3,\n",
+      "problems": ["row 1.avg_change_gbp: value with no survey-household band"]
+    },
+    {
+      "name": "CSV cells at a cell floor of 10",
+      "file": "a.csv",
+      "floors": {"disclosure_floor": 10, "headline_floor": 3},
+      "content": "avg_change_gbp,n_records,survey_households\n3.0,40,<10\n3.0,40,\n3.0,40,30+\n,3,\n",
+      "problems": ["row 0.avg_change_gbp: value on a band under the floor of 10", "row 1.avg_change_gbp: value with no survey-household band"]
+    },
+    {
+      "name": "a CSV with exact counts",
+      "file": "a.csv",
+      "content": "value_bn,n_survey_households\n-0.1,4\n",
+      "problems": ["row 0.n_survey_households: an exact survey-household count"]
+    },
+    {
+      "name": "a CSV with an identifier column",
+      "file": "a.csv",
+      "content": "household_id,value\n1,2\n",
+      "problems": ["column household_id", "row 0.value: value with no survey-household band"]
+    }
+  ]
+}

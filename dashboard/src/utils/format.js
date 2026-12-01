@@ -24,6 +24,12 @@ export function formatPct(value, digits = 2) {
   return `${sign}${Math.abs(value).toFixed(digits)}%`;
 }
 
+/** A count of people, or "withheld" when its figure is withheld. */
+export function formatCount(value) {
+  if (value === null || value === undefined) return "withheld";
+  return value.toLocaleString("en-GB");
+}
+
 /** A share between 0 and 1 as a percentage. */
 export function formatShare(value) {
   if (value === null || value === undefined) return "–";

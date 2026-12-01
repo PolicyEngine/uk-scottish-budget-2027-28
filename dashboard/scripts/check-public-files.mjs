@@ -1,55 +1,176 @@
-// Build-time guard on public/data (the JavaScript twin of
-// scripts/check_public_data.py). Fails the build if a public file carries
-// record identifiers or weights, a value on a cell below the floor of 10
-// survey households, or area codes; or if results.json is a placeholder
-// file without its placeholder flag and notice.
+// Build-time guard on public/data: the JavaScript twin of
+// scripts/check_public_data.py, with the same rules (both run on the cases
+// in tests/fixtures/public_data_cases.json). It fails if a public file
+// carries record identifiers or weights; a figure that breaks the
+// survey-household floor (a value whose band, survey_households "<10",
+// "10–29" or "30+", cannot reach its floor, from src/lib/disclosureFloors.json:
+// one for decile and council tax band cells, one for Scotland-wide figures,
+// and checkFile and checkFolder take others; a value with no band; an exact
+// survey-household count; or something that is not a band; #22); area
+// codes; a local directory path; a file other than JSON or CSV; or, in
+// results.json, placeholder measures without the placeholder flag and notice.
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
 
-const FLOOR = 10;
+// The floors, from the one file the pipeline and scripts/check_public_data.py
+// read: disclosure_floor for decile and council tax band cells, headline_floor
+// for Scotland-wide figures.
+// The bands a figure's survey households are published in (an exact count
+// never is), with the most a figure in each can rest on: a shown figure's
+// band must reach its floor.
+const BAND_MOST = new Map([
+  ["<10", 9],
+  ["10–29", 29],
+  ["30+", Infinity],
+]);
 const FORBIDDEN = new Set(["household_id", "person_id", "benunit_id", "household_weight", "person_weight", "benunit_weight", "weight"]);
 const AREA_CODE = /\b(S12|S14|S16|S01|E14|W07|N06)\d{6}\b/;
+// A local directory where a path starts (as in check_public_data.py).
+const LOCAL_PATH =
+  /(?:^|[^\w.\-/])(?:~\/|\/Users\/|\/home\/|\/root\/|\/private\/|\/tmp\/|\/var\/folders\/|\/Volumes\/)|file:\/\/|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]/;
 const VALUE_KEYS = ["avg_change_gbp", "pct_change", "value"];
-const dir = new URL("../public/data/", import.meta.url).pathname;
-const problems = [];
+const HEADLINE_KEYS = [
+  "value_bn",
+  "gain_share",
+  "lose_share",
+  "baseline_rate",
+  "reform_rate",
+  "change_count",
+  "share_paying_less",
+  "share_paying_more",
+  "taxpayers",
+];
+const FIGURE_KEYS = ["n_records", "survey_households", "n_survey_households"];
 
-function walk(obj, where) {
-  if (Array.isArray(obj)) return obj.forEach((v, i) => walk(v, `${where}[${i}]`));
+/** [floor, value keys] for an item with these keys, or null if it is not a
+ * figure from the microdata. */
+function kind(keys, floors) {
+  const has = (k) => keys.includes(k);
+  if (HEADLINE_KEYS.some(has)) return [floors.headline_floor, HEADLINE_KEYS];
+  if ([...VALUE_KEYS, ...FIGURE_KEYS].some(has)) return [floors.disclosure_floor, VALUE_KEYS];
+  return null;
+}
+
+/** Problems with one figure; `get(key)` is null when a field is absent or
+ * empty. */
+function figure(get, keys, where, [floor, valueKeys]) {
+  if (keys.includes("n_survey_households")) {
+    return [`${where}.n_survey_households: an exact survey-household count (publish a band)`];
+  }
+  const band = get("survey_households");
+  if (band !== null && !(typeof band === "string" && BAND_MOST.has(band))) {
+    return [`${where}.survey_households: not a band`];
+  }
+  const shown = valueKeys.filter((k) => get(k) !== null);
+  if (shown.length && band === null) return [`${where}.${shown[0]}: value with no survey-household band`];
+  if (shown.length && BAND_MOST.get(band) < floor) {
+    return [`${where}.${shown[0]}: value on a band under the floor of ${floor}`];
+  }
+  return [];
+}
+
+function walk(obj, where, problems, floors) {
+  if (Array.isArray(obj)) return obj.forEach((v, i) => walk(v, `${where}[${i}]`, problems, floors));
   if (obj && typeof obj === "object") {
     for (const [k, v] of Object.entries(obj)) {
       if (FORBIDDEN.has(k.toLowerCase())) problems.push(`${where}.${k}: identifier or weight`);
-      walk(v, `${where}.${k}`);
+      walk(v, `${where}.${k}`, problems, floors);
     }
-    if (Number.isInteger(obj.n_records) && obj.n_records < FLOOR) {
-      for (const k of VALUE_KEYS) if (obj[k] !== null && obj[k] !== undefined) problems.push(`${where}.${k}: below the floor`);
-    }
+    const keys = Object.keys(obj);
+    const k = kind(keys, floors);
+    if (k) problems.push(...figure((key) => obj[key] ?? null, keys, where, k));
   }
 }
 
-function files(root) {
-  return readdirSync(root).flatMap((name) => {
-    const p = join(root, name);
-    return statSync(p).isDirectory() ? files(p) : [p];
-  });
+/** Rows of a CSV file as objects, with quoted fields. Blank lines are
+ * skipped, as Python's csv module skips them. */
+function parseCsv(text) {
+  const lines = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") {
+      row.push(field);
+      field = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field);
+      lines.push(row);
+      row = [];
+      field = "";
+    } else field += c;
+  }
+  if (field !== "" || row.length) {
+    row.push(field);
+    lines.push(row);
+  }
+  const [fields = [], ...rest] = lines.filter((r) => r.length > 1 || r[0] !== "");
+  return { fields, rows: rest.map((r) => Object.fromEntries(fields.map((f, j) => [f, r[j] ?? ""]))) };
 }
 
-for (const file of files(dir)) {
+function files(root) {
+  return readdirSync(root)
+    .sort()
+    .flatMap((name) => {
+      const p = join(root, name);
+      return statSync(p).isDirectory() ? files(p) : [p];
+    });
+}
+
+/** Problems in one public file, against `floors` (disclosure_floor and
+ * headline_floor; the floors file's when not given). */
+export function checkFile(file, floors = FLOORS) {
+  const problems = [];
   const text = readFileSync(file, "utf8");
   if (AREA_CODE.test(text)) problems.push(`${file}: area codes present`);
+  if (LOCAL_PATH.test(text)) problems.push(`${file}: a local directory path`);
   if (file.endsWith(".json")) {
     const data = JSON.parse(text);
-    walk(data, file);
+    walk(data, file, problems, floors);
     if (file.endsWith("results.json")) {
       const anyPlaceholder = (data.measures ?? []).some((m) => m.placeholder);
       if (anyPlaceholder && !(data.meta?.placeholder && /placeholder/i.test(data.meta?.notice ?? ""))) {
         problems.push(`${file}: placeholder measures without the placeholder flag and notice`);
       }
     }
-  } else if (!file.endsWith(".csv") && !file.endsWith(".gitkeep")) {
+  } else if (file.endsWith(".csv")) {
+    const { fields, rows } = parseCsv(text);
+    for (const f of fields) if (FORBIDDEN.has(f.toLowerCase())) problems.push(`${file}: column ${f}`);
+    const k = kind(fields, floors);
+    if (k) {
+      rows.forEach((row, i) => {
+        const get = (key) => (row[key] === undefined || row[key] === "" ? null : row[key]);
+        problems.push(...figure(get, fields, `${file} row ${i}`, k));
+      });
+    }
+  } else {
     problems.push(`${file}: only .json and .csv are allowed`);
   }
+  return problems;
 }
 
-for (const p of problems) console.error(p);
-console.log(`${problems.length} problem(s) in public/data`);
-process.exit(problems.length ? 1 : 0);
+export function checkFolder(root, floors = FLOORS) {
+  return files(root)
+    .filter((p) => !p.endsWith(".gitkeep"))
+    .flatMap((p) => checkFile(p, floors));
+}
+
+// Run as a script (bun scripts/check-public-files.mjs), not imported by a test.
+const here = import.meta.url.startsWith("file:") ? fileURLToPath(import.meta.url) : null;
+if (here && process.argv[1] && resolve(process.argv[1]) === here) {
+  const problems = checkFolder(fileURLToPath(new URL("../public/data/", import.meta.url)));
+  for (const p of problems) console.error(p);
+  console.log(`${problems.length} problem(s) in public/data`);
+  process.exit(problems.length ? 1 : 0);
+}

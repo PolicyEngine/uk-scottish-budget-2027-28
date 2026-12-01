@@ -3,7 +3,15 @@
 Run with the model extra: ``uv run --extra model pytest -m engine``. They
 skip when policyengine_uk is not installed (the CI python job), and need
 no microdata.
+
+They test the engine and the measure machinery, not the day's values: each
+builds its reform with explicit amounts instead of reading the registry,
+which G1 edits (values filled, entries deleted, modifier amounts changed),
+so they pass before and after G1. Only the uprating check reads the live
+registry, and only the placeholders still in it.
 """
+
+import datetime as dt
 
 import pytest
 
@@ -16,10 +24,12 @@ from scottish_budget.household import (  # noqa: E402
     calculate,
     presets,
     rest_of_uk_twin,
+    situation_for,
     state_pension_amount,
 )
+from scottish_budget.measure_templates import rate_change  # noqa: E402
 from scottish_budget.models import Reform  # noqa: E402
-from scottish_budget.reforms import MEASURES, measure  # noqa: E402
+from scottish_budget.reforms import MEASURES, SCOT_RATES  # noqa: E402
 from scottish_budget.years import POLICY_YEARS  # noqa: E402
 
 YEAR = 2027
@@ -45,11 +55,19 @@ def _modifier_reform(modifier):
     return Reform(id="t", name="t", simulation_modifier=modifier)
 
 
+def _measure_code(module, name):
+    """A function from a measure module, or skip: G1 may delete a measure's
+    module along with its registry entry, leaving nothing to test."""
+    found = pytest.importorskip(f"scottish_budget.measures.{module}")
+    return getattr(found, name)
+
+
 def test_every_preset_runs_on_the_pinned_release():
     for key, preset in presets().items():
-        out = calculate(preset["situation"], preset["year"])
+        situation = situation_for(preset)
+        out = calculate(situation, preset["year"])
         assert out["household_net_income"] > 0, key
-        twin = calculate(rest_of_uk_twin(preset["situation"]), preset["year"])
+        twin = calculate(rest_of_uk_twin(situation), preset["year"])
         assert twin["household_net_income"] > 0, key
 
 
@@ -58,7 +76,10 @@ def test_pensioner_preset_is_the_full_new_state_pension():
 
 
 def test_energy_payment_reaches_scottish_band_a_to_d_only():
-    reform = measure("energy_payment_bands_a_d").reform
+    pay = _measure_code("energy_payment_scotland", "energy_payment_scotland")
+    reform = _modifier_reform(
+        lambda sim: pay(sim, amount=100, year=YEAR, bands=("A", "B", "C", "D"))
+    )
     a = _single("A", employment_income=20_000)
     e = _single("E", employment_income=20_000)
     assert calculate(a, YEAR, [reform])["household_net_income"] - calculate(
@@ -70,7 +91,10 @@ def test_energy_payment_reaches_scottish_band_a_to_d_only():
 
 
 def test_property_add_on_is_two_pence_on_taxable_property_income():
-    reform = measure("scottish_property_income_rates").reform
+    rates = _measure_code("scottish_property_rates", "scottish_property_rates")
+    reform = _modifier_reform(
+        lambda sim: rates(sim, add_on=0.02, start_year=YEAR)
+    )
     s = _single(employment_income=30_000, property_income=10_000)
     base = calculate(s, YEAR)["income_tax"]
     new = calculate(s, YEAR, [reform])["income_tax"]
@@ -80,7 +104,12 @@ def test_property_add_on_is_two_pence_on_taxable_property_income():
 
 
 def test_young_parent_top_up_pays_the_lone_parent_preset():
-    reform = measure("young_parent_top_up").reform
+    top_up = _measure_code("young_parent_top_up", "young_parent_top_up")
+    reform = _modifier_reform(
+        lambda sim: top_up(
+            sim, weekly_amount=10.0, max_age=25, start_year=YEAR
+        )
+    )
     s = presets()["lone_parent_under_one"]["situation"]
     gain = (
         calculate(s, YEAR, [reform])["household_net_income"]
@@ -90,7 +119,12 @@ def test_young_parent_top_up_pays_the_lone_parent_preset():
 
 
 def test_benefit_cap_mitigation_runs():
-    reform = measure("benefit_cap_mitigation").reform
+    mitigate = _measure_code(
+        "benefit_cap_mitigation", "benefit_cap_mitigation"
+    )
+    reform = _modifier_reform(
+        lambda sim: mitigate(sim, take_up=1.0, start_year=YEAR)
+    )
     s = presets()["couple_two_children_uc"]["situation"]
     gain = (
         calculate(s, YEAR, [reform])["household_net_income"]
@@ -102,12 +136,66 @@ def test_benefit_cap_mitigation_runs():
 def test_council_tax_freeze_reads_weight_growth_from_the_release():
     from policyengine_uk.system import system
 
-    from scottish_budget.measures.council_tax_freeze import WEIGHT_GROWTH
-
-    changes = measure("council_tax_freeze").reform.to_scenario()
-    w = system.parameters.get_child(WEIGHT_GROWTH)("2027-01-01")
+    growth = _measure_code("council_tax_freeze", "council_tax_growth_change")
+    weight_growth = _measure_code("council_tax_freeze", "WEIGHT_GROWTH")
+    freeze = Reform(
+        id="t",
+        name="t",
+        parameter_changes_factory=lambda: growth("scotland", YEAR, 0.0),
+    )
+    changes = freeze.to_scenario()
+    w = system.parameters.get_child(weight_growth)("2027-01-01")
     ((path, values),) = changes.parameter_changes.items()
     assert values == {"2027-01-01.2027-12-31": round(float(w), 6)}
+
+
+def test_fuel_duty_on_the_forecast_keeps_the_july_2027_step():
+    """The overlay keeps the engine's 52.95p to 30 June 2027 (#17).
+
+    Fiscal 2027-28 runs from 6 April 2027 to 5 April 2028, and fuel duty is
+    blended by days: 52.95p to 30 June, the overlay's 60.59p from 1 July,
+    and its next RPI step from 1 April 2028. The rate and a household's
+    fuel duty follow that blend, within 0.1p a litre of the engine's own
+    whatever the forecast's RPI (the step from 1 April put 2027-28 1.8p
+    higher)."""
+    from policyengine_uk import Simulation
+    from policyengine_uk.system import system
+
+    from scottish_budget.forecast import (
+        FUEL_DUTY,
+        FUEL_DUTY_FIRST_RPI_STEP,
+        forecast_parameters,
+        fuel_duty_rpi_steps,
+        with_forecast,
+    )
+
+    steps = dict(fuel_duty_rpi_steps())
+    start, july, april, end = (
+        dt.date(2027, 4, 6),
+        dt.date(2027, 7, 1),
+        dt.date(2028, 4, 1),
+        dt.date(2028, 4, 6),
+    )
+    blend = (
+        (july - start).days * 0.5295
+        + (april - july).days * FUEL_DUTY_FIRST_RPI_STEP[1]
+        + (end - april).days * steps["2028-04-01"]
+    ) / (end - start).days
+    rate = forecast_parameters().get_child(FUEL_DUTY)(f"{YEAR}-01-01")
+    assert rate == pytest.approx(blend)
+    engine = system.parameters.get_child(FUEL_DUTY)(f"{YEAR}-01-01")
+    assert rate == pytest.approx(engine, abs=0.001)
+    # 2026-27 runs to 5 April 2027: the key from 1 April raised it to 53.05p.
+    earlier = forecast_parameters().get_child(FUEL_DUTY)("2026-01-01")
+    assert earlier == pytest.approx(0.5295)
+    s = _single(employment_income=30_000)
+    s["households"]["h"]["petrol_litres"] = {str(YEAR): 1_000}
+    duty = (
+        Simulation(situation=s, scenario=with_forecast(None))
+        .calculate("fuel_duty", YEAR)
+        .sum()
+    )
+    assert duty == pytest.approx(1_000 * blend, abs=0.01)
 
 
 def _value(parameters, path, instant):
@@ -125,7 +213,13 @@ def test_no_placeholder_sits_below_its_baseline_in_any_policy_year():
 
     params = forecast_parameters()
     for m in MEASURES:
-        if m.placeholder_sign != -1 or not m.reform.parameter_changes:
+        # Values filled at G1 are the statement's: only the placeholders
+        # still in the registry are checked.
+        if (
+            not m.placeholder
+            or m.placeholder_sign != -1
+            or not m.reform.parameter_changes
+        ):
             continue
         for path, values in m.reform.parameter_changes.items():
             if not isinstance(next(iter(values.values())), float):
@@ -138,10 +232,54 @@ def test_no_placeholder_sits_below_its_baseline_in_any_policy_year():
 def test_income_tax_curve_compares_scotland_with_the_rest_of_the_uk():
     from scottish_budget.household import income_tax_curve
 
-    rows = income_tax_curve(
-        YEAR, [measure("intermediate_rate_plus_1p").reform]
+    intermediate_plus_1p = Reform(
+        id="t",
+        name="t",
+        parameter_changes=rate_change(
+            f"{SCOT_RATES}[2].rate", {"2027": 0.22, "2028": 0.22}
+        ),
     )
+    rows = income_tax_curve(YEAR, [intermediate_plus_1p])
     assert rows[0]["gross"] == 0 and rows[-1]["gross"] == 150_000
     at_60k = next(r for r in rows if r["gross"] == 60_000)
     assert at_60k["scotland_current_law"] > at_60k["rest_of_uk"]
     assert at_60k["scotland_with_measures"] > at_60k["scotland_current_law"]
+
+
+def _uc_and_scp(situation):
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import with_forecast
+
+    sim = Simulation(situation=situation, scenario=with_forecast(None))
+    return (
+        float(sim.calculate("universal_credit", YEAR).sum()),
+        float(sim.calculate("scottish_child_payment", YEAR).sum()),
+    )
+
+
+def test_a_household_that_does_not_claim_gets_no_uc_or_scp():
+    # Hand-built households default to claiming (would_claim_uc and
+    # would_claim_scp are true); a does-not-claim household gets neither.
+    from scottish_budget.household import not_claiming
+
+    s = presets()["lone_parent_under_one"]["situation"]
+    uc, scp = _uc_and_scp(s)
+    assert uc > 0 and scp > 0
+    assert _uc_and_scp(not_claiming(s, YEAR)) == (0.0, 0.0)
+    claiming = calculate(s, YEAR)["household_net_income"]
+    not_claim = calculate(s, YEAR, claims=False)["household_net_income"]
+    assert claiming - not_claim == pytest.approx(uc + scp, abs=1)
+
+
+def test_a_household_that_claims_uc_but_not_scp():
+    # Only SCP is turned off: SCP goes to 0 and UC is exactly unchanged.
+    from scottish_budget.household import not_claiming
+
+    s = presets()["lone_parent_under_one"]["situation"]
+    uc, scp = _uc_and_scp(s)
+    assert uc > 0 and scp > 0
+    assert _uc_and_scp(not_claiming(s, YEAR, benefits=["scp"])) == (uc, 0.0)
+    claiming = calculate(s, YEAR)["household_net_income"]
+    no_scp = calculate(s, YEAR, not_claimed=("scp",))["household_net_income"]
+    assert claiming - no_scp == pytest.approx(scp, abs=1)
