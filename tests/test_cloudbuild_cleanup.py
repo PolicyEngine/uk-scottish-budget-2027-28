@@ -26,10 +26,15 @@ args = sys.argv[1:]
 with open(os.environ["STUB_LOG"], "a") as log:
     log.write(" ".join(args) + "\\n")
 scenario = json.loads(os.environ["STUB_SCENARIO"])
+if any(" ".join(args).startswith(cmd) for cmd in scenario.get("fail", [])):
+    sys.exit(1)
 if args[:3] == ["run", "services", "list"]:
     print(scenario.get("found", ""))
 elif args[:3] == ["run", "services", "describe"]:
-    print(json.dumps({"status": {"traffic": scenario.get("traffic", [])}}))
+    print(json.dumps({
+        "metadata": {"labels": scenario.get("service_labels", {})},
+        "status": {"traffic": scenario.get("traffic", [])},
+    }))
 elif args[:3] == ["run", "revisions", "describe"]:
     print(json.dumps(scenario.get("revision", {})))
 elif args[:2] == ["builds", "list"]:
@@ -176,6 +181,54 @@ def test_a_service_this_build_created_is_deleted_if_it_fails(tmp_path):
         tmp_path / "again", "cloudbuild.yaml", "smoke", {}
     )
     assert code != 0 and deleted(calls)
+
+
+def test_a_first_deploy_that_fails_while_deploying_is_deleted(tmp_path):
+    # Cloud Run made the service, then its first revision failed to start:
+    # it carries this build's id, so the build deletes it
+    code, calls, workspace = deploy(
+        tmp_path,
+        {
+            "found": "",
+            "fail": ["run deploy"],
+            "service_labels": {"gcb-build-id": BUILD_ID},
+        },
+        _ALLOW_CREATE="true",
+    )
+    assert code != 0 and deleted(calls)
+    assert not (workspace / "created").exists()
+
+
+def test_a_service_this_build_did_not_make_is_never_deleted(tmp_path):
+    # Made by another build
+    code, calls, _ = deploy(
+        tmp_path / "other",
+        {
+            "found": "",
+            "fail": ["run deploy"],
+            "service_labels": {"gcb-build-id": "another-build"},
+        },
+        _ALLOW_CREATE="true",
+    )
+    assert code != 0 and not deleted(calls)
+    # No service at all
+    code, calls, _ = deploy(
+        tmp_path / "none",
+        {"found": "", "fail": ["run deploy", "run services describe"]},
+        _ALLOW_CREATE="true",
+    )
+    assert code != 0 and not deleted(calls)
+    # An existing service whose new revision fails, whatever its labels
+    code, calls, _ = deploy(
+        tmp_path / "update",
+        {
+            "found": SERVICE,
+            "traffic": traffic(OLD),
+            "fail": ["run deploy"],
+            "service_labels": {"gcb-build-id": BUILD_ID},
+        },
+    )
+    assert code != 0 and not deleted(calls) and removed_tag(calls)
 
 
 def test_a_missing_service_is_created_only_when_asked(tmp_path):

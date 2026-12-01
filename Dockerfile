@@ -22,9 +22,11 @@ ENV UV_PYTHON_DOWNLOADS=never \
 # The package, its lockfile and what its metadata names
 COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src/ ./src/
-# The disclosure floors, which the pipeline reads when it is imported
-# (publication.py); the service imports it for the measure rules
-COPY dashboard/src/lib/disclosureFloors.json ./dashboard/src/lib/
+# The dashboard's shared JSON (the disclosure floors and the council
+# list), which the pipeline reads when it is imported (publication.py);
+# the service imports it for the measure rules. All of the folder's JSON,
+# so the next file the pipeline reads from it is there too
+COPY dashboard/src/lib/*.json ./dashboard/src/lib/
 
 # The engine and the web service, exactly as locked; no dev tools
 RUN uv sync --locked --extra model --extra api
