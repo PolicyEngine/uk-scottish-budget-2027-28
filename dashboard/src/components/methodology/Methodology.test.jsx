@@ -75,6 +75,22 @@ describe("Methodology view", () => {
     expect(text).toContain("Council results reweight the Scottish sample to each council");
   });
 
+  it("names the baseline: current law and the decisions made before the statement", () => {
+    // Synthetic baseline rows
+    const measures = [
+      { id: "x", name: "Decision X", in_baseline: true },
+      { id: "y", name: "Decision Y", in_baseline: true },
+      { id: "z", name: "A Budget measure" },
+    ];
+    render(<MethodologyPage meta={results.meta} measures={measures} />);
+    const text = document.body.textContent;
+    expect(text).toContain("Current law and the decisions made before the 3 December statement");
+    expect(text).toContain("plus Decision X and Decision Y.");
+    expect(text).not.toContain("plus A Budget measure");
+    expect(text).toContain("Current law not modelled");
+    expect(text).toContain("the comparison is of income tax only");
+  });
+
   it("lists each data limit the measures carry once, with the measures it applies to", () => {
     // Synthetic caveats, in results.json's measures[].caveats shape (#36)
     const withCaveats = catalogue.measures.map((m, i) => (i < 2 ? { ...m, caveats: ["A synthetic data limit."] } : m));

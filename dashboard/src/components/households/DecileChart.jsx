@@ -42,7 +42,7 @@ const tooltipFormat = (kind) =>
  * word "withheld" (with a title saying why), so the empty column is never
  * read as no change.
  */
-function DecileTick({ x, y, payload, withheld }) {
+export function DecileTick({ x, y, payload, withheld }) {
   const decile = Number(payload?.value);
   const isWithheld = withheld.has(decile);
   return (

@@ -349,7 +349,7 @@
 
 /* ---------- Scottish Budget 2027-28 additions ---------- */
 
-/* A card's flags (From 2028-29, Already in current law), at the right of
+/* A card's flags (From 2028-29, a baseline decision's origin), at the right of
    the category chip */
 .policy-card-pills {
   display: inline-flex;

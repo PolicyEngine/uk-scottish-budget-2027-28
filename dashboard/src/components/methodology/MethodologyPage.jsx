@@ -185,6 +185,22 @@ function useRevealLinkedAnchor() {
 }
 
 /** "2027-28 and 2028-29", or "2027-28, 2028-29 and 2029-30". */
+/** The current-law outlook in a sentence, from its file's meta (public/data/outlook.json). */
+function outlookLine(outlook) {
+  const meta = outlook.meta ?? {};
+  const years = meta.years ?? [];
+  const span = years.length ? ` for ${years[0].label} to ${years.at(-1).label}` : "";
+  const floor = meta.floors?.disclosure_floor;
+  return `Incomes and poverty in Scotland under current law, before any measure, from one run of the baseline on the ${
+    meta.forecast?.vintage ?? "OBR"
+  } forecast${span}: median income in ${meta.price_base ?? "the Budget year's"} prices, growth by income decile and the Gini coefficient; relative poverty (below 60% of the UK median income, as the Scottish Government measures it) before and after housing costs, by group, and its depth after housing costs.${
+    floor ? ` A figure resting on fewer than ${floor} survey households is withheld.` : ""
+  } It is not re-run with the measures.`;
+}
+
+/** Names in words: "A", "A and B", "A, B and C". */
+const listText = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
 const yearList = (years) => {
   const labels = years.map((y) => y.label);
   return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}` : labels[0] ?? "";
@@ -219,7 +235,7 @@ function MeasureReasons({ measures }) {
  * @param {Object} props.meta - results.json's meta
  * @param {Array<Object>} props.measures - The catalogue's measures (or results.json's)
  */
-export default function MethodologyPage({ meta, measures }) {
+export default function MethodologyPage({ meta, measures, outlook = null }) {
   useRevealLinkedAnchor();
   const years = meta.years ?? [];
   const notModelled = measures.filter((measure) => !isModelled(measure));
@@ -238,6 +254,8 @@ export default function MethodologyPage({ meta, measures }) {
   const calculator = calculatorMeasures(measures);
   const engineLabel = meta.engine_label ?? `build ${meta.dataset}, policyengine-uk ${meta.policyengine_uk}`;
   const forecast = meta.forecast?.vintage ?? "OBR forecast";
+  // Decisions made before the statement, in every figure (results.json in_baseline)
+  const decided = measures.filter((measure) => measure.in_baseline).map((measure) => measure.name);
   // Council results come with the local-area file's build in meta; until
   // results.json carries them, the By area lines say they are not available
   const localArea = meta.local_area_dataset ?? null;
@@ -375,7 +393,7 @@ export default function MethodologyPage({ meta, measures }) {
                 ],
                 [
                   "Baseline",
-                  `Current law as policyengine-uk ${meta.policyengine_uk} has it, including its current-law Scottish Carer Supplement. A measure with a baseline of its own is scored against that baseline.`,
+                  `Current law and the decisions made before the 3 December statement: current law as policyengine-uk ${meta.policyengine_uk} has it, including its Scottish Carer Supplement${decided.length ? `, plus ${listText(decided)}` : ""}. They are in every figure, with and without the measures, and are not policies to choose. A measure with a baseline of its own is scored against that baseline.`,
                 ],
                 ["Static", "No behavioural response unless a measure says so."],
                 ["Years", `${yearList(years)}: fiscal years, April to March.`],
@@ -494,7 +512,7 @@ export default function MethodologyPage({ meta, measures }) {
                 ],
                 [
                   "Rest of UK",
-                  "Each example household has a twin taxed on the rest-of-UK schedule, so only the income tax schedule changes.",
+                  "Each example household has a twin on the rest-of-UK income tax schedule. Only income tax changes: the twin keeps the Scottish Child Payment and every other Scottish payment, so the comparison is of income tax only.",
                 ],
                 [
                   "Income tax curve",
@@ -545,7 +563,7 @@ export default function MethodologyPage({ meta, measures }) {
                     : "None yet.",
                 ],
                 ["Year", years[0]?.label ?? ""],
-                ["Rest of UK", "Each has a twin taxed on the rest-of-UK income tax schedule."],
+                ["Rest of UK", "Each has a twin on the rest-of-UK income tax schedule: the comparison is of income tax only."],
                 [
                   "Take-up",
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
@@ -558,7 +576,11 @@ export default function MethodologyPage({ meta, measures }) {
         <MethodSection
           id={METHOD_SECTIONS.living}
           title="Pre-measures forecast"
-          summary="The forecast behind our figures, and the Scottish Fiscal Commission's economy forecasts beside its last ones. Incomes and poverty under current law are not available for this analysis yet."
+          summary={`The forecast behind our figures, and the Scottish Fiscal Commission's economy forecasts beside its last ones. ${
+            outlook
+              ? "Incomes and poverty under current law come from one run of the baseline, made before the day."
+              : "Incomes and poverty under current law are not available for this analysis yet."
+          }`}
         >
           <Topic id={METHOD_ANCHORS.forecastFeed} title="The forecast behind every figure" preview="Forecast · Forecast changes · Current-law outlook">
             <FactList
@@ -580,7 +602,7 @@ export default function MethodologyPage({ meta, measures }) {
                 ],
                 [
                   "Current-law outlook",
-                  "Incomes and poverty without the measures: not available for this analysis yet.",
+                  outlook ? outlookLine(outlook) : "Incomes and poverty without the measures: not available for this analysis yet.",
                 ],
               ]}
             />
@@ -620,13 +642,18 @@ export default function MethodologyPage({ meta, measures }) {
           <Topic
             id={METHOD_ANCHORS.limits}
             title="What the figures leave out"
-            preview={`Not modelled · Geography · ${caveats.length > 0 ? "Data limits" : "Payments not calibrated"} · Not computable`}
+            preview={`Not modelled · Current law not modelled · Geography · ${caveats.length > 0 ? "Data limits" : "Payments not calibrated"} · Not computable`}
           >
             <FactList
               items={[
                 [
                   "Not modelled",
                   "Air Departure Tax, non-domestic rates, behaviour in property purchases, and spending other than cash payments to households.",
+                  CircleSlash,
+                ],
+                [
+                  "Current law not modelled",
+                  "Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment, the Carer Additional Person Payment, council tax Bands I and J (from 2028), and the £100 council tax credit (paid in 2026-27). The model has none of them, so no figure here includes them.",
                   CircleSlash,
                 ],
                 [

@@ -43,7 +43,7 @@ export function rukRows(rows, year) {
 
 export function rukCsv(rows, year) {
   return buildChartCsv({
-    title: `Scottish income taxpayers compared with the rest of the UK, ${fiscalYear(year)}`,
+    title: `Scottish income taxpayers' income tax compared with the rest-of-UK schedule, ${fiscalYear(year)}`,
     units: "share of Scottish income taxpayers (0 to 1)",
     columns: [
       { key: "scenario", label: "Scenario" },
@@ -67,7 +67,7 @@ export default function RukSharesCard({ rows = [], year }) {
   return (
     <ChartCard
       icon="scale"
-      title={`Taxpayers paying less or more than in the rest of the UK, ${year.label}`}
+      title={`Taxpayers paying less or more income tax than in the rest of the UK, ${year.label}`}
       description="Scottish income taxpayers by whether they pay less, about the same or more income tax than on the rest-of-UK schedule."
       download={shown.length ? { name: `scotland-and-rest-of-uk-${year.year}`, csv: () => rukCsv(shown, year.year), image: false } : null}
       downloadDisabledReason="Nothing to download until the model has run"

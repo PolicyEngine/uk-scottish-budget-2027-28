@@ -6,7 +6,7 @@ import OfficialCosting from "./OfficialCosting";
 import { OPEN_VIEW_EVENT, policyCardAnchor } from "../../utils/methodLink";
 import "./UnmodelledMeasures.css";
 
-export const UNMODELLED_TITLE = "Budget policies we do not model";
+export const UNMODELLED_TITLE = "In the Budget, not modelled";
 
 /**
  * The line under the section's heading while it is closed: how many
@@ -15,6 +15,13 @@ export const UNMODELLED_TITLE = "Budget policies we do not model";
  */
 export const unmodelledSubtitle = (count) =>
   `${count} ${count === 1 ? "policy" : "policies"} · what each changes and why we leave it out`;
+
+/** The third group: decisions made before the Budget, in every figure as current law (results.json in_baseline). */
+export const BASELINE_TITLE = "Decided before the Budget: in our baseline";
+
+/** Its line while closed. */
+export const baselineSubtitle = (count) =>
+  `${count} ${count === 1 ? "decision" : "decisions"} made before 3 December · in every figure here, not a policy to choose`;
 
 /** Whether the page's address links to one of these cards. */
 const linksHere = (anchors) => typeof window !== "undefined" && anchors.has(window.location.hash.slice(1));
@@ -29,7 +36,18 @@ const linksHere = (anchors) => typeof window !== "undefined" && anchors.has(wind
  * closed, so a link to one (the Methodology view's, or an address with its
  * #policy- anchor) finds it; such a link opens the section.
  */
-export default function UnmodelledMeasures({ measures, costings = [], budgetYear, repoUrl }) {
+export default function UnmodelledMeasures({
+  measures,
+  costings = [],
+  budgetYear,
+  repoUrl,
+  title = UNMODELLED_TITLE,
+  subtitle = unmodelledSubtitle,
+  sectionId = "budget-measures-not-modelled",
+  headingId = "budget-policies-we-do-not-model",
+  testId = "unmodelled",
+  showCosting = true,
+}) {
   const anchorKey = measures.map((measure) => measure.id).join(",");
   const [open, setOpen] = useState(() => linksHere(new Set(measures.map((m) => policyCardAnchor(m.id)))));
   const id = useId();
@@ -55,8 +73,8 @@ export default function UnmodelledMeasures({ measures, costings = [], budgetYear
   if (!measures.length) return null;
   const toggle = () => setOpen((value) => !value);
   return (
-    <section id="budget-measures-not-modelled" className="umm" aria-label={UNMODELLED_TITLE} data-testid="unmodelled">
-      <div id="budget-policies-we-do-not-model" className="section-heading has-icon umm-heading">
+    <section id={sectionId} className="umm" aria-label={title} data-testid={testId}>
+      <div id={headingId} className="section-heading has-icon umm-heading">
         <span className="section-icon" aria-hidden="true">
           <TitleIcon name="list" bare size={18} />
         </span>
@@ -71,14 +89,14 @@ export default function UnmodelledMeasures({ measures, costings = [], budgetYear
                 aria-describedby={open ? undefined : `${id}-subtitle`}
                 onClick={toggle}
               >
-                {UNMODELLED_TITLE}
+                {title}
                 <ChevronDown className={`umm-chevron${open ? " is-open" : ""}`} size={22} aria-hidden="true" />
               </button>
             </h2>
           </div>
           {!open && (
             <p id={`${id}-subtitle`} className="umm-subtitle" onClick={toggle}>
-              {unmodelledSubtitle(measures.length)}
+              {subtitle(measures.length)}
             </p>
           )}
         </div>
@@ -91,7 +109,7 @@ export default function UnmodelledMeasures({ measures, costings = [], budgetYear
               measure={measure}
               budgetYear={budgetYear}
               repoUrl={repoUrl}
-              footExtra={<OfficialCosting measure={measure} costings={costings} />}
+              footExtra={showCosting ? <OfficialCosting measure={measure} costings={costings} /> : null}
             />
           ))}
         </ul>
