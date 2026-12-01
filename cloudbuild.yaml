@@ -157,8 +157,8 @@ steps:
         # CALCULATOR_MEASURES=published: the measures results.json
         # publishes, never placeholders. --min is the service's minimum,
         # shared by the revisions taking traffic; a revision's own
-        # --min-instances is 0, since every build leaves its tag on its
-        # revision.
+        # --min-instances is 0, so a candidate under test keeps none warm
+        # (its tag goes once it is promoted or fails).
         common="--image $$image --region ${_REGION} --platform managed \
           --no-invoker-iam-check --memory ${_MEMORY} --cpu ${_CPU} --timeout 300 \
           --min ${_MIN_INSTANCES} --min-instances 0 --max ${_MAX_INSTANCES} --cpu-boost \
@@ -235,6 +235,9 @@ steps:
   # at this commit. Nothing here decides pass or fail.
   - id: expectations
     name: 'gcr.io/cloud-builders/docker'
+    # On failure the smoke step still runs, to take the candidate's tag
+    # away: an image that cannot say what it serves fails there
+    allowFailure: true
     entrypoint: bash
     args:
       - '-c'
@@ -252,12 +255,21 @@ steps:
     args:
       - '-c'
       - |
-        set -euo pipefail
+        set -uo pipefail
+        tag=$$(cat /workspace/candidate_tag)
         cd /workspace/checker/src
-        python3 -s -m scottish_budget.deploy_smoke \
+        if [ -s /workspace/expectations.json ] && python3 -s -m scottish_budget.deploy_smoke \
           --base-url "$$(cat /workspace/candidate_url)" \
           --expect-git-sha ${_GIT_SHA} \
-          --expectations /workspace/expectations.json
+          --expectations /workspace/expectations.json; then
+          echo "The candidate passed the smoke test"
+        else
+          # A failed candidate keeps no public address
+          echo "The candidate failed; taking away its tag $$tag" >&2
+          gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+            --remove-tags "$$tag" || echo "(its tag $$tag is still there)" >&2
+          exit 1
+        fi
 
   # Promote only if traffic is still what it was when this build began, so
   # the allocation recorded for rollback is the one actually replaced.
@@ -297,6 +309,10 @@ steps:
         fi
         gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
           --to-revisions "$$candidate=100"
+        # It serves through the service's own address now: the tag goes
+        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+          --remove-tags "$$(cat /workspace/candidate_tag)" \
+          || echo "Promoted, but its tag $$(cat /workspace/candidate_tag) is still there" >&2
         restore=$$(python3 -c 'import json, sys
         print(",".join(f"{r}={p}" for r, p in json.loads(sys.argv[1])))' "$$before")
         echo "Promoted $$candidate replacing $$before"

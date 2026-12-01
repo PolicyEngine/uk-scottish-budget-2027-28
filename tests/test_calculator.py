@@ -389,6 +389,7 @@ def test_every_run_starts_from_the_bill_entered(registry):
         "year_label": "2026-27",
         "bill": 1_500,
         "basis": "entered",
+        "single_person_discount": 0.0,
     }
 
 
@@ -408,8 +409,10 @@ def test_an_unknown_bill_is_estimated_from_the_council_and_band(registry):
         runner,
     )
     assert jobs[0]["council_tax"] == {
-        "estimate": {"local_authority": "FIFE", "band": "C"}
+        "estimate": {"local_authority": "FIFE", "band": "C", "adults": 1}
     }
+    # One adult: the estimate takes off the single person discount
+    assert with_council["council_tax"]["single_person_discount"] == 0.25
     assert with_council["council_tax"]["basis"] == "council"
     without = household_impact(HouseholdImpactRequest(), "provisional", runner)
     assert without["council_tax"]["basis"] == "scotland"
@@ -421,6 +424,37 @@ def test_an_unknown_bill_is_estimated_from_the_council_and_band(registry):
     )
     assert nothing["council_tax"]["basis"] == "entered"
     assert nothing["council_tax"]["bill"] == 0
+
+
+def test_council_tax_residents_are_the_adults_not_disregarded():
+    from scottish_budget.calculator import resident_adults
+
+    def adults(**household):
+        return resident_adults(HouseholdAnswers(**household))
+
+    assert adults() == 1
+    assert adults(has_partner=True) == 2
+    assert adults(has_partner=True, partner_age=17) == 1
+    assert adults(age=17) == 0
+    # A young adult at school or college is disregarded; one who has left
+    # counts
+    assert adults(children=[{"age": 18, "in_education": True}]) == 1
+    assert adults(children=[{"age": 19, "in_education": False}]) == 2
+
+
+def test_an_entered_bill_is_as_charged_with_no_discount_taken(registry):
+    answer = household_impact(
+        HouseholdImpactRequest(household={"council_tax": 1_200}),
+        "provisional",
+        Runner(run_one=stand_in),
+    )
+    assert answer["council_tax"]["single_person_discount"] == 0.0
+    couple = household_impact(
+        HouseholdImpactRequest(household={"has_partner": True}),
+        "provisional",
+        Runner(run_one=stand_in),
+    )
+    assert couple["council_tax"]["single_person_discount"] == 0.0
 
 
 # --- The runner ---------------------------------------------------------
@@ -458,3 +492,28 @@ def test_a_failed_run_is_not_kept():
         runner.run_many([{"n": 1}])
     assert runner.run_many([{"n": 1}]) == [{"household_net_income": 1.0}]
     assert len(calls) == 2
+
+
+def test_the_time_limit_covers_all_of_a_requests_runs():
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    class Threads(Runner):
+        """Two workers as threads, so the runs can be a local stand-in."""
+
+        def _executor(self):
+            if self._pool is None:
+                self._pool = ThreadPoolExecutor(max_workers=2)
+            return self._pool
+
+    def slow(job):
+        time.sleep(0.3)
+        return {"household_net_income": float(job["n"])}
+
+    runner = Threads(workers=2, run_one=slow)
+    started = time.monotonic()
+    with pytest.raises(TimeoutError):
+        runner.run_many([{"n": n} for n in range(6)], timeout=0.5)
+    # Six runs on two workers take 0.9 s; the limit is for them all
+    assert time.monotonic() - started < 0.8
+    runner.stop()

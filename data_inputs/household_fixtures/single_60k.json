@@ -71,7 +71,7 @@
     }
   },
   "council_tax": {
-    "bill_2026_27": 2172.44,
+    "bill_2026_27": 1629.33,
     "basis": "Scotland's average Band D for 2026-27 times the band's statutory ratio, before Council Tax Reduction; grown to the year by Scotland's council tax receipts growth net of household growth, read from each side's parameters (policyengine-uk's uprate_council_tax rule)"
   }
 }

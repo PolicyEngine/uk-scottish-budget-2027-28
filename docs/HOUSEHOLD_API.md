@@ -42,16 +42,17 @@ Every field has a default; unknown fields are refused. The answer has `figures` 
 
 - 422: an answer out of range, naming the field (`detail[].loc`).
 - 409: the request's `measures` are not exactly the ones this build applies. A page sends the measures its `results.json` gives figures, so a page and a service built from different registries never show a mixed answer.
-- 504: the calculation took longer than `HOUSEHOLD_CALCULATION_TIMEOUT` (240 s).
+- 504: the request, its wait for a free slot included, took longer than `HOUSEHOLD_CALCULATION_TIMEOUT` (240 s). Runs already started finish in their worker and are kept for the next identical request.
+- Answers are checked strictly: `"yes"` is not true and `"40"` is not 40; a whole number is an amount. `measures` takes at most 64 ids.
 - `GET /api/version`: the commit, engine, mode, years, the forecast's fingerprint and each applied measure with the fingerprint of its definition (`fingerprint.measure_fingerprint`). `GET /api/health`.
 
 ### Council tax
 
 policyengine-uk does not calculate council tax: each survey household carries its bill (before Council Tax Reduction), and the engine grows it each year to the year modelled by Scotland's council tax receipts growth net of household growth (`uprate_council_tax`). A freeze or a cap changes that growth (`measures/council_tax_freeze.py`). So the calculator asks for the household's bill for 2026-27, the one it knows, and grows it to 2027-28 by the same rule, read from each side's own parameters (`household.council_tax_growth`): under current law with the forecast, under a freeze flat in cash, under a cap at the capped rate. Asking for the 2027-28 bill instead would give both sides the same number, and a freeze would show as nothing.
 
-`council_tax` is the bill before any Council Tax Reduction (which policyengine-uk works out from it) and without water and sewerage charges. Left out, it is estimated from the council's own Band D for 2026-27 (policyengine-uk's table, without water and sewerage) times the band's statutory ratio, or from Scotland's average Band D for 2026-27 without a council (`calculator.council_tax_estimate`). policyengine-uk does not model the single person discount, so an estimate overstates a single adult's bill: they do better entering theirs. The example households in `results.json` pay council tax the same way, from Scotland's average Band D and their band, so the calculator gives an example household its figures when no council or bill is given.
+`council_tax` is the bill as charged (after any single person discount), before Council Tax Reduction, which policyengine-uk works out from it, and without water and sewerage charges. Left out, it is estimated from the council's own Band D for 2026-27 (policyengine-uk's table, without water and sewerage), or from Scotland's average Band D for 2026-27 without a council, times the band's statutory ratio, less the 25% single person discount where one adult lives there (`calculator.council_tax_estimate`; policyengine-uk holds the discount but does not take it off). The example households in `results.json` pay council tax the same way, from Scotland's average Band D, their band and their adults, so the calculator gives an example household its figures when no council or bill is given.
 
-A household is built from the answers alone (`calculator.household_situation`): no survey data, no dataset download and no Hugging Face token. `tests/test_calculator_engine.py` checks that a request succeeds with every dataset reader made to fail.
+A household is built from the answers alone (`calculator.household_situation`): no survey data, no dataset download and no Hugging Face token. `tests/test_calculator_engine.py` checks that a request succeeds with the network cut off, policyengine.py's and this repository's dataset loaders made to fail, and every simulation built from a situation.
 
 ## Running it locally
 
@@ -79,7 +80,8 @@ No secret is stored in the repository or the service. One-time set-up, by someon
 
 | What | Where | Value |
 |---|---|---|
-| Workload Identity provider | repository variable `GCP_WORKLOAD_IDENTITY_PROVIDER` | a provider that trusts this repository's GitHub OIDC tokens (the Autumn Budget's, if its attribute condition is widened to this repository, or a new one) |
+| Deploy environment | GitHub environment `household-api` (Settings, Environments) | deployment branches: `main` only. Both workflow jobs run in it, so the main-only rule sits where a branch's copy of the workflow cannot remove it |
+| Workload Identity provider | repository variable `GCP_WORKLOAD_IDENTITY_PROVIDER` | a provider whose attribute condition trusts only this repository's `household-api` environment: `assertion.repository == 'PolicyEngine/uk-scottish-budget-2027-28' && assertion.environment == 'household-api'`. Not another repository's provider widened to this one |
 | Deploy service account | repository variable `GCP_DEPLOY_SERVICE_ACCOUNT` | an account that may submit Cloud Build builds and read the service in `policyengine-apps` (Cloud Build's own account deploys and moves traffic, as for `uk-budget-api-2026`) |
 | Deploys on push | repository variable `API_DEPLOY_ON_PUSH` | `true` to deploy each merge that changes the calculator; unset to deploy by hand only |
 | Warm instances | repository variable `API_MIN_INSTANCES` | `0` (default) or `1` to keep one instance warm through Budget week; each warm instance is an always-on 8 vCPU / 8 GiB instance |
@@ -101,5 +103,5 @@ Each answer is three household simulations, and the split by measure one more pe
 
 - Where the household sits among households in Scotland: it would rest on survey data and needs a disclosure check first.
 - Net income and the marginal tax rate across earnings (the Autumn Budget's sweep).
-- The single person discount: policyengine-uk does not model it, so an estimated bill overstates a single adult's.
+- Council tax discounts other than the single person discount, and disregarded residents other than young people in full-time education.
 - Years: the Budget year only, as the example households.
