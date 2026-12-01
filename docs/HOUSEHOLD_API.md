@@ -1,0 +1,107 @@
+# The household calculator's service
+
+The household calculator's service gives one household's net income before and after the Budget's measures, for the dashboard's household form. It is built and deployed as the UK Autumn Budget 2026 dashboard's household API (`PolicyEngine/uk-autumn-budget-dashboard-2026`: `src/uk_budget_data/api.py`, `cloudbuild.yaml`, `.github/workflows/deploy-api.yml`), adapted to this repository.
+
+## One source for the measures
+
+The calculator has no list of measures of its own. It applies the registry's (`src/scottish_budget/reforms.py`, with the modifiers in `measures/` and the forecast overlay in `forecast/`), chosen by the rule the example households in `results.json` follow:
+
+- `calculator.calculator_measures("published")` takes the measures the final package run covers (`pipeline.package_measures`: computable, `placeholder=False`, `publish=True`) that the registry shows in the calculator (`calculator=True`) and that no data limit blocks. These are the measures `combine` scores and `pipeline.household_rows` applies to the examples.
+- Each household is computed by the examples' own code: `household.figure_jobs` (current law, with the measures, and the rest-of-UK twin with the measures), `household.figures` (the five figures) and `household.calculate` (a policyengine-uk household simulation on the forecast overlay).
+
+So editing a measure in the registry changes the published figures, the example households and the calculator together, with no second edit. `tests/test_calculator_engine.py` checks that a household's result moves when a registry measure changes, and that the calculator gives an example household the figures `household_rows` gives it: the couple, a single earner, the lone parent and the pensioner. The part-time carer is the one example the form cannot describe exactly: the example fixes its Carer Support Payment, while the calculator works the payment out from the hours of care, so the same answers give that household a different result.
+
+Before the day every measure is a placeholder, so the deployed calculator applies none and gives current law. On the day, the measures signed off at G3 (`publish=True`) are the ones it applies once main is redeployed.
+
+Modes (`CALCULATOR_MEASURES`): `published` (the default, and the only one the deploy sets), `provisional` (every computable measure, as `combine --provisional`, for G2 and drills on a local build) and `placeholder` (every measure the registry can run, placeholders included, for a local preview; answers say `placeholder: true`). Never deploy the last two.
+
+## The contract
+
+`POST /api/household-impact`, JSON in and out (`calculator.HouseholdImpactRequest`, `calculator.household_impact`):
+
+```json
+{
+  "year": 2027,
+  "household": {
+    "age": 40, "employment_income": 35000, "local_authority": "FIFE",
+    "has_partner": false, "partner_age": 40, "partner_employment_income": 0,
+    "children": [{"age": 4}, {"age": 17, "in_education": true}],
+    "tenure": "RENT_PRIVATELY", "monthly_rent": 650, "council_tax_band": "D",
+    "claims_universal_credit": true, "is_carer": false, "care_hours_per_week": 35,
+    "savings_interest_income": 0, "dividend_income": 0, "property_income": 0,
+    "self_employment_income": 0, "state_pension": 0, "private_pension_income": 0,
+    "student_loan_plan": "NONE", "energy_spending": 0, "fuel_spending": 0,
+    "council_tax": 1500
+  },
+  "include": ["by_measure"],
+  "measures": ["scp_increase", "energy_payment_bands_a_d"]
+}
+```
+
+`year` is 2027 (2027-28, the Budget year, as the example households) or 2028 (2028-29). Every field has a default; unknown fields are refused. The answer has `figures` (the five keys of a `households[]` row in `results.json`), `programmes` (each tax and benefit in household net income under current law and with the measures, from policyengine-uk's own list), `measures` (id and name of each measure applied), `by_measure` and `interaction` (with `include: ["by_measure"]`: each measure's own change, and the change less their sum), `council_tax`, `placeholder`, `mode`, `engine` (policyengine, policyengine-uk and policyengine-core versions) and `git_sha`. `council_tax` is the 2026-27 bill the household started from (`bill`), its `basis` (`entered`, `council` or `scotland`), the `single_person_discount` taken off an estimate (0.25 for one adult, else 0) and whether an estimate found the home `exempt` (see below).
+
+- 422: an answer out of range or of the wrong type, naming the field (`detail[].loc`) and what is wrong (`detail[].msg`), never the value sent.
+- 413: a request body over 64 KiB.
+- 409: the request's `measures` are not exactly the ones this build applies. A page sends the measures its `results.json` gives figures, so a page and a service built from different registries never show a mixed answer.
+- 504: the request, its wait for a free slot included, took longer than `HOUSEHOLD_CALCULATION_TIMEOUT` (240 s); a request still waiting for a slot is answered at the limit. Its runs that have not started are dropped, unless another request waits for them; a run already started finishes in its worker, and its answer is kept for the next identical request.
+- Answers are checked strictly: `"yes"` is not true and `"40"` is not 40; a whole number is an amount. `measures` takes at most 64 ids of at most 64 characters, and `include` names each part once.
+- `GET /api/version`: the commit, engine, mode, years, the forecast's fingerprint and each applied measure with the fingerprint of its definition (`fingerprint.measure_fingerprint`). `GET /api/health`.
+
+### Council tax
+
+policyengine-uk does not calculate council tax: each survey household carries its bill (before Council Tax Reduction), and the engine grows it each year to the year modelled by Scotland's council tax receipts growth net of household growth (`uprate_council_tax`). A freeze or a cap changes that growth (`measures/council_tax_freeze.py`). So the calculator asks for the household's bill for 2026-27, the one it knows, and grows it to 2027-28 by the same rule, read from each side's own parameters (`household.council_tax_growth`): under current law with the forecast, under a freeze flat in cash, under a cap at the capped rate. Asking for the 2027-28 bill instead would give both sides the same number, and a freeze would show as nothing.
+
+`council_tax` is the bill as charged (after any single person discount), before Council Tax Reduction, which policyengine-uk works out from it, and without water and sewerage charges. Left out, it is estimated from the council's own Band D for 2026-27 (policyengine-uk's table, without water and sewerage), or from Scotland's average Band D for 2026-27 without a council, times the band's statutory ratio, less the 25% single person discount where one adult lives there (`calculator.council_tax_estimate`; policyengine-uk holds the discount but does not take it off). A home where nobody counts as a resident is estimated to pay nothing: with the form's questions that is a home where everyone is under 18, or under 18 or a student (an 18- or 19-year-old at school or college), which is exempt (Council Tax (Exempt Dwellings) (Scotland) Order 1997, Sch. 1 paras 10 and 18). The example households in `results.json` pay council tax the same way, from Scotland's average Band D, their band and their adults, so the calculator gives an example household its figures when no council or bill is given.
+
+A household is built from the answers alone (`calculator.household_situation`): no survey data, no dataset download and no Hugging Face token. `tests/test_calculator_engine.py` checks that a request succeeds with the network cut off, this repository's dataset loaders, Hugging Face's download functions and policyengine-uk's `Microsimulation` made to fail, and every `Simulation` built from a situation. It does not patch policyengine.py's own readers: what keeps the calculator off survey data is that it builds every simulation from the answers.
+
+## Running it locally
+
+```
+uv sync --locked --extra dev --extra model --extra api
+HOUSEHOLD_WORKERS=4 PORT=8010 uv run --extra model --extra api scottish-budget-api
+```
+
+The page's household form reads the service's address from `NEXT_PUBLIC_HOUSEHOLD_API_URL`, here `http://localhost:8010/api/household-impact`. Add `CALCULATOR_MEASURES=placeholder` to answer with the placeholder measures before the day. The service loads the model in each worker before it answers (about 15 s on four workers); `HOUSEHOLD_WARM=0` skips that.
+
+## Deployment
+
+As the Autumn Budget's: a Docker image on Cloud Run, service `scottish-budget-api-2027`, project `policyengine-apps`, region `europe-west1`, image in Artifact Registry (`cloud-run-source-deploy/scottish-budget-api-2027`).
+
+- `.github/workflows/deploy-api.yml` ("Deploy the household API") authenticates to Google Cloud through Workload Identity Federation (no stored key), archives a commit on main and submits `cloudbuild.yaml` to Cloud Build. It runs on a push to main that changes the calculator's code or image (`src/scottish_budget/**`, `pyproject.toml`, `uv.lock`, `Dockerfile`, `cloudbuild.yaml`, `.dockerignore`, `.gcloudignore`, and the dashboard's shared JSON the image copies, `dashboard/src/lib/*.json`: the disclosure floors and the council list) once the repository variable `API_DEPLOY_ON_PUSH` is `true`, and by hand (Actions, "Run workflow", deploy or rollback) at any time.
+- `cloudbuild.yaml` deploys only a commit on main, checks the uploaded source is byte for byte that public commit, builds the image (`Dockerfile`: `uv sync --locked --extra model --extra api`, `CALCULATOR_MEASURES=published`), deploys it by digest as a revision with no traffic under its own tag, smoke-tests that tag with main's `deploy_smoke.py` (the commit, the mode, each measure's fingerprint as the image computes it, figures that add up, refusals), and moves traffic only if it has not changed since the build began. One deploy or rollback runs at a time. A build that fails, or does not promote, takes its tag away; a build that is cancelled or runs out of time cannot, and its tag is removed by hand (`docs/RUNBOOK.md`).
+- `cloudbuild-rollback.yaml` (the workflow's rollback action) sends all traffic back to a named revision that a successful deploy built from a commit on main, after the same smoke test, and takes its own tag away the same way.
+- The workflow's last step checks the live `/api/version` reports the commit, and prints the page's `NEXT_PUBLIC_HOUSEHOLD_API_URL`.
+
+How a measure change reaches the calculator: merge the change to main; the workflow builds and deploys that commit (by itself once `API_DEPLOY_ON_PUSH` is `true`, otherwise run it by hand). Vercel rebuilds the page from the same merge. Until the new revision takes traffic (a build takes about 10 minutes), a request naming a new measure gets the 409; a measure whose values changed under the same id is not detected in that window, so check `/api/version` (each measure's fingerprint) after a correction (G5).
+
+### Accounts and settings
+
+No secret is stored in the repository or the service. One-time set-up, by someone with rights on the `policyengine-apps` project and this repository's settings:
+
+| What | Where | Value |
+|---|---|---|
+| Deploy environment | GitHub environment `household-api` (Settings, Environments) | deployment branches: `main` only. Both workflow jobs run in it, so the main-only rule sits where a branch's copy of the workflow cannot remove it |
+| Workload Identity provider | repository variable `GCP_WORKLOAD_IDENTITY_PROVIDER` | a provider whose attribute condition trusts only this repository's `household-api` environment, run from main: `assertion.repository == 'PolicyEngine/uk-scottish-budget-2027-28' && assertion.environment == 'household-api' && assertion.ref == 'refs/heads/main'`. The last part refuses a branch's token even before the environment's branch rule is set (GitHub creates an environment a workflow names, with no rule, on its first use). Not another repository's provider widened to this one |
+| Deploy service account | repository variable `GCP_DEPLOY_SERVICE_ACCOUNT` | an account that may submit Cloud Build builds and read the service in `policyengine-apps` (Cloud Build's own account deploys and moves traffic, as for `uk-budget-api-2026`) |
+| Deploys on push | repository variable `API_DEPLOY_ON_PUSH` | `true` to deploy each merge that changes the calculator; unset to deploy by hand only |
+| Warm instances | repository variable `API_MIN_INSTANCES` | `0` (default) or `1` to keep one instance warm through Budget week; each warm instance is an always-on 8 vCPU / 8 GiB instance |
+| The page's address for it | Vercel project, Production and Preview environment variable `NEXT_PUBLIC_HOUSEHOLD_API_URL` | the service URL followed by `/api/household-impact` |
+
+The first deploy creates the service, whose first revision takes traffic at once (Cloud Run cannot create a service without), so it is submitted by hand with `_ALLOW_CREATE=true` (from a checkout of main, after the commit is on main). If that revision fails to start, or fails the build's checks or its smoke test, the build deletes the service it created (only a service carrying the build's id), so nothing broken stays live; submit it again once fixed.
+
+```
+git archive <commit> | tar -x -C <empty dir>
+gcloud builds submit <dir> --project policyengine-apps --region europe-west1 \
+  --config cloudbuild.yaml --substitutions _GIT_SHA=<commit>,_ALLOW_CREATE=true
+```
+
+### Size and cost
+
+Each answer is three household simulations, and the split by measure one more per measure; a simulation takes several seconds of one CPU. An instance has 8 vCPU, 8 GiB and eight worker processes (`_CPU`, `_MEMORY`, `_WORKERS` in `cloudbuild.yaml`), at most 10 instances (`_MAX_INSTANCES`, set for the service and for each revision, so a tagged candidate with no traffic is capped too), and scales to zero when `API_MIN_INSTANCES` is 0: then a visitor after a quiet spell waits for a cold start (about 30 s).
+
+## What it does not do yet
+
+- Where the household sits among households in Scotland: it would rest on survey data and needs a disclosure check first.
+- Net income and the marginal tax rate across earnings (the Autumn Budget's sweep).
+- Council tax discounts and exemptions other than the single person discount and the exemption for a home of under-18s and students: for example a home whose residents are all disregarded for other reasons, which gets 50% off (s.79(2)(b)). Disregarded residents other than young people in full-time education.
