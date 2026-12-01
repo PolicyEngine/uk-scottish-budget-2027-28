@@ -3,6 +3,7 @@ import { PlaceholderCard } from "../components/ChartCard";
 import DecileImpactCard from "../components/households/DecileImpactCard";
 import WinnersLosersCard from "../components/households/WinnersLosersCard";
 import CouncilTaxBandsCard from "../components/households/CouncilTaxBandsCard";
+import { PackageDownloads } from "../utils/downloadContext";
 import CouncilMapCard from "../components/area/CouncilMapCard";
 
 /**
@@ -77,7 +78,9 @@ export default function AllHouseholdsView({ data, selected, year, years, onOpenT
         subtitle="People better or worse off, with every measure together."
       />
       <section className="report-section charts-grid">
-        <WinnersLosersCard rows={data.winners_losers ?? []} years={years} year={year} />
+        <PackageDownloads>
+          <WinnersLosersCard rows={data.winners_losers ?? []} years={years} year={year} />
+        </PackageDownloads>
       </section>
       <SectionHeading
         id="by-council-tax-band"
@@ -86,7 +89,9 @@ export default function AllHouseholdsView({ data, selected, year, years, onOpenT
         subtitle="The average change in each council tax band, with every measure together."
       />
       <section className="report-section charts-grid">
-        <CouncilTaxBandsCard cells={data.council_tax_bands ?? []} year={year} />
+        <PackageDownloads>
+          <CouncilTaxBandsCard cells={data.council_tax_bands ?? []} year={year} />
+        </PackageDownloads>
       </section>
     </div>
   );

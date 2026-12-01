@@ -56,3 +56,28 @@ def test_a_figure_after_behaviour_must_be_a_plain_number(tmp_path, text):
     )
     with pytest.raises(ReconcileError, match="is not a number"):
         read_official(path)
+
+
+@pytest.mark.parametrize("text", ["\u22120.2", "1,200", "nan", "inf"])
+def test_the_figure_compared_must_be_a_plain_number(tmp_path, text):
+    path = _write(tmp_path, official_value_bn=text)
+    with pytest.raises(ReconcileError, match="line 2: official_value_bn"):
+        read_official(path)
+
+
+def test_a_measure_and_year_appear_once(tmp_path):
+    path = tmp_path / "official.csv"
+    row = {
+        "measure_id": "scp_increase",
+        "year": "2027",
+        "official_value_bn": "-0.1",
+    }
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerow(row)
+        writer.writerow(row)
+    with pytest.raises(
+        ReconcileError, match="line 3: scp_increase 2027 appears twice"
+    ):
+        read_official(path)

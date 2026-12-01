@@ -13,8 +13,16 @@ export function forecastLabel(forecast) {
   return vintage || SOURCES.obr_efo_current.label;
 }
 
-/** The forecast's page: the file's address, else the source list's. */
-export const forecastHref = (forecast) => forecast?.source_url ?? SOURCES.obr_efo_current.url;
+/**
+ * The forecast's page: the file's address, else the source list's for the
+ * OBR's October 2026 outlook only; another forecast with no address has no
+ * link rather than the wrong one.
+ */
+export function forecastHref(forecast) {
+  if (forecast?.source_url) return forecast.source_url;
+  if (!forecast?.vintage || forecast.vintage === "OBR EFO October 2026") return SOURCES.obr_efo_current.url;
+  return null;
+}
 
 /** A link to the forecast's page, opened in a new tab (and says so to a screen reader); `children` is its text. */
 export default function ForecastLink({ forecast, children }) {

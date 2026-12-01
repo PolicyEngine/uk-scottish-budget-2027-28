@@ -85,31 +85,43 @@ def read_official(path) -> list[dict]:
 
 
 def _check_after_behaviour(rows: list[dict]) -> None:
-    """Refuse a bad official_post_behavioural_bn, the optional column.
+    """Refuse an official figure that is not a plain, finite number.
 
     The figure compared is official_value_bn: the Commission's static
     costing for a tax measure, or its one figure for social security. Its
-    figure after behaviour only rides beside it, so a row with that alone
-    would leave reconcile nothing to compare and still pass; and a figure
-    copied from a PDF may carry a typographic minus. Both are refused here,
-    before G3 can pass on them.
+    figure after behaviour (official_post_behavioural_bn, optional) only
+    rides beside it, so a row with that alone would leave reconcile nothing
+    to compare and still pass. A figure copied from a PDF may carry a
+    typographic minus or a thousands separator, and "nan" or "inf" would
+    pass float(). Each is refused here, naming its line, before G3 can pass
+    on it.
     """
     problems = []
+    seen = {}
     for i, row in enumerate(rows, start=2):
-        after = (row.get("official_post_behavioural_bn") or "").strip()
-        if not after:
-            continue
-        try:
-            number = float(after)
-        except ValueError:
-            number = None
-        if number is None or not math.isfinite(number):
+        key = (row.get("measure_id"), (row.get("year") or "").strip())
+        if key in seen:
             problems.append(
-                f"line {i}: official_post_behavioural_bn {after!r} is not "
-                "a number (type it plainly: a hyphen for minus, no "
-                "thousands separator)"
+                f"line {i}: {key[0]} {key[1]} appears twice (also line "
+                f"{seen[key]}): one row per measure and year"
             )
-        if not (row.get("official_value_bn") or "").strip():
+        seen.setdefault(key, i)
+        for column in ("official_value_bn", "official_post_behavioural_bn"):
+            text = (row.get(column) or "").strip()
+            if not text:
+                continue
+            try:
+                number = float(text)
+            except ValueError:
+                number = None
+            if number is None or not math.isfinite(number):
+                problems.append(
+                    f"line {i}: {column} {text!r} is not a number (type "
+                    "it plainly: a hyphen for minus, no thousands "
+                    "separator)"
+                )
+        after = (row.get("official_post_behavioural_bn") or "").strip()
+        if after and not (row.get("official_value_bn") or "").strip():
             problems.append(
                 f"line {i}: official_post_behavioural_bn without "
                 "official_value_bn (the figure compared: the static "

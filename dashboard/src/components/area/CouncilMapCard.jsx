@@ -173,6 +173,16 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
     const shape = COUNCIL_SHAPES.councils.find((c) => c.code === code);
     if (shape) setZoom(viewOf(shape.box));
   };
+  // A council picked from the search: focus goes to its card, and back to the search on Close
+  const searchRef = useRef(null);
+  const closeRef = useRef(null);
+  const focusCard = useRef(false);
+  useEffect(() => {
+    if (focusCard.current && chosen) {
+      closeRef.current?.focus();
+      focusCard.current = false;
+    }
+  }, [chosen]);
 
   // Drag to pan once zoomed in; a drag is not a click
   const toUnits = () => {
@@ -215,6 +225,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
       <div className="map-search-section">
         <div className="search-container">
           <input
+            ref={searchRef}
             type="search"
             className="constituency-search"
             aria-label={onMap ? "Search or select a council area" : "Filter the council areas"}
@@ -233,6 +244,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                   className="search-result-item"
                   onClick={() => {
                     setQuery("");
+                    focusCard.current = true;
                     choose(match.code);
                   }}
                 >
@@ -256,6 +268,11 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
         exportOptions: {
           title,
           description: COUNCIL_INFO.shows,
+          // The image's key has three swatches: what it cannot show goes under the map
+          notes: [
+            values.some((v) => v.status === "withheld") && `Hatched: withheld (${values.filter((v) => v.status === "withheld").length} of ${values.length} councils).`,
+            leftOut,
+          ].filter(Boolean),
           legendItems: [
             { color: CHART_COLOURS.mapGain, label: "Gain" },
             { color: CHART_COLOURS.grid, label: "Little or no change" },
@@ -298,7 +315,8 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
               ref={svgRef}
               className="council-map-svg"
               viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-              role="img"
+              // A group, not an image: each council is a button a keyboard can reach
+              role="group"
               aria-label={`Map of the average change in household income by council area, ${year.label}: ${ariaSummary}.`}
               onPointerDown={onPointerDown}
               onPointerMove={onPointerMove}
@@ -344,6 +362,16 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                         hide();
                         setChosen(shape.code === chosen ? null : shape.code);
                       }}
+                      tabIndex={0}
+                      role="button"
+                      aria-label={`${entry.name}: ${shownText(entry, metric)}`}
+                      aria-pressed={chosen === shape.code}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          setChosen(shape.code === chosen ? null : shape.code);
+                        }
+                      }}
                     />
                   );
                 })}
@@ -370,7 +398,16 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
           </div>
           {card && (
             <div className="constituency-tooltip seat-card council-card" role="dialog" aria-label={`${card.name}, ${year.label}`} aria-live="polite">
-              <button type="button" className="tooltip-close" aria-label="Close" onClick={() => setChosen(null)}>
+              <button
+                ref={closeRef}
+                type="button"
+                className="tooltip-close"
+                aria-label="Close"
+                onClick={() => {
+                  setChosen(null);
+                  searchRef.current?.focus();
+                }}
+              >
                 ×
               </button>
               <h4>{card.name}</h4>

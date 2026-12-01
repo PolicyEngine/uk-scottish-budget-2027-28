@@ -30,11 +30,15 @@ export const WHAT_CHANGES_PENDING = "A chart of the values this measure changes,
 export function cardFacts(measure, budgetYear) {
   // A decision made before the Budget is in every figure, not "not modelled"
   const status = measure.in_baseline ? "Current law" : statusLabel(measure);
+  const baseline = Boolean(measure.in_baseline);
   const facts = [
-    { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) },
-    { key: "status", label: "Status", value: status },
-  ];
-  if (measure.route_label && measure.route_label !== status) {
+    // A decision already in force has no Budget start, unless the file gives one
+    !baseline || measure.first_year ? { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) } : null,
+    // Why a modelled figure is not final yet (one awaiting sign-off), under its status
+    { key: "status", label: "Status", value: status, detail: isModelled(measure) && !baseline ? measure.reason ?? null : null },
+  ].filter(Boolean);
+  // A baseline row is a ledger row only in the registry: it is in every figure
+  if (!baseline && measure.route_label && measure.route_label !== status) {
     facts.push({ key: "route", label: "In the model", value: measure.route_label });
   }
   return facts;
@@ -70,7 +74,7 @@ const BASELINE_LINE = "Decided before the Budget, so it is in current law for ev
 export function modellingInfo(measure) {
   return {
     how: [routeSentence(measure)],
-    caveats: [isModelled(measure) ? measure.reason : null, measure.basis_note],
+    caveats: [measure.basis_note],
   };
 }
 
@@ -100,9 +104,11 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
   const issues = measure.issues ?? [];
   const canShowEffect = Boolean(onShowEffect && measure.displayable);
   const baseline = Boolean(measure.in_baseline);
-  const why = modelled ? null : baseline ? measure.reason ?? BASELINE_LINE : whyNotModelled(measure);
-  // A not-modelled measure with both: the reason first, the note under it
-  const whyNote = !modelled && measure.reason && measure.basis_note ? measure.basis_note : null;
+  // A baseline decision says how it sits in the figures: its own note
+  // (the registry writes it as basis_note), else its reason, else one line
+  const why = modelled ? null : baseline ? measure.basis_note || measure.reason || BASELINE_LINE : whyNotModelled(measure);
+  // A not-modelled Budget measure with both: the reason first, the note under it
+  const whyNote = !modelled && !baseline && measure.reason && measure.basis_note ? measure.basis_note : null;
   const whyTitle = baseline ? IN_BASELINE : WHY_NOT_MODELLED;
   const WhyIcon = baseline ? CalendarCheck : CircleSlash;
   return (
@@ -144,7 +150,7 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
       <div className="policy-card-when">
         <p className="policy-card-glance-title policy-sr-only">At a glance</p>
         <dl className="policy-card-dates">
-          {cardFacts(measure, budgetYear).map(({ key, label, value }) => {
+          {cardFacts(measure, budgetYear).map(({ key, label, value, detail }) => {
             const Icon = FACT_ICONS[key];
             return (
               <div key={key} className={key === "route" ? "policy-card-affects" : undefined} data-fact={key}>
@@ -152,7 +158,10 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
                   <Icon size={13} aria-hidden="true" />
                   {label}
                 </dt>
-                <dd>{value}</dd>
+                <dd>
+                  {value}
+                  {detail && <span className="policy-card-fact-detail">{detail}</span>}
+                </dd>
               </div>
             );
           })}

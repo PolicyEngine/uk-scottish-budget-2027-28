@@ -21,11 +21,8 @@ export default function OfficialDifferencePanel({ row, yearLabel, kind }) {
   if (!row) return null;
   const decimals = rowDecimals(row.pe, row.official);
   const difference = shownDifference(row.pe, row.official, decimals);
-  const why = !isValue(row.official)
-    ? `No official figure for ${yearLabel}.`
-    : !isValue(row.pe) && !row.peWithheld
-      ? `We have no estimate of ours for ${yearLabel}.`
-      : null;
+  const noOurs = isValue(row.official) && !isValue(row.pe) && !row.peWithheld;
+  const why = !isValue(row.official) ? `No official figure for ${yearLabel}.` : null;
   return (
     <aside className="obr-panel" aria-label={`Our estimate and the official costing: ${row.name}`} aria-live="polite" data-testid="official-panel">
       <div className="obr-panel-body" key={row.id}>
@@ -41,7 +38,9 @@ export default function OfficialDifferencePanel({ row, yearLabel, kind }) {
                 <span className="obr-panel-key is-ours" aria-hidden="true" />
                 Ours
               </dt>
-              <dd className={row.peWithheld ? "is-ours withheld" : "is-ours"}>{row.peWithheld ? WITHHELD : formatBn(row.pe, decimals)}</dd>
+              <dd className={row.peWithheld ? "is-ours withheld" : "is-ours"}>
+                {row.peWithheld ? WITHHELD : noOurs ? `None for ${yearLabel}` : formatBn(row.pe, decimals)}
+              </dd>
             </div>
             <div>
               <dt title={kind ? `Official costing (${kind})` : "Official costing"}>
@@ -52,7 +51,7 @@ export default function OfficialDifferencePanel({ row, yearLabel, kind }) {
             </div>
             <div>
               <dt>Difference</dt>
-              <dd className={row.peWithheld ? "withheld" : undefined}>{row.peWithheld ? WITHHELD : formatDifference(difference, decimals)}</dd>
+              <dd className={row.peWithheld ? "withheld" : undefined}>{row.peWithheld ? WITHHELD : noOurs ? "—" : formatDifference(difference, decimals)}</dd>
             </div>
             {isValue(row.afterBehaviour) && (
               <div className="is-after">

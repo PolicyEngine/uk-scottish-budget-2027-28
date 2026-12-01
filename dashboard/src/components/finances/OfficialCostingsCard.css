@@ -245,3 +245,9 @@
 .comparison-table tbody tr.is-selected > .policy-name-cell {
   background: var(--c-hover);
 }
+
+/* Muted cells on the selected row's tint: gray-600 keeps them over 4.5:1 */
+.comparison-table tbody tr.is-selected .value-cell.is-zero,
+.comparison-table tbody tr.is-selected .value-cell.is-none {
+  color: var(--pe-gray-600);
+}

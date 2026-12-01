@@ -86,7 +86,13 @@ function LineTooltip({ active, payload, lines, format }) {
             <span className="chart-tooltip-name">{line.label}</span>
             <span className={`chart-tooltip-value${held ? " withheld" : ""}`}>
               {held ? WITHHELD : format(row[line.key])}
-              {!held && line.extra && row[`${line.key}__extra`] != null ? ` · ${line.extra.format(row[`${line.key}__extra`])}` : ""}
+              {!held && line.extra
+                ? row.withheld?.includes(`${line.key}__extra`)
+                  ? ` · ${line.extra.label} withheld`
+                  : row[`${line.key}__extra`] != null
+                    ? ` · ${line.extra.format(row[`${line.key}__extra`])}`
+                    : ""
+                : ""}
             </span>
           </div>
         );
@@ -178,8 +184,8 @@ function OutlookTable({ rows, lines, format, testId }) {
               {lines
                 .filter((line) => line.extra)
                 .map((line) => (
-                  <td key={`${line.key}-extra`} className={`value-cell${row.withheld.includes(line.key) ? " withheld" : ""}`}>
-                    {row.withheld.includes(line.key) ? WITHHELD : line.extra.format(row[`${line.key}__extra`])}
+                  <td key={`${line.key}-extra`} className={`value-cell${row.withheld.includes(`${line.key}__extra`) ? " withheld" : ""}`}>
+                    {row.withheld.includes(`${line.key}__extra`) ? WITHHELD : line.extra.format(row[`${line.key}__extra`])}
                   </td>
                 ))}
             </tr>
@@ -229,7 +235,12 @@ function OutlookLineCard({ id, icon, title, description, doc, rows, lines, forma
           ? {
               chartRef,
               name: id,
-              exportOptions: { title, logo: CHART_LOGO, legendItems: lines.map((l) => ({ color: l.colour, label: l.label, type: "line" })) },
+              exportOptions: {
+                title,
+                logo: CHART_LOGO,
+                legendItems: lines.map((l) => ({ color: l.colour, label: l.label, type: "line" })),
+                notes: held.length ? [`Withheld: ${held.join("; ")}.`] : [],
+              },
               csv: () => lineCsv(rows, lines, { title, ...csvSpec }),
             }
           : null
@@ -283,7 +294,7 @@ function DecileGrowthCard({ doc, yearLabel }) {
           ? {
               chartRef,
               name: `outlook-decile-growth-${year.label}`,
-              exportOptions: { title, logo: CHART_LOGO, legendItems: [] },
+              exportOptions: { title, logo: CHART_LOGO, legendItems: [], notes: withheld.size ? [`Withheld: income decile ${[...withheld].join(", ")}.`] : [] },
               csv: () => decileCsv(points, { title: `${title}, ${basisWords(basis)}` }),
             }
           : null
@@ -326,11 +337,11 @@ function DecileGrowthCard({ doc, yearLabel }) {
             <CartesianGrid {...GRID_PROPS} />
             <XAxis
               dataKey="decile"
-              tick={<DecileTick withheld={withheld} />}
+              tick={<DecileTick withheld={withheld} narrow={narrow} />}
               axisLine={AXIS_LINE}
               tickLine={false}
               interval={0}
-              height={withheld.size ? 60 : 44}
+              height={withheld.size ? (narrow ? 72 : 60) : 44}
               label={{ value: "Income decile", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
             />
             <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={pctTick} tick={TICK_STYLE} width={axisWidth(axis.ticks, pctTick)} axisLine={false} tickLine={false} />

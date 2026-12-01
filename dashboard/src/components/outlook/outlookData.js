@@ -1,10 +1,12 @@
 // The Pre-measures forecast's current-law outlook: incomes and poverty in
 // Scotland under current law, before any Budget measure, from
-// public/data/outlook.json (written by `scottish-budget outlook`;
-// docs/OUTLOOK.md has its format). Six tables, each cell {year, basis or
+// public/data/outlook.json (written by `scottish-budget outlook`; its format
+// is in docs/RESULTS_SCHEMA.md, The current-law outlook). Six tables, each cell {year, basis or
 // measure, group or decile, value, survey_households}, a withheld cell's
-// value null with a `withheld` reason. The file is made once, before the
-// day, and may not exist yet: the page then keeps its placeholders.
+// value null with a `withheld` reason. The file is made once on the final
+// baseline (before the day on the OBR forecast, or on 3 December if the runs
+// move to the Commission's) and may not exist yet: the page then keeps its
+// placeholders.
 
 import { useEffect, useState } from "react";
 import { basePath } from "../../lib/basePath.json";
@@ -83,11 +85,15 @@ export function lineRows(doc, table, lines) {
       const row = { year, label, withheld: [] };
       for (const line of lines) {
         const cell = cells.find((c) => c.year === year && Object.entries(line.match).every(([k, v]) => c[k] === v));
-        row[line.key] = cell && isValue(cell.value) ? cell.value : null;
-        if (cell && (cell.withheld || !isValue(cell.value))) row.withheld.push(line.key);
+        // A withheld cell is never drawn or quoted, whatever value it carries
+        const held = Boolean(cell && (cell.withheld || !isValue(cell.value)));
+        row[line.key] = cell && !held ? cell.value : null;
+        if (held) row.withheld.push(line.key);
         if (line.extra) {
           const other = (doc?.[line.extra.table] ?? []).find((c) => c.year === year && Object.entries(line.match).every(([k, v]) => c[k] === v));
-          row[`${line.key}__extra`] = other && isValue(other.value) ? other.value : null;
+          const otherHeld = Boolean(other && (other.withheld || !isValue(other.value)));
+          row[`${line.key}__extra`] = other && !otherHeld ? other.value : null;
+          if (otherHeld || held) row.withheld.push(`${line.key}__extra`);
         }
       }
       return row;
@@ -95,9 +101,16 @@ export function lineRows(doc, table, lines) {
     .filter((row) => lines.some((line) => row[line.key] !== null || row.withheld.includes(line.key)));
 }
 
-/** "Children, 2026-27" for each withheld point, in year order. */
+/** "Children, 2026-27" for each withheld point, in year order; a withheld count beside a shown rate is named apart. */
 export function withheldPoints(rows, lines) {
-  return rows.flatMap((row) => lines.filter((line) => row.withheld.includes(line.key)).map((line) => `${line.label}, ${row.label}`));
+  return rows.flatMap((row) =>
+    lines.flatMap((line) => [
+      row.withheld.includes(line.key) ? `${line.label}, ${row.label}` : null,
+      line.extra && row.withheld.includes(`${line.key}__extra`) && !row.withheld.includes(line.key)
+        ? `${line.label} (${line.extra.label}), ${row.label}`
+        : null,
+    ]).filter(Boolean),
+  );
 }
 
 /** The file's figures for one decile chart: {decile, value or null, withheld} for a year and basis. */
@@ -105,11 +118,8 @@ export function decileRows(doc, year, basis) {
   const cells = (doc?.income_growth_by_decile ?? []).filter((c) => c.year === year && c.basis === basis);
   return Array.from({ length: 10 }, (_, i) => {
     const cell = cells.find((c) => c.decile === i + 1);
-    return {
-      decile: i + 1,
-      value: cell && isValue(cell.value) ? cell.value : null,
-      withheld: Boolean(cell && (cell.withheld || !isValue(cell.value))),
-    };
+    const withheld = Boolean(cell && (cell.withheld || !isValue(cell.value)));
+    return { decile: i + 1, value: cell && !withheld ? cell.value : null, withheld };
   });
 }
 
@@ -165,7 +175,7 @@ export function lineCsv(rows, lines, { title, units, decimals = 4, notes = [] })
       ...Object.fromEntries(
         lines
           .filter((line) => line.extra)
-          .map((line) => [`${line.key}__extra`, row.withheld.includes(line.key) ? WITHHELD : row[`${line.key}__extra`]]),
+          .map((line) => [`${line.key}__extra`, row.withheld.includes(`${line.key}__extra`) ? WITHHELD : row[`${line.key}__extra`]]),
       ),
     })),
     notes: [

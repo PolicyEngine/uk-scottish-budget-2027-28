@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import published from "../../../public/data/sfc_forecasts.json";
 import ForecastChangesPanel from "./ForecastChangesPanel";
+import { forecastHref } from "../ForecastLink";
 import {
   CARD_ORDER,
   SERIES_INFO,
@@ -145,7 +146,17 @@ describe("the published file", () => {
 
   it("holds January 2026, and December 2026 beside it once published", () => {
     expect(published.forecasts[0].label).toBe("January 2026");
-    if (published.forecasts.length === 1) expect(published.pending).toBe("December 2026");
+    // January alone: December still to come, or released without it (pending removed)
+    if (published.forecasts.length === 1) expect([undefined, "December 2026"]).toContain(published.pending);
     else expect(published.forecasts.at(-1).label).toBe("December 2026");
+  });
+});
+
+describe("the link to our own forecast", () => {
+  it("goes to the file's address, else the OBR's October page for that forecast only", () => {
+    expect(forecastHref({ vintage: "Another forecast", source_url: "https://example.test/forecast" })).toBe("https://example.test/forecast");
+    expect(forecastHref({ vintage: "OBR EFO October 2026" })).toMatch(/obr\.uk/);
+    expect(forecastHref(null)).toMatch(/obr\.uk/);
+    expect(forecastHref({ vintage: "Another forecast" })).toBeNull();
   });
 });

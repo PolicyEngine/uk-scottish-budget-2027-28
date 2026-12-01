@@ -165,14 +165,14 @@ function useRevealLinkedAnchor() {
       timer = setTimeout(attempt, 150);
     };
     const hash = window.location.hash.slice(1);
-    if (hash) reveal(decodeURIComponent(hash));
+    if (hash) reveal(safeDecode(hash));
     const onOpenView = (event) => {
       const { tab, anchor } = event.detail || {};
       if (tab === "methodology" && anchor) reveal(anchor);
     };
     const onHashChange = () => {
       const id = window.location.hash.slice(1);
-      if (id) reveal(decodeURIComponent(id));
+      if (id) reveal(safeDecode(id));
     };
     window.addEventListener(OPEN_VIEW_EVENT, onOpenView);
     window.addEventListener("hashchange", onHashChange);
@@ -196,6 +196,38 @@ function outlookLine(outlook) {
   } forecast${span}: median income in ${meta.price_base ?? "the Budget year's"} prices, growth by income decile and the Gini coefficient; relative poverty (below 60% of the UK median income, as the Scottish Government measures it) before and after housing costs, by group, and its depth after housing costs.${
     floor ? ` A figure resting on fewer than ${floor} survey households is withheld.` : ""
   } It is not re-run with the measures.`;
+}
+
+/**
+ * Current law decided before the statement that the model lacks (the
+ * baseline plan's list, docs/METHOD.md). An item the file still carries as
+ * a Budget measure (a registry row that is not in_baseline) is left out
+ * here, so the page never calls one thing both; the registry's clean-up
+ * moves those two to this list alone.
+ */
+const CURRENT_LAW_NOT_MODELLED = [
+  { name: "Child Winter Heating Payment" },
+  { name: "Winter Heating Payment" },
+  { name: "Best Start Grant and Best Start Foods" },
+  { name: "Young Carer Grant" },
+  { name: "Job Start Payment" },
+  { name: "the Carer Additional Person Payment" },
+  { name: "council tax Bands I and J (from 2028)", id: "council_tax_bands_i_j" },
+  { name: "the £100 council tax credit (paid in 2026-27)", id: "energy_payment_bands_a_d" },
+];
+const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+function currentLawNotModelled(measures) {
+  const budget = new Set(measures.filter((m) => !m.in_baseline).map((m) => m.id));
+  return CURRENT_LAW_NOT_MODELLED.filter((item) => !item.id || !budget.has(item.id)).map((item) => item.name);
+}
+
+/** A link's fragment, decoded; a malformed one (#%E0%A4) as it is, never a thrown URIError. */
+function safeDecode(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 /** Names in words: "A", "A and B", "A, B and C". */
@@ -238,7 +270,8 @@ function MeasureReasons({ measures }) {
 export default function MethodologyPage({ meta, measures, outlook = null }) {
   useRevealLinkedAnchor();
   const years = meta.years ?? [];
-  const notModelled = measures.filter((measure) => !isModelled(measure));
+  // The Budget's measures without figures: decisions made before it are in every figure, not here
+  const notModelled = measures.filter((measure) => !isModelled(measure) && !measure.in_baseline);
   const notComputable = measures.filter((measure) => measure.status === "not-computable");
   // The data's limits each measure's results.json entry names (caveats[]),
   // each once with the measures it applies to; until the file carries them,
@@ -351,7 +384,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Checks",
-                  "The page reads one file of aggregates. Each figure resting on too few survey households is withheld when that file is written. Before every build, two checks (one in Python, one in JavaScript, on the same cases) refuse record identifiers, weights, area codes other than council areas', an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
+                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the same cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
                 ],
               ]}
             />
@@ -393,7 +426,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Baseline",
-                  `Current law and the decisions made before the 3 December statement: current law as policyengine-uk ${meta.policyengine_uk} has it, including its Scottish Carer Supplement${decided.length ? `, plus ${listText(decided)}` : ""}. They are in every figure, with and without the measures, and are not policies to choose. A measure with a baseline of its own is scored against that baseline.`,
+                  `Current law and the decisions made before the 3 December statement: current law as policyengine-uk ${meta.policyengine_uk} has it, including its Scottish Carer Supplement${decided.length ? `, with ${listText(decided)}` : ""}. They are in every figure, with and without the measures, and are not policies to choose. A measure with a baseline of its own is scored against that baseline.`,
                 ],
                 ["Static", "No behavioural response unless a measure says so."],
                 ["Years", `${yearList(years)}: fiscal years, April to March.`],
@@ -438,7 +471,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Budgetary impact",
-                  "Each measure's gross cost or yield to the Scottish Government, £bn a year, before any block grant adjustment. Positive is more revenue, negative a cost.",
+                  "Each measure's gross cost or yield to the Scottish Government, £bn a year, before any block grant adjustment. Positive is more revenue, negative a cost. It is the static change in households' net income with its sign reversed, so where a measure also moves Universal Credit or council tax, part of it falls on the UK Government or councils.",
                 ],
                 [
                   "Net change",
@@ -512,7 +545,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Rest of UK",
-                  "Each example household has a twin on the rest-of-UK income tax schedule. Only income tax changes: the twin keeps the Scottish Child Payment and every other Scottish payment, so the comparison is of income tax only.",
+                  "Each example household has a twin on the rest-of-UK income tax schedule. Only the income tax schedule changes: the twin keeps the Scottish Child Payment and every other Scottish payment. The difference is in net income, so a benefit that tapers with net earnings can offset part of the tax gap.",
                 ],
                 [
                   "Income tax curve",
@@ -563,7 +596,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     : "None yet.",
                 ],
                 ["Year", years[0]?.label ?? ""],
-                ["Rest of UK", "Each has a twin on the rest-of-UK income tax schedule: the comparison is of income tax only."],
+                ["Rest of UK", "Each has a twin on the rest-of-UK income tax schedule; only the income tax schedule changes, and it keeps every Scottish payment."],
                 [
                   "Take-up",
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
@@ -578,7 +611,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           title="Pre-measures forecast"
           summary={`The forecast behind our figures, and the Scottish Fiscal Commission's economy forecasts beside its last ones. ${
             outlook
-              ? "Incomes and poverty under current law come from one run of the baseline, made before the day."
+              ? "Incomes and poverty under current law come from one run of the baseline."
               : "Incomes and poverty under current law are not available for this analysis yet."
           }`}
         >
@@ -622,7 +655,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               </p>
               <p className="method-rule">
                 The counts are of <Term id="surveyHouseholds">survey households</Term>: the model&apos;s data hold
-                several records for each. A share needs that many on every side (those who gain, lose or see little
+                several records for each. A change rests on those whose income changes by more than £1 a year, or, where
+                none does, on every survey household in the cell. A share needs that many on every side (those who gain, lose or see little
                 change), since each side can be had from the others.
               </p>
               <p className="method-rule">
@@ -653,7 +687,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Current law not modelled",
-                  "Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment, the Carer Additional Person Payment, council tax Bands I and J (from 2028), and the £100 council tax credit (paid in 2026-27). The model has none of them, so no figure here includes them.",
+                  `${capitalise(listText(currentLawNotModelled(measures)))}. The model has none of them, so no figure here includes them.`,
                   CircleSlash,
                 ],
                 [

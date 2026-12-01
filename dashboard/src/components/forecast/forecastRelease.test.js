@@ -2,11 +2,18 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { releaseForecastProblems } from "../../../scripts/check-public-files.mjs";
+import {
+  identifierKeyProblems,
+  releaseFlagFromEnvFiles,
+  releaseForecastProblems,
+  releaseOutlookProblems,
+  releaseResultsProblems,
+  withheldValueProblems,
+} from "../../../scripts/check-public-files.mjs";
 
-// Synthetic files in the forecasts file's shape
-function file(content) {
-  const path = join(mkdtempSync(join(tmpdir(), "sfc-")), "sfc_forecasts.json");
+// Synthetic files in the forecasts and outlook files' shapes
+function file(content, name = "sfc_forecasts.json", dir = mkdtempSync(join(tmpdir(), "sfc-"))) {
+  const path = join(dir, name);
   writeFileSync(path, JSON.stringify(content));
   return path;
 }
@@ -21,5 +28,84 @@ describe("the forecasts file on a released build", () => {
   it("passes once the new forecast is in", () => {
     const done = file({ forecasts: [{ label: "January 2026" }, { label: "December 2026" }] });
     expect(releaseForecastProblems(done, true)).toEqual([]);
+  });
+});
+
+describe("the outlook file on a released build", () => {
+  const results = { meta: { forecast: { vintage: "OBR EFO October 2026" } } };
+  const folder = () => {
+    const dir = mkdtempSync(join(tmpdir(), "outlook-"));
+    file(results, "results.json", dir);
+    return dir;
+  };
+
+  it("passes a real run's file on the same forecast as results.json", () => {
+    const path = file({ meta: { status: "pre-measures outlook", placeholder: false, forecast: { vintage: "OBR EFO October 2026" } } }, "outlook.json", folder());
+    expect(releaseOutlookProblems(path, true)).toEqual([]);
+  });
+
+  it("refuses a placeholder or synthetic file, and one on another forecast", () => {
+    const placeholder = file({ meta: { placeholder: true, notice: "Illustrative figures, not results", forecast: { vintage: "OBR EFO October 2026" } } }, "outlook.json", folder());
+    expect(releaseOutlookProblems(placeholder, true)).toEqual([expect.stringContaining("needs the outlook from a real run")]);
+    // Only the real run's status passes: another status, or none, is refused
+    const template = file({ meta: { status: "pre-release template", forecast: { vintage: "OBR EFO October 2026" } } }, "outlook.json", folder());
+    expect(releaseOutlookProblems(template, true)).toEqual([expect.stringContaining("needs the outlook from a real run")]);
+    const other = file({ meta: { status: "pre-measures outlook", placeholder: false, forecast: { vintage: "Another forecast" } } }, "outlook.json", folder());
+    expect(releaseOutlookProblems(other, true)).toEqual([expect.stringContaining("results.json on the OBR EFO October 2026 one")]);
+    const none = file({ meta: {} }, "outlook.json", folder());
+    // No status and no forecast: refused on both counts
+    expect(releaseOutlookProblems(none, true)).toEqual(
+      expect.arrayContaining([expect.stringContaining("needs the outlook's forecast"), expect.stringContaining("from a real run")]),
+    );
+    // Before release, nothing is refused
+    expect(releaseOutlookProblems(placeholder, false)).toEqual([]);
+  });
+});
+
+describe("a withheld item", () => {
+  it("must carry no figure, in any JSON file", () => {
+    const held = file({ poverty: [{ year: 2026, value: 0.31, survey_households: "30+", withheld: "too few" }] }, "outlook.json");
+    expect(withheldValueProblems(held)).toEqual([expect.stringContaining("poverty[0].value: withheld, yet it carries a figure")]);
+    const clean = file({ poverty: [{ year: 2026, value: null, survey_households: null, withheld: "too few" }] }, "outlook.json");
+    expect(withheldValueProblems(clean)).toEqual([]);
+    // Any reason that is present counts, as in the Python twin (tests/test_withheld_values.py)
+    const listed = file({ poverty: [{ year: 2026, value: 0.2, survey_households: "30+", withheld: [] }] }, "outlook.json");
+    expect(withheldValueProblems(listed)).toHaveLength(1);
+  });
+});
+
+describe("the guard's other checks", () => {
+  it("refuses a survey record's identifier under any prefix", () => {
+    // source_household_id is in the guards' own list since #33; another prefix is caught here
+    const path = file({ rows: [{ donor_person_id: 1 }] }, "x.json");
+    expect(identifierKeyProblems(path)).toEqual([expect.stringContaining("donor_person_id: identifier")]);
+    expect(identifierKeyProblems(file({ rows: [{ council_code: "x" }] }, "y.json"))).toEqual([]);
+  });
+
+  it("refuses unfinished rows and empty package tables on a released build", () => {
+    const measures = [
+      { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
+      { id: "b", status: "provisional", budgetary_impact: [{ year: 2027, value_bn: 0.1 }] },
+      { id: "c", status: "placeholder", placeholder: false, budgetary_impact: null },
+    ];
+    const path = file({ meta: { status: "published" }, measures, winners_losers: [], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}] }, "results.json");
+    const problems = releaseResultsProblems(path, true);
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("measure b is provisional but carries figures"),
+        expect.stringContaining("measure c is placeholder"),
+        expect.stringContaining("winners_losers is empty"),
+      ]),
+    );
+    expect(releaseResultsProblems(path, false)).toEqual([]);
+  });
+
+  it("reads the release flag from the env files Next loads, in Next's order", () => {
+    const dir = mkdtempSync(join(tmpdir(), "env-"));
+    expect(releaseFlagFromEnvFiles(dir)).toBeUndefined();
+    writeFileSync(join(dir, ".env.production"), "NEXT_PUBLIC_RELEASE=1\n");
+    expect(releaseFlagFromEnvFiles(dir)).toBe("1");
+    writeFileSync(join(dir, ".env.production.local"), 'NEXT_PUBLIC_RELEASE="0"\n');
+    expect(releaseFlagFromEnvFiles(dir)).toBe("0");
   });
 });

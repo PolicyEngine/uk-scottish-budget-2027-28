@@ -1,17 +1,22 @@
 import { Landmark } from "lucide-react";
 import Disclosure from "../Disclosure";
 import { yearLabel } from "../../utils/displayYears";
-import { formatSignedBnOrM } from "../finances/moneyFormat";
+import { formatBnOrM } from "../finances/moneyFormat";
 
-// The Commission's figures in the comparison's money style (moneyFormat):
-// £m to the nearest £1m under £1bn, £bn to two decimals above, signed as
-// the caption's "+ is more revenue" reads; "–" without one
-const formatBn = (value) => (value === null || value === undefined ? "–" : formatSignedBnOrM(value, 2));
+// The Commission's figures as the comparison shows them (moneyFormat): £m
+// to the nearest £1m under £1bn ("under £1m" below that), £bn to one
+// decimal above; a plus on revenue, as the caption's "+ is more revenue"
+// reads; "–" without one
+function formatBn(value) {
+  if (value === null || value === undefined) return "–";
+  const text = formatBnOrM(value);
+  return value > 0 && !text.startsWith("under") && text !== "£0" ? `+${text}` : text;
+}
 
 const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 
 export const OFFICIAL_COSTING = "Official costing";
-export const COSTING_CAPTION = "Scottish Fiscal Commission, £bn a year (+ is more revenue)";
+export const COSTING_CAPTION = "Scottish Fiscal Commission, a year (+ is more revenue)";
 export const COSTING_PENDING = "Filled from the Scottish Fiscal Commission's costings when they are published.";
 
 /** A measure's official costing rows (results.json official_costings[]), by year. */
@@ -24,7 +29,7 @@ export function costingPreview(rows) {
   if (!rows.length) return "Not published yet";
   const first = yearLabel(rows[0].year);
   const last = yearLabel(rows[rows.length - 1].year);
-  return `£bn, ${first === last ? first : `${first} to ${last}`} · Source`;
+  return `${first === last ? first : `${first} to ${last}`} · Source`;
 }
 
 /** A source as a link where it is an address, else as its words. */

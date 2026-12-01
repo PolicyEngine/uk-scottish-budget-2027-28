@@ -23,6 +23,7 @@ import PopulationImpactView, { POPULATION_SUB_TABS } from "./PopulationImpactVie
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
 import { DisplayYearsContext } from "../utils/displayYears";
 import { DownloadContext, policiesLabel } from "../utils/downloadContext";
+import { MOCK_TEXT } from "./PreReleaseBanner";
 import { OPEN_VIEW_EVENT } from "../utils/methodLink";
 import { opensLanding } from "../utils/landing";
 import { useNarrowViewport } from "../utils/chartTheme";
@@ -172,7 +173,12 @@ export default function Dashboard({ data, forecasts = null }) {
     const land = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        const id = decodeURIComponent(window.location.hash.slice(1));
+        let id = window.location.hash.slice(1);
+        try {
+          id = decodeURIComponent(id);
+        } catch {
+          // A malformed fragment is left as it is
+        }
         const target = id ? document.getElementById(id) : null;
         if (target) scrollBelowBars(target);
         else settleHeadings();
@@ -268,8 +274,14 @@ export default function Dashboard({ data, forecasts = null }) {
   const policiesShown = landing || view.policies;
   const hasSubTabs = !landing && (activeTab === "outlook" || activeTab === "dashboard");
   const yearObject = years.find((y) => y.year === year) ?? years[0];
-  // While the figures are placeholders, every download says so
-  const provisional = meta.placeholder ? meta.notice : null;
+  // While the figures are not final (placeholder, provisional, or a drill
+  // build), every download says so
+  const mock = process.env.NEXT_PUBLIC_MOCK && process.env.NEXT_PUBLIC_MOCK !== "0";
+  const provisional = mock
+    ? MOCK_TEXT
+    : meta.placeholder || meta.status !== "published"
+      ? meta.notice ?? "Not final figures"
+      : null;
   const downloadContext = (value) =>
     VIEW_BY_KEY[value]?.policies
       ? { policies: policiesLabel(selectedIds, POLICIES), provisional }
@@ -383,7 +395,7 @@ export default function Dashboard({ data, forecasts = null }) {
                 placeholder shows instead (utils/bootView.js) */}
             {landing && <BootSkeleton viewTabs={VIEWS} />}
             <div className={`view-stage${landing ? " is-landing" : ""}`}>
-              {landing && <LandingPage onOpen={handleTabChange} provisionalWording={Boolean(meta.placeholder)} forecast={meta.forecast} />}
+              {landing && <LandingPage onOpen={handleTabChange} provisionalWording={Boolean(meta.placeholder)} provisional={provisional} forecast={meta.forecast} />}
               {landing && <LandingBackdrop />}
               <div className="view-panels">
                 {VIEWS.filter(({ value }) => visited.includes(value)).map(({ value }) => (
@@ -417,6 +429,7 @@ export default function Dashboard({ data, forecasts = null }) {
                 onOpen={handleTabChange}
                 returnFocus={aboutTabRef}
                 provisionalWording={Boolean(meta.placeholder)}
+                provisional={provisional}
                 policyengine={meta.policyengine}
                 forecast={meta.forecast}
               />

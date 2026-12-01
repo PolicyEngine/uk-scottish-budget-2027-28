@@ -128,13 +128,26 @@ describe("the council map card", () => {
 
   it("finds a council by name and opens its card", () => {
     render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search or select a council area" }), { target: { value: "edinb" } });
-    fireEvent.click(screen.getByRole("button", { name: /City of Edinburgh/ }));
+    const search = screen.getByRole("searchbox", { name: "Search or select a council area" });
+    fireEvent.change(search, { target: { value: "edinb" } });
+    fireEvent.click(within(search.closest(".search-container")).getByRole("button", { name: /City of Edinburgh/ }));
     const card = screen.getByRole("dialog", { name: "City of Edinburgh, 2027-28" });
     expect(card.textContent).toContain(formatCouncilValue(CODES.indexOf(EDINBURGH) - 10 + 1, "avg_change_gbp"));
     expect(card.textContent).toContain(`ONS code ${EDINBURGH}`);
     fireEvent.click(within(card).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog", { name: "City of Edinburgh, 2027-28" })).toBeNull();
+    // Closing hands focus back to the search
+    expect(document.activeElement).toBe(search);
+  });
+
+  it("opens a council's card from the keyboard, on the map itself", () => {
+    render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
+    const path = document.querySelector(`path[data-code="${EDINBURGH}"]`);
+    expect(path.getAttribute("tabindex")).toBe("0");
+    expect(path.getAttribute("role")).toBe("button");
+    fireEvent.keyDown(path, { key: "Enter" });
+    expect(screen.getByRole("dialog", { name: "City of Edinburgh, 2027-28" })).toBeTruthy();
+    expect(document.querySelector("svg.council-map-svg").getAttribute("role")).toBe("group");
   });
 
   it("shows every council as a table, withheld last and in words", () => {

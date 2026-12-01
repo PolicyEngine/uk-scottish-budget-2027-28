@@ -88,7 +88,23 @@ describe("Policies view", () => {
     expect(cardPills({ in_baseline: true, origin: "scottish_budget_2026_27" })).toEqual(["Scottish Budget 2026-27"]);
     expect(cardPills({ in_baseline: true, origin: "A label as written" })).toEqual(["A label as written"]);
     expect(cardPills({ in_baseline: true })).toEqual([]);
+    // A modelled figure not final yet says why under its status
+    const status = cardFacts({ status: "provisional", reason: "Awaiting sign-off after reconciliation." }, 2027).find((f) => f.key === "status");
+    expect(status).toMatchObject({ value: STATUS_LABEL.provisional, detail: "Awaiting sign-off after reconciliation." });
+    expect(cardFacts({ status: "ledger", reason: "Recorded." }, 2027).find((f) => f.key === "status").detail).toBeNull();
     expect(cardPills({})).toEqual([]);
+  });
+
+  it("says how a baseline decision sits in the figures, from its own note", () => {
+    // A synthetic baseline row, as the registry writes them: an origin and a basis note, no reason
+    const row = { id: "x_decided", name: "A decision", description: "D", topic: "other", status: "ledger", route: "ledger", in_baseline: true, origin: "existing_policy", basis_note: "In the baseline from 2027-28.", budgetary_impact: null };
+    const measures = [...results.measures, row];
+    renderView({ data: { ...results, measures }, catalogue: buildMeasureCatalogue(measures) });
+    const card = cardOf("x_decided");
+    expect(within(card).getByText(IN_BASELINE)).toBeTruthy();
+    expect(within(card).getByText("In the baseline from 2027-28.")).toBeTruthy();
+    expect(within(card).getByText("Existing policy")).toBeTruthy();
+    expect(card.textContent).not.toMatch(/not modelled/i);
   });
 
   it("puts the decisions made before the Budget in a group of their own, below the Budget's", () => {
@@ -105,6 +121,9 @@ describe("Policies view", () => {
       expect(budget.contains(cardOf(m.id))).toBe(false);
       expect(within(cardOf(m.id)).getByText(IN_BASELINE)).toBeTruthy();
       expect(within(cardOf(m.id)).getByText("Current law")).toBeTruthy();
+      // No Budget start and no "not modelled" route on a decision already in force
+      expect(cardOf(m.id).textContent).not.toMatch(/not modelled/i);
+      expect(cardOf(m.id).querySelector('[data-fact="starts"]')).toBeNull();
       expect(within(cardOf(m.id)).queryByText("Already in current law")).toBeNull();
       // No official costing: it is not a Budget measure
       expect(within(cardOf(m.id)).queryByTestId("official-costing")).toBeNull();
@@ -184,11 +203,12 @@ describe("Policies view", () => {
     fireEvent.click(screen.getByRole("button", { name: UNMODELLED_TITLE }));
     fireEvent.click(within(cardOf(m.id)).getByRole("button", { name: /Official costing/ }));
     const table = within(cardOf(m.id)).getByTestId("official-costing");
-    expect(table.textContent).toContain("+£1.23bn");
+    // The comparison's money style: one decimal at £1bn and over, a plus on revenue
+    expect(table.textContent).toContain("+£1.2bn");
     expect(table.textContent).toContain(yearLabel(budgetYear));
     expect(cardOf(m.id).textContent).toContain("Source: Test source");
     expect(cardOf(m.id).textContent).toContain("Basis: Test basis");
-    expect(costingPreview(costingRows(costings, m.id))).toBe(`£bn, ${yearLabel(budgetYear)} · Source`);
+    expect(costingPreview(costingRows(costings, m.id))).toBe(`${yearLabel(budgetYear)} · Source`);
     expect(costingPreview([])).toBe("Not published yet");
   });
 
@@ -202,7 +222,7 @@ describe("Policies view", () => {
     fireEvent.click(screen.getByRole("button", { name: UNMODELLED_TITLE }));
     fireEvent.click(within(cardOf(m.id)).getByRole("button", { name: /Official costing/ }));
     const table = within(cardOf(m.id)).getByTestId("official-costing");
-    expect(within(table).getByRole("rowheader", { name: "Static" }).closest("tr").textContent).toContain("+£1.23bn");
-    expect(within(table).getByRole("rowheader", { name: "After behaviour" }).closest("tr").textContent).toContain("+£1.11bn");
+    expect(within(table).getByRole("rowheader", { name: "Static" }).closest("tr").textContent).toContain("+£1.2bn");
+    expect(within(table).getByRole("rowheader", { name: "After behaviour" }).closest("tr").textContent).toContain("+£1.1bn");
   });
 });

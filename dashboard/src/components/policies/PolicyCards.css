@@ -407,3 +407,12 @@
 .policy-card .pchg .not-available {
   padding: 16px;
 }
+
+/* Why a modelled figure is not final yet, under its status */
+.policy-card-fact-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  color: var(--pe-gray-600);
+}

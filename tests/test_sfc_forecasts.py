@@ -136,3 +136,16 @@ def test_the_published_file_matches_its_series():
     data = json.loads(sfc_forecasts.OUT.read_text())
     sfc_forecasts.check(data)
     assert data["forecasts"], "the file holds at least one forecast"
+
+
+def test_refuses_a_workbook_that_drops_a_forecast_in_the_file(tmp_path):
+    before = {"forecasts": [{"label": "May 2026", "url": None}]}
+    book = workbook(tmp_path / "book.xlsx")
+    with pytest.raises(ValueError, match="no rows for May 2026"):
+        sfc_forecasts.build(book, before)
+    # Unless asked to write only what the workbook holds
+    data = sfc_forecasts.build(book, before, replace=True)
+    assert [f["label"] for f in data["forecasts"]] == [
+        "January 2026",
+        "December 2026",
+    ]

@@ -113,8 +113,12 @@ function ChartTooltip({
       : [[null, rows]];
 
   const noteLines = [].concat((note ? note(payload[0]?.payload) : null) ?? []).filter(Boolean);
-  const valueText = (value) =>
-    showPlus && value > 0 ? `+${format(value)}` : signed(format(Math.abs(value)), value);
+  // A value that reads as zero once rounded has no sign ("£0", never "+£0")
+  const valueText = (value) => {
+    const body = format(Math.abs(value));
+    if (!/[1-9]/.test(body)) return body;
+    return showPlus && value > 0 ? `+${body}` : signed(body, value);
+  };
 
   return (
     <div className="chart-tooltip">
@@ -182,8 +186,21 @@ export function SegmentTooltip({ active, payload, labelOf, format, netKey, netLa
   // Keyboard focus, no segment under a pointer: every segment of the bar
   if (focusAll && activeKey == null) {
     const row = payload[0]?.payload ?? {};
-    const segments = payload.filter((item) => item.dataKey !== netKey && item.value != null && Number(item.value) !== 0);
+    // Series only: the net line's own x entry (type "none", the decile) is not a figure
+    const segments = payload.filter(
+      (item) => item.type !== "none" && item.dataKey !== netKey && item.value != null && Number(item.value) !== 0,
+    );
     const net = netKey && row[netKey] != null ? Number(row[netKey]) : NaN;
+    if (row.withheld) {
+      return (
+        <div className="chart-tooltip">
+          <p className="chart-tooltip-label">{labelOf(row)}</p>
+          <div className="chart-tooltip-row">
+            <span className="chart-tooltip-value withheld">withheld</span>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="chart-tooltip">
         <p className="chart-tooltip-label">{labelOf(row)}</p>

@@ -215,6 +215,7 @@ export default function OfficialCostingsCard({ costings = [], measures, year, pl
                           key={row.id}
                           className={`row-band${index % 2 === 0 ? " is-banded" : ""}${row.id === selectedRow?.id ? " is-selected" : ""}`}
                           onClick={() => setPicked(row.id)}
+                          aria-current={row.id === selectedRow?.id ? "true" : undefined}
                           tabIndex={0}
                           onKeyDown={(event) => {
                             if (event.key === "Enter" || event.key === " ") {

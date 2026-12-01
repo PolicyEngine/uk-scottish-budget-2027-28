@@ -203,11 +203,20 @@ def find_table(sheets):
     raise ValueError("no sheet titled 'Headline economy forecasts'")
 
 
-def build(workbook, previous=None, url=None, only=(), pending=None):
+def build(
+    workbook, previous=None, url=None, only=(), pending=None, replace=False
+):
     """The file's contents from a workbook, keeping earlier addresses."""
     sheet, title, rows = find_table(read_sheets(workbook))
     table = parse_table(rows)
     kept = {f["label"]: f for f in (previous or {}).get("forecasts", [])}
+    found = {f["label"] for f in table["forecasts"]}
+    missing = [label for label in kept if label not in found]
+    if missing and not only and not replace:
+        raise ValueError(
+            f"the workbook has no rows for {', '.join(missing)}, already in "
+            "the file: pass --replace to write only what it holds"
+        )
     forecasts = [
         f for f in table["forecasts"] if not only or f["label"] in only
     ]
@@ -255,10 +264,20 @@ def main(argv=None):
         "--only", action="append", default=[], help="keep this forecast"
     )
     parser.add_argument("--pending", help="the forecast still to come")
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="write only the workbook's forecasts, dropping the file's",
+    )
     args = parser.parse_args(argv)
     previous = json.loads(args.out.read_text()) if args.out.exists() else None
     data = build(
-        args.workbook, previous, args.url, tuple(args.only), args.pending
+        args.workbook,
+        previous,
+        args.url,
+        tuple(args.only),
+        args.pending,
+        args.replace,
     )
     args.out.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     labels = ", ".join(f["label"] for f in data["forecasts"])

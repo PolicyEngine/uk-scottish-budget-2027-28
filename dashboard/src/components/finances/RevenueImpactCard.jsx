@@ -186,6 +186,10 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
     csv: () => revenueCsv(data, measures, { placeholder: Boolean(meta.placeholder) }),
     exportOptions: {
       title: CHART_TITLE,
+      // The withheld list sits under the plot on the page: the image keeps it
+      notes: withheld.length
+        ? [`Withheld, so not drawn and left out of the net change: ${withheld.map((e) => `${shortNameOf(e.measure)}, ${e.label}`).join("; ")}.`]
+        : [],
       description: "Change in Scottish Government revenue each year, £bn. Above zero raises revenue; below zero is a cost.",
       legendItems: [
         ...drawn.map((measure) => ({

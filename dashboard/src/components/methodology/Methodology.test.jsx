@@ -85,10 +85,26 @@ describe("Methodology view", () => {
     render(<MethodologyPage meta={results.meta} measures={measures} />);
     const text = document.body.textContent;
     expect(text).toContain("Current law and the decisions made before the 3 December statement");
-    expect(text).toContain("plus Decision X and Decision Y.");
-    expect(text).not.toContain("plus A Budget measure");
+    expect(text).toContain("with Decision X and Decision Y.");
+    expect(text).not.toContain("with A Budget measure");
     expect(text).toContain("Current law not modelled");
-    expect(text).toContain("the comparison is of income tax only");
+    expect(text).toContain("Only the income tax schedule changes");
+    // Neither Bands I and J nor the £100 is a Budget measure here, so both are current law not modelled
+    expect(text).toContain("council tax Bands I and J (from 2028) and the £100 council tax credit (paid in 2026-27)");
+  });
+
+  it("never calls one thing both current law not modelled and a Budget measure", () => {
+    // The placeholder file still carries both as Budget measures
+    const ids = results.measures.filter((m) => !m.in_baseline).map((m) => m.id);
+    expect(ids).toEqual(expect.arrayContaining(["council_tax_bands_i_j", "energy_payment_bands_a_d"]));
+    render(<MethodologyPage meta={results.meta} measures={buildMeasureCatalogue(results.measures).measures} />);
+    const line = [...document.querySelectorAll("dt, dd, li, p")].find((el) => el.textContent.startsWith("Child Winter Heating Payment"));
+    expect(line.textContent).not.toMatch(/Bands I and J|£100/);
+    // And a decision made before the Budget is not listed with the Budget measures that have no figures
+    const decided = results.measures.find((m) => m.in_baseline);
+    const topic = document.getElementById("method-not-modelled");
+    expect(topic).toBeTruthy();
+    expect(topic.textContent).not.toContain(decided.name);
   });
 
   it("lists each data limit the measures carry once, with the measures it applies to", () => {
@@ -101,6 +117,12 @@ describe("Methodology view", () => {
     cleanup();
     render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />);
     expect(document.body.textContent).toContain("Payments not calibrated");
+  });
+
+  it("never throws on a malformed link", () => {
+    window.history.replaceState(null, "", "/?tab=methodology#%E0%A4");
+    expect(() => render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />)).not.toThrow();
+    window.history.replaceState(null, "", "/");
   });
 
   it("links each not-computable measure to its card on the Policies tab", () => {

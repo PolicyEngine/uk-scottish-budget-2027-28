@@ -132,6 +132,7 @@ function ChartDownloadMenu({ formats: formatsProp, download, chartTitle, period,
         policies: context.policies,
         selection: cardSelection(rootRef.current),
         provisional: context.provisional,
+        notes: download?.exportOptions?.notes ?? [],
       });
       await formats[format](frame);
     } catch (error) {

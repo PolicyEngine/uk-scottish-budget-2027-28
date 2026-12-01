@@ -48,6 +48,15 @@ def test_committed_file_matches_the_generator():
     assert committed == json.loads(json.dumps(placeholder_results()))
 
 
+def test_committed_file_passes_validation():
+    """Whatever wrote the committed file (the generator before G1,
+    ``combine`` from G2), it keeps every rule ``validate_results`` holds,
+    so a hand edit or a merge cannot publish what the writers refuse (a
+    council row for the package, say). The public-data guards check the
+    rest."""
+    validate_results(json.loads(PUBLIC.read_text()))
+
+
 def test_combine_refuses_without_partials(tmp_path):
     with pytest.raises(CombineError, match="No partial"):
         combine(out_dir=tmp_path)

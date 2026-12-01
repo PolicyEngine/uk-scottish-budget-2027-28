@@ -136,6 +136,13 @@
   opacity: 0.85;
 }
 
+/* A council reached by keyboard */
+.council-path:focus-visible {
+  outline: none;
+  stroke: var(--pe-gray-800);
+  stroke-width: 2;
+}
+
 .map-controls-container {
   position: absolute;
   top: 12px;

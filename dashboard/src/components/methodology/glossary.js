@@ -31,7 +31,7 @@ export const GLOSSARY = {
   },
   incomeGroups: {
     term: "Income deciles",
-    meaning: "Tenths of households in Scotland, ranked by equivalised household net income and weighted by people.",
+    meaning: "Ten groups of households in Scotland, ranked by equivalised household net income, each holding a tenth of the people.",
   },
   relativePoverty: {
     term: "Relative poverty",
