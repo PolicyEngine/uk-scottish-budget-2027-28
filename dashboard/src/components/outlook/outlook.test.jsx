@@ -19,7 +19,7 @@ import {
 
 afterEach(cleanup);
 
-// A synthetic outlook file in the format of docs/OUTLOOK.md: illustrative
+// A synthetic outlook file in the format of docs/RESULTS_SCHEMA.md: illustrative
 // figures, not results. Children's AHC rate in 2025-26 and decile 3's
 // growth in 2025-26 are withheld.
 const YEARS = [
@@ -100,6 +100,29 @@ describe("the outlook's data", () => {
   it("shows the year chosen in the title band where the file has it, else the latest", () => {
     expect(pickYear(YEARS, "2025-26").year).toBe(2025);
     expect(pickYear(YEARS, "2028-29").year).toBe(2026);
+  });
+});
+
+describe("withheld cells", () => {
+  it("never draws or quotes a withheld cell's value, and names a withheld count apart", () => {
+    const doc = {
+      ...DOC,
+      // A withheld cell that still carries a value, and a withheld count beside a shown rate
+      poverty: DOC.poverty.map((c) =>
+        c.year === 2026 && c.measure === "relative_ahc" && c.group === "all" ? { ...c, value: 0.31, withheld: "too few" } : c,
+      ),
+      people_in_poverty: DOC.people_in_poverty.map((c) =>
+        c.year === 2024 && c.measure === "relative_ahc" && c.group === "all" ? { ...c, value: null, survey_households: null, withheld: "too few" } : c,
+      ),
+    };
+    const lines = [{ key: "all", label: "Everyone", match: { measure: "relative_ahc", group: "all" }, extra: { table: "people_in_poverty", label: "people in poverty", format: String } }];
+    const rows = lineRows(doc, "poverty", lines);
+    expect(rows.find((r) => r.year === 2026).all).toBeNull();
+    expect(rows.find((r) => r.year === 2024).withheld).toEqual(["all__extra"]);
+    expect(withheldPoints(rows, lines)).toEqual(["Everyone (people in poverty), 2024-25", "Everyone, 2026-27"]);
+    const csv = lineCsv(rows, lines, { title: "T", units: "U" }).split("\r\n");
+    expect(csv.find((l) => l.startsWith("2024-25"))).toBe("2024-25,0.2,withheld");
+    expect(csv.find((l) => l.startsWith("2026-27"))).toBe("2026-27,withheld,withheld");
   });
 });
 

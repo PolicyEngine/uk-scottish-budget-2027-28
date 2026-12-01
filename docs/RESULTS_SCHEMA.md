@@ -44,3 +44,17 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 ## The Commission's economy forecasts
 
 Forecast changes reads a second file, `dashboard/public/data/sfc_forecasts.json`, written by `scripts/sfc_forecasts.py` from the Scottish Fiscal Commission's Economy figures workbook: `{source, licence, table, sheet, years, series: [{key, label, measure}], forecasts: [{label, outturn_year, url, figures: {key: [per cent or null, one per year]}}], pending}`. Figures are the Commission's as published (growth in per cent, the unemployment rate as a level), by financial year; `pending` names the forecast still to come and goes once it is in. Nothing in it is modelled or survey-based, and nothing in `results.json` depends on it.
+
+## The current-law outlook
+
+Living standards and Poverty on the Pre-measures forecast tab read a third file, `dashboard/public/data/outlook.json`, made once before the day by `scottish-budget outlook` (`make outlook`) on the final baseline; `docs/OUTLOOK.md` lands with that code. The page fetches it when it opens and keeps its placeholders while it is missing. What the page reads:
+
+- `meta`: `years` (`{year, label}`), `price_base`, `forecast` (`{vintage, source_url}`), `floors`, `label`; `status` and `placeholder` for the release check.
+- Six tables, each cell with its keys, `value` and `survey_households` (a band):
+  - `median_income` (`year`, `basis`: £ a year in `price_base` prices);
+  - `income_growth_by_decile` (`year`, `basis`, `decile`: a fraction, 0.012 is 1.2%);
+  - `inequality` (`year`, `basis`, `measure` `gini`);
+  - `poverty` and `people_in_poverty` (`year`, `measure` `relative_bhc` or `relative_ahc`, `group` `all`, `children`, `working_age` or `pensioners`: a share as a fraction, and people in thousands);
+  - `poverty_depth_ahc` (`year`, `measure` `below_40_pc_of_uk_median`, `below_50_...` or `below_60_...`: a share).
+- A withheld cell has `value: null`, `survey_households: null` and a `withheld` reason. The page never draws or quotes a cell with a `withheld` reason, and both public-data guards refuse one that still carries a value.
+- A released build refuses an `outlook.json` marked placeholder, synthetic or illustrative (`meta.placeholder`, or those words in `meta.status` or `meta.notice`), or one whose `meta.forecast.vintage` is missing or differs from `results.json`'s.

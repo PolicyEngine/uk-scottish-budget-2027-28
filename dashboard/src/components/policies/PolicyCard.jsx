@@ -30,12 +30,15 @@ export const WHAT_CHANGES_PENDING = "A chart of the values this measure changes,
 export function cardFacts(measure, budgetYear) {
   // A decision made before the Budget is in every figure, not "not modelled"
   const status = measure.in_baseline ? "Current law" : statusLabel(measure);
+  const baseline = Boolean(measure.in_baseline);
   const facts = [
-    { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) },
+    // A decision already in force has no Budget start, unless the file gives one
+    !baseline || measure.first_year ? { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) } : null,
     // Why a modelled figure is not final yet (one awaiting sign-off), under its status
-    { key: "status", label: "Status", value: status, detail: isModelled(measure) && !measure.in_baseline ? measure.reason ?? null : null },
-  ];
-  if (measure.route_label && measure.route_label !== status) {
+    { key: "status", label: "Status", value: status, detail: isModelled(measure) && !baseline ? measure.reason ?? null : null },
+  ].filter(Boolean);
+  // A baseline row is a ledger row only in the registry: it is in every figure
+  if (!baseline && measure.route_label && measure.route_label !== status) {
     facts.push({ key: "route", label: "In the model", value: measure.route_label });
   }
   return facts;

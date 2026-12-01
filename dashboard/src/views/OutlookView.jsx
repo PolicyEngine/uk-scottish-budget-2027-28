@@ -12,7 +12,7 @@ import { useOutlook } from "../components/outlook/outlookData";
  * economic forecasts, as on the Autumn Budget 2026 dashboard
  * (livingStandards/LivingStandardsTab.jsx). Three sub-tabs: Living
  * standards, Poverty and Forecast changes. The first two read the
- * current-law outlook, public/data/outlook.json (docs/OUTLOOK.md), made once
+ * current-law outlook, public/data/outlook.json (docs/RESULTS_SCHEMA.md, The current-law outlook), made once
  * before the day; until it exists they say they are not available for this
  * analysis yet. Forecast changes draws the
  * Scottish Fiscal Commission's headline economy forecasts, its new one

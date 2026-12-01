@@ -161,6 +161,38 @@ def check_folder(folder: Path, floors=None) -> list[str]:
     for path in sorted(folder.rglob("*")):
         if path.is_file() and path.name != ".gitkeep":
             problems.extend(check_file(path, floors))
+            problems.extend(withheld_value_problems(path))
+    return problems
+
+
+def withheld_value_problems(path: Path) -> list[str]:
+    """A withheld item (a ``withheld`` reason) must carry no figure.
+
+    A page that trusted the reason alone could still draw the value. Every
+    JSON file; the JavaScript twin (check-public-files.mjs) has the same
+    rule.
+    """
+    if path.suffix != ".json":
+        return []
+    keys = (*VALUE_KEYS, *HEADLINE_KEYS)
+    problems = []
+
+    def visit(obj, where):
+        if isinstance(obj, list):
+            for i, value in enumerate(obj):
+                visit(value, f"{where}[{i}]")
+        elif isinstance(obj, dict):
+            if obj.get("withheld"):
+                shown = [k for k in keys if obj.get(k) is not None]
+                if shown:
+                    problems.append(
+                        f"{where}.{shown[0]}: withheld, yet it carries a "
+                        "figure"
+                    )
+            for key, value in obj.items():
+                visit(value, f"{where}.{key}")
+
+    visit(json.loads(path.read_text()), str(path))
     return problems
 
 

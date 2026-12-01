@@ -109,6 +109,9 @@ describe("Policies view", () => {
       expect(budget.contains(cardOf(m.id))).toBe(false);
       expect(within(cardOf(m.id)).getByText(IN_BASELINE)).toBeTruthy();
       expect(within(cardOf(m.id)).getByText("Current law")).toBeTruthy();
+      // No Budget start and no "not modelled" route on a decision already in force
+      expect(cardOf(m.id).textContent).not.toMatch(/not modelled/i);
+      expect(cardOf(m.id).querySelector('[data-fact="starts"]')).toBeNull();
       expect(within(cardOf(m.id)).queryByText("Already in current law")).toBeNull();
       // No official costing: it is not a Budget measure
       expect(within(cardOf(m.id)).queryByTestId("official-costing")).toBeNull();

@@ -86,7 +86,13 @@ function LineTooltip({ active, payload, lines, format }) {
             <span className="chart-tooltip-name">{line.label}</span>
             <span className={`chart-tooltip-value${held ? " withheld" : ""}`}>
               {held ? WITHHELD : format(row[line.key])}
-              {!held && line.extra && row[`${line.key}__extra`] != null ? ` · ${line.extra.format(row[`${line.key}__extra`])}` : ""}
+              {!held && line.extra
+                ? row.withheld?.includes(`${line.key}__extra`)
+                  ? ` · ${line.extra.label} withheld`
+                  : row[`${line.key}__extra`] != null
+                    ? ` · ${line.extra.format(row[`${line.key}__extra`])}`
+                    : ""
+                : ""}
             </span>
           </div>
         );
@@ -178,8 +184,8 @@ function OutlookTable({ rows, lines, format, testId }) {
               {lines
                 .filter((line) => line.extra)
                 .map((line) => (
-                  <td key={`${line.key}-extra`} className={`value-cell${row.withheld.includes(line.key) ? " withheld" : ""}`}>
-                    {row.withheld.includes(line.key) ? WITHHELD : line.extra.format(row[`${line.key}__extra`])}
+                  <td key={`${line.key}-extra`} className={`value-cell${row.withheld.includes(`${line.key}__extra`) ? " withheld" : ""}`}>
+                    {row.withheld.includes(`${line.key}__extra`) ? WITHHELD : line.extra.format(row[`${line.key}__extra`])}
                   </td>
                 ))}
             </tr>

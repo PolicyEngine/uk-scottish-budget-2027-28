@@ -168,7 +168,57 @@ export function checkFile(file, floors = FLOORS) {
 export function checkFolder(root, floors = FLOORS) {
   return files(root)
     .filter((p) => !p.endsWith(".gitkeep"))
-    .flatMap((p) => [...checkFile(p, floors), ...releaseForecastProblems(p)]);
+    .flatMap((p) => [...checkFile(p, floors), ...withheldValueProblems(p), ...releaseForecastProblems(p), ...releaseOutlookProblems(p)]);
+}
+
+/**
+ * A withheld item (a `withheld` reason) must carry no figure: a page that
+ * trusted the reason alone could still draw the value. In every JSON file;
+ * the Python twin (scripts/check_public_data.py) has the same rule.
+ */
+export function withheldValueProblems(file) {
+  if (!file.endsWith(".json")) return [];
+  const problems = [];
+  const keys = [...VALUE_KEYS, ...HEADLINE_KEYS];
+  const visit = (obj, where) => {
+    if (Array.isArray(obj)) return obj.forEach((v, i) => visit(v, `${where}[${i}]`));
+    if (!obj || typeof obj !== "object") return;
+    if (obj.withheld) {
+      const shown = keys.filter((k) => obj[k] !== null && obj[k] !== undefined);
+      if (shown.length) problems.push(`${where}.${shown[0]}: withheld, yet it carries a figure`);
+    }
+    for (const [k, v] of Object.entries(obj)) visit(v, `${where}.${k}`);
+  };
+  visit(JSON.parse(readFileSync(file, "utf8")), file);
+  return problems;
+}
+
+/**
+ * On a released build, the current-law outlook (outlook.json) must be a
+ * real run's file on the same forecast as results.json: refused if it is
+ * marked placeholder, synthetic or illustrative, or names no forecast or
+ * another one (docs/RUNBOOK.md, Current-law outlook).
+ */
+export function releaseOutlookProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
+  if (!release || !file.endsWith("outlook.json")) return [];
+  const meta = JSON.parse(readFileSync(file, "utf8")).meta ?? {};
+  const problems = [];
+  const words = `${meta.status ?? ""} ${meta.notice ?? ""}`;
+  if (meta.placeholder || /placeholder|synthetic|illustrative|\btest\b/i.test(words)) {
+    problems.push(`${file}: a released build needs the outlook from a real run, not a placeholder or synthetic file`);
+  }
+  // results.json beside it, if there is one
+  let ours;
+  try {
+    ours = JSON.parse(readFileSync(join(file, "..", "results.json"), "utf8")).meta?.forecast?.vintage;
+  } catch {
+    ours = undefined;
+  }
+  if (!meta.forecast?.vintage) problems.push(`${file}: a released build needs the outlook's forecast (meta.forecast)`);
+  else if (ours && meta.forecast.vintage !== ours) {
+    problems.push(`${file}: the outlook is on the ${meta.forecast.vintage} forecast, results.json on the ${ours} one`);
+  }
+  return problems;
 }
 
 /**

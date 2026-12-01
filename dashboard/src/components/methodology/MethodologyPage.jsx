@@ -198,6 +198,29 @@ function outlookLine(outlook) {
   } It is not re-run with the measures.`;
 }
 
+/**
+ * Current law decided before the statement that the model lacks (the
+ * baseline plan's list, docs/METHOD.md). An item the file still carries as
+ * a Budget measure (a registry row that is not in_baseline) is left out
+ * here, so the page never calls one thing both; the registry's clean-up
+ * moves those two to this list alone.
+ */
+const CURRENT_LAW_NOT_MODELLED = [
+  { name: "Child Winter Heating Payment" },
+  { name: "Winter Heating Payment" },
+  { name: "Best Start Grant and Best Start Foods" },
+  { name: "Young Carer Grant" },
+  { name: "Job Start Payment" },
+  { name: "the Carer Additional Person Payment" },
+  { name: "council tax Bands I and J (from 2028)", id: "council_tax_bands_i_j" },
+  { name: "the £100 council tax credit (paid in 2026-27)", id: "energy_payment_bands_a_d" },
+];
+const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+function currentLawNotModelled(measures) {
+  const budget = new Set(measures.filter((m) => !m.in_baseline).map((m) => m.id));
+  return CURRENT_LAW_NOT_MODELLED.filter((item) => !item.id || !budget.has(item.id)).map((item) => item.name);
+}
+
 /** Names in words: "A", "A and B", "A, B and C". */
 const listText = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
@@ -238,7 +261,8 @@ function MeasureReasons({ measures }) {
 export default function MethodologyPage({ meta, measures, outlook = null }) {
   useRevealLinkedAnchor();
   const years = meta.years ?? [];
-  const notModelled = measures.filter((measure) => !isModelled(measure));
+  // The Budget's measures without figures: decisions made before it are in every figure, not here
+  const notModelled = measures.filter((measure) => !isModelled(measure) && !measure.in_baseline);
   const notComputable = measures.filter((measure) => measure.status === "not-computable");
   // The data's limits each measure's results.json entry names (caveats[]),
   // each once with the measures it applies to; until the file carries them,
@@ -393,7 +417,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Baseline",
-                  `Current law and the decisions made before the 3 December statement: current law as policyengine-uk ${meta.policyengine_uk} has it, including its Scottish Carer Supplement${decided.length ? `, plus ${listText(decided)}` : ""}. They are in every figure, with and without the measures, and are not policies to choose. A measure with a baseline of its own is scored against that baseline.`,
+                  `Current law and the decisions made before the 3 December statement: current law as policyengine-uk ${meta.policyengine_uk} has it, including its Scottish Carer Supplement${decided.length ? `, with ${listText(decided)}` : ""}. They are in every figure, with and without the measures, and are not policies to choose. A measure with a baseline of its own is scored against that baseline.`,
                 ],
                 ["Static", "No behavioural response unless a measure says so."],
                 ["Years", `${yearList(years)}: fiscal years, April to March.`],
@@ -512,7 +536,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Rest of UK",
-                  "Each example household has a twin on the rest-of-UK income tax schedule. Only income tax changes: the twin keeps the Scottish Child Payment and every other Scottish payment, so the comparison is of income tax only.",
+                  "Each example household has a twin on the rest-of-UK income tax schedule. Only the income tax schedule changes: the twin keeps the Scottish Child Payment and every other Scottish payment. The difference is in net income, so a benefit that tapers with net earnings can offset part of the tax gap.",
                 ],
                 [
                   "Income tax curve",
@@ -563,7 +587,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     : "None yet.",
                 ],
                 ["Year", years[0]?.label ?? ""],
-                ["Rest of UK", "Each has a twin on the rest-of-UK income tax schedule: the comparison is of income tax only."],
+                ["Rest of UK", "Each has a twin on the rest-of-UK income tax schedule; only the income tax schedule changes, and it keeps every Scottish payment."],
                 [
                   "Take-up",
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
@@ -653,7 +677,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Current law not modelled",
-                  "Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment, the Carer Additional Person Payment, council tax Bands I and J (from 2028), and the £100 council tax credit (paid in 2026-27). The model has none of them, so no figure here includes them.",
+                  `${capitalise(listText(currentLawNotModelled(measures)))}. The model has none of them, so no figure here includes them.`,
                   CircleSlash,
                 ],
                 [
