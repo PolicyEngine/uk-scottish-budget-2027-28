@@ -1,3 +1,5 @@
+import dataclasses
+
 import pytest
 from template_registry import TEMPLATE
 
@@ -18,3 +20,27 @@ def template(monkeypatch, tmp_path):
     monkeypatch.setattr(pipeline, "MEASURES", TEMPLATE)
     monkeypatch.setattr(reconcile, "MEASURES", TEMPLATE)
     return TEMPLATE
+
+
+@pytest.fixture
+def registry(monkeypatch, template):
+    """The frozen template as the day leaves it: the starter and basic
+    thresholds signed off, the SCP rise computed but not signed, the energy
+    payment still a placeholder; the trap row and the not-computable line
+    as they were."""
+    from scottish_budget import pipeline, reforms
+
+    states = {
+        "starter_basic_thresholds": dict(placeholder=False, publish=True),
+        "scp_increase": dict(placeholder=False, publish=False),
+        "upper_thresholds_frozen": dict(placeholder=False, publish=False),
+        "council_tax_bands_i_j": dict(placeholder=False, publish=False),
+    }
+    measures = tuple(
+        dataclasses.replace(m, **states[m.id]) if m.id in states else m
+        for m in template
+    )
+    monkeypatch.setattr(reforms, "MEASURES", measures)
+    monkeypatch.setattr(reforms, "_BY_ID", {m.id: m for m in measures})
+    monkeypatch.setattr(pipeline, "MEASURES", measures)
+    return measures

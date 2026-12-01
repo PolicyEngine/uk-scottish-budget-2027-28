@@ -1,0 +1,377 @@
+# Build and deploy the household API, scottish-budget-api-2027, as the
+# Autumn Budget 2026 dashboard's cloudbuild.yaml deploys uk-budget-api-2026.
+#
+# A new revision takes no traffic until it passes the smoke test on its own
+# tagged URL. Normally the "Deploy the household API" workflow
+# (.github/workflows/deploy-api.yml) runs this. By hand, from an up-to-date
+# checkout of main, submit an exact archive of a commit on main with THIS
+# checkout's config (never the archive's own: an older commit's copy may
+# lack today's safeguards):
+#
+#   git archive <commit> | tar -x -C <empty dir>
+#   gcloud builds submit <dir> --project policyengine-apps \
+#     --region europe-west1 \
+#     --config cloudbuild.yaml --substitutions _GIT_SHA=<commit>
+#
+# Only a commit on main is deployed, and one deploy of this service runs at
+# a time: deploys must be submitted to _REGION, a build anywhere else stops
+# before touching the service, and a build that finds another deploy or
+# rollback running in _REGION stops. The build checks that the uploaded
+# source is exactly that public commit (.gcloudignore makes gcloud upload
+# every file), deploys the image it built by digest, smoke-tests a tag only
+# this build uses with main's checker, and moves traffic only if traffic has
+# not changed since the build began. The log ends with the allocation it
+# replaced and the command that restores it. Creating the service, which
+# takes traffic at once, needs _ALLOW_CREATE=true as well, and a build that
+# created it deletes it again if the deploy itself, its checks or its smoke
+# test fail.
+#
+# A build that fails takes its candidate's tag away; one that is cancelled
+# or runs out of time cannot, and leaves the tag for removal by hand
+# (docs/RUNBOOK.md).
+#
+# Sizing (_CPU, _MEMORY, _WORKERS): a full answer with each measure's own
+# effect is 3 + one run per measure, each a policyengine-uk household
+# simulation of several seconds; the runs share the instance's worker
+# processes, one per vCPU (about 0.5 GB each). _MIN_INSTANCES 1 keeps one
+# instance warm (no cold start of about 30 s) and costs an always-on
+# instance: the workflow takes it from the repository variable
+# API_MIN_INSTANCES (0 when unset). _MAX_INSTANCES caps the spend under a
+# flood of requests.
+
+substitutions:
+  _GIT_SHA: ''
+  _ALLOW_CREATE: 'false'
+  _REPOSITORY: PolicyEngine/uk-scottish-budget-2027-28
+  _SERVICE: scottish-budget-api-2027
+  _REGION: europe-west1
+  _IMAGE: europe-west1-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/scottish-budget-api-2027
+  _CPU: '8'
+  _MEMORY: 8Gi
+  _WORKERS: '8'
+  _MIN_INSTANCES: '0'
+  _MAX_INSTANCES: '10'
+
+# Marks this build as a deploy of the service, so concurrent deploys and
+# rollbacks (cloudbuild-rollback.yaml carries the same tag) see each other.
+tags: ['scottish-budget-api-2027-deploy']
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  # _IMAGE refers to PROJECT_ID. Shell variables below are written $$name
+  # so Cloud Build leaves them for bash.
+  dynamicSubstitutions: true
+
+steps:
+  # One deploy at a time, in _REGION only: builds are listed per location,
+  # so a build submitted anywhere else stops here.
+  - id: exclusive
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        if [ "${LOCATION}" != "${_REGION}" ]; then
+          echo "Submit deploys with --region ${_REGION}; this build runs in ${LOCATION}" >&2
+          exit 1
+        fi
+        others=$$(gcloud builds list --ongoing --region ${_REGION} \
+          --filter="tags='scottish-budget-api-2027-deploy' AND id!='${BUILD_ID}'" \
+          --format='value(id)')
+        if [ -n "$$others" ]; then
+          echo "Another deploy is running ($$others); stopping" >&2
+          exit 1
+        fi
+
+  # The uploaded source must be byte for byte the public commit named, so
+  # the commit /api/version reports is the code that was built.
+  - id: verify-source
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        if ! echo "${_GIT_SHA}" | grep -Eq '^[0-9a-f]{40}$'; then
+          echo "_GIT_SHA must be the full commit being deployed" >&2
+          exit 1
+        fi
+        mkdir -p /tmp/commit
+        curl -fsSL "https://codeload.github.com/${_REPOSITORY}/tar.gz/${_GIT_SHA}" \
+          | tar -xz -C /tmp/commit --strip-components=1
+        if ! diff -r --no-dereference /tmp/commit /workspace; then
+          echo "The uploaded source is not commit ${_GIT_SHA}" >&2
+          exit 1
+        fi
+
+  # Only a commit on main is deployed: verify-source proves the upload is
+  # the named commit, not that it was reviewed. A history-only clone of the
+  # public repository, outside the image's build context, answers it.
+  - id: on-main
+    name: 'gcr.io/cloud-builders/git'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        git clone --quiet --filter=blob:none --no-checkout --single-branch \
+          --branch main "https://github.com/${_REPOSITORY}.git" /tmp/history
+        if ! git -C /tmp/history merge-base --is-ancestor "${_GIT_SHA}" main; then
+          echo "${_GIT_SHA} is not on main; only a commit on main is deployed" >&2
+          exit 1
+        fi
+
+  - id: build
+    name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '--build-arg'
+      - 'GIT_SHA=${_GIT_SHA}'
+      - '-t'
+      - '${_IMAGE}:${_GIT_SHA}'
+      - '.'
+
+  - id: push
+    name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_IMAGE}:${_GIT_SHA}']
+
+  # Deploy by digest: a tag can be moved by another build, a digest cannot.
+  - id: resolve-digest
+    name: 'gcr.io/cloud-builders/docker'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        docker inspect --format '{{index .RepoDigests 0}}' \
+          "${_IMAGE}:${_GIT_SHA}" > /workspace/image_ref
+        echo "Image $$(cat /workspace/image_ref)"
+
+  # Main's current smoke checker, from a history-only clone of the public
+  # repository: deploy_smoke.py alone (it needs only the standard library)
+  # under an empty package. The commit being deployed may be older than
+  # main, and its own checker with it. Fetched before anything is
+  # deployed, so a failure here leaves nothing behind.
+  - id: trusted-checker
+    name: 'gcr.io/cloud-builders/git'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        git clone --quiet --filter=blob:none --no-checkout --single-branch \
+          --branch main "https://github.com/${_REPOSITORY}.git" /tmp/history
+        mkdir -p /workspace/checker
+        git -C /tmp/history archive main src/scottish_budget/deploy_smoke.py \
+          | tar -x -C /workspace/checker
+        : > /workspace/checker/src/scottish_budget/__init__.py
+        echo "Smoke checker from main at $$(git -C /tmp/history rev-parse main)"
+
+  # What the image says it should serve, as data: its commit, engine,
+  # mode, years and each measure's fingerprint, from the registry at this
+  # commit. Nothing here decides pass or fail, but an image that cannot say
+  # what it serves stops the build before it is deployed.
+  - id: expectations
+    name: 'gcr.io/cloud-builders/docker'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        docker run --rm "$$(cat /workspace/image_ref)" \
+          uv run --no-sync python -m scottish_budget.deploy_smoke --print-expectations \
+          > /workspace/expectations.json
+        cat /workspace/expectations.json
+
+  - id: deploy-candidate
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        image=$$(cat /workspace/image_ref)
+        # This build's own tag: "b" and the first 20 hex digits of the
+        # build id, short enough for the tagged hostname
+        tag="b$$(echo "${BUILD_ID}" | tr -d '-' | cut -c1-20)"
+        echo "$$tag" > /workspace/candidate_tag
+        # CALCULATOR_MEASURES=published: the measures results.json
+        # publishes, never placeholders. --min and --max are the service's
+        # minimum and maximum, shared by the revisions taking traffic. A
+        # revision's own --min-instances is 0, so a candidate under test
+        # keeps none warm, and its own --max-instances caps it as well: a
+        # revision without traffic is outside the service's maximum (its
+        # tag goes once it is promoted or fails).
+        common="--image $$image --region ${_REGION} --platform managed \
+          --no-invoker-iam-check --memory ${_MEMORY} --cpu ${_CPU} --timeout 300 \
+          --min ${_MIN_INSTANCES} --min-instances 0 --max ${_MAX_INSTANCES} \
+          --max-instances ${_MAX_INSTANCES} --cpu-boost \
+          --update-env-vars HOUSEHOLD_WORKERS=${_WORKERS},CALCULATOR_MEASURES=published \
+          --tag $$tag \
+          --labels commit-sha=${_GIT_SHA},gcb-build-id=${BUILD_ID}"
+        # If anything below fails, take away what this build left: the
+        # service itself if this build created it, or else its tag
+        undo() {
+          if [ -f /workspace/created ] || { [ -f /workspace/creating ] && ours; }; then
+            echo "Deleting ${_SERVICE}, which this build created" >&2
+            gcloud run services delete ${_SERVICE} --region ${_REGION} --quiet \
+              || echo "(${_SERVICE} could not be deleted: delete it by hand)" >&2
+          else
+            gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+              --remove-tags "$$tag" || echo "(its tag $$tag may still be there)" >&2
+          fi
+        }
+        # Whether the service carries this build's id (--labels). Asked only
+        # when the lookup found no service and the deploy creating it
+        # failed (its first revision failed to start, say): a service there
+        # now with this build's id is the one that deploy made.
+        ours() {
+          gcloud run services describe ${_SERVICE} --region ${_REGION} \
+            --format=json 2>/dev/null | python3 -c 'import json, sys
+        try:
+            labels = json.load(sys.stdin).get("metadata", {}).get("labels", {})
+        except ValueError:
+            sys.exit(1)
+        sys.exit(0 if labels.get("gcb-build-id") == sys.argv[1] else 1)' "${BUILD_ID}"
+        }
+        # A failed lookup stops the build; only a confirmed absence creates.
+        found=$$(gcloud run services list --region ${_REGION} \
+          --filter="metadata.name=${_SERVICE}" --format='value(metadata.name)')
+        if [ "$$found" = "${_SERVICE}" ]; then
+          gcloud run services describe ${_SERVICE} --region ${_REGION} \
+            --format=json | python3 -c 'import json, sys
+        traffic = json.load(sys.stdin)["status"].get("traffic", [])
+        live = sorted((t["revisionName"], t["percent"]) for t in traffic
+                      if t.get("percent"))
+        print(json.dumps(live))' > /workspace/previous_traffic
+          trap 'if [ $$? -ne 0 ]; then undo; fi' EXIT
+          gcloud run deploy ${_SERVICE} $$common --no-traffic
+        elif [ -z "$$found" ] && [ "${_ALLOW_CREATE}" = "true" ]; then
+          echo "[]" > /workspace/previous_traffic
+          # Created with traffic (Cloud Run cannot create a service
+          # without): if the deploy itself, a check below or the smoke test
+          # fails, the build deletes the service again (only one with this
+          # build's id), so a broken first revision does not stay live
+          echo "Creating ${_SERVICE}: its first revision takes traffic at once"
+          touch /workspace/creating
+          trap 'if [ $$? -ne 0 ]; then undo; fi' EXIT
+          gcloud run deploy ${_SERVICE} $$common
+          touch /workspace/created
+        else
+          echo "${_SERVICE} not found; creating it needs _ALLOW_CREATE=true" >&2
+          exit 1
+        fi
+        # The revision under this build's tag must be this build's, running
+        # the image this build pushed.
+        revision=$$(gcloud run services describe ${_SERVICE} \
+          --region ${_REGION} --format=json | python3 -c 'import json, sys
+        tag = sys.argv[1]
+        traffic = json.load(sys.stdin)["status"]["traffic"]
+        print(next(t["revisionName"] for t in traffic if t.get("tag") == tag))' "$$tag")
+        gcloud run revisions describe "$$revision" --region ${_REGION} \
+          --format=json | python3 -c 'import json, sys
+        revision = json.load(sys.stdin)
+        build_id, image = sys.argv[1], sys.argv[2]
+        labels = revision["metadata"].get("labels", {})
+        if labels.get("gcb-build-id") != build_id:
+            sys.exit("the tagged revision belongs to another build")
+        digest = revision["status"].get("imageDigest", "")
+        if not digest or digest.split("@")[-1] != image.split("@")[-1]:
+            sys.exit("the tagged revision runs a different image")' \
+          "${BUILD_ID}" "$$image"
+        echo "$$revision" > /workspace/candidate_revision
+        gcloud run services describe ${_SERVICE} --region ${_REGION} \
+          --format=json | python3 -c 'import json, sys
+        tag = sys.argv[1]
+        traffic = json.load(sys.stdin)["status"]["traffic"]
+        print(next(t["url"] for t in traffic if t.get("tag") == tag))' \
+          "$$tag" > /workspace/candidate_url
+        echo "Candidate $$revision at $$(cat /workspace/candidate_url)"
+
+  # Smoke-test the candidate with main's checker, on plain Python.
+  - id: smoke
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -uo pipefail
+        tag=$$(cat /workspace/candidate_tag)
+        cd /workspace/checker/src
+        if [ -s /workspace/expectations.json ] && python3 -s -m scottish_budget.deploy_smoke \
+          --base-url "$$(cat /workspace/candidate_url)" \
+          --expect-git-sha ${_GIT_SHA} \
+          --expectations /workspace/expectations.json; then
+          echo "The candidate passed the smoke test"
+        elif [ -f /workspace/created ]; then
+          # This build created the service, so its first revision serves:
+          # a failed one does not stay live
+          echo "The new service failed; deleting ${_SERVICE}" >&2
+          gcloud run services delete ${_SERVICE} --region ${_REGION} --quiet \
+            || echo "(${_SERVICE} could not be deleted: delete it by hand)" >&2
+          exit 1
+        else
+          # A failed candidate keeps no public address
+          echo "The candidate failed; taking away its tag $$tag" >&2
+          gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+            --remove-tags "$$tag" || echo "(its tag $$tag is still there)" >&2
+          exit 1
+        fi
+
+  # Promote only if traffic is still what it was when this build began, so
+  # the allocation recorded for rollback is the one actually replaced.
+  - id: promote
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        candidate=$$(cat /workspace/candidate_revision)
+        tag=$$(cat /workspace/candidate_tag)
+        # Not promoting: the candidate keeps no public address
+        refuse() {
+          echo "$$1; not promoting" >&2
+          gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+            --remove-tags "$$tag" || echo "(its tag $$tag is still there)" >&2
+          exit 1
+        }
+        others=$$(gcloud builds list --ongoing --region ${_REGION} \
+          --filter="tags='scottish-budget-api-2027-deploy' AND id!='${BUILD_ID}'" \
+          --format='value(id)')
+        if [ -n "$$others" ]; then
+          refuse "Another deploy is running ($$others)"
+        fi
+        now=$$(gcloud run services describe ${_SERVICE} --region ${_REGION} \
+          --format=json | python3 -c 'import json, sys
+        traffic = json.load(sys.stdin)["status"].get("traffic", [])
+        live = sorted((t["revisionName"], t["percent"]) for t in traffic
+                      if t.get("percent"))
+        print(json.dumps(live))')
+        before=$$(cat /workspace/previous_traffic)
+        if [ "$$before" = "[]" ]; then
+          # Just created: the only traffic must be this build's revision.
+          expected=$$(python3 -c 'import json, sys
+        print(json.dumps([[sys.argv[1], 100]]))' "$$candidate")
+          if [ "$$now" != "$$expected" ]; then
+            refuse "Traffic is not this build's new service ($$now)"
+          fi
+        elif [ "$$now" != "$$before" ]; then
+          refuse "Traffic changed during this build ($$before -> $$now)"
+        fi
+        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+          --to-revisions "$$candidate=100"
+        # It serves through the service's own address now: the tag goes
+        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+          --remove-tags "$$tag" \
+          || echo "Promoted, but its tag $$tag is still there" >&2
+        restore=$$(python3 -c 'import json, sys
+        print(",".join(f"{r}={p}" for r, p in json.loads(sys.argv[1])))' "$$before")
+        echo "Promoted $$candidate replacing $$before"
+        if [ -n "$$restore" ]; then
+          echo "Roll back with: gcloud run services update-traffic ${_SERVICE} --project ${PROJECT_ID} --region ${_REGION} --to-revisions $$restore"
+        fi
+
+images:
+  - '${_IMAGE}:${_GIT_SHA}'
