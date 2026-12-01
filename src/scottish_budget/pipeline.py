@@ -367,6 +367,11 @@ def run_councils(measure_id: str, out_dir=PARTIAL_DIR) -> Path:
     from scottish_budget.councils import run_council_measure
 
     m = measure(measure_id)
+    if m.in_baseline:
+        raise CombineError(
+            f"{measure_id} was decided before the statement: it is in every "
+            "run's baseline, so it is recorded, never run or costed."
+        )
     if m.placeholder:
         raise CombineError(
             f"{measure_id} is still a placeholder: set its values from the "

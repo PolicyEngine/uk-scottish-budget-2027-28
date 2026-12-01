@@ -43,12 +43,29 @@ def test_baseline_rows_name_their_origin_and_carry_no_figure():
             assert row["origin"] is None and row["origin_label"] is None
 
 
-def test_a_baseline_row_is_never_run(template, tmp_path):
-    """Not a placeholder, so G1 keeps it, but never a heavy run."""
-    from scottish_budget.pipeline import run_one
+@pytest.mark.parametrize(
+    "run, module, heavy",
+    [
+        ("run_one", "scottish_budget.national", "run_measure"),
+        ("run_councils", "scottish_budget.councils", "run_council_measure"),
+    ],
+)
+def test_a_baseline_row_is_never_run(
+    template, tmp_path, monkeypatch, run, module, heavy
+):
+    """Not a placeholder, so G1 keeps it, but never a heavy run, national
+    or by council. The runs are stubbed: without the guard this fails at
+    once instead of starting a run on the data."""
+    import importlib
 
+    from scottish_budget import pipeline
+
+    def started(*args, **kwargs):
+        raise AssertionError(f"{run} started a run for a baseline row")
+
+    monkeypatch.setattr(importlib.import_module(module), heavy, started)
     with pytest.raises(CombineError, match="decided before the statement"):
-        run_one("upper_thresholds_frozen", out_dir=tmp_path)
+        getattr(pipeline, run)("upper_thresholds_frozen", out_dir=tmp_path)
     assert not list(tmp_path.iterdir())
 
 
