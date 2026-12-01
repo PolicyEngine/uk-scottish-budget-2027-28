@@ -7,11 +7,13 @@ no microdata.
 They test the engine and the measure machinery, not the day's values: each
 builds its reform with explicit amounts instead of reading the registry,
 which G1 edits (values filled, entries deleted, modifier amounts changed),
-so they pass before and after G1. Only the uprating check reads the live
-registry, and only the placeholders still in it.
+so they pass before and after G1. Only two checks read the live registry:
+the uprating check, on the placeholders still in it, and the check that no
+dropdown measure restates the baseline, which a restating line fails.
 """
 
 import datetime as dt
+import math
 
 import pytest
 
@@ -349,6 +351,37 @@ def test_no_placeholder_sits_below_its_baseline_in_any_policy_year():
             for year in POLICY_YEARS:
                 base = _value(params, path, f"{year}-06-01")
                 assert values[str(year)] >= base, (m.id, path, year, base)
+
+
+def _same(value, base):
+    if isinstance(value, bool) or isinstance(base, bool):
+        return value == base
+    if isinstance(value, (int, float)) and isinstance(base, (int, float)):
+        return math.isclose(value, base, rel_tol=1e-9, abs_tol=1e-9)
+    return value == base
+
+
+def test_no_dropdown_measure_restates_the_baseline():
+    """A dropdown measure whose every value is the baseline's (the release
+    on the forecast, with its current-policy layer) is current law, so it
+    would show £0. Checked on the statement's values after G1 too."""
+    from scottish_budget.forecast import forecast_parameters
+
+    params = forecast_parameters()
+    for m in MEASURES:
+        changes = m.reform.parameter_changes if m.reform else None
+        if m.in_baseline or not changes:
+            continue
+        pairs = [
+            (values[str(year)], _value(params, path, f"{year}-06-01"))
+            for path, values in changes.items()
+            for year in POLICY_YEARS
+            if str(year) in values
+        ]
+        assert not pairs or not all(_same(v, b) for v, b in pairs), (
+            f"{m.id} only restates the baseline: record the line on a "
+            "baseline row, not as a dropdown measure (RUNBOOK, G1)"
+        )
 
 
 def test_income_tax_curve_compares_scotland_with_the_rest_of_the_uk():

@@ -63,6 +63,23 @@ def test_no_registry_measure_changes_a_forecast_path():
         assert path in forecast and reason, (measure_id, path)
 
 
+def test_no_registry_measure_reruns_a_current_policy_modifier():
+    """The layer's modifiers run in every baseline: a measure that runs the
+    same code again pays it twice, as benefit cap mitigation would have."""
+
+    def code(modifier):
+        return getattr(modifier, "func", modifier)
+
+    layer = {code(m) for m in current_policy_modifiers()}
+    for m in MEASURES:
+        for field in ("simulation_modifier", "baseline_simulation_modifier"):
+            modifier = getattr(m.reform, field, None)
+            assert modifier is None or code(modifier) not in layer, (
+                m.id,
+                field,
+            )
+
+
 def test_current_policy_is_in_the_overlay_as_the_templates_spell_it():
     """Earlier decisions the release lacks reach every run through the
     overlay, each with when it was decided and its sources. They are keyed
