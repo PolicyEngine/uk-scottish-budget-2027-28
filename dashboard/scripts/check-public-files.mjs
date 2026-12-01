@@ -6,11 +6,13 @@
 // "10–29" or "30+", cannot reach its floor, from src/lib/disclosureFloors.json:
 // one for decile and council tax band cells, one for Scotland-wide figures,
 // and checkFile and checkFolder take others; a value with no band; an exact
-// survey-household count; or something that is not a band; #22); area
-// codes other than the 32 councils of the reviewed reference-geography file
-// (src/lib/scottishCouncils.json), or a council row (council_code) that is not
-// a figure; a local directory path; a file other than JSON or CSV; or, in
-// results.json, placeholder measures without the placeholder flag and notice.
+// survey-household count; or something that is not a band; #22); an area
+// code (ONS: E, K, L, M, N, S or W and eight digits) other than the 32
+// councils of the reviewed reference-geography file
+// (src/lib/scottishCouncils.json), one of those anywhere but in a figure's
+// council_code, or a council row (council_code) that is not a figure; a local
+// directory path; a file other than JSON or CSV; or, in results.json,
+// placeholder measures without the placeholder flag and notice.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,10 +31,15 @@ const BAND_MOST = new Map([
   ["30+", Infinity],
 ]);
 const FORBIDDEN = new Set(["household_id", "person_id", "benunit_id", "household_weight", "person_weight", "benunit_weight", "weight"]);
-const AREA_CODE = /\b(S12|S14|S16|S01|E14|W07|N06)\d{6}\b/g;
-// The only area codes a public file may carry: Scotland's 32 councils.
+// Any ONS area code: the country's letter (K for the UK and Great Britain, L
+// and M for the Channel Islands and the Isle of Man) and eight digits.
+const AREA_CODE = /\b[EKLMNSW][0-9]{8}\b/g;
+// The only area codes a public file may carry: Scotland's 32 councils, and
+// only in a figure's council_code.
 const COUNCIL_CODES = new Set(COUNCIL_LIST.councils.map((c) => c.code));
 const COUNCIL_KEY = "council_code";
+const OUTSIDE = `a council code outside ${COUNCIL_KEY}`;
+const hasCouncilCode = (text) => (String(text).match(AREA_CODE) ?? []).some((code) => COUNCIL_CODES.has(code));
 // A local directory where a path starts (as in check_public_data.py).
 const LOCAL_PATH =
   /(?:^|[^\w.\-/])(?:~\/|\/Users\/|\/home\/|\/root\/|\/private\/|\/tmp\/|\/var\/folders\/|\/Volumes\/)|file:\/\/|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]/;
@@ -77,17 +84,20 @@ function figure(get, keys, where, [floor, valueKeys]) {
   return [];
 }
 
-function walk(obj, where, problems, floors) {
+function walk(obj, where, problems, floors, key = null) {
   if (Array.isArray(obj)) return obj.forEach((v, i) => walk(v, `${where}[${i}]`, problems, floors));
   if (obj && typeof obj === "object") {
     for (const [k, v] of Object.entries(obj)) {
       if (FORBIDDEN.has(k.toLowerCase())) problems.push(`${where}.${k}: identifier or weight`);
-      walk(v, `${where}.${k}`, problems, floors);
+      if (hasCouncilCode(k)) problems.push(`${where}.${k}: ${OUTSIDE}`);
+      walk(v, `${where}.${k}`, problems, floors, k);
     }
     const keys = Object.keys(obj);
     const k = kind(keys, floors);
     if (k) problems.push(...figure((key) => obj[key] ?? null, keys, where, k));
     else if (keys.includes(COUNCIL_KEY)) problems.push(`${where}: council row that is not a figure`);
+  } else if (typeof obj === "string" && key !== COUNCIL_KEY && hasCouncilCode(obj)) {
+    problems.push(`${where}: ${OUTSIDE}`);
   }
 }
 
@@ -154,15 +164,21 @@ export function checkFile(file, floors = FLOORS) {
     }
   } else if (file.endsWith(".csv")) {
     const { fields, rows } = parseCsv(text);
-    for (const f of fields) if (FORBIDDEN.has(f.toLowerCase())) problems.push(`${file}: column ${f}`);
+    for (const f of fields) {
+      if (FORBIDDEN.has(f.toLowerCase())) problems.push(`${file}: column ${f}`);
+      if (hasCouncilCode(f)) problems.push(`${file}: column ${f}: ${OUTSIDE}`);
+    }
     const k = kind(fields, floors);
     if (!k && fields.includes(COUNCIL_KEY)) problems.push(`${file}: council rows that are not figures`);
-    if (k) {
-      rows.forEach((row, i) => {
+    rows.forEach((row, i) => {
+      for (const [f, v] of Object.entries(row)) {
+        if (f !== COUNCIL_KEY && hasCouncilCode(v)) problems.push(`${file} row ${i}.${f}: ${OUTSIDE}`);
+      }
+      if (k) {
         const get = (key) => (row[key] === undefined || row[key] === "" ? null : row[key]);
         problems.push(...figure(get, fields, `${file} row ${i}`, k));
-      });
-    }
+      }
+    });
   } else {
     problems.push(`${file}: only .json and .csv are allowed`);
   }

@@ -14,11 +14,12 @@ microdata. This fails if any file under dashboard/public/data:
    something that is not a band. Survey households, not Microcosm rows
    (``n_records``), several of which share one (#22). Any value key makes
    an item a figure;
-3. carries area codes (Scottish council S12, Scottish Parliament S16,
-   UK constituency S14/E14/W07/N06, data zone S01) other than the 32
-   council codes of the reviewed reference-geography file,
-   ``dashboard/src/lib/scottishCouncils.json``, or a row keyed on a
-   council (``council_code``) that is not a figure with a band;
+3. carries an area code (an ONS code: E, K, L, M, N, S or W and eight
+   digits, such as a council, ward, constituency or data zone) other than
+   the 32 council codes of the reviewed reference-geography file,
+   ``dashboard/src/lib/scottishCouncils.json``; one of those anywhere but
+   in the ``council_code`` field of a figure; or a row keyed on a council
+   (``council_code``) that is not a figure with a band;
 4. is not JSON or CSV.
 
 Usage: python scripts/check_public_data.py [folder]
@@ -65,7 +66,9 @@ FORBIDDEN = {
     "benunit_weight",
     "weight",
 }
-AREA_CODE = re.compile(r"\b(S12|S14|S16|S01|E14|W07|N06)\d{6}\b")
+# Any ONS area code: the country's letter (K for the UK and Great Britain, L
+# and M for the Channel Islands and the Isle of Man) and eight digits.
+AREA_CODE = re.compile(r"\b[EKLMNSW][0-9]{8}\b")
 # A local directory (a home folder, temp dir or drive) where a path starts:
 # public files name local files relative to the repository. Inside a URL
 # or a longer relative path the same letters are not a local directory.
@@ -126,12 +129,23 @@ def _figure(get, keys, where, kind):
     return []
 
 
-def _walk(obj, where, problems, floors):
+def _has_council_code(text) -> bool:
+    return any(
+        m.group(0) in COUNCIL_CODES for m in AREA_CODE.finditer(str(text))
+    )
+
+
+OUTSIDE = f"a council code outside {COUNCIL_KEY}"
+
+
+def _walk(obj, where, problems, floors, key=None):
     if isinstance(obj, dict):
-        for key, value in obj.items():
-            if str(key).lower() in FORBIDDEN:
-                problems.append(f"{where}.{key}: identifier or weight")
-            _walk(value, f"{where}.{key}", problems, floors)
+        for k, value in obj.items():
+            if str(k).lower() in FORBIDDEN:
+                problems.append(f"{where}.{k}: identifier or weight")
+            if _has_council_code(k):
+                problems.append(f"{where}.{k}: {OUTSIDE}")
+            _walk(value, f"{where}.{k}", problems, floors, k)
         kind = _kind(obj, floors)
         if kind:
             problems += _figure(obj.get, obj, where, kind)
@@ -140,6 +154,10 @@ def _walk(obj, where, problems, floors):
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems, floors)
+    elif (
+        isinstance(obj, str) and key != COUNCIL_KEY and _has_council_code(obj)
+    ):
+        problems.append(f"{where}: {OUTSIDE}")
 
 
 def check_file(path: Path, floors=None) -> list[str]:
@@ -160,17 +178,25 @@ def check_file(path: Path, floors=None) -> list[str]:
         for field in reader.fieldnames or []:
             if field.lower() in FORBIDDEN:
                 problems.append(f"{path}: column {field}")
+            if _has_council_code(field):
+                problems.append(f"{path}: column {field}: {OUTSIDE}")
         fields = reader.fieldnames or []
         kind = _kind(fields, floors)
         if not kind and COUNCIL_KEY in fields:
             problems.append(f"{path}: council rows that are not figures")
-        for i, row in enumerate(reader if kind else []):
-            problems += _figure(
-                lambda key, row=row: row.get(key) or None,
-                fields,
-                f"{path} row {i}",
-                kind,
-            )
+        for i, row in enumerate(reader):
+            problems += [
+                f"{path} row {i}.{field}: {OUTSIDE}"
+                for field, value in row.items()
+                if field != COUNCIL_KEY and _has_council_code(value or "")
+            ]
+            if kind:
+                problems += _figure(
+                    lambda key, row=row: row.get(key) or None,
+                    fields,
+                    f"{path} row {i}",
+                    kind,
+                )
     else:
         problems.append(f"{path}: only .json and .csv are allowed")
     return problems

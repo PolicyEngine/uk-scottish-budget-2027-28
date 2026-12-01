@@ -1,5 +1,5 @@
 {
-  "about": "Scotland's 32 council areas, the one list of area codes public files may carry. The council results table (council_impact in results.json) keys on these codes; the pipeline labels and validates council rows from this file, and both public-data guards (scripts/check_public_data.py, dashboard/scripts/check-public-files.mjs) allow exactly these codes and refuse every other area code.",
+  "about": "Scotland's 32 council areas, the one list of area codes public files may carry. The council results table (council_impact in results.json) keys on these codes; the pipeline labels and validates council rows from this file, and both public-data guards (scripts/check_public_data.py, dashboard/scripts/check-public-files.mjs) allow exactly these codes, only as a figure's council_code, and refuse every other area code.",
   "source": "ONS, Local Authority Districts (April 2023) Names and Codes in the United Kingdom (LAD23CD, LAD23NM), as policyengine.py 6.20.3 ships them (policyengine/data/uk_geography/local_authorities_2023.csv). Contains public sector information licensed under the Open Government Licence v3.0.",
   "councils": [
     {
