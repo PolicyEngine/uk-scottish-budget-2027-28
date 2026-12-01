@@ -56,7 +56,7 @@ bun run test
 bun run dev
 ```
 
-Every page shows a pre-release banner and is marked noindex. Nothing deploys from this repository.
+Every page shows a pre-release banner and is marked noindex until a build sets `NEXT_PUBLIC_RELEASE=1` on the day (`dashboard/src/lib/release.mjs`). Nothing deploys from this repository.
 
 ## Layout
 

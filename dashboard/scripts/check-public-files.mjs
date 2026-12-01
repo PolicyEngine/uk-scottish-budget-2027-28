@@ -8,7 +8,9 @@
 // and checkFile and checkFolder take others; a value with no band; an exact
 // survey-household count; or something that is not a band; #22); area
 // codes; a local directory path; a file other than JSON or CSV; or, in
-// results.json, placeholder measures without the placeholder flag and notice.
+// results.json, placeholder measures without the placeholder flag and notice; or, on a released
+// build (NEXT_PUBLIC_RELEASE=1, src/lib/release.mjs), if results.json is
+// anything but the final published file.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -142,6 +144,9 @@ export function checkFile(file, floors = FLOORS) {
       const anyPlaceholder = (data.measures ?? []).some((m) => m.placeholder);
       if (anyPlaceholder && !(data.meta?.placeholder && /placeholder/i.test(data.meta?.notice ?? ""))) {
         problems.push(`${file}: placeholder measures without the placeholder flag and notice`);
+      }
+      if (process.env.NEXT_PUBLIC_RELEASE === "1" && (data.meta?.placeholder || anyPlaceholder || data.meta?.status !== "published")) {
+        problems.push(`${file}: a released build needs the final results (status "${data.meta?.status}", placeholder ${Boolean(data.meta?.placeholder || anyPlaceholder)})`);
       }
     }
   } else if (file.endsWith(".csv")) {

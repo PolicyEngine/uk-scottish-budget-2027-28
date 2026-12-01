@@ -16,20 +16,25 @@ const PENDING_LINE = "Shown once the measures are run through the model on the d
 
 const signedCount = (value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("en-GB")}`;
 
-/** The revenue tile's figure: {value: text, sub: text}. */
+/**
+ * The revenue tile's figure: {value: text, sub: text}. It adds only the
+ * policies with a figure for the year (as #31 made the template's net
+ * effect tile do): a withheld figure is left out and named, and so is a
+ * policy with no figure that year, so neither adds a silent zero. With
+ * no figure at all it reads "–", not £0.
+ */
 export function revenueTile(measures, year, placeholder) {
   const figures = measures.map((measure) => figureIn(measure, year.year));
   const withheld = figures.filter((figure) => figure.withheld).length;
   const shown = figures.filter((figure) => figure.value !== null);
+  const missing = figures.length - shown.length - withheld;
   const total = shown.reduce((sum, figure) => sum + figure.value, 0);
   const notes = ["Selected policies; negative is a cost."];
   if (withheld) notes.push(`Leaves out ${withheld} withheld figure${withheld === 1 ? "" : "s"}.`);
+  if (missing) notes.push(`${missing} without a figure ${missing === 1 ? "is" : "are"} not included.`);
   if (placeholder) notes.push("Placeholder figures.");
-  return {
-    value: shown.length === 0 && withheld > 0 ? WITHHELD : formatBnOrM(Math.round(total * 1e6) / 1e6) || "£0",
-    withheld: shown.length === 0 && withheld > 0,
-    sub: notes.join(" "),
-  };
+  const value = shown.length ? formatBnOrM(Math.round(total * 1e6) / 1e6) || "£0" : withheld ? WITHHELD : "–";
+  return { value, withheld: shown.length === 0 && withheld > 0, sub: notes.join(" ") };
 }
 
 function Tile({ value, label, sub, withheld = false, testId }) {

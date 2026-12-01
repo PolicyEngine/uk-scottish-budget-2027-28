@@ -95,6 +95,25 @@ describe("headline figures", () => {
     expect(tile.sub).toContain("Leaves out 1 withheld figure.");
   });
 
+  it("adds only the policies with a figure, and names those without one", () => {
+    // #31's cases for the template's net effect tile, on the revenue tile
+    const year = { year: 2027, label: "2027-28" };
+    const none = revenueTile([{ budgetary_impact: [{ year: 2027, value_bn: null }] }, {}], year, false);
+    expect(none.value).toBe("–");
+    expect(none.sub).toContain("2 without a figure are not included.");
+    const some = revenueTile(
+      [
+        { budgetary_impact: [{ year: 2027, value_bn: -0.12 }] },
+        { budgetary_impact: [{ year: 2027, value_bn: -0.003 }] },
+        { budgetary_impact: [{ year: 2027, value_bn: null }] },
+      ],
+      year,
+      false,
+    );
+    expect(some.value).toBe("−£125m");
+    expect(some.sub).toContain("1 without a figure is not included.");
+  });
+
   it("shows withheld rows as withheld and empty tables as pending", () => {
     const versus = [{ year: 2027, scenario: "with_measures", share_paying_less: null, withheld: WITHHELD }];
     const poverty = [{ year: 2027, group: "children", basis: "ahc", change_count: null, withheld: WITHHELD }];
