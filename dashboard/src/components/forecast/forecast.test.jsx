@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DownloadContext } from "../../utils/downloadContext";
 import published from "../../../public/data/sfc_forecasts.json";
 import ForecastChangesPanel from "./ForecastChangesPanel";
 import { forecastHref } from "../ForecastLink";
@@ -82,6 +83,11 @@ describe("forecast data", () => {
       "Unemployment rate, 2027-28: 4.3% in the December 2026 forecast, the same as in January 2026.",
     );
     expect(forecastSentence(BEFORE, gdp, "2027-28")).toBe("GDP, 2027-28: 1.0% in the January 2026 forecast.");
+    // Figures that only round alike are not "the same"
+    const rounded = { ...AFTER, forecasts: [JANUARY, { ...DECEMBER, figures: { ...DECEMBER.figures, unemployment_rate: [null, 4.5, 4.29, 4.0] } }] };
+    expect(forecastSentence(rounded, SERIES[0], "2027-28")).toBe(
+      "Unemployment rate, 2027-28: 4.3% in the December 2026 forecast and in January 2026, each rounded to one decimal place.",
+    );
     // A year outside the table falls back to the first both cover
     expect(forecastSentence(AFTER, gdp, "2035-36")).toContain("GDP, 2026-27");
   });
@@ -123,6 +129,30 @@ describe("the Forecast changes panel", () => {
     expect(panel.textContent).toContain("Its December 2026 forecast, published with the Budget on 3 December, goes beside it.");
     expect(within(screen.getByTestId("forecast-card-gdp")).getByText("December 2026 forecast: added on 3 December")).toBeTruthy();
     expect(screen.queryByText("December 2026 forecast")).toBeNull();
+  });
+
+  it("downloads the Commission's figures without our results' provisional label or the policies selected", async () => {
+    const files = [];
+    const spy = vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => {
+      files.push(blob);
+      return "blob:forecast";
+    });
+    try {
+      render(
+        <DownloadContext.Provider value={{ policies: "All 9 policies", provisional: "Pre-release template: placeholder figures" }}>
+          <ForecastChangesPanel forecasts={AFTER} meta={META} yearLabel="2027-28" />
+        </DownloadContext.Provider>,
+      );
+      const card = screen.getByTestId("forecast-card-gdp");
+      fireEvent.click(within(card).getByRole("button", { name: /^Download chart/ }));
+      fireEvent.click(within(card).getByRole("button", { name: /CSV/ }));
+      await vi.waitFor(() => expect(files).toHaveLength(1));
+      const text = await files[0].text();
+      expect(text).toContain("GDP");
+      expect(text).not.toMatch(/placeholder|All 9 policies/i);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("says it is pending, never an empty chart, without the file", () => {
