@@ -24,7 +24,7 @@ All figures use the basis in `src/scottish_budget/years.json`:
 | Cash or accrued | Cash, nominal |
 | Behaviour | Static: no behavioural response unless a measure says so |
 
-Official Scottish Government ready reckoners and Scottish Fiscal Commission costings include behavioural responses, so static figures differ from them, most for the top bands.
+Official Scottish Government ready reckoners include behavioural responses, so static figures differ from them, most for the top bands. The Scottish Fiscal Commission publishes a static costing for each tax measure beside its figure after behaviour: the dashboard compares ours with the static one and shows the other beside it, not differenced. For social security it publishes one figure.
 
 ## Data year
 

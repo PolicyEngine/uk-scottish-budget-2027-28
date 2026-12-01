@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from "recharts";
-import { SegmentTooltip, TOOLTIP_PROPS } from "../ChartTooltip";
+import { SegmentTooltip, TOOLTIP_PROPS, useKeyboardFocus } from "../ChartTooltip";
 import { measureOpacity, netOpacity } from "../MeasureKey";
 import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import {
@@ -24,12 +24,12 @@ import UnitLabel from "./UnitLabel";
 export function decileTickFormat(kind, ticks) {
   if (kind === "relative") {
     const decimals = tickDecimals(ticks, 0, 3);
-    return (value) => `${value < 0 ? "-" : ""}${Math.abs(value).toFixed(decimals)}%`;
+    return (value) => `${value < 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? "−" : ""}${Math.abs(value).toFixed(decimals)}%`;
   }
   const decimals = tickDecimals(ticks, 0, 2);
   return (value) => {
     const text = Math.abs(value).toLocaleString("en-GB", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-    return value < 0 && Number(text.replace(/,/g, "")) !== 0 ? `-£${text}` : `£${text}`;
+    return value < 0 && Number(text.replace(/,/g, "")) !== 0 ? `−£${text}` : `£${text}`;
   };
 }
 
@@ -42,7 +42,7 @@ const tooltipFormat = (kind) =>
  * word "withheld" (with a title saying why), so the empty column is never
  * read as no change.
  */
-function DecileTick({ x, y, payload, withheld }) {
+export function DecileTick({ x, y, payload, withheld }) {
   const decile = Number(payload?.value);
   const isWithheld = withheld.has(decile);
   return (
@@ -88,6 +88,7 @@ export default function DecileChart({ points, metric, activeCount, highlight = n
   const narrow = useNarrowViewport();
   const { displayable, allPolicyNames, policyColors, bySeriesKey } = useMeasureCatalogue();
   const [hovered, setHovered] = useState(null);
+  const [keyboard, focusHandlers] = useKeyboardFocus();
   const { kind, unit } = DECILE_METRICS[metric];
   const { domain, ticks } = divergingAxis(stackExtent(points, displayable));
   const format = decileTickFormat(kind, ticks);
@@ -95,81 +96,84 @@ export default function DecileChart({ points, metric, activeCount, highlight = n
   const height = narrow ? 420 : 400;
   const showNet = activeCount > 1;
   return (
-    <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 900, height }}>
-      <ComposedChart data={points} margin={chartMargin(narrow)} stackOffset="sign">
-        <CartesianGrid {...GRID_PROPS} />
-        <XAxis
-          dataKey="decile"
-          tick={<DecileTick withheld={withheld} />}
-          axisLine={AXIS_LINE}
-          tickLine={false}
-          interval={0}
-          height={withheld.size ? 60 : 44}
-          label={{ value: "Income decile", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
-        />
-        <YAxis
-          domain={domain}
-          ticks={ticks}
-          tickFormatter={format}
-          tick={TICK_STYLE}
-          width={axisWidth(ticks, format)}
-          axisLine={false}
-          tickLine={false}
-        />
-        <ReferenceLine y={0} stroke={CHART_COLOURS.zeroLine} strokeWidth={1} />
-        <Tooltip
-          {...TOOLTIP_PROPS}
-          shared={false}
-          cursor={false}
-          offset={16}
-          content={
-            <SegmentTooltip
-              activeKey={hovered}
-              labelOf={(row) => `Income decile ${row.decile}, ${yearLabel}`}
-              format={tooltipFormat(kind)}
-              netKey="netChange"
-              netLabel="Net change"
-            />
-          }
-        />
-        {allPolicyNames.map((seriesKey) => (
-          <Bar
-            key={seriesKey}
-            dataKey={seriesKey}
-            fill={policyColors[seriesKey]}
-            fillOpacity={hovered ? (hovered === seriesKey ? 1 : 0.3) : measureOpacity(highlight, seriesKey)}
-            onMouseEnter={() => setHovered(seriesKey)}
-            onMouseLeave={() => setHovered(null)}
-            name={bySeriesKey.get(seriesKey)?.label ?? seriesKey}
-            stackId="stack"
-            shape={barShape(allPolicyNames)}
-            {...chartMotion()}
+    <div {...focusHandlers}>
+      <ResponsiveContainer width="100%" height={height} initialDimension={{ width: 900, height }}>
+        <ComposedChart data={points} margin={chartMargin(narrow)} stackOffset="sign">
+          <CartesianGrid {...GRID_PROPS} />
+          <XAxis
+            dataKey="decile"
+            tick={<DecileTick withheld={withheld} />}
+            axisLine={AXIS_LINE}
+            tickLine={false}
+            interval={0}
+            height={withheld.size ? 60 : 44}
+            label={{ value: "Income decile", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
           />
-        ))}
-        <Line
-          type="monotone"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          dataKey="netChange"
-          strokeOpacity={netOpacity(highlight)}
-          stroke={CHART_COLOURS.net}
-          strokeWidth={2}
-          dot={false}
-          name="Net change"
-          {...chartMotion()}
-          hide={!showNet}
-        />
-        <Scatter
-          dataKey="netChange"
-          opacity={netOpacity(highlight)}
-          shape={netDotTitled((row) => `Decile ${row.decile}: net change ${format(row.netChange ?? 0)}`)}
-          legendType="none"
-          tooltipType="none"
-          {...chartMotion()}
-          hide={!showNet}
-        />
-        <UnitLabel text={unit} />
-      </ComposedChart>
-    </ResponsiveContainer>
+          <YAxis
+            domain={domain}
+            ticks={ticks}
+            tickFormatter={format}
+            tick={TICK_STYLE}
+            width={axisWidth(ticks, format)}
+            axisLine={false}
+            tickLine={false}
+          />
+          <ReferenceLine y={0} stroke={CHART_COLOURS.zeroLine} strokeWidth={1} />
+          <Tooltip
+            {...TOOLTIP_PROPS}
+            shared={false}
+            cursor={false}
+            offset={16}
+            content={
+              <SegmentTooltip
+                activeKey={hovered}
+                focusAll={keyboard}
+                labelOf={(row) => `Income decile ${row.decile}, ${yearLabel}`}
+                format={tooltipFormat(kind)}
+                netKey="netChange"
+                netLabel="Net change"
+              />
+            }
+          />
+          {allPolicyNames.map((seriesKey) => (
+            <Bar
+              key={seriesKey}
+              dataKey={seriesKey}
+              fill={policyColors[seriesKey]}
+              fillOpacity={hovered ? (hovered === seriesKey ? 1 : 0.3) : measureOpacity(highlight, seriesKey)}
+              onMouseEnter={() => setHovered(seriesKey)}
+              onMouseLeave={() => setHovered(null)}
+              name={bySeriesKey.get(seriesKey)?.label ?? seriesKey}
+              stackId="stack"
+              shape={barShape(allPolicyNames)}
+              {...chartMotion()}
+            />
+          ))}
+          <Line
+            type="monotone"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            dataKey="netChange"
+            strokeOpacity={netOpacity(highlight)}
+            stroke={CHART_COLOURS.net}
+            strokeWidth={2}
+            dot={false}
+            name="Net change"
+            {...chartMotion()}
+            hide={!showNet}
+          />
+          <Scatter
+            dataKey="netChange"
+            opacity={netOpacity(highlight)}
+            shape={netDotTitled((row) => `Decile ${row.decile}: net change ${format(row.netChange ?? 0)}`)}
+            legendType="none"
+            tooltipType="none"
+            {...chartMotion()}
+            hide={!showNet}
+          />
+          <UnitLabel text={unit} />
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
   );
 }

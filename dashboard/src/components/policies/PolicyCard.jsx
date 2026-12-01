@@ -28,7 +28,8 @@ export const WHAT_CHANGES_PENDING = "A chart of the values this measure changes,
  * @returns {Array<{key: string, label: string, value: string}>}
  */
 export function cardFacts(measure, budgetYear) {
-  const status = statusLabel(measure);
+  // A decision made before the Budget is in every figure, not "not modelled"
+  const status = measure.in_baseline ? "Current law" : statusLabel(measure);
   const facts = [
     { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) },
     { key: "status", label: "Status", value: status },
@@ -39,19 +40,37 @@ export function cardFacts(measure, budgetYear) {
   return facts;
 }
 
-/** The short flags at the top of a card: a later start, and a measure already in current law. */
+/** Where a baseline decision came from: results.json's `origin` (a key or its label). */
+export const ORIGIN_LABELS = {
+  scottish_budget_2026_27: "Scottish Budget 2026-27",
+  uk_autumn_budget_2026: "UK Autumn Budget 2026",
+  uk_budget_2025: "UK Budget 2025",
+  existing_policy: "Existing policy",
+};
+export const originLabel = (measure) => (measure.origin ? ORIGIN_LABELS[measure.origin] ?? measure.origin : null);
+
+/** The short flags at the top of a card: a later start, and a baseline decision's origin. */
 export function cardPills(measure) {
   return [
     measure.first_year ? `From ${yearLabel(measure.first_year)}` : null,
-    measure.in_baseline ? "Already in current law" : null,
+    measure.in_baseline ? originLabel(measure) : null,
   ].filter(Boolean);
 }
 
-/** A modelled card's "About this result": how the model takes it, and its basis note as a caveat. */
+/** A baseline decision's card says how it sits in the figures, not why it is left out. */
+export const IN_BASELINE = "In our baseline";
+const BASELINE_LINE = "Decided before the Budget, so it is in current law for every figure here, not a policy to choose.";
+
+/**
+ * A modelled card's "About this result": how the model takes it; then, as
+ * caveats, why its figure is not final yet where the file says (a measure
+ * still awaiting sign-off: combine keeps it provisional with no figure, and
+ * a reason), and its basis note.
+ */
 export function modellingInfo(measure) {
   return {
     how: [routeSentence(measure)],
-    caveats: [measure.basis_note],
+    caveats: [isModelled(measure) ? measure.reason : null, measure.basis_note],
   };
 }
 
@@ -80,9 +99,12 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
   const info = modellingInfo(measure);
   const issues = measure.issues ?? [];
   const canShowEffect = Boolean(onShowEffect && measure.displayable);
-  const why = modelled ? null : whyNotModelled(measure);
+  const baseline = Boolean(measure.in_baseline);
+  const why = modelled ? null : baseline ? measure.reason ?? BASELINE_LINE : whyNotModelled(measure);
   // A not-modelled measure with both: the reason first, the note under it
   const whyNote = !modelled && measure.reason && measure.basis_note ? measure.basis_note : null;
+  const whyTitle = baseline ? IN_BASELINE : WHY_NOT_MODELLED;
+  const WhyIcon = baseline ? CalendarCheck : CircleSlash;
   return (
     <li
       id={policyCardAnchor(measure.id)}
@@ -153,10 +175,10 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
 
       <div className="policy-card-foot">
         {why && (
-          <section className="policy-card-why" aria-label={`${WHY_NOT_MODELLED}: ${measure.name}`}>
+          <section className="policy-card-why" aria-label={`${whyTitle}: ${measure.name}`}>
             <p className="policy-card-example-title">
-              <CircleSlash size={14} aria-hidden="true" />
-              {WHY_NOT_MODELLED}
+              <WhyIcon size={14} aria-hidden="true" />
+              {whyTitle}
             </p>
             <p className="policy-card-example-text">{why}</p>
             {whyNote && <p className="policy-card-example-text">{whyNote}</p>}

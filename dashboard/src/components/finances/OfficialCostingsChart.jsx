@@ -380,7 +380,8 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
               width={width}
               height={height}
               viewBox={`0 0 ${width} ${height}`}
-              role="img"
+              // A group, not an image: its rows are buttons a screen reader must reach
+              role="group"
               aria-label={`${rows.map((row) => summary(row, rowDecimals(row.pe, row.official))).join("; ")}.`}
               style={{ fontFamily: "inherit", display: "block" }}
             >

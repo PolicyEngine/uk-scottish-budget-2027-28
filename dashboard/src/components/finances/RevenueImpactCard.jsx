@@ -7,7 +7,7 @@ import MeasureKey, { measureOpacity, netOpacity } from "../MeasureKey";
 import MeasureRowLabel from "../MeasureRowLabel";
 import Note from "../Note";
 import TitleIcon from "../TitleIcon";
-import { TOOLTIP_PROPS } from "../ChartTooltip";
+import { TOOLTIP_PROPS, signedChange, useKeyboardFocus } from "../ChartTooltip";
 import { ChartUnitLabel, SelectedYearShade } from "./chartParts";
 import { formatBnOrM } from "./moneyFormat";
 import {
@@ -43,7 +43,8 @@ const CHART_TITLE = "Revenue impact";
 const DOT_RADIUS = 4;
 const NET_KEY = "netImpact";
 
-const signed = (value) => (value < 0 ? `−${formatBnOrM(Math.abs(value))}` : `+${formatBnOrM(Math.abs(value))}`);
+// No sign on a change that reads as zero once rounded
+const signed = (value) => signedChange(value, formatBnOrM);
 
 /**
  * One segment's tooltip, or the net line's (the Autumn Budget dashboard's
@@ -51,18 +52,32 @@ const signed = (value) => (value < 0 ? `−${formatBnOrM(Math.abs(value))}` : `+
  * named, its value the word "withheld", and a note that the net leaves
  * them out.
  */
-export function RevenueTooltip({ active, payload, activeKey }) {
+export function RevenueTooltip({ active, payload, activeKey, focusAll = false }) {
   const { bySeriesKey } = useMeasureCatalogue();
   if (!active || !payload?.length) return null;
   const row = payload[0]?.payload ?? {};
   const withheld = row.withheld ?? [];
+  // Keyboard focus, no segment under a pointer: the year's every figure
+  const all = focusAll && activeKey == null;
   const entry = payload.find((item) => item.dataKey === activeKey);
-  const onNet = activeKey === NET_KEY;
+  const onNet = all || activeKey === NET_KEY;
   if (!onNet && (!entry || entry.value == null)) return null;
   const measure = onNet ? null : bySeriesKey.get(String(entry.dataKey));
+  const segments = all ? payload.filter((item) => item.dataKey !== NET_KEY && item.value != null && Number(item.value) !== 0) : [];
   return (
     <div className="chart-tooltip">
       <p className="chart-tooltip-label">{row.label ?? fiscalYearTick(row.year)}</p>
+      {segments.map((item) => {
+        const m = bySeriesKey.get(String(item.dataKey));
+        return (
+          <div key={String(item.dataKey)} className="chart-tooltip-row has-icon">
+            <span className="chart-tooltip-name">
+              <MeasureRowLabel tip={false} measure={m} colour={m?.color ?? item.color} name={shortNameOf(m)} />
+            </span>
+            <span className="chart-tooltip-value">{signed(Number(item.value))}</span>
+          </div>
+        );
+      })}
       {!onNet && (
         <div className="chart-tooltip-row has-icon">
           <span className="chart-tooltip-name">
@@ -122,6 +137,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
   const plotHeight = narrow ? 420 : 460;
   const [highlight, setHighlight] = useState(null);
   const [hovered, setHovered] = useState(null);
+  const [keyboard, focusHandlers] = useKeyboardFocus();
   const data = revenueChartData(measures, years);
   const withheld = withheldFigures(measures, years);
   // The measures with a figure in some year, in the catalogue's order (the
@@ -147,7 +163,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
       ...data.map((p) => keys.reduce((sum, key) => (sign * (p[key] ?? 0) > 0 ? sum + Math.abs(p[key]) : sum), 0)),
     );
   const { domain, ticks } = divergingAxis([extent(1), -extent(-1)]);
-  const tickText = (value) => (value === 0 ? "£0bn" : `${value < 0 ? "-" : ""}£${Math.abs(value)}bn`);
+  const tickText = (value) => (value === 0 ? "£0bn" : `${value < 0 ? "−" : ""}£${Math.abs(value)}bn`);
   const yWidth = axisWidth(ticks, tickText);
 
   // The dashboard's bar style (rounded outer ends), and no shape at all for
@@ -202,7 +218,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
       </div>
 
       <div ref={chartRef}>
-        <div ref={plotRef}>
+        <div ref={plotRef} {...focusHandlers}>
           {noRevenue ? (
             <div className="plot-empty" style={{ minHeight: 240 }} role="status">
               <p>
@@ -238,7 +254,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
                 shared={false}
                 cursor={false}
                 offset={16}
-                content={<RevenueTooltip activeKey={hovered} />}
+                content={<RevenueTooltip activeKey={hovered} focusAll={keyboard} />}
               />
               {keys.map((key) => {
                 const measure = drawn.find((m) => m.seriesKey === key);

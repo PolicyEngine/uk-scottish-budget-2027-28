@@ -1,9 +1,42 @@
+import { useState } from "react";
 import { useMeasureCatalogue } from "../utils/measureCatalogue";
 import MeasureRowLabel from "./MeasureRowLabel";
 import "./ChartTooltip.css";
 
 /** A signed value with a true minus, for tooltips. */
 export const signed = (text, value) => (value < 0 ? `−${text}` : text);
+
+/**
+ * A change with its sign, "+£3" or "−£3", from `format` of its size; a
+ * change that reads as zero once rounded has none ("£0", never "−£0").
+ */
+export function signedChange(value, format) {
+  const body = format(Math.abs(value));
+  if (!/[1-9]/.test(body)) return body;
+  return `${value < 0 ? "−" : "+"}${body}`;
+}
+
+/**
+ * Whether a chart has keyboard focus: Recharts' keyboard layer opens its
+ * tooltip with no segment under a pointer, so a segment tooltip shows the
+ * whole bar then (SegmentTooltip's focusAll). A click's focus does not
+ * count (:focus-visible), so the pointer keeps its one-segment tooltip.
+ *
+ * @returns {[boolean, {onFocus: Function, onBlur: Function}]}
+ */
+export function useKeyboardFocus() {
+  const [keyboard, setKeyboard] = useState(false);
+  const onFocus = (event) => {
+    let visible = true;
+    try {
+      visible = event.target.matches(":focus-visible");
+    } catch {
+      visible = true;
+    }
+    setKeyboard(visible);
+  };
+  return [keyboard, { onFocus, onBlur: () => setKeyboard(false) }];
+}
 
 /**
  * One tooltip for every Recharts chart: dark text, a swatch per row, label
@@ -142,9 +175,43 @@ const TOUCH =
  * @param {string} [props.netLabel]
  * @param {string|null} [props.activeKey] - The hovered series, where the chart passes all of them
  */
-export function SegmentTooltip({ active, payload, labelOf, format, netKey, netLabel = "Net change", activeKey }) {
+export function SegmentTooltip({ active, payload, labelOf, format, netKey, netLabel = "Net change", activeKey, focusAll = false }) {
   const { bySeriesKey, byId } = useMeasureCatalogue();
   if (!active || !payload?.length) return null;
+  const text = (v) => signedChange(v, format);
+  // Keyboard focus, no segment under a pointer: every segment of the bar
+  if (focusAll && activeKey == null) {
+    const row = payload[0]?.payload ?? {};
+    const segments = payload.filter((item) => item.dataKey !== netKey && item.value != null && Number(item.value) !== 0);
+    const net = netKey && row[netKey] != null ? Number(row[netKey]) : NaN;
+    return (
+      <div className="chart-tooltip">
+        <p className="chart-tooltip-label">{labelOf(row)}</p>
+        {segments.map((item) => {
+          const measure = bySeriesKey?.get(String(item.dataKey)) ?? byId?.get(String(item.dataKey)) ?? null;
+          return (
+            <div key={String(item.dataKey)} className="chart-tooltip-row has-icon">
+              <span className="chart-tooltip-name">
+                {measure ? (
+                  <MeasureRowLabel tip={false} measure={measure} colour={measure.color ?? item.color} name={item.name} />
+                ) : (
+                  item.name
+                )}
+              </span>
+              <span className="chart-tooltip-value">{text(Number(item.value))}</span>
+            </div>
+          );
+        })}
+        {Number.isFinite(net) && (
+          <div className="chart-tooltip-row chart-tooltip-net">
+            <span className="chart-tooltip-swatch chart-tooltip-swatch-line" />
+            <span className="chart-tooltip-name">{netLabel}</span>
+            <span className="chart-tooltip-value">{text(net)}</span>
+          </div>
+        )}
+      </div>
+    );
+  }
   // A composed chart passes every series: show the one the pointer is on
   // (activeKey, from the bars' mouse events), nothing between segments
   const entry = activeKey === undefined
@@ -161,14 +228,13 @@ export function SegmentTooltip({ active, payload, labelOf, format, netKey, netLa
         <div className="chart-tooltip-row chart-tooltip-net">
           <span className="chart-tooltip-swatch chart-tooltip-swatch-line" />
           <span className="chart-tooltip-name">{netLabel}</span>
-          <span className="chart-tooltip-value">{value < 0 ? `−${format(Math.abs(value))}` : `+${format(Math.abs(value))}`}</span>
+          <span className="chart-tooltip-value">{text(value)}</span>
         </div>
       </div>
     );
   }
   const row = entry.payload ?? {};
   const value = Number(entry.value);
-  const text = (v) => (v < 0 ? `−${format(Math.abs(v))}` : `+${format(Math.abs(v))}`);
   const net = netKey && row[netKey] != null ? Number(row[netKey]) : NaN;
   const measure = bySeriesKey?.get(String(entry.dataKey)) ?? byId?.get(String(entry.dataKey)) ?? null;
   return (

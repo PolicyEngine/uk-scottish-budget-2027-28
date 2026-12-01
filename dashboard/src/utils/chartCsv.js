@@ -6,8 +6,19 @@
  * the header row and the data rows. The values are the chart's own data,
  * rounded only to remove floating-point noise.
  */
-/** A CSV field, quoted when it holds a comma, a quote or a line break. */
-export const csvField = (text) => (/[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);
+// A text cell a spreadsheet would run as a formula: its first character
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+/**
+ * A CSV field, quoted when it holds a comma, a quote or a line break. Text
+ * starting as a formula would (=, +, -, @, a tab or a return) gets a
+ * leading apostrophe, so a spreadsheet shows it rather than runs it; a
+ * number such as "-0.3" is left as it is.
+ */
+export const csvField = (text) => {
+  const safe = FORMULA_START.test(text) && Number.isNaN(Number(text)) ? `'${text}` : text;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
 
 export const CSV_SOURCE = "PolicyEngine UK microsimulation, Scottish Budget 2027-28 dashboard";
 

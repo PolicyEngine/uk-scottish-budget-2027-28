@@ -50,8 +50,9 @@ function DownloadIcon() {
  * composed when the download runs: the title (the export title, else
  * `chartTitle`, with `period` added when it names no year), the policies
  * selected (DownloadContext), the card's Options choices as its pills read,
- * the provisional label and the date. The image formats draw it round the
- * plot, the CSV writes it as "#" lines, and the file is named after it.
+ * the provisional label and the date. The image formats draw the title,
+ * what is shown and the provisional label round the plot (exportFrame.js),
+ * the CSV writes it all as "#" lines, and the file is named after it.
  */
 function ChartDownloadMenu({ formats: formatsProp, download, chartTitle, period, ariaLabel, disabledReason }) {
   const formats = formatsProp ?? (download ? chartDownloads(download) : null);

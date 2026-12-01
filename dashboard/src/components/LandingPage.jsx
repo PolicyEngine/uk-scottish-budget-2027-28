@@ -1,4 +1,5 @@
 import SourceLink from "./SourceLink";
+import ForecastLink from "./ForecastLink";
 import { ChevronRight } from "lucide-react";
 import TitleIcon from "./TitleIcon";
 import "./LandingPage.css";
@@ -48,7 +49,7 @@ const boxes = (provisional) => [
  * landing page and the overview drawer each name themselves by it), the
  * paragraph and the provisional notice. One source for both.
  */
-export function LandingIntro({ headingId, provisional, note = null, className = "landing-hero" }) {
+export function LandingIntro({ headingId, provisional, note = null, forecast = null, className = "landing-hero" }) {
   return (
     <div className={className}>
       <h2 id={headingId} className="landing-heading">Scottish Budget 2027-28: fiscal and distributional analysis</h2>
@@ -57,8 +58,7 @@ export function LandingIntro({ headingId, provisional, note = null, className = 
         Scottish Budget 2027-28 measures affect the Scottish Government&rsquo;s
         revenue and the incomes of households in Scotland across the income
         distribution, set against current law. Costings are our own; the
-        economic forecast is the OBR&rsquo;s{" "}
-        <SourceLink source="obr_efo_current">Economic and fiscal outlook, October 2026</SourceLink>.
+        economic forecast is the <ForecastLink forecast={forecast} />.
       </p>
       {note && <p className="landing-intro landing-intro-note">{note}</p>}
       {provisional}
@@ -126,10 +126,10 @@ export function LandingBoxes({ onOpen, list = false, labelledBy, provisional = f
  * @param {React.ReactNode} [props.provisional] - The provisional notice, when it applies
  * @param {boolean} [props.provisionalWording] - Whether the measures are provisional (the boxes' wording)
  */
-export default function LandingPage({ onOpen, provisional, provisionalWording = false }) {
+export default function LandingPage({ onOpen, provisional, provisionalWording = false, forecast = null }) {
   return (
     <section className="landing" aria-labelledby="landing-heading">
-      <LandingIntro headingId="landing-heading" provisional={provisional} />
+      <LandingIntro headingId="landing-heading" provisional={provisional} forecast={forecast} />
       <LandingBoxes onOpen={onOpen} provisional={provisionalWording} />
     </section>
   );

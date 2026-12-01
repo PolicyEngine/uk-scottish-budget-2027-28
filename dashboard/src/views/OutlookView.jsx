@@ -3,25 +3,32 @@ import SectionHeading from "../components/SectionHeading";
 import SubTabs, { SubTabPanel, useSubTabParam } from "../components/SubTabs";
 import { PlaceholderCard } from "../components/ChartCard";
 import TwinLink from "../components/TwinLink";
+import ForecastChangesPanel from "../components/forecast/ForecastChangesPanel";
+import { LivingCards, PovertyCards } from "../components/outlook/OutlookCards";
+import { useOutlook } from "../components/outlook/outlookData";
 
 /**
- * The Pre-measures forecast: incomes and poverty under current law, as on
- * the Autumn Budget 2026 dashboard (livingStandards/LivingStandardsTab.jsx).
- * Two sub-tabs, Living standards and Poverty. The Autumn Budget's third,
- * Forecast changes, is left out: this dashboard publishes no change of
- * forecast (every run uses one OBR vintage, results.json meta.forecast).
- * results.json holds the Budget year's results only, not the current-law
- * outlook, so every card says it is not available for this analysis yet.
+ * The Pre-measures forecast: incomes and poverty under current law, and the
+ * economic forecasts, as on the Autumn Budget 2026 dashboard
+ * (livingStandards/LivingStandardsTab.jsx). Three sub-tabs: Living
+ * standards, Poverty and Forecast changes. The first two read the
+ * current-law outlook, public/data/outlook.json (docs/OUTLOOK.md), made once
+ * before the day; until it exists they say they are not available for this
+ * analysis yet. Forecast changes draws the
+ * Scottish Fiscal Commission's headline economy forecasts, its new one
+ * beside the one before (public/data/sfc_forecasts.json); every run of
+ * ours uses the OBR forecast in results.json meta.forecast.
  */
 export const OUTLOOK_SUB_TABS = [
   { value: "living", label: "Living standards", icon: "coins" },
   { value: "poverty", label: "Poverty", icon: "percent" },
+  { value: "forecast", label: "Forecast changes", icon: "trend" },
 ];
 
 const SUB_TAB_VALUES = OUTLOOK_SUB_TABS.map((tab) => tab.value);
 const ID_PREFIX = "outlook";
 
-function LivingPanel({ onOpenTab }) {
+function LivingPanel({ onOpenTab, outlook, year }) {
   return (
     <div className="results-container">
       <SectionHeading
@@ -30,10 +37,23 @@ function LivingPanel({ onOpenTab }) {
         title="Living standards under current law"
         subtitle={
           <>
-            Current law, before any Budget measure. <TwinLink tab="dashboard" sub="living" onShow={onOpenTab} />
+            Current law, before any Budget measure{outlook ? `, on the ${outlook.meta?.forecast?.vintage ?? "OBR"} forecast` : ""}.{" "}
+            <TwinLink tab="dashboard" sub="living" onShow={onOpenTab} />
           </>
         }
       />
+      {outlook ? (
+        <LivingCards doc={outlook} yearLabel={year?.label} />
+      ) : (
+        <LivingPlaceholders />
+      )}
+    </div>
+  );
+}
+
+function LivingPlaceholders() {
+  return (
+    <>
       <section className="report-section charts-grid">
         <PlaceholderCard
           icon="bars"
@@ -49,11 +69,11 @@ function LivingPanel({ onOpenTab }) {
           description="The Gini coefficient of household income in Scotland."
         />
       </section>
-    </div>
+    </>
   );
 }
 
-function PovertyPanel({ onOpenTab }) {
+function PovertyPanel({ onOpenTab, outlook }) {
   return (
     <div className="results-container">
       <SectionHeading
@@ -62,10 +82,19 @@ function PovertyPanel({ onOpenTab }) {
         title="Poverty under current law"
         subtitle={
           <>
-            Current law, before any Budget measure. <TwinLink tab="dashboard" sub="poverty" onShow={onOpenTab} />
+            Current law, before any Budget measure{outlook ? `, on the ${outlook.meta?.forecast?.vintage ?? "OBR"} forecast` : ""}.{" "}
+            <TwinLink tab="dashboard" sub="poverty" onShow={onOpenTab} />
           </>
         }
       />
+      {outlook ? <PovertyCards doc={outlook} /> : <PovertyPlaceholders />}
+    </div>
+  );
+}
+
+function PovertyPlaceholders() {
+  return (
+    <>
       <section className="report-section charts-grid">
         <PlaceholderCard
           icon="users"
@@ -77,13 +106,20 @@ function PovertyPanel({ onOpenTab }) {
         <PlaceholderCard icon="users" title="Depth of poverty (AHC)" description="How far below the poverty line incomes fall." />
         <PlaceholderCard icon="users" title="Who is in poverty" description="Poverty rates for children, working-age adults and pensioners." />
       </section>
-    </div>
+    </>
   );
 }
 
-const PANELS = { living: LivingPanel, poverty: PovertyPanel };
+function ForecastPanel({ forecasts, data, year }) {
+  return <ForecastChangesPanel forecasts={forecasts} meta={data?.meta} yearLabel={year?.label} />;
+}
 
-export default function OutlookView({ active = true, onOpenTab }) {
+const PANELS = { living: LivingPanel, poverty: PovertyPanel, forecast: ForecastPanel };
+
+export default function OutlookView({ active = true, onOpenTab, forecasts, data, year, outlook: given }) {
+  // The current-law outlook: fetched once the view is opened, unless given
+  const loaded = useOutlook(active && given === undefined);
+  const outlook = given !== undefined ? given : loaded.status === "ready" ? loaded.doc : null;
   const [sub, setSub] = useSubTabParam(SUB_TAB_VALUES, active);
   const [visited, setVisited] = useState([sub]);
   if (!visited.includes(sub)) setVisited([...visited, sub]);
@@ -102,7 +138,7 @@ export default function OutlookView({ active = true, onOpenTab }) {
         const Panel = PANELS[value];
         return (
           <SubTabPanel key={value} idPrefix={ID_PREFIX} value={value} hidden={value !== sub}>
-            <Panel onOpenTab={onOpenTab} />
+            <Panel onOpenTab={onOpenTab} forecasts={forecasts} data={data} year={year} outlook={outlook} />
           </SubTabPanel>
         );
       })}

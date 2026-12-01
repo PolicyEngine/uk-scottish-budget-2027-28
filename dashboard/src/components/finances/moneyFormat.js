@@ -3,10 +3,12 @@
 // placeholders (£Xm), so no figure of that Budget is carried over. Kept in
 // finances/ until the other ported views share it from components/.
 // Amounts in £bn as the costings cards show them (official costings
-// comparison, revenue tooltip): under £1bn in £m, to the nearest £5m as
-// official costings round them (an amount in £m, never "£0.0bn", which
-// would read as no effect); from £1bn in £bn with one decimal (or
-// `decimals`).
+// comparison, revenue tile and tooltip, the policy cards' official
+// costing): under £1bn in £m, to the nearest £1m, as the Scottish Fiscal
+// Commission publishes its costings (an amount in £m, never "£0.0bn",
+// which would read as no effect); from £1bn in £bn with one decimal (or
+// `decimals`). The Autumn Budget dashboard rounded to the nearest £5m, as
+// the OBR does; at Scottish sizes that made distinct costings read alike.
 // A real zero is "£0". A true minus sign throughout.
 
 const MINUS = "−";
@@ -14,15 +16,14 @@ const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 const roundTo = (value, decimals) => Math.round(value * 10 ** decimals) / 10 ** decimals;
 
 /**
- * The amount as shown, in £bn: to the nearest £5m under £1bn (to the
- * nearest £1m where that would be nothing for an amount that is not
- * zero), else to `decimals` of a £bn. Null without a value.
+ * The amount as shown, in £bn: to the nearest £1m under £1bn, else to
+ * `decimals` of a £bn. Null without a value.
  */
 export function shownBn(value, decimals = 1) {
   if (!isValue(value)) return null;
   if (value === 0) return 0;
-  const fives = Math.round(value * 200) / 200;
-  if (Math.abs(fives) < 1) return fives !== 0 ? fives : Math.round(value * 1000) / 1000;
+  const millions = Math.round(value * 1000) / 1000;
+  if (Math.abs(millions) < 1) return millions;
   return roundTo(value, decimals);
 }
 

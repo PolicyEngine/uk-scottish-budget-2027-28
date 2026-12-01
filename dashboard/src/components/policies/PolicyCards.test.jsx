@@ -6,15 +6,16 @@ import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
 import { yearLabel } from "../../utils/displayYears";
 import { OPEN_VIEW_EVENT } from "../../utils/methodLink";
 import { isModelled, STATUS_LABEL, whyNotModelled } from "./policyStatus";
-import { cardFacts, cardPills, WHAT_CHANGES_PENDING } from "./PolicyCard";
+import { cardFacts, cardPills, IN_BASELINE, WHAT_CHANGES_PENDING } from "./PolicyCard";
 import { COSTING_PENDING, costingPreview, costingRows } from "./OfficialCosting";
-import { UNMODELLED_TITLE } from "./UnmodelledMeasures";
+import { BASELINE_TITLE, UNMODELLED_TITLE } from "./UnmodelledMeasures";
 
 const REPO = "https://github.com/PolicyEngine/uk-scottish-budget-2027-28";
 const catalogue = buildMeasureCatalogue(results.measures);
 const budgetYear = results.meta.years[0].year;
 const modelled = catalogue.measures.filter(isModelled);
-const notModelled = catalogue.measures.filter((m) => !isModelled(m));
+// The Budget's measures we do not model; decisions made before it are a group of their own
+const notModelled = catalogue.measures.filter((m) => !isModelled(m) && !m.in_baseline);
 
 // Internal ids, route slugs and code paths, which no card may show
 const INTERNAL = /PLACEHOLDER|TRAP|measures\/|\b[a-z]+_[a-z_]+\b|dashboard-param|dashboard-structural|needs-pe-uk-first|not-computable/;
@@ -48,10 +49,11 @@ describe("Policies view", () => {
     for (const m of results.measures) expect(cardOf(m.id)).toBeTruthy();
   });
 
-  it("lists the modelled measures in the catalogue's order, then those it does not model", () => {
+  it("lists the modelled measures in the catalogue's order, then those it does not model, then the baseline", () => {
     renderView();
     const order = screen.getAllByTestId("policy-card").map((card) => card.dataset.measure);
-    expect(order).toEqual([...modelled, ...notModelled].map((m) => m.id));
+    const baseline = catalogue.measures.filter((m) => m.in_baseline);
+    expect(order).toEqual([...modelled, ...notModelled, ...baseline].map((m) => m.id));
     expect(modelled.length).toBeGreaterThan(0);
     expect(notModelled.length).toBeGreaterThan(0);
   });
@@ -82,10 +84,31 @@ describe("Policies view", () => {
     for (const m of later) {
       expect(within(cardOf(m.id)).getByText(`From ${yearLabel(m.first_year)}`)).toBeTruthy();
     }
-    for (const m of results.measures.filter((x) => x.in_baseline)) {
-      expect(within(cardOf(m.id)).getByText("Already in current law")).toBeTruthy();
-    }
+    // A baseline decision's pill is its origin, where the file gives one
+    expect(cardPills({ in_baseline: true, origin: "scottish_budget_2026_27" })).toEqual(["Scottish Budget 2026-27"]);
+    expect(cardPills({ in_baseline: true, origin: "A label as written" })).toEqual(["A label as written"]);
+    expect(cardPills({ in_baseline: true })).toEqual([]);
     expect(cardPills({})).toEqual([]);
+  });
+
+  it("puts the decisions made before the Budget in a group of their own, below the Budget's", () => {
+    const baseline = results.measures.filter((x) => x.in_baseline);
+    expect(baseline.length).toBeGreaterThan(0);
+    renderView();
+    const group = screen.getByTestId("baseline-decisions");
+    const budget = screen.getByTestId("unmodelled");
+    // Below the Budget's measures we do not model
+    expect(budget.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(group).getByRole("button", { name: BASELINE_TITLE })).toBeTruthy();
+    for (const m of baseline) {
+      expect(group.contains(cardOf(m.id))).toBe(true);
+      expect(budget.contains(cardOf(m.id))).toBe(false);
+      expect(within(cardOf(m.id)).getByText(IN_BASELINE)).toBeTruthy();
+      expect(within(cardOf(m.id)).getByText("Current law")).toBeTruthy();
+      expect(within(cardOf(m.id)).queryByText("Already in current law")).toBeNull();
+      // No official costing: it is not a Budget measure
+      expect(within(cardOf(m.id)).queryByTestId("official-costing")).toBeNull();
+    }
   });
 
   it("offers See its effect for measures with figures only, and passes the measure", () => {

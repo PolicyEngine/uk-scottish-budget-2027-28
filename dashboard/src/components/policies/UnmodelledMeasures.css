@@ -113,8 +113,9 @@
   color: var(--pe-gray-500);
 }
 
+/* Wide enough for the longest row name, "After behaviour" */
 .umm-list .umm-costing:has(tbody th:not(.is-hidden)) thead th:first-child {
-  width: 3.6em;
+  width: 8em;
 }
 
 .umm-costing tbody tr + tr td {

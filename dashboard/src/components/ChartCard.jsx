@@ -27,6 +27,7 @@ import { CHART_LOGO } from "../utils/chartLogo";
  * @param {Object} [props.info] - ChartMoreInfo's props ({info, members, year, period})
  * @param {string} [props.period] - The years the chart covers, for the download's title
  * @param {{current: HTMLElement|null}} [props.chartRef] - The plot, for the image downloads
+ * @param {React.ReactNode} [props.actions] - Header buttons before the download menu (a chart or table toggle)
  */
 export default function ChartCard({
   icon,
@@ -39,12 +40,18 @@ export default function ChartCard({
   info,
   period,
   chartRef,
+  actions,
   logo = true,
   className = "",
   id,
   testId,
   children,
 }) {
+  const menu = download ? (
+    <ChartDownloadMenu download={download} chartTitle={title} period={period} />
+  ) : (
+    <ChartDownloadMenu chartTitle={title} disabledReason={downloadDisabledReason ?? "Nothing to download until the figures are in"} />
+  );
   return (
     <div className={`chart-card ${className}`.trim()} id={id} data-testid={testId}>
       <div className="chart-header">
@@ -55,13 +62,13 @@ export default function ChartCard({
           </h3>
           {description && <p className="chart-description">{description}</p>}
         </div>
-        {download ? (
-          <ChartDownloadMenu download={download} chartTitle={title} period={period} />
+        {actions ? (
+          <div className="chart-header-actions">
+            {actions}
+            {menu}
+          </div>
         ) : (
-          <ChartDownloadMenu
-            chartTitle={title}
-            disabledReason={downloadDisabledReason ?? "Nothing to download until the figures are in"}
-          />
+          menu
         )}
       </div>
       {controls && <div className="chart-controls">{controls}</div>}

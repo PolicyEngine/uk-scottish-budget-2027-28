@@ -11,6 +11,7 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 | T+10 to T+30 | Integrator | Under the lock, one process each: `generate --reforms ID`; then `generate --package provisional`; `combine --provisional`; commit |
 | by T+30 | Scorer | **G2**: one hand-checked household per coded measure |
 | documents | Reconciler | Fill `data_inputs/official/sfc_costings_2027_28.csv` from the costings |
+| documents | Integrator | Forecast changes: `uv run python scripts/sfc_forecasts.py WORKBOOK.xlsx --url PAGE` on the Commission's Economy figures workbook; check the diff against its headline economy forecasts table; commit |
 | documents + 30 | Reconciler | **G3**: `scottish-budget reconcile --official ...` exits 0; integrator sets `publish=True` per reconciled measure |
 | after G3 | Integrator | `generate --package final`; `combine --official data_inputs/official/sfc_costings_2027_28.csv`; public data checks |
 | after G3 | Integrator | **G4**: under the lock, `cd dashboard && bun run build && bun run start`; from the repository root, `scripts/smoke-built-site.sh`; kill the server |

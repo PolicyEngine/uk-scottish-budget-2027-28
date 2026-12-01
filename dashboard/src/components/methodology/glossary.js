@@ -35,7 +35,7 @@ export const GLOSSARY = {
   },
   relativePoverty: {
     term: "Relative poverty",
-    meaning: "Income below 60% of the year's median household income, the measure in Scotland's child poverty targets.",
+    meaning: "Income below 60% of the year's median household income, one of the four measures in Scotland's child poverty targets.",
   },
   points: {
     term: "Percentage points",
