@@ -76,11 +76,11 @@ def read_official(path) -> list[dict]:
     return rows
 
 
-def _ours(results: dict) -> dict[tuple[str, int], float]:
+def _ours(results: dict) -> dict[tuple[str, int], dict]:
     out = {}
     for m in results.get("measures", []):
         for f in m.get("budgetary_impact") or []:
-            out[(m["id"], f["year"])] = f["value_bn"]
+            out[(m["id"], f["year"])] = f
     return out
 
 
@@ -89,12 +89,16 @@ def reconcile(results: dict, official: list[dict]) -> list[dict]:
     rows = []
     for row in official:
         key = (row["measure_id"], int(row["year"]))
-        our = ours.get(key)
+        figure = ours.get(key) or {}
+        our = figure.get("value_bn")
         value = row.get("official_value_bn", "").strip()
         theirs = float(value) if value else None
         gap = gap_pct = None
         flag = ""
-        if our is None or theirs is None:
+        if figure.get("withheld"):
+            # Below the floor: no figure of ours to set beside theirs.
+            flag = f"ours withheld: {figure['withheld']}"
+        elif our is None or theirs is None:
             flag = "no figure to compare"
         else:
             gap = round(our - theirs, 3)

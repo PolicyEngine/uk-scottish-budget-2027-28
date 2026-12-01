@@ -25,8 +25,8 @@ export default function ScotlandVsRestOfUk({ rows, year }) {
             {mine.map((r) => (
               <tr key={r.scenario}>
                 <th scope="row">{SCENARIO[r.scenario]}</th>
-                <td>{formatShare(r.share_paying_less)}</td>
-                <td>{formatShare(r.share_paying_more)}</td>
+                <td>{r.withheld ? "withheld" : formatShare(r.share_paying_less)}</td>
+                <td>{r.withheld ? "withheld" : formatShare(r.share_paying_more)}</td>
               </tr>
             ))}
           </tbody>

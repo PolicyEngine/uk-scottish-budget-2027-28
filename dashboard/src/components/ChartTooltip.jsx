@@ -9,7 +9,7 @@ export default function ChartTooltip({ active, payload, label, format, labelForm
       <p className="mb-1 text-sm font-semibold">{labelFormat ? labelFormat(label) : label}</p>
       {payload.map((p) => (
         <p key={p.dataKey} className="text-sm">
-          {p.name}: {format(p.value, p.payload)}
+          {p.name}: {format(p.value, p.payload, p.dataKey)}
         </p>
       ))}
     </div>

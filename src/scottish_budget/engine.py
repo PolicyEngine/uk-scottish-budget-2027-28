@@ -24,6 +24,7 @@ installed.
 """
 
 import contextlib
+import functools
 import hashlib
 import json
 import subprocess
@@ -41,6 +42,10 @@ from scottish_budget.data_build import (
 
 PACKAGES = ("policyengine", "policyengine-uk", "policyengine-core")
 ROOT = Path(__file__).resolve().parents[2]
+# Microcosm holds several household rows per survey household: the rows
+# made from one survey household share its id (#22). No engine variable
+# carries it, so it is read from the file the simulation loaded.
+SURVEY_HOUSEHOLD = "source_household_id"
 
 # What DATA_BUILD says each installed package must be.
 _PINNED_VERSIONS = {
@@ -384,6 +389,7 @@ def build_microsimulation(dataset_path=None, scenario=None):
             )
         source = bundle.get("runtime_dataset_source")
         uri = bundle.get("runtime_dataset_uri") or certified_uri
+        loaded = _managed_file(source)
     else:
         # Resolved, so the string policyengine.py loads is the file hashed
         # here, never a managed dataset name.
@@ -397,6 +403,8 @@ def build_microsimulation(dataset_path=None, scenario=None):
         bundle = dict(getattr(sim, "policyengine_bundle", {}) or {})
         source = repo_path(path)
         uri = certified_uri
+        loaded = path
+    sim.scottish_budget_dataset_file = loaded
     sim.scottish_budget_provenance = {
         "runtime_dataset": DATA_BUILD.id,
         "runtime_dataset_uri": uri,
@@ -416,3 +424,60 @@ def build_microsimulation(dataset_path=None, scenario=None):
 def simulation_provenance(sim) -> dict:
     """The dataset fields recorded on a simulation built here."""
     return dict(getattr(sim, "scottish_budget_provenance", {}) or {})
+
+
+def _managed_file(source) -> Path:
+    """The local file policyengine.py loaded. It reports the path it was
+    given, relative to the repository root, where runs call it."""
+    if not source or "://" in str(source):
+        raise DatasetMismatch(
+            "policyengine.py did not report a local dataset file, so survey "
+            "households cannot be counted."
+        )
+    path = Path(source)
+    return path if path.is_absolute() else ROOT / path
+
+
+@functools.lru_cache(maxsize=2)
+def survey_household_table(path: str) -> tuple:
+    """``(household_id, source_household_id)`` arrays from the household
+    table of the dataset file at ``path``, sorted by ``household_id``."""
+    import numpy as np
+    import pandas as pd
+
+    # Read-only: the file may be a download policyengine.py made unwritable.
+    with pd.HDFStore(path, mode="r") as store:
+        table = store["household"]
+    if SURVEY_HOUSEHOLD not in table.columns:
+        raise DatasetMismatch(
+            f"{repo_path(path)} has no {SURVEY_HOUSEHOLD} column, so the "
+            "disclosure floor cannot count survey households."
+        )
+    ids = table["household_id"].to_numpy()
+    if len(np.unique(ids)) != len(ids):
+        raise DatasetMismatch(
+            f"household_id is not unique in {repo_path(path)}."
+        )
+    order = np.argsort(ids, kind="stable")
+    return ids[order], table[SURVEY_HOUSEHOLD].to_numpy()[order]
+
+
+def survey_household_ids(sim, year, map_to="household"):
+    """Each household's survey household (``source_household_id``), in
+    the simulation's order of households, or of people with
+    ``map_to="person"`` (each takes their household's), from the file it
+    loaded. Every year has the same households."""
+    import numpy as np
+
+    path = sim.scottish_budget_dataset_file
+    ids, sources = survey_household_table(str(path))
+    wanted = np.asarray(
+        sim.calculate("household_id", year, map_to=map_to).values
+    )
+    at = np.minimum(np.searchsorted(ids, wanted), max(len(ids) - 1, 0))
+    if not len(ids) or not (ids[at] == wanted).all():
+        raise DatasetMismatch(
+            f"Households in the {year} simulation are missing from the "
+            f"household table of {repo_path(path)}."
+        )
+    return sources[at]

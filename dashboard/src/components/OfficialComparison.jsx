@@ -7,8 +7,8 @@ export default function OfficialComparison({ measures, costings, year }) {
     .filter((c) => c.year === year)
     .map((c) => {
       const m = measures.find((x) => x.id === c.measure_id);
-      const ours = m?.budgetary_impact?.find((f) => f.year === year)?.value_bn ?? null;
-      return { ...c, name: m?.name ?? c.measure_id, ours };
+      const figure = m?.budgetary_impact?.find((f) => f.year === year);
+      return { ...c, name: m?.name ?? c.measure_id, ours: figure?.value_bn ?? null, withheld: Boolean(figure?.withheld) };
     });
   return (
     <section className="panel" aria-labelledby="official-heading">
@@ -29,7 +29,7 @@ export default function OfficialComparison({ measures, costings, year }) {
             {rows.map((r) => (
               <tr key={r.measure_id}>
                 <th scope="row">{r.name}</th>
-                <td>{formatBn(r.ours)}</td>
+                <td>{r.withheld ? "withheld" : formatBn(r.ours)}</td>
                 <td>{formatBn(r.official_value_bn)}</td>
                 <td>{r.basis}</td>
               </tr>

@@ -1,0 +1,146 @@
+"""What a partial was computed from, so that a stale one is refused.
+
+``combine`` matches a partial to its measure by id. Without more, a figure
+made before a correction (G5), or before the forecast overlay changed,
+would still pass. So each partial records two fingerprints: one of its
+measure's definition and one of the forecast. ``combine`` refuses a partial
+whose fingerprints no longer match the registry and the forecast as they
+stand. Structural measures keep their values in their modifier's code and
+defaults, so a modifier is read by its source, defaults and captured values,
+and a measure module's whole source is read. Nothing here needs the engine:
+the engine and data pair is checked separately.
+"""
+
+import functools
+import hashlib
+import importlib.util
+import inspect
+import json
+import sys
+from pathlib import Path
+
+from scottish_budget.forecast import forecast_parameter_changes
+
+PACKAGE = "scottish_budget"
+MEASURE_MODULES = "scottish_budget.measures."
+SIMPLE = (str, int, float, bool, type(None))
+
+
+def _digest(body) -> str:
+    text = json.dumps(body, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _source(obj):
+    try:
+        return inspect.getsource(obj)
+    except (OSError, TypeError):
+        return None
+
+
+def _ours(value, fn) -> bool:
+    """A function of this package, or of the module ``fn`` is in."""
+    target = value.func if isinstance(value, functools.partial) else value
+    if not inspect.isfunction(target):
+        return False
+    module = target.__module__ or ""
+    return module.startswith(PACKAGE) or module == fn.__module__
+
+
+def _function(fn, seen):
+    name = f"{fn.__module__}.{fn.__qualname__}"
+    if name in seen:
+        return name
+    seen.add(name)
+    module = fn.__module__ or ""
+    if module.startswith(MEASURE_MODULES) and module in sys.modules:
+        source = _source(sys.modules[module])
+    else:
+        source = _source(fn)
+    used = {}
+    for global_name in fn.__code__.co_names:
+        if global_name not in fn.__globals__:
+            continue
+        value = fn.__globals__[global_name]
+        if isinstance(value, (*SIMPLE, list, tuple, dict)) or _ours(value, fn):
+            used[global_name] = _describe(value, seen)
+    closure = []
+    for cell in fn.__closure__ or ():
+        try:
+            closure.append(_describe(cell.cell_contents, seen))
+        except ValueError:  # an empty cell
+            closure.append(None)
+    return {
+        "function": name,
+        "source": source,
+        "defaults": _describe(fn.__defaults__, seen),
+        "kwdefaults": _describe(fn.__kwdefaults__, seen),
+        "closure": closure,
+        "globals": used,
+    }
+
+
+def _describe(obj, seen):
+    """What ``obj`` computes, as JSON-able data that is the same in every
+    process (no object ids)."""
+    if isinstance(obj, SIMPLE):
+        return obj
+    if isinstance(obj, (list, tuple)):
+        return [_describe(x, seen) for x in obj]
+    if isinstance(obj, (set, frozenset)):
+        items = (_describe(x, seen) for x in obj)
+        return sorted(
+            json.dumps(x, sort_keys=True, default=str) for x in items
+        )
+    if isinstance(obj, dict):
+        return {str(k): _describe(v, seen) for k, v in obj.items()}
+    if isinstance(obj, functools.partial):
+        return {
+            "partial": _describe(obj.func, seen),
+            "args": _describe(obj.args, seen),
+            "keywords": _describe(obj.keywords, seen),
+        }
+    if inspect.isfunction(obj):
+        return _function(obj, seen)
+    kind = obj if isinstance(obj, type) else type(obj)
+    return f"{kind.__module__}.{kind.__qualname__}"
+
+
+def measure_fingerprint(measure) -> str:
+    """A digest of what a measure's figures are computed from."""
+    reform = measure.reform
+    seen = set()
+    return _digest(
+        {
+            field: _describe(getattr(reform, field), seen)
+            for field in (
+                "parameter_changes",
+                "baseline_parameter_changes",
+                "parameter_changes_factory",
+                "simulation_modifier",
+                "baseline_simulation_modifier",
+            )
+        }
+    )
+
+
+# The code that turns simulations into a partial's figures and floors them.
+PIPELINE_MODULES = ("scottish_budget.national", "scottish_budget.publication")
+
+
+def pipeline_fingerprint() -> str:
+    """A digest of the code that computes and floors a partial's figures,
+    and of the floors, so partials made under other rules are refused."""
+    from scottish_budget.publication import FLOORS_FILE
+
+    body = {
+        name: Path(importlib.util.find_spec(name).origin).read_text()
+        for name in PIPELINE_MODULES
+    }
+    body["floors"] = FLOORS_FILE.read_text()
+    return _digest(body)
+
+
+def forecast_fingerprint() -> str:
+    """A digest of the forecast overlay every simulation is built on."""
+    return _digest(forecast_parameter_changes())

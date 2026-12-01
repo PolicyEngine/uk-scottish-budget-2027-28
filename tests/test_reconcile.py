@@ -89,3 +89,26 @@ def test_big_gaps_need_a_reason_and_cause(tmp_path, template):
     )
     rows = reconcile(results, read_official(_write(tmp_path, official)))
     assert unreasoned(rows) == []
+
+
+def test_a_withheld_figure_is_flagged_not_compared(tmp_path, template):
+    results = placeholder_results()
+    row = next(
+        m for m in results["measures"] if m["id"] == "starter_basic_thresholds"
+    )
+    row["budgetary_impact"][0].update(
+        value_bn=None,
+        survey_households=None,
+        withheld="fewer than 3 survey households",
+    )
+    official = [
+        {
+            "measure_id": "starter_basic_thresholds",
+            "year": "2027",
+            "official_value_bn": "-0.5",
+        }
+    ]
+    (got,) = reconcile(results, read_official(_write(tmp_path, official)))
+    assert got["flag"] == "ours withheld: fewer than 3 survey households"
+    assert got["our_value_bn"] is None and got["gap_bn"] is None
+    assert unreasoned([got]) == []

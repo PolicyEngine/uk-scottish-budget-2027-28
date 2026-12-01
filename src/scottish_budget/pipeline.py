@@ -32,10 +32,17 @@ from scottish_budget.engine import (
     pinned_dataset,
     repo_path,
 )
+from scottish_budget.fingerprint import (
+    forecast_fingerprint,
+    measure_fingerprint,
+    pipeline_fingerprint,
+)
 from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
 from scottish_budget.publication import (
+    BAND_30_PLUS,
     DISCLOSURE_FLOOR,
+    HEADLINE_FLOOR,
     apply_floor,
     manifest,
     validate_results,
@@ -104,6 +111,8 @@ def _measure_row(m: Measure) -> dict:
                 "year": y,
                 "label": fiscal_year_label(y),
                 "value_bn": _placeholder_amount(m, y),
+                # Illustrative, as the figure is.
+                "survey_households": BAND_30_PLUS,
             }
             for y in POLICY_YEARS
         ]
@@ -141,6 +150,9 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                 seed = _seed(row["id"], year, decile)
                 # A household's gain is the government's cost.
                 gain = -sign * (seed % 200 + 1) / 4
+                # Illustrative: some top-decile cells rest on too few survey
+                # households, to show a withheld cell.
+                thin = decile == 10 and seed % 5 == 0
                 cells.append(
                     {
                         "measure_id": row["id"],
@@ -148,11 +160,7 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                         "decile": decile,
                         "avg_change_gbp": round(gain, 2),
                         "pct_change": round(gain / 400, 3),
-                        # Illustrative: some top-decile cells sit below the
-                        # floor to show a withheld cell.
-                        "n_records": 6
-                        if (decile == 10 and seed % 5 == 0)
-                        else 700,
+                        "n_survey_households": 2 if thin else 150,
                     }
                 )
     return apply_floor(cells)
@@ -201,6 +209,7 @@ def placeholder_results() -> dict:
             "basis": BASIS,
             "years": _years_meta(),
             "disclosure_floor": DISCLOSURE_FLOOR,
+            "headline_floor": HEADLINE_FLOOR,
         },
         "measures": rows,
         "decile_impact": _placeholder_cells(rows),
@@ -229,8 +238,11 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
             f"{measure_id} is still a placeholder: set its values from the "
             "statement and placeholder=False first (G1)."
         )
+    # Read before the run, so it is what the run was made from.
+    fingerprint = partial_fingerprint(m)
     partial = run_measure(m, dataset_path)
     partial["versions"] = installed_versions()
+    partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{measure_id}.json"
     path.write_text(json.dumps(partial, indent=2) + "\n")
@@ -260,9 +272,11 @@ def run_package(
     measures = package_measures(provisional)
     if not measures:
         raise CombineError("No measure to run as a package.")
+    fingerprint = package_fingerprint(measures)
     partial = engine_package(measures, dataset_path)
     partial["versions"] = installed_versions()
     partial["provisional"] = provisional
+    partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{PACKAGE_ID}.json"
     path.write_text(json.dumps(partial, indent=2) + "\n")
@@ -338,6 +352,49 @@ def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
         }
         for row in read_official(path)
     ]
+
+
+def partial_fingerprint(m) -> dict:
+    """What a run of ``m`` is made from: its definition, the forecast, and
+    the code that computes and floors its figures."""
+    return {
+        "measure": measure_fingerprint(m),
+        "forecast": forecast_fingerprint(),
+        "pipeline": pipeline_fingerprint(),
+    }
+
+
+def package_fingerprint(measures) -> dict:
+    """What a package run of ``measures`` is made from."""
+    return {
+        "measures": {m.id: measure_fingerprint(m) for m in measures},
+        "forecast": forecast_fingerprint(),
+        "pipeline": pipeline_fingerprint(),
+    }
+
+
+def stale_partials(partials: dict, package, scored) -> list[str]:
+    """The partials made from another definition of their measure, on
+    another forecast, or by other code than the registry, the overlay and
+    the pipeline hold now: a figure from before a correction (G5), a
+    forecast change or a change to how figures are floored. A partial with
+    no fingerprint, or an older kind of one, is stale too."""
+    stale = [
+        m.id
+        for m in scored
+        if partials[m.id].get("fingerprint") != partial_fingerprint(m)
+    ]
+    if package is not None and (
+        package.get("fingerprint") != package_fingerprint(scored)
+    ):
+        stale.append(PACKAGE_ID)
+    return stale
+
+
+def _public(rows: list[dict]) -> list[dict]:
+    """Rows as published. The row count (``n_records``: Microcosm rows,
+    several to a survey household) stays in the partials."""
+    return [{k: v for k, v in r.items() if k != "n_records"} for r in rows]
 
 
 def read_partials(out_dir=PARTIAL_DIR) -> dict[str, dict]:
@@ -497,7 +554,7 @@ def combine(
                 row["status"] = "published"
             if signed or provisional:
                 row["budgetary_impact"] = partial["budgetary_impact"]
-                cells += partial["decile_impact"]
+                cells += _public(partial["decile_impact"])
                 scored.append(m)
             else:
                 row["reason"] = "Awaiting sign-off after reconciliation."
@@ -512,10 +569,18 @@ def combine(
             )
         # Winners and losers, poverty and the rest do not add up across
         # measures, so they come from the package run only.
-        winners = package["winners_losers"]
-        poverty = package["poverty"]
-        bands = package.get("council_tax_bands", [])
-        versus = package.get("scotland_vs_rest_of_uk", [])
+        winners = _public(package["winners_losers"])
+        poverty = _public(package["poverty"])
+        bands = _public(package.get("council_tax_bands", []))
+        versus = _public(package.get("scotland_vs_rest_of_uk", []))
+    stale = stale_partials(partials, package, scored)
+    if stale:
+        raise CombineError(
+            "These partials were made from another definition of the "
+            "measure or on another forecast than the registry and the "
+            f"overlay hold now: {', '.join(stale)}. Re-run each one (the "
+            "package with `make package`), then combine."
+        )
     engine = _engine_meta(
         {**partials, **({PACKAGE_ID: package} if package else {})}
     )
@@ -539,6 +604,7 @@ def combine(
             "basis": BASIS,
             "years": _years_meta(),
             "disclosure_floor": DISCLOSURE_FLOOR,
+            "headline_floor": HEADLINE_FLOOR,
         },
         "measures": rows,
         "decile_impact": cells,
