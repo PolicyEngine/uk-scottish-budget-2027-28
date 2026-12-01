@@ -43,6 +43,7 @@ SMOKE_HOUSEHOLD = {
     "tenure": "RENT_FROM_COUNCIL",
     "monthly_rent": 550,
     "council_tax_band": "B",
+    "council_tax": 1_200,
     "claims_universal_credit": True,
 }
 

@@ -24,10 +24,14 @@ from scottish_budget.calculator import (  # noqa: E402
     SCOTTISH_COUNCILS,
     HouseholdImpactRequest,
     Runner,
+    council_tax_estimate,
     household_impact,
 )
 from scottish_budget.household import presets  # noqa: E402
 from scottish_budget.measure_templates import threshold_change  # noqa: E402
+from scottish_budget.measures.council_tax_freeze import (  # noqa: E402
+    council_tax_growth_change,
+)
 from scottish_budget.models import Reform  # noqa: E402
 from scottish_budget.reforms import SCP, Measure  # noqa: E402
 
@@ -150,9 +154,100 @@ def test_the_calculator_agrees_with_the_example_households(monkeypatch):
         "council_tax_band": situation["households"]["household"][
             "council_tax_band"
         ][str(YEAR)],
+        # The example households carry no council tax bill
+        "council_tax": 0,
     }
     calculated = answer(same_household)["figures"]
     assert calculated == {k: row[k] for k in calculated}
+
+
+# A single earner whose income is too high for Council Tax Reduction
+EARNER = {
+    "age": 45,
+    "employment_income": 48_000,
+    "tenure": "OWNED_WITH_MORTGAGE",
+    "council_tax_band": "D",
+    "claims_universal_credit": True,
+}
+
+
+def council_tax_measure(cash_growth: float) -> Measure:
+    """Bills grow by ``cash_growth`` in cash in 2027-28 (0 is a freeze), as
+    the registry's helper writes it (measures/council_tax_freeze.py)."""
+    return Measure(
+        reform=Reform(
+            id="council_tax_test",
+            name="Council tax growth held",
+            parameter_changes=council_tax_growth_change(
+                "scotland", YEAR, cash_growth
+            ),
+        ),
+        route="dashboard-structural",
+        cause="data_calibration",
+        likelihood="high",
+        topic="council_tax",
+        basis_note="",
+        placeholder=False,
+        publish=True,
+    )
+
+
+def council_tax_row(result) -> dict:
+    return next(
+        row for row in result["programmes"] if row["id"] == "council_tax"
+    )
+
+
+def test_a_freeze_keeps_this_years_bill_and_current_law_raises_it(monkeypatch):
+    install(monkeypatch, council_tax_measure(0.0))
+    result = answer({**EARNER, "council_tax": 1_500})
+    row = council_tax_row(result)
+    assert row["reform"] == pytest.approx(1_500, abs=0.01)
+    assert row["baseline"] > 1_500
+    # The household keeps what it no longer pays
+    assert result["figures"]["change"] == pytest.approx(
+        row["baseline"] - row["reform"], abs=0.02
+    )
+
+
+def test_a_cap_grows_this_years_bill_by_the_capped_rate(monkeypatch):
+    install(monkeypatch, council_tax_measure(0.025))
+    row = council_tax_row(answer({**EARNER, "council_tax": 1_500}))
+    assert row["reform"] == pytest.approx(1_500 * 1.025, abs=0.01)
+
+
+def test_council_tax_reduction_takes_part_of_a_freeze(monkeypatch):
+    install(monkeypatch, council_tax_measure(0.0))
+    full = answer({**EARNER, "council_tax": 1_500})
+    reduced = answer({**LONE_PARENT_ON_UC, "council_tax": 1_500})
+    assert "council_tax_benefit" in {
+        row["id"] for row in reduced["programmes"]
+    } or any(
+        "reduction" in row["label"].lower() for row in reduced["programmes"]
+    )
+    assert reduced["figures"]["change"] < full["figures"]["change"]
+
+
+def test_an_unknown_bill_is_the_councils_band_d_times_the_bands_ratio(
+    template,
+):
+    from policyengine_uk.system import system
+
+    amounts = system.parameters("2026-01-01").gov.local_authorities
+    band_d = float(amounts.council_tax.band_d.amounts._children["FIFE"])
+    bill_d, basis = council_tax_estimate("FIFE", "D")
+    bill_h, _ = council_tax_estimate("FIFE", "H")
+    assert basis == "council"
+    assert bill_d == pytest.approx(band_d, abs=0.01)
+    assert bill_h / bill_d == pytest.approx(882 / 360, rel=1e-4)
+    assert council_tax_estimate(None, "D")[1] == "scotland"
+    result = answer({**EARNER, "local_authority": "FIFE"})
+    assert result["council_tax"] == {
+        "year_label": "2026-27",
+        "bill": pytest.approx(band_d, abs=0.01),
+        "basis": "council",
+    }
+    assert council_tax_row(result)["baseline"] > band_d
 
 
 def test_a_young_person_counts_only_in_full_time_education(template):

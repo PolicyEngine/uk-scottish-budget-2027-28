@@ -197,6 +197,8 @@ def test_not_claiming_universal_credit_sets_take_up_off():
         ({"student_loan_plan": "PLAN_3"}, "student_loan_plan"),
         ({"care_hours_per_week": 200}, "care_hours_per_week"),
         ({"region": "LONDON"}, "region"),
+        ({"council_tax": -1}, "council_tax"),
+        ({"council_tax": 1_000_000}, "council_tax"),
     ],
 )
 def test_answers_out_of_range_are_refused_naming_the_field(household, field):
@@ -365,6 +367,60 @@ def test_the_rest_of_uk_twin_differs_only_by_the_tax_schedule(registry):
     for name, person in twin["situation"]["people"].items():
         assert person.pop(SCOTTISH_TAX_INPUT) == {y: False}
     assert twin["situation"] == reform["situation"]
+
+
+def test_every_run_starts_from_the_bill_entered(registry):
+    jobs = []
+
+    def recording(job):
+        jobs.append(job)
+        return stand_in(job)
+
+    answer = household_impact(
+        HouseholdImpactRequest(
+            household={"council_tax": 1_500}, include=["by_measure"]
+        ),
+        "provisional",
+        Runner(run_one=recording),
+    )
+    assert all(job["council_tax"] == {"bill": 1_500} for job in jobs)
+    assert len(jobs) == 5  # the three runs and one per measure
+    assert answer["council_tax"] == {
+        "year_label": "2026-27",
+        "bill": 1_500,
+        "basis": "entered",
+    }
+
+
+def test_an_unknown_bill_is_estimated_from_the_council_and_band(registry):
+    jobs = []
+
+    def recording(job):
+        jobs.append(job)
+        return stand_in(job)
+
+    runner = Runner(run_one=recording)
+    with_council = household_impact(
+        HouseholdImpactRequest(
+            household={"local_authority": "FIFE", "council_tax_band": "C"}
+        ),
+        "provisional",
+        runner,
+    )
+    assert jobs[0]["council_tax"] == {
+        "estimate": {"local_authority": "FIFE", "band": "C"}
+    }
+    assert with_council["council_tax"]["basis"] == "council"
+    without = household_impact(HouseholdImpactRequest(), "provisional", runner)
+    assert without["council_tax"]["basis"] == "scotland"
+    # A bill of 0 (an exempt household) is a bill, not an unknown
+    nothing = household_impact(
+        HouseholdImpactRequest(household={"council_tax": 0}),
+        "provisional",
+        runner,
+    )
+    assert nothing["council_tax"]["basis"] == "entered"
+    assert nothing["council_tax"]["bill"] == 0
 
 
 # --- The runner ---------------------------------------------------------

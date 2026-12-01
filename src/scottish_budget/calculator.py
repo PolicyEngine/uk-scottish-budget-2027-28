@@ -42,7 +42,11 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from scottish_budget.data_limits import blocking_limits
-from scottish_budget.household import figure_jobs, figures
+from scottish_budget.household import (
+    COUNCIL_TAX_BASE_YEAR,
+    figure_jobs,
+    figures,
+)
 from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS, fiscal_year_label
 
 MODES = ("published", "provisional", "placeholder")
@@ -102,6 +106,7 @@ def calculator_measures(mode: str = "published") -> list:
 MAX_AMOUNT = 10_000_000
 MAX_RENT_A_MONTH = 100_000
 MAX_SPENDING = 100_000
+MAX_COUNCIL_TAX = 100_000
 OLDEST_CHILD_AGE = 19
 YOUNG_PERSON_AGE = 16
 MAX_CHILDREN = 10
@@ -221,6 +226,63 @@ class HouseholdAnswers(BaseModel):
     fuel_spending: float = _amount(
         top=MAX_SPENDING, description="Petrol and diesel, £ a year"
     )
+    council_tax: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=MAX_COUNCIL_TAX,
+        description=(
+            "The household's council tax for 2026-27, £ a year, before any "
+            "Council Tax Reduction and without water and sewerage charges. "
+            "It is grown to the year asked about by each side's council tax "
+            "growth, so a freeze or a cap shows. Left out: estimated from "
+            "the council's Band D and the band (council_tax_estimate)."
+        ),
+    )
+
+
+# Scotland's average Band D council tax for 2026-27, £ a year, for a
+# household that names no council: Scottish Government, Council Tax
+# datasets, "Band D Council Tax 1996-97 to 2026-27", excluding water and
+# sewerage, as the UK Autumn Budget 2026 dashboard uses it.
+# https://www.gov.scot/publications/council-tax-datasets/
+SCOTLAND_BAND_D_2026 = 1_653.44
+
+
+def council_tax_estimate(
+    local_authority: Optional[str], band: str
+) -> tuple[float, str]:
+    """A household's council tax for 2026-27, £ a year, when it does not
+    say: the council's own Band D for 2026-27 (policyengine-uk's table,
+    without water and sewerage), or Scotland's average without a council,
+    times the band's statutory ratio to Band D (policyengine-uk's Scottish
+    ratios), and the basis, "council" or "scotland". Before any discount or
+    Council Tax Reduction: policyengine-uk works out the reduction, and does
+    not model the single person discount."""
+    from policyengine_uk.system import system
+
+    council_tax = system.parameters(
+        f"{COUNCIL_TAX_BASE_YEAR}-01-01"
+    ).gov.local_authorities.council_tax
+    band_d, basis = SCOTLAND_BAND_D_2026, "scotland"
+    if local_authority is not None:
+        amount = council_tax.band_d.amounts._children.get(local_authority)
+        if amount:
+            band_d, basis = float(amount), "council"
+    ratio = float(getattr(council_tax.band_ratios.scotland, band))
+    return round(band_d * ratio, 2), basis
+
+
+def council_tax_spec(answers: "HouseholdAnswers") -> dict:
+    """The household's council tax as a run takes it: the bill as given,
+    or what to estimate it from (``run`` estimates it, with the engine)."""
+    if answers.council_tax is not None:
+        return {"bill": answers.council_tax}
+    return {
+        "estimate": {
+            "local_authority": answers.local_authority,
+            "band": answers.council_tax_band,
+        }
+    }
 
 
 def _person(year: str, **values) -> dict:
@@ -364,21 +426,36 @@ class MeasuresMismatch(ValueError):
 # --- Runs ---------------------------------------------------------------
 
 
+def resolve_council_tax(spec: Optional[dict]) -> Optional[float]:
+    """A run's council tax for 2026-27 (``council_tax_spec``): the bill as
+    given, or the estimate; None for a household without one."""
+    if not spec:
+        return None
+    if "bill" in spec:
+        return float(spec["bill"])
+    return council_tax_estimate(**spec["estimate"])[0]
+
+
 def run(job: dict) -> dict:
     """One simulation: ``job`` is ``{situation, year, measures (ids),
-    programmes}``. Module-level, plain data in and out, so a worker process
-    can run it. The measures are looked up in the registry here, in the
-    process that runs them."""
+    programmes, council_tax}``. Module-level, plain data in and out, so a
+    worker process can run it. The measures are looked up in the registry
+    here, in the process that runs them, and an unknown council tax bill is
+    estimated here, with the engine."""
     from scottish_budget.household import calculate
     from scottish_budget.reforms import measure
 
     reforms = [measure(measure_id).reform for measure_id in job["measures"]]
-    return calculate(
+    bill = resolve_council_tax(job.get("council_tax"))
+    out = calculate(
         job["situation"],
         job["year"],
         reforms,
         programmes=job.get("programmes", False),
+        council_tax_bill=bill,
     )
+    out["council_tax_bill"] = bill
+    return out
 
 
 def _watch_parent(parent: int, every: float = 1.0) -> None:
@@ -575,12 +652,16 @@ def household_impact(
         raise MeasuresMismatch(request.measures, ids)
     year = request.year
     situation = household_situation(request.household, year)
+    # Every run of the household has the same council tax for 2026-27,
+    # grown to the year by its own side's growth
+    council_tax = council_tax_spec(request.household)
     jobs = [
         {
             "situation": people,
             "year": year,
             "measures": list(measures),
             "programmes": index < 2,
+            "council_tax": council_tax,
         }
         for index, (people, measures) in enumerate(
             figure_jobs(situation, year, ids)
@@ -594,11 +675,19 @@ def household_impact(
                 "year": year,
                 "measures": [measure_id],
                 "programmes": False,
+                "council_tax": council_tax,
             }
             for measure_id in ids
         ]
     answers = runner.run_many(jobs, timeout=timeout)
     base, new, twin_new = (a["household_net_income"] for a in answers[:3])
+    bill = answers[0].get("council_tax_bill")
+    if "bill" in council_tax:
+        basis = "entered"
+    elif request.household.local_authority is not None:
+        basis = "council"
+    else:
+        basis = "scotland"
     result = {
         "year": year,
         "year_label": fiscal_year_label(year),
@@ -612,6 +701,15 @@ def household_impact(
         "programmes": programme_changes(
             answers[0]["programmes"], answers[1]["programmes"]
         ),
+        # The council tax the household started from: its 2026-27 bill,
+        # entered or estimated from its council's Band D (or Scotland's
+        # average) and band. The programmes give it for the year asked
+        # about, under current law and with the measures.
+        "council_tax": {
+            "year_label": fiscal_year_label(COUNCIL_TAX_BASE_YEAR),
+            "bill": None if bill is None else round(bill, 2),
+            "basis": basis,
+        },
         "by_measure": None,
         "interaction": None,
     }
