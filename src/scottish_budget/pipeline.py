@@ -399,19 +399,24 @@ def package_fingerprint(measures) -> dict:
     }
 
 
-def stale_partials(partials: dict, package, scored) -> list[str]:
+def stale_partials(
+    partials: dict, package, scored, packaged=None
+) -> list[str]:
     """The partials made from another definition of their measure, on
     another forecast, or by other code than the registry, the overlay and
     the pipeline hold now: a figure from before a correction (G5), a
     forecast change or a change to how figures are floored. A partial with
-    no fingerprint, or an older kind of one, is stale too."""
+    no fingerprint, or an older kind of one, is stale too. ``packaged``
+    are the package run's measures (``scored`` unless some have not run
+    yet)."""
+    packaged = scored if packaged is None else packaged
     stale = [
         m.id
         for m in scored
         if partials[m.id].get("fingerprint") != partial_fingerprint(m)
     ]
     if package is not None and (
-        package.get("fingerprint") != package_fingerprint(scored)
+        package.get("fingerprint") != package_fingerprint(packaged)
     ):
         stale.append(PACKAGE_ID)
     return stale
@@ -567,10 +572,20 @@ def combine(
     dropped = [m.id for m in MEASURES if m.placeholder]
     kept = [m for m in MEASURES if not m.placeholder]
     rows, cells, winners, poverty, scored = [], [], [], [], []
+    not_yet_run = []
     for m in kept:
         row = _measure_row(m)
         partial = partials.get(m.id)
         if row["status"] == "provisional":
+            if partial is None and provisional:
+                # A partial G2: this measure's run has not finished. It is
+                # listed as not yet run, with no figure, and combine runs
+                # again once it has.
+                row["status"] = "pending"
+                row["reason"] = "Not run yet."
+                not_yet_run.append(m)
+                rows.append(row)
+                continue
             if partial is None:
                 raise CombineError(
                     f"{m.id} is computable but has no partial: run it first."
@@ -591,9 +606,14 @@ def combine(
             "child poverty, council tax bands, Scotland against the rest "
             "of the UK): run `make package MODE=final`, then combine."
         )
+    # The package run covers every measure the file would score, including
+    # those whose own run has not finished at a partial G2.
+    packaged = scored + not_yet_run
     bands, versus = [], []
     if package is not None:
-        if sorted(package.get("measures", [])) != sorted(m.id for m in scored):
+        if sorted(package.get("measures", [])) != sorted(
+            m.id for m in packaged
+        ):
             raise CombineError(
                 "The package run covers other measures than this file: "
                 "re-run the package in this file's mode (`make package "
@@ -605,7 +625,7 @@ def combine(
         poverty = _public(package["poverty"])
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
-    stale = stale_partials(partials, package, scored)
+    stale = stale_partials(partials, package, scored, packaged)
     if stale:
         raise CombineError(
             "These partials were made from another definition of the "
@@ -663,6 +683,7 @@ def combine(
         "dataset": engine["dataset"],
         "dataset_sha256": engine["dataset_sha256"],
         "measures_scored": [m.id for m in scored],
+        "not_yet_run": [m.id for m in not_yet_run],
         "placeholders_dropped": dropped,
         "official_costings": {
             "path": repo_path(official),

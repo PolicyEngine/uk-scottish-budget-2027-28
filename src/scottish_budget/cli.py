@@ -118,6 +118,12 @@ def _combine(args) -> int:
                 "written": repo_path(path),
                 **manifest(results),
                 "official_costings": receipt["official_costings"],
+                # A partial G2: measures whose runs have not finished.
+                **(
+                    {"not_yet_run": receipt["not_yet_run"]}
+                    if receipt.get("not_yet_run")
+                    else {}
+                ),
             }
         )
     )

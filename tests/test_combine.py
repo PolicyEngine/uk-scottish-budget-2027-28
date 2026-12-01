@@ -260,10 +260,14 @@ def test_injected_household_functions_skip_the_engine_check(day, monkeypatch):
     )
 
 
-def test_computable_measure_without_a_partial_is_refused(day):
+def test_computable_measure_without_a_partial_is_refused_in_the_final_file(
+    day,
+):
+    """A provisional file lists it as not yet run (a partial G2); the
+    final file refuses it, signed off or not."""
     (day / "scp_increase.json").unlink()
     with pytest.raises(pipeline.CombineError, match="no partial"):
-        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+        pipeline.combine(out_dir=day, with_households=False)
 
 
 def _package(measure_ids):
@@ -319,6 +323,53 @@ def test_package_tables_come_from_the_package_run(day):
     assert results["poverty"][0]["change_count"] == -5000
     assert results["scotland_vs_rest_of_uk"][0]["share_paying_less"] == 0.55
     assert {c["measure_id"] for c in results["winners_losers"]} == {"package"}
+
+
+def test_a_partial_g2_lists_the_measures_not_yet_run(day):
+    """Drill 13: the package ran but two measures' own runs had not
+    finished, and combine --provisional stopped. It now writes the file,
+    with those measures listed as not yet run (Vahid, 1 December)."""
+    (day / "scp_increase.json").unlink()
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
+    )
+    results, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    validate_results(results)
+    rows = {m["id"]: m for m in results["measures"]}
+    assert rows["scp_increase"]["status"] == "pending"
+    assert rows["scp_increase"]["reason"] == "Not run yet."
+    assert rows["scp_increase"]["budgetary_impact"] is None
+    assert rows["starter_basic_thresholds"]["status"] == "provisional"
+    assert rows["starter_basic_thresholds"]["budgetary_impact"]
+    assert {c["measure_id"] for c in results["decile_impact"]} == {
+        "starter_basic_thresholds"
+    }
+    # The package covers both, so its tables stay.
+    assert {c["measure_id"] for c in results["winners_losers"]} == {"package"}
+    assert receipt["not_yet_run"] == ["scp_increase"]
+    assert receipt["measures_scored"] == ["starter_basic_thresholds"]
+
+
+def test_a_partial_g2_before_the_package_has_run(day):
+    (day / "scp_increase.json").unlink()
+    results, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert receipt["not_yet_run"] == ["scp_increase"]
+    assert results["winners_losers"] == [] and results["poverty"] == []
+
+
+def test_the_final_file_still_needs_every_run(day):
+    (day / "starter_basic_thresholds.json").unlink()
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds"]))
+    )
+    with pytest.raises(pipeline.CombineError, match="has no partial"):
+        pipeline.combine(
+            out_dir=day, calculate=fake_calculate, curve=lambda y, r: []
+        )
 
 
 def test_a_package_over_other_measures_is_refused(day):
