@@ -112,3 +112,20 @@ def test_a_withheld_figure_is_flagged_not_compared(tmp_path, template):
     assert got["flag"] == "ours withheld: fewer than 3 survey households"
     assert got["our_value_bn"] is None and got["gap_bn"] is None
     assert unreasoned([got]) == []
+
+
+def test_a_value_that_is_not_a_number_is_named(tmp_path):
+    """A figure copied from a PDF with a typographic minus sign is refused
+    with the line it is on, not a traceback (review of #28)."""
+    path = _write(
+        tmp_path,
+        [
+            {
+                "measure_id": "starter_basic_thresholds",
+                "year": "2027",
+                "official_value_bn": "−0.5",
+            }
+        ],
+    )
+    with pytest.raises(ReconcileError, match="line 2: official_value_bn"):
+        read_official(path)

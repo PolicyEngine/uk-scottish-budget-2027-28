@@ -54,6 +54,13 @@ def _generate(args) -> int:
         if args.reforms not in {m.id for m in MEASURES}:
             print(f"error: no measure {args.reforms!r}", file=sys.stderr)
             return 2
+    if args.package and args.reforms:
+        print(
+            "error: give --reforms ID or --package MODE, not both: the "
+            "package runs every measure in its mode.",
+            file=sys.stderr,
+        )
+        return 2
     if args.package:
         from scottish_budget.pipeline import run_package
 

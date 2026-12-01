@@ -111,3 +111,14 @@ def test_the_pipeline_is_read_with_its_floors(monkeypatch, tmp_path):
     more = (*fingerprint.PIPELINE_MODULES, "scottish_budget.years")
     monkeypatch.setattr(fingerprint, "PIPELINE_MODULES", more)
     assert fingerprint.pipeline_fingerprint() != before
+
+
+def test_the_pipeline_fingerprint_reads_the_counting_code():
+    """``engine.survey_household_ids`` reads the survey households every
+    floor counts, so its module is in the fingerprint (review of #28)."""
+    assert {
+        "scottish_budget.engine",
+        "scottish_budget.models",
+        "scottish_budget.national",
+        "scottish_budget.publication",
+    } <= set(fingerprint.PIPELINE_MODULES)

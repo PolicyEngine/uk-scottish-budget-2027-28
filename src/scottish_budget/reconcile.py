@@ -71,6 +71,16 @@ def read_official(path) -> list[dict]:
         cause = (row.get("cause") or "").strip()
         if cause and cause not in CAUSES:
             problems.append(f"line {i}: unknown cause {cause!r}")
+        value = (row.get("official_value_bn") or "").strip()
+        try:
+            if value:
+                float(value)
+        except ValueError:
+            problems.append(
+                f"line {i}: official_value_bn {value!r} is not a number "
+                "(a figure copied from a PDF may carry a typographic minus "
+                "sign or a thousands separator: type it plainly)"
+            )
     if problems:
         raise ReconcileError("; ".join(problems))
     return rows

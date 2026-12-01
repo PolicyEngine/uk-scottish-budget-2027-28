@@ -24,7 +24,7 @@ from pathlib import Path
 
 from scottish_budget import __version__
 from scottish_budget.data_build import DATA_BUILD, LABEL
-from scottish_budget.data_limits import blocking_limits
+from scottish_budget.data_limits import blocking_limits, data_limit
 from scottish_budget.engine import (
     check_engine,
     git_identity,
@@ -45,9 +45,15 @@ from scottish_budget.publication import (
     HEADLINE_FLOOR,
     apply_floor,
     manifest,
+    results_text,
     validate_results,
 )
-from scottish_budget.reforms import MEASURES, Measure, measure
+from scottish_budget.reforms import (
+    MEASURES,
+    Measure,
+    measure,
+    not_computable_reason,
+)
 from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -99,6 +105,10 @@ def _status(m: Measure) -> tuple[str, str | None]:
         return "pending", "The model cannot represent this measure yet."
     if m.placeholder:
         return "placeholder", None
+    if not_computable_reason(m) is not None:
+        # Out of placeholder but nothing to run yet (G1 not finished): no
+        # partial is expected and no figure is shown, never a £0 cost.
+        return "pending", "Not run yet: no parameter values or modifier."
     return "provisional", None
 
 
@@ -132,6 +142,13 @@ def _measure_row(m: Measure) -> dict:
         "status": status,
         "reason": reason,
         "basis_note": note,
+        # The data limits that leave the measure computable: the Method tab
+        # states them (a blocking limit's reason is the measure's reason).
+        "caveats": [
+            data_limit(i).reason
+            for i in m.data_limits
+            if not data_limit(i).blocks
+        ],
         "first_year": m.first_year,
         "placeholder": m.placeholder,
         "publish": m.publish,
@@ -238,9 +255,18 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
             f"{measure_id} is still a placeholder: set its values from the "
             "statement and placeholder=False first (G1)."
         )
+    reason = not_computable_reason(m)
+    if reason is not None:
+        raise CombineError(f"{measure_id} cannot be run: {reason}.")
     # Read before the run, so it is what the run was made from.
     fingerprint = partial_fingerprint(m)
     partial = run_measure(m, dataset_path)
+    if not any(partial.get("any_change", {}).values()):
+        raise CombineError(
+            f"{measure_id} changes no Scottish household's net income by "
+            "more than £1 in any policy year: check its values (G1) before "
+            "it is run again."
+        )
     partial["versions"] = installed_versions()
     partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -529,7 +555,7 @@ def combine(
     partials = read_partials(out_dir)
     if not partials:
         raise CombineError(
-            f"No partial files in {out_dir}: run "
+            f"No partial files in {repo_path(out_dir)}: run "
             "`scottish-budget generate --reforms ID` for each measure first."
         )
     package = partials.pop(PACKAGE_ID, None)
@@ -559,6 +585,12 @@ def combine(
             else:
                 row["reason"] = "Awaiting sign-off after reconciliation."
         rows.append(row)
+    if package is None and scored and not provisional:
+        raise CombineError(
+            "The final file needs the package run (winners and losers, "
+            "child poverty, council tax bands, Scotland against the rest "
+            "of the UK): run `make package MODE=final`, then combine."
+        )
     bands, versus = [], []
     if package is not None:
         if sorted(package.get("measures", [])) != sorted(m.id for m in scored):
@@ -579,7 +611,8 @@ def combine(
             "These partials were made from another definition of the "
             "measure or on another forecast than the registry and the "
             f"overlay hold now: {', '.join(stale)}. Re-run each one (the "
-            "package with `make package`), then combine."
+            "package with `make package MODE=provisional` for G2, "
+            "`MODE=final` for the final file), then combine."
         )
     engine = _engine_meta(
         {**partials, **({PACKAGE_ID: package} if package else {})}
@@ -646,5 +679,5 @@ def combine(
 
 def write(results: dict, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(results_text(results))
     return path

@@ -18,9 +18,10 @@ Scottish household net income.
 
 The disclosure floors count survey households (``survey_households``,
 ``weakest_side``), not Microcosm rows: several rows share one survey
-household (#22). Decile and band cells need 10, and the Scotland-wide
-figures (each measure's cost, winners and losers, child poverty, Scotland
-against the rest of the UK) need 3.
+household (#22). Every floor is 3, CD171's absolute floor, read from
+``dashboard/src/lib/disclosureFloors.json``: decile and band cells, and the
+Scotland-wide figures (each measure's cost, winners and losers, child
+poverty, Scotland against the rest of the UK).
 """
 
 import gc
@@ -183,8 +184,12 @@ def remainder_partners(counts, movers, floor) -> set:
 
 
 def summarise(measure_id: str, base: dict, reform: dict) -> dict:
-    """Costs, decile cells, winners and losers, child poverty."""
+    """Costs, decile cells, winners and losers, child poverty, and whether
+    any Scottish household's income changes by more than £1 in each year
+    (``any_change``, never published: ``run_one`` refuses a run that
+    changes nobody)."""
     figures, cells, winners, poverty = [], [], [], []
+    any_change = {}
     for year in POLICY_YEARS:
         b, r = base[year], reform[year]
         scot = b["in_scotland"]
@@ -205,6 +210,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
         )
         net = b["household_net_income"][scot]
         moved = (w > 0) & (np.abs(change) > CHANGE_THRESHOLD_GBP)
+        any_change[str(year)] = bool(moved.any())
         year_cells, movers = [], []
         for d in range(1, 11):
             mask = decile == d
@@ -300,6 +306,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
         "decile_impact": apply_floor(cells, DISCLOSURE_FLOOR),
         "winners_losers": apply_floor(winners, HEADLINE_FLOOR, HEADLINE_KEYS),
         "poverty": apply_floor(poverty, HEADLINE_FLOOR, HEADLINE_KEYS),
+        "any_change": any_change,
     }
 
 

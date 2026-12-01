@@ -142,6 +142,10 @@ def test_provisional_file_passes_validation(day):
 
 
 def test_final_file_shows_only_signed_off_figures(day):
+    # The final package covers the signed-off measures only.
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds"]))
+    )
     results, _ = pipeline.combine(
         out_dir=day, calculate=fake_calculate, curve=lambda y, r: []
     )
@@ -152,6 +156,15 @@ def test_final_file_shows_only_signed_off_figures(day):
     assert rows["scp_increase"]["budgetary_impact"] is None
     ids = {c["measure_id"] for c in results["decile_impact"]}
     assert ids == {"starter_basic_thresholds"}
+
+
+def test_a_final_file_needs_the_package_run(day):
+    """Without it, winners and losers, poverty, the council tax bands and
+    the rest-of-UK table would come out empty (review of #28)."""
+    with pytest.raises(pipeline.CombineError, match="MODE=final"):
+        pipeline.combine(
+            out_dir=day, calculate=fake_calculate, curve=lambda y, r: []
+        )
 
 
 def test_mixed_engine_pairs_are_refused(day):

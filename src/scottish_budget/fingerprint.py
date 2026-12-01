@@ -124,8 +124,15 @@ def measure_fingerprint(measure) -> str:
     )
 
 
-# The code that turns simulations into a partial's figures and floors them.
-PIPELINE_MODULES = ("scottish_budget.national", "scottish_budget.publication")
+# The code that builds the simulations, reads the survey households every
+# floor counts (``engine.survey_household_ids``), turns them into a
+# partial's figures and floors them, and the measure types it runs.
+PIPELINE_MODULES = (
+    "scottish_budget.engine",
+    "scottish_budget.models",
+    "scottish_budget.national",
+    "scottish_budget.publication",
+)
 
 
 def pipeline_fingerprint() -> str:

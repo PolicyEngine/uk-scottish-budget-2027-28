@@ -73,8 +73,10 @@ def test_no_internal_notes_or_jargon_in_public_text():
 
     for row in placeholder_results()["measures"]:
         assert "internal_note" not in row
-        for key in ("name", "description", "reason", "basis_note"):
-            text = row.get(key) or ""
+        texts = {k: row.get(k) or "" for k in ("name", "description")}
+        texts |= {k: row.get(k) or "" for k in ("reason", "basis_note")}
+        texts |= {f"caveat {i}": c for i, c in enumerate(row["caveats"])}
+        for key, text in texts.items():
             assert not re.search(
                 r"PLACEHOLDER|TRAP|measures/|\w+_\w+", text
             ), (
@@ -181,3 +183,65 @@ def test_validation_rejects_weights():
     results["households"][0]["household_weight"] = 1.0
     with pytest.raises(PublicationError, match="weight"):
         validate_results(results)
+
+
+def test_caveats_reach_the_file():
+    """Each data limit that leaves a measure computable is a caveat on its
+    row, which the Method tab states; a blocking limit is the reason
+    instead (review of #28 at db1be33)."""
+    from scottish_budget.data_limits import data_limit
+
+    rows = {m["id"]: m for m in placeholder_results()["measures"]}
+    for m in MEASURES:
+        expected = [
+            data_limit(i).reason
+            for i in m.data_limits
+            if not data_limit(i).blocks
+        ]
+        assert rows[m.id]["caveats"] == expected, m.id
+    assert any(row["caveats"] for row in rows.values())
+
+
+def test_public_text_says_person_rows_not_survey_records():
+    """Microcosm's rows are not survey records (María's review, #18)."""
+    assert "survey records" not in json.dumps(placeholder_results())
+
+
+def test_the_recorded_sha256_is_the_file_as_written(tmp_path):
+    """``results_sha256`` and the printed ``sha256`` are what ``shasum -a
+    256 results.json`` gives (review of #28)."""
+    import hashlib
+
+    from scottish_budget.pipeline import write
+    from scottish_budget.publication import manifest
+
+    results = placeholder_results()
+    path = write(results, tmp_path / "results.json")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert manifest(results)["sha256"] == digest
+
+
+def test_no_partials_names_the_folder_inside_the_repository():
+    from scottish_budget import engine
+
+    folder = engine.ROOT / "partials_for_a_test_that_never_exist"
+    with pytest.raises(CombineError) as caught:
+        combine(out_dir=folder)
+    assert str(engine.ROOT) not in str(caught.value)
+    assert "partials_for_a_test_that_never_exist" in str(caught.value)
+
+
+def test_generate_refuses_a_measure_and_the_package_together(capsys):
+    from scottish_budget import cli
+
+    code = cli.main(
+        [
+            "generate",
+            "--reforms",
+            "starter_basic_thresholds",
+            "--package",
+            "provisional",
+        ]
+    )
+    assert code == 2
+    assert "not both" in capsys.readouterr().err

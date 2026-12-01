@@ -7,12 +7,12 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, planned for 3 December 2
 ## What the dashboard will show
 
 - **Cost or yield** of each personal tax and benefit measure in 2027-28 and 2028-29, beside the Scottish Fiscal Commission's costing where one exists.
-- **Scottish income tax**: the 2026-27 and 2027-28 band schedules, marginal rates by gross income, and how much more or less an identical taxpayer pays in Scotland than in the rest of the UK.
-- **Who gains and who loses**: average change in net income by income decile and by family type, and the share of households better or worse off.
+- **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
+- **Who gains and who loses**: average change in net income by income decile and by council tax band, and the share of people better or worse off.
 - **Poverty**: the change in relative child poverty before and after housing costs.
 - **Social security**: Scottish Child Payment (including the under-one premium), carer payments and other Scottish payments the model covers.
-- **Council tax**: any payment keyed on council tax band, a freeze or cap on bills, and Bands I and J (from April 2028).
-- **Household examples**: net income for a set of example households in 2026-27 and 2027-28, with the rest-of-UK equivalent.
+- **Council tax**: any payment keyed on council tax band, and a freeze or cap on bills. Bands I and J (from April 2028) are listed as not computable, with the reason.
+- **Household examples**: net income for a set of example households in 2027-28, with the rest-of-UK equivalent.
 - **Method and data**: what is modelled, what is not, and why.
 
 ## Method in brief
@@ -43,7 +43,7 @@ uv run --extra dev pytest
 uv run scottish-budget generate --placeholder   # writes dashboard/public/data/results.json
 ```
 
-Name the extras on every `uv run`: it syncs the environment to the extras it is given, so a bare `uv run pytest` drops the dev extra and cannot import pytest.
+On a fresh checkout, name the extras: a bare `uv run pytest` installs the project without the dev extra and cannot find pytest. Once an environment has the extras, a bare `uv run` keeps them.
 
 Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A placeholder measure refuses to run. `make help` lists the shortcuts.
 
