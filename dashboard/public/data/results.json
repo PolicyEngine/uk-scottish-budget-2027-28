@@ -2652,9 +2652,10 @@
       "year": 2027,
       "council_code": "S12000020",
       "council_name": "Moray",
-      "avg_change_gbp": 49.5,
-      "pct_change": 0.124,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -2853,7 +2854,7 @@
       "council_name": "East Ayrshire",
       "avg_change_gbp": 42.25,
       "pct_change": 0.106,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -2933,9 +2934,10 @@
       "year": 2028,
       "council_code": "S12000019",
       "council_name": "Midlothian",
-      "avg_change_gbp": 16.75,
-      "pct_change": 0.042,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -2944,7 +2946,7 @@
       "council_name": "Moray",
       "avg_change_gbp": 37.25,
       "pct_change": 0.093,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -2998,7 +3000,7 @@
       "council_name": "Renfrewshire",
       "avg_change_gbp": 4.5,
       "pct_change": 0.011,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "starter_basic_thresholds",
@@ -3124,9 +3126,10 @@
       "year": 2027,
       "council_code": "S12000006",
       "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": -42.25,
-      "pct_change": -0.106,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -3218,7 +3221,7 @@
       "council_name": "Inverclyde",
       "avg_change_gbp": -29.25,
       "pct_change": -0.073,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -3263,7 +3266,7 @@
       "council_name": "North Lanarkshire",
       "avg_change_gbp": -8.0,
       "pct_change": -0.02,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -3470,7 +3473,7 @@
       "council_name": "Falkirk",
       "avg_change_gbp": -22.5,
       "pct_change": -0.056,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -3479,7 +3482,7 @@
       "council_name": "Fife",
       "avg_change_gbp": -5.0,
       "pct_change": -0.013,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -3534,7 +3537,7 @@
       "council_name": "Na h-Eileanan Siar",
       "avg_change_gbp": -15.75,
       "pct_change": -0.039,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -3587,9 +3590,10 @@
       "year": 2028,
       "council_code": "S12000026",
       "council_name": "Scottish Borders",
-      "avg_change_gbp": -0.25,
-      "pct_change": -0.001,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "new_band_before_higher",
@@ -3716,7 +3720,7 @@
       "council_name": "Dundee City",
       "avg_change_gbp": -46.5,
       "pct_change": -0.116,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -3752,7 +3756,7 @@
       "council_name": "East Renfrewshire",
       "avg_change_gbp": -41.25,
       "pct_change": -0.103,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -3806,7 +3810,7 @@
       "council_name": "Midlothian",
       "avg_change_gbp": -26.5,
       "pct_change": -0.066,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -3833,7 +3837,7 @@
       "council_name": "North Ayrshire",
       "avg_change_gbp": -32.0,
       "pct_change": -0.08,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -4004,7 +4008,7 @@
       "council_name": "Dundee City",
       "avg_change_gbp": -14.25,
       "pct_change": -0.036,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -4038,9 +4042,10 @@
       "year": 2028,
       "council_code": "S12000011",
       "council_name": "East Renfrewshire",
-      "avg_change_gbp": -0.25,
-      "pct_change": -0.001,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -4139,7 +4144,7 @@
       "council_name": "Orkney Islands",
       "avg_change_gbp": -19.25,
       "pct_change": -0.048,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -4193,7 +4198,7 @@
       "council_name": "South Lanarkshire",
       "avg_change_gbp": -31.0,
       "pct_change": -0.077,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "intermediate_rate_plus_1p",
@@ -4328,9 +4333,10 @@
       "year": 2027,
       "council_code": "S12000011",
       "council_name": "East Renfrewshire",
-      "avg_change_gbp": -23.5,
-      "pct_change": -0.059,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -4375,7 +4381,7 @@
       "council_name": "Inverclyde",
       "avg_change_gbp": -39.5,
       "pct_change": -0.099,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -4393,7 +4399,7 @@
       "council_name": "Moray",
       "avg_change_gbp": -24.75,
       "pct_change": -0.062,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -4592,7 +4598,7 @@
       "council_name": "East Ayrshire",
       "avg_change_gbp": -10.0,
       "pct_change": -0.025,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -4653,9 +4659,10 @@
       "year": 2028,
       "council_code": "S12000017",
       "council_name": "Highland",
-      "avg_change_gbp": -32.25,
-      "pct_change": -0.081,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "scottish_property_income_rates",
@@ -4837,7 +4844,7 @@
       "council_name": "Argyll and Bute",
       "avg_change_gbp": 42.5,
       "pct_change": 0.106,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -4855,7 +4862,7 @@
       "council_name": "Clackmannanshire",
       "avg_change_gbp": 19.0,
       "pct_change": 0.048,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -4864,7 +4871,7 @@
       "council_name": "Dumfries and Galloway",
       "avg_change_gbp": 30.0,
       "pct_change": 0.075,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -4891,7 +4898,7 @@
       "council_name": "East Dunbartonshire",
       "avg_change_gbp": 5.25,
       "pct_change": 0.013,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -4936,7 +4943,7 @@
       "council_name": "Glasgow City",
       "avg_change_gbp": 21.75,
       "pct_change": 0.054,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -4945,7 +4952,7 @@
       "council_name": "Highland",
       "avg_change_gbp": 41.25,
       "pct_change": 0.103,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -4990,7 +4997,7 @@
       "council_name": "North Ayrshire",
       "avg_change_gbp": 28.75,
       "pct_change": 0.072,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -5053,7 +5060,7 @@
       "council_name": "South Ayrshire",
       "avg_change_gbp": 14.0,
       "pct_change": 0.035,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -5062,7 +5069,7 @@
       "council_name": "South Lanarkshire",
       "avg_change_gbp": 10.75,
       "pct_change": 0.027,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -5162,7 +5169,7 @@
       "council_name": "Dundee City",
       "avg_change_gbp": 43.25,
       "pct_change": 0.108,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -5178,9 +5185,10 @@
       "year": 2028,
       "council_code": "S12000045",
       "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 20.5,
-      "pct_change": 0.051,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "scp_increase",
@@ -5234,7 +5242,7 @@
       "council_name": "Highland",
       "avg_change_gbp": 8.25,
       "pct_change": 0.021,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -5298,7 +5306,7 @@
       "council_name": "Orkney Islands",
       "avg_change_gbp": 44.25,
       "pct_change": 0.111,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_increase",
@@ -5388,9 +5396,10 @@
       "year": 2027,
       "council_code": "S12000033",
       "council_name": "Aberdeen City",
-      "avg_change_gbp": 31.5,
-      "pct_change": 0.079,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5471,7 +5480,7 @@
       "council_name": "East Dunbartonshire",
       "avg_change_gbp": 27.25,
       "pct_change": 0.068,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5489,7 +5498,7 @@
       "council_name": "East Renfrewshire",
       "avg_change_gbp": 27.25,
       "pct_change": 0.068,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5589,7 +5598,7 @@
       "council_name": "Orkney Islands",
       "avg_change_gbp": 44.75,
       "pct_change": 0.112,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5818,7 +5827,7 @@
       "council_name": "Highland",
       "avg_change_gbp": 34.5,
       "pct_change": 0.086,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5836,7 +5845,7 @@
       "council_name": "Midlothian",
       "avg_change_gbp": 9.75,
       "pct_change": 0.024,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5908,7 +5917,7 @@
       "council_name": "Scottish Borders",
       "avg_change_gbp": 48.0,
       "pct_change": 0.12,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5942,9 +5951,10 @@
       "year": 2028,
       "council_code": "S12000030",
       "council_name": "Stirling",
-      "avg_change_gbp": 0.75,
-      "pct_change": 0.002,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5953,7 +5963,7 @@
       "council_name": "West Dunbartonshire",
       "avg_change_gbp": 34.75,
       "pct_change": 0.087,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scp_under_one_premium",
@@ -5972,7 +5982,7 @@
       "council_name": "Aberdeen City",
       "avg_change_gbp": 23.25,
       "pct_change": 0.058,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6100,7 +6110,7 @@
       "council_name": "Glasgow City",
       "avg_change_gbp": 4.0,
       "pct_change": 0.01,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6134,9 +6144,10 @@
       "year": 2027,
       "council_code": "S12000020",
       "council_name": "Moray",
-      "avg_change_gbp": 2.75,
-      "pct_change": 0.007,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6274,7 +6285,7 @@
       "council_name": "Aberdeenshire",
       "avg_change_gbp": 19.0,
       "pct_change": 0.048,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6299,9 +6310,10 @@
       "year": 2028,
       "council_code": "S12000036",
       "council_name": "City of Edinburgh",
-      "avg_change_gbp": 40.75,
-      "pct_change": 0.102,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6347,7 +6359,7 @@
       "council_name": "East Dunbartonshire",
       "avg_change_gbp": 32.75,
       "pct_change": 0.082,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6428,7 +6440,7 @@
       "council_name": "Moray",
       "avg_change_gbp": 28.25,
       "pct_change": 0.071,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6455,7 +6467,7 @@
       "council_name": "North Lanarkshire",
       "avg_change_gbp": 2.25,
       "pct_change": 0.006,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6491,7 +6503,7 @@
       "council_name": "Scottish Borders",
       "avg_change_gbp": 34.0,
       "pct_change": 0.085,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6527,7 +6539,7 @@
       "council_name": "Stirling",
       "avg_change_gbp": 7.75,
       "pct_change": 0.019,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "energy_payment_bands_a_d",
@@ -6545,7 +6557,7 @@
       "council_name": "West Lothian",
       "avg_change_gbp": 45.0,
       "pct_change": 0.113,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6554,7 +6566,7 @@
       "council_name": "Aberdeen City",
       "avg_change_gbp": 15.5,
       "pct_change": 0.039,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6570,9 +6582,10 @@
       "year": 2027,
       "council_code": "S12000041",
       "council_name": "Angus",
-      "avg_change_gbp": 0.25,
-      "pct_change": 0.001,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6662,7 +6675,7 @@
       "council_name": "Falkirk",
       "avg_change_gbp": 29.0,
       "pct_change": 0.072,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6717,7 +6730,7 @@
       "council_name": "Moray",
       "avg_change_gbp": 10.25,
       "pct_change": 0.026,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6853,7 +6866,7 @@
       "council_name": "Aberdeenshire",
       "avg_change_gbp": 29.5,
       "pct_change": 0.074,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6907,7 +6920,7 @@
       "council_name": "Dundee City",
       "avg_change_gbp": 3.25,
       "pct_change": 0.008,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6961,7 +6974,7 @@
       "council_name": "Fife",
       "avg_change_gbp": 23.5,
       "pct_change": 0.059,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -6986,9 +6999,10 @@
       "year": 2028,
       "council_code": "S12000018",
       "council_name": "Inverclyde",
-      "avg_change_gbp": 36.0,
-      "pct_change": 0.09,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -7071,7 +7085,7 @@
       "council_name": "Scottish Borders",
       "avg_change_gbp": 34.0,
       "pct_change": 0.085,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -7125,7 +7139,7 @@
       "council_name": "West Lothian",
       "avg_change_gbp": 24.0,
       "pct_change": 0.06,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7226,7 +7240,7 @@
       "council_name": "East Lothian",
       "avg_change_gbp": 25.75,
       "pct_change": 0.064,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7262,7 +7276,7 @@
       "council_name": "Glasgow City",
       "avg_change_gbp": 50.0,
       "pct_change": 0.125,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7370,7 +7384,7 @@
       "council_name": "Shetland Islands",
       "avg_change_gbp": 20.75,
       "pct_change": 0.052,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7388,16 +7402,17 @@
       "council_name": "South Lanarkshire",
       "avg_change_gbp": 17.0,
       "pct_change": 0.043,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "carer_supplement_increase",
       "year": 2027,
       "council_code": "S12000030",
       "council_name": "Stirling",
-      "avg_change_gbp": 10.5,
-      "pct_change": 0.026,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7524,7 +7539,7 @@
       "council_name": "East Renfrewshire",
       "avg_change_gbp": 13.5,
       "pct_change": 0.034,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7551,7 +7566,7 @@
       "council_name": "Glasgow City",
       "avg_change_gbp": 38.25,
       "pct_change": 0.096,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7694,9 +7709,10 @@
       "year": 2028,
       "council_code": "S12000039",
       "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 46.5,
-      "pct_change": 0.116,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -7778,7 +7794,7 @@
       "council_name": "Dundee City",
       "avg_change_gbp": 6.0,
       "pct_change": 0.015,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -7884,9 +7900,10 @@
       "year": 2027,
       "council_code": "S12000013",
       "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 10.5,
-      "pct_change": 0.026,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -7932,7 +7949,7 @@
       "council_name": "Renfrewshire",
       "avg_change_gbp": 19.25,
       "pct_change": 0.048,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -8048,9 +8065,10 @@
       "year": 2028,
       "council_code": "S12000005",
       "council_name": "Clackmannanshire",
-      "avg_change_gbp": 6.25,
-      "pct_change": 0.016,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -8105,7 +8123,7 @@
       "council_name": "East Renfrewshire",
       "avg_change_gbp": 47.25,
       "pct_change": 0.118,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -8160,7 +8178,7 @@
       "council_name": "Midlothian",
       "avg_change_gbp": 48.5,
       "pct_change": 0.121,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "young_parent_top_up",
@@ -8324,7 +8342,7 @@
       "council_name": "Argyll and Bute",
       "avg_change_gbp": 47.0,
       "pct_change": 0.117,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -8441,7 +8459,7 @@
       "council_name": "Inverclyde",
       "avg_change_gbp": 39.0,
       "pct_change": 0.098,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -8478,7 +8496,7 @@
       "council_name": "North Ayrshire",
       "avg_change_gbp": 31.25,
       "pct_change": 0.078,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -8539,9 +8557,10 @@
       "year": 2027,
       "council_code": "S12000028",
       "council_name": "South Ayrshire",
-      "avg_change_gbp": 40.75,
-      "pct_change": 0.102,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -8586,7 +8605,7 @@
       "council_name": "Aberdeen City",
       "avg_change_gbp": 41.75,
       "pct_change": 0.104,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -8595,7 +8614,7 @@
       "council_name": "Aberdeenshire",
       "avg_change_gbp": 37.75,
       "pct_change": 0.094,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -8775,7 +8794,7 @@
       "council_name": "North Lanarkshire",
       "avg_change_gbp": 25.5,
       "pct_change": 0.064,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "benefit_cap_mitigation",
@@ -8910,7 +8929,7 @@
       "council_name": "City of Edinburgh",
       "avg_change_gbp": -39.0,
       "pct_change": -0.098,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -8937,7 +8956,7 @@
       "council_name": "Dundee City",
       "avg_change_gbp": -44.5,
       "pct_change": -0.111,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9092,7 +9111,7 @@
       "council_name": "Renfrewshire",
       "avg_change_gbp": -28.75,
       "pct_change": -0.072,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9101,7 +9120,7 @@
       "council_name": "Scottish Borders",
       "avg_change_gbp": -17.0,
       "pct_change": -0.043,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9119,16 +9138,17 @@
       "council_name": "South Ayrshire",
       "avg_change_gbp": -33.5,
       "pct_change": -0.084,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
       "year": 2027,
       "council_code": "S12000029",
       "council_name": "South Lanarkshire",
-      "avg_change_gbp": -10.5,
-      "pct_change": -0.026,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9181,9 +9201,10 @@
       "year": 2028,
       "council_code": "S12000041",
       "council_name": "Angus",
-      "avg_change_gbp": -1.5,
-      "pct_change": -0.004,
-      "survey_households": "30+"
+      "avg_change_gbp": null,
+      "pct_change": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9300,7 +9321,7 @@
       "council_name": "Highland",
       "avg_change_gbp": -17.75,
       "pct_change": -0.044,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9345,7 +9366,7 @@
       "council_name": "North Ayrshire",
       "avg_change_gbp": -43.75,
       "pct_change": -0.109,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9408,7 +9429,7 @@
       "council_name": "South Ayrshire",
       "avg_change_gbp": -32.25,
       "pct_change": -0.081,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9427,7 +9448,7 @@
       "council_name": "Stirling",
       "avg_change_gbp": -29.25,
       "pct_change": -0.073,
-      "survey_households": "30+"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "lbtt_ads_increase",
@@ -9445,593 +9466,6 @@
       "council_name": "West Lothian",
       "avg_change_gbp": -40.5,
       "pct_change": -0.101,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 46.5,
-      "pct_change": 0.116,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 19.5,
-      "pct_change": 0.049,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 38.5,
-      "pct_change": 0.096,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 44.25,
-      "pct_change": 0.111,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 43.25,
-      "pct_change": 0.108,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 16.75,
-      "pct_change": 0.042,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 32.25,
-      "pct_change": 0.081,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 46.0,
-      "pct_change": 0.115,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 9.25,
-      "pct_change": 0.023,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 36.25,
-      "pct_change": 0.091,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 40.25,
-      "pct_change": 0.101,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 20.5,
-      "pct_change": 0.051,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 28.25,
-      "pct_change": 0.071,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 40.25,
-      "pct_change": 0.101,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 13.0,
-      "pct_change": 0.033,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 6.5,
-      "pct_change": 0.016,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 42.5,
-      "pct_change": 0.106,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 7.0,
-      "pct_change": 0.018,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 24.75,
-      "pct_change": 0.062,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 42.5,
-      "pct_change": 0.106,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 4.0,
-      "pct_change": 0.01,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 18.75,
-      "pct_change": 0.047,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 9.0,
-      "pct_change": 0.022,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 38.5,
-      "pct_change": 0.096,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2027,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 17.0,
-      "pct_change": 0.043,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 36.0,
-      "pct_change": 0.09,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 38.0,
-      "pct_change": 0.095,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 29.25,
-      "pct_change": 0.073,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 17.75,
-      "pct_change": 0.044,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 23.75,
-      "pct_change": 0.059,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 19.5,
-      "pct_change": 0.049,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 21.5,
-      "pct_change": 0.054,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 49.25,
-      "pct_change": 0.123,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 19.25,
-      "pct_change": 0.048,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 41.0,
-      "pct_change": 0.102,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 14.5,
-      "pct_change": 0.036,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 13.5,
-      "pct_change": 0.034,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 45.0,
-      "pct_change": 0.113,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 43.25,
-      "pct_change": 0.108,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 12.0,
-      "pct_change": 0.03,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 28.5,
-      "pct_change": 0.071,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 15.0,
-      "pct_change": 0.037,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 38.0,
-      "pct_change": 0.095,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 49.5,
-      "pct_change": 0.124,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 27.75,
-      "pct_change": 0.069,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 10.25,
-      "pct_change": 0.026,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 43.5,
-      "pct_change": 0.109,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": null,
-      "pct_change": null,
-      "survey_households": null,
-      "withheld": "fewer than 3 survey households"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 16.5,
-      "pct_change": 0.041,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 24.0,
-      "pct_change": 0.06,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 21.5,
-      "pct_change": 0.054,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 23.25,
-      "pct_change": 0.058,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 32.25,
-      "pct_change": 0.081,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2028,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 4.0,
-      "pct_change": 0.01,
       "survey_households": "30+"
     }
   ],

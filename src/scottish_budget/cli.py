@@ -5,8 +5,10 @@
   (heavy: take the lock, one measure per process), written as a partial.
 ``scottish-budget generate --package provisional|final``: the scored
   measures together, for the figures that do not add across measures.
-``scottish-budget generate --councils --reforms ID`` (or ``--package MODE``):
-  the same by council, on the local-area file (heavy: take the lock).
+``scottish-budget generate --councils --reforms ID``: one measure by
+  council, on the local-area file (heavy: take the lock). The package is not
+  run by council: its council cells would give back a measure's withheld
+  ones by subtraction.
 ``scottish-budget combine [--provisional] [--official CSV]``: partials into
   results.json and receipt.json.
 ``scottish-budget freeze [--dataset PATH]``: the G0 record (fetches the
@@ -89,32 +91,26 @@ def _known_measure(measure_id) -> bool:
 
 
 def _generate_councils(args) -> int:
-    """One measure, or the package, by council on the local-area file."""
-    from scottish_budget.pipeline import (
-        PARTIAL_DIR,
-        run_council_package,
-        run_councils,
-    )
+    """One measure by council on the local-area file."""
+    from scottish_budget.pipeline import PARTIAL_DIR, run_councils
 
     if (
         args.dataset
         or args.dataset_sha256
         or args.placeholder
-        or bool(args.reforms) == bool(args.package)
+        or args.package
+        or not args.reforms
     ):
         print(
-            "--councils runs on the pinned local-area file: give --reforms "
-            "ID or --package MODE, without --dataset or --placeholder.",
+            "--councils runs one measure on the pinned local-area file: give "
+            "--reforms ID, without --dataset or --placeholder. The package is "
+            "not run by council.",
             file=sys.stderr,
         )
         return 2
-    if args.reforms and not _known_measure(args.reforms):
+    if not _known_measure(args.reforms):
         return 2
-    out_dir = args.partial_dir or PARTIAL_DIR
-    if args.package:
-        path = run_council_package(args.package == "provisional", out_dir)
-    else:
-        path = run_councils(args.reforms, out_dir)
+    path = run_councils(args.reforms, args.partial_dir or PARTIAL_DIR)
     print(json.dumps({"partial": repo_path(path)}))
     return 0
 
@@ -231,7 +227,7 @@ def main(argv=None) -> int:
     gen.add_argument(
         "--councils",
         action="store_true",
-        help="By council, on the local-area file (with --reforms or --package)",
+        help="One measure by council, on the local-area file (with --reforms)",
     )
     gen.add_argument("--dataset", type=Path, help="Explicit dataset path")
     gen.add_argument("--dataset-sha256", help="Refuse a different file")

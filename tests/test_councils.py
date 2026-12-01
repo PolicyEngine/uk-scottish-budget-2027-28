@@ -14,6 +14,7 @@ from scottish_budget.pipeline import placeholder_results
 from scottish_budget.publication import (
     COUNCIL_NAMES,
     COUNCILS,
+    council_problems,
     validate_results,
 )
 from scottish_budget.years import POLICY_YEARS
@@ -192,12 +193,78 @@ def test_validation_checks_council_codes_names_and_coverage(template):
         _valid(counted)
 
 
+def test_validation_wants_every_year_and_every_measure_with_figures(
+    template,
+):
+    good = placeholder_results()["council_impact"]
+    first = good[0]["measure_id"]
+    one_year = [
+        c
+        for c in good
+        if (c["measure_id"], c["year"]) != (first, POLICY_YEARS[-1])
+    ]
+    with pytest.raises(Exception, match=f"council_impact {first}: years"):
+        _valid(one_year)
+    later = [
+        {**c, "year": 2031}
+        for c in good
+        if (c["measure_id"], c["year"]) == (first, POLICY_YEARS[0])
+    ]
+    with pytest.raises(Exception, match=f"council_impact {first}: years"):
+        _valid(good + later)
+    with pytest.raises(Exception, match=f"no rows for {first}"):
+        _valid([c for c in good if c["measure_id"] != first])
+    # No council table at all is allowed: the map then shows nothing.
+    _valid([])
+
+
+def test_the_package_is_never_published_by_council():
+    # The #33 review's case. In one council a measure moves one survey
+    # household by £700 (weight 100 of the council's 1,000), so its cell,
+    # £70, is withheld. Another measure moves everyone by £20 and is shown.
+    # The package's cell there, £90, less £20 would give the £70 back.
+    def lone_gain(frame):
+        frame["household_net_income"][0] += 700.0
+        return frame
+
+    def everyone(frame):
+        frame["household_net_income"] += 20.0
+        return frame
+
+    base = _years(_frame)
+    lone = council_cells("lone", base, _years(lambda: lone_gain(_frame())))
+    shown = council_cells("all", base, _years(lambda: everyone(_frame())))
+    package = council_cells(
+        "package", base, _years(lambda: everyone(lone_gain(_frame())))
+    )
+
+    def cell(cells):
+        return next(
+            c
+            for c in cells
+            if c["council_code"] == CODES[0] and c["year"] == POLICY_YEARS[0]
+        )
+
+    assert cell(lone)["withheld"] == FLOOR_REASON
+    assert (
+        cell(package)["avg_change_gbp"] - cell(shown)["avg_change_gbp"] == 70
+    )
+    problems = council_problems({"council_impact": lone + shown + package})
+    assert any("rows for the package" in p for p in problems)
+    assert council_problems({"council_impact": lone + shown}) == []
+
+
 def test_the_placeholder_has_a_council_table_to_build_against(template):
-    cells = placeholder_results()["council_impact"]
+    results = placeholder_results()
+    cells = results["council_impact"]
     sets = {(c["measure_id"], c["year"]) for c in cells}
-    assert ("package", POLICY_YEARS[0]) in sets
+    assert {m for m, _ in sets} == {
+        m["id"] for m in results["measures"] if m["budgetary_impact"]
+    }
     assert len(cells) == 32 * len(sets)
-    assert any(c.get("withheld") for c in cells)
+    # Withheld as real cells are: under the floor, and a partner for them.
+    assert any(c.get("withheld") == FLOOR_REASON for c in cells)
+    assert any(c.get("withheld") == PARTNER for c in cells)
     assert all("n_records" not in c for c in cells)
 
 
@@ -207,6 +274,9 @@ def test_council_code_and_list_are_read_with_the_pipeline(
     from scottish_budget import publication
 
     assert "scottish_budget.councils" in fingerprint.PIPELINE_MODULES
+    # engine.py writes the Scottish rows and reads councils and survey
+    # households.
+    assert "scottish_budget.engine" in fingerprint.PIPELINE_MODULES
     before = fingerprint.pipeline_fingerprint()
     other = tmp_path / "scottishCouncils.json"
     body = json.loads(publication.COUNCILS_FILE.read_text())
@@ -241,6 +311,7 @@ def test_council_codes_follow_the_simulation_order(monkeypatch, tmp_path):
     "argv",
     [
         ["generate", "--councils"],
+        ["generate", "--councils", "--package", "final"],
         [
             "generate",
             "--councils",
@@ -260,14 +331,11 @@ def test_council_codes_follow_the_simulation_order(monkeypatch, tmp_path):
         ],
     ],
 )
-def test_council_runs_take_one_measure_or_the_package(argv, capsys):
+def test_council_runs_take_one_measure(argv, capsys):
     from scottish_budget import cli
 
     assert cli.main(argv) == 2
-    assert (
-        "--councils runs on the pinned local-area file"
-        in capsys.readouterr().err
-    )
+    assert "--councils runs one measure" in capsys.readouterr().err
 
 
 def test_an_unknown_measure_by_council_is_one_line(capsys):
@@ -301,3 +369,23 @@ def test_the_council_check_shows_bands_and_reasons_never_counts(template):
     assert "n_survey_households" not in text and "n_records" not in text
     empty = council_check({"meta": {}, "council_impact": []})
     assert "No council cells" in empty
+    # A council missing from the table is counted as missing, not shown.
+    gap = [
+        c
+        for c in cells
+        if not (
+            (c["measure_id"], c["year"]) == first
+            and c["council_code"] == CODES[2]
+        )
+    ]
+    text = council_check({**results, "council_impact": gap})
+    row = next(
+        line
+        for line in text.splitlines()
+        if line.startswith(f"| {first[0]} | ")
+    )
+    shown, under, partners, missing = map(
+        int, [x.strip() for x in row.strip(" |").split("|")][2:]
+    )
+    assert missing == 1
+    assert shown + under + partners + missing == 32

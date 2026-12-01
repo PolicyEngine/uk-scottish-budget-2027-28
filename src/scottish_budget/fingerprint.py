@@ -124,9 +124,11 @@ def measure_fingerprint(measure) -> str:
     )
 
 
-# The code that turns simulations into a partial's figures and floors them,
-# nationally and by council.
+# The code that builds the simulations, turns them into a partial's figures
+# and floors them, nationally and by council (``engine`` writes the Scottish
+# rows and reads each household's council and survey household).
 PIPELINE_MODULES = (
+    "scottish_budget.engine",
     "scottish_budget.national",
     "scottish_budget.publication",
     "scottish_budget.councils",

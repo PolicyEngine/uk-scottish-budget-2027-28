@@ -17,7 +17,9 @@ its band (``survey_households``: ``<10``, ``10–29`` or ``30+``, the bands
 ``policyengine.disclosure`` uses). ``n_records`` counts rows and sets
 nothing. Council cells (``council_impact``) key on the 32 codes in
 ``dashboard/src/lib/scottishCouncils.json``, the only area codes a public
-file may carry.
+file may carry. They are per measure, never for the package: beside the
+measures' cells, the package's cell in a council less the other measures'
+would give back a withheld one.
 """
 
 import hashlib
@@ -25,6 +27,7 @@ import json
 from pathlib import Path
 
 from scottish_budget import sign_off
+from scottish_budget.years import POLICY_YEARS
 
 ROOT = Path(__file__).resolve().parents[2]
 FLOORS_FILE = ROOT / "dashboard" / "src" / "lib" / "disclosureFloors.json"
@@ -186,11 +189,21 @@ def _floor_problem(where, item, floor, keys):
 
 
 def council_problems(results: dict) -> list[str]:
-    """Council rows on a code or name not in ``scottishCouncils.json``, and
-    a measure's year without exactly one row for each of the 32 councils
-    (a council missing from the map is never silent)."""
+    """Council rows on a code or name not in ``scottishCouncils.json``; a
+    measure without one row for each of the 32 councils in each policy year
+    and no other (a council missing from the map is never silent); rows for
+    the package, which beside the measures' rows would give back a withheld
+    cell by subtraction; and a council table without a measure that has
+    figures, which the map would add up as nothing."""
+    cells = results.get("council_impact", [])
     problems, seen = [], {}
-    for cell in results.get("council_impact", []):
+    if any(cell.get("measure_id") == "package" for cell in cells):
+        problems.append(
+            "council_impact: rows for the package (beside the measures' "
+            "rows, the package's would give back a withheld cell by "
+            "subtraction)"
+        )
+    for cell in cells:
         code = cell.get("council_code")
         where = (
             f"council_impact {cell.get('measure_id')}/{code}/"
@@ -206,11 +219,31 @@ def council_problems(results: dict) -> list[str]:
             )
         key = (cell.get("measure_id"), cell.get("year"))
         seen.setdefault(key, []).append(code)
+    years = {}
     for (measure_id, year), codes in seen.items():
+        years.setdefault(measure_id, set()).add(year)
         if sorted(codes) != sorted(COUNCIL_NAMES):
             problems.append(
                 f"council_impact {measure_id}/{year}: {len(codes)} rows, "
                 f"not one for each of the {len(COUNCIL_NAMES)} councils"
+            )
+    for measure_id, got in years.items():
+        if got != set(POLICY_YEARS):
+            problems.append(
+                f"council_impact {measure_id}: years "
+                f"{sorted(got, key=str)}, not {list(POLICY_YEARS)}"
+            )
+    if cells:
+        left_out = [
+            m.get("id")
+            for m in results.get("measures", [])
+            if m.get("budgetary_impact") is not None
+            and m.get("id") not in years
+        ]
+        if left_out:
+            problems.append(
+                f"council_impact: no rows for {', '.join(map(str, left_out))}, "
+                "which have figures (the map would add them up as nothing)"
             )
     return problems
 

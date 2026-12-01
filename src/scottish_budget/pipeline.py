@@ -16,12 +16,13 @@ writes a receipt beside it.
   figures, with status ``published``; computed but unsigned measures are
   listed as ``provisional`` with no figures.
 
-Council results run apart, on the local-area file
-(``scottish-budget generate --councils --reforms ID`` and ``--councils
---package MODE``), into ``partials/councils/``. ``combine`` adds the council
-cells of every scored measure that has a council partial, and of the package,
-to ``council_impact``; a measure without one has no council cells, and the
-receipt says which.
+Council results run apart, one measure at a time, on the local-area file
+(``scottish-budget generate --councils --reforms ID``), into
+``partials/councils/``. ``combine`` adds every scored measure's council cells
+to ``council_impact``. With no council partial it writes no council table, so
+the national figures never wait for the council runs; once there is one,
+every scored measure needs its own. The package is not published by council
+(``council_tables``).
 """
 
 import datetime as dt
@@ -51,9 +52,11 @@ from scottish_budget.publication import (
     COUNCILS,
     DISCLOSURE_FLOOR,
     HEADLINE_FLOOR,
+    VALUE_KEYS,
     apply_floor,
     manifest,
     validate_results,
+    withhold,
 )
 from scottish_budget.reforms import MEASURES, Measure, measure
 from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
@@ -178,35 +181,45 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
 
 
 def _placeholder_council_cells(rows: list[dict]) -> list[dict]:
-    """Illustrative council cells, for every placeholder measure and the
-    package, so the map can be built before the day."""
-    measure_ids = [r["id"] for r in rows if r["status"] == "placeholder"]
+    """Illustrative council cells for every placeholder measure, so the map
+    can be built before the day, withheld as real ones are: some under the
+    floor, and a partner for them (``national.remainder_partners``)."""
+    from scottish_budget.national import PARTNER, remainder_partners
+
     cells = []
-    for measure_id in [*measure_ids, PACKAGE_ID]:
-        sign = (
-            -1
-            if measure_id == PACKAGE_ID
-            else measure(measure_id).placeholder_sign or 1
-        )
+    for row in rows:
+        if row["status"] != "placeholder":
+            continue
+        sign = measure(row["id"]).placeholder_sign or 1
         for year in POLICY_YEARS:
+            year_cells, movers = [], []
             for code, name in COUNCILS:
-                seed = _seed(measure_id, year, code)
+                seed = _seed(row["id"], year, code)
                 # A household's gain is the government's cost.
                 gain = -sign * (seed % 200 + 1) / 4
                 # Illustrative: some councils rest on too few survey
-                # households, to show a withheld cell.
+                # households, the same two in each, so together they are
+                # still too few and a partner is withheld with them.
                 thin = seed % 13 == 0
-                cells.append(
+                n = 2 if thin else 10 + seed % 140
+                movers.append(
+                    {"a", "b"} if thin else {(code, i) for i in range(n)}
+                )
+                year_cells.append(
                     {
-                        "measure_id": measure_id,
+                        "measure_id": row["id"],
                         "year": year,
                         "council_code": code,
                         "council_name": name,
                         "avg_change_gbp": round(gain, 2),
                         "pct_change": round(gain / 400, 3),
-                        "n_survey_households": 2 if thin else 150,
+                        "n_survey_households": n,
                     }
                 )
+            counts = [c["n_survey_households"] for c in year_cells]
+            for i in remainder_partners(counts, movers, DISCLOSURE_FLOOR):
+                year_cells[i] = withhold(year_cells[i], VALUE_KEYS, PARTNER)
+            cells += year_cells
     return apply_floor(cells)
 
 
@@ -350,21 +363,6 @@ def run_councils(measure_id: str, out_dir=PARTIAL_DIR) -> Path:
     fingerprint = partial_fingerprint(m)
     partial = run_council_measure(m)
     partial["versions"] = installed_versions()
-    partial["fingerprint"] = fingerprint
-    return _write_council_partial(partial, out_dir)
-
-
-def run_council_package(provisional: bool, out_dir=PARTIAL_DIR) -> Path:
-    """The package's measures together by council (one process)."""
-    from scottish_budget.councils import run_council_package as by_council
-
-    measures = package_measures(provisional)
-    if not measures:
-        raise CombineError("No measure to run as a package.")
-    fingerprint = package_fingerprint(measures)
-    partial = by_council(measures)
-    partial["versions"] = installed_versions()
-    partial["provisional"] = provisional
     partial["fingerprint"] = fingerprint
     return _write_council_partial(partial, out_dir)
 
@@ -587,40 +585,50 @@ def _council_pair(partials: dict[str, dict]) -> str:
         raise CombineError(
             f"Council partials not on local-area build {LOCAL_AREA.id} with "
             f"policyengine-uk {DATA_BUILD.engine}: {'; '.join(wrong)}. Delete "
-            "them and re-run each one (`make councils`, `make council-package`)."
+            "them and re-run each one (`make councils`)."
         )
     return LOCAL_AREA.sha256
 
 
 def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
-    """The council cells of the scored measures and of the package, from
-    the council partials in ``out_dir/councils/``, and a record of which
-    measures have them. A scored measure without a council partial has no
-    council cells. A partial made from another definition, forecast or code,
-    a package over other measures, or a run off the local-area pin is
-    refused, as for the national partials."""
+    """The scored measures' council cells, from the council partials in
+    ``out_dir/councils/``, and a record of the runs.
+
+    With no council partial there is no council table, so the national
+    figures never wait for the council runs. Once there is one, every
+    scored measure needs its own: the map adds up the selected measures'
+    cells, and a measure with none would add up as nothing. The package is
+    refused: beside the measures' cells, its cell in a council less the
+    other measures' would give back a measure's withheld cell, or one never
+    floored. A partial made from another definition, forecast or code, or a
+    run off the local-area pin, is refused, as for the national partials."""
     partials = read_partials(Path(out_dir) / COUNCIL_FOLDER)
-    package = partials.pop(PACKAGE_ID, None)
+    if PACKAGE_ID in partials:
+        raise CombineError(
+            "A council partial for the package (partials/councils/): council "
+            "results are per measure only, since beside the measures' cells "
+            "the package's would give back a withheld one by subtraction. "
+            "Delete it."
+        )
     unknown = sorted(set(partials) - {m.id for m in MEASURES})
     if unknown:
         raise CombineError(
             f"Council partials for measures not in the registry: {unknown}"
         )
-    shown = [m for m in scored if m.id in partials]
+    record = {
+        "measures": [],
+        "local_area_dataset": None,
+        "local_area_dataset_sha256": None,
+    }
+    if not partials:
+        return [], record
+    used = {m.id: partials[m.id] for m in scored if m.id in partials}
     stale = [
         f"councils/{m.id}"
-        for m in shown
-        if partials[m.id].get("fingerprint") != partial_fingerprint(m)
+        for m in scored
+        if m.id in used
+        and used[m.id].get("fingerprint") != partial_fingerprint(m)
     ]
-    if package is not None:
-        if sorted(package.get("measures", [])) != sorted(m.id for m in scored):
-            raise CombineError(
-                "The council package run covers other measures than this "
-                "file: re-run it in this file's mode (`make council-package "
-                "MODE=final` for the final file, `MODE=provisional` for G2)."
-            )
-        if package.get("fingerprint") != package_fingerprint(scored):
-            stale.append(f"councils/{PACKAGE_ID}")
     if stale:
         raise CombineError(
             "These council partials were made from another definition of the "
@@ -628,20 +636,22 @@ def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
             f"the overlay and the pipeline hold now: {', '.join(stale)}. "
             "Re-run each one, then combine."
         )
-    used = {m.id: partials[m.id] for m in shown}
-    if package is not None:
-        used[PACKAGE_ID] = package
     sha = _council_pair(used) if used else None
-    cells = []
-    for p in used.values():
-        cells += _public(p["council_impact"])
+    missing = [m.id for m in scored if m.id not in used]
+    if missing:
+        raise CombineError(
+            "Council results need a council run for every scored measure, so "
+            "the map never adds up a selection with a part missing. None for: "
+            f"{', '.join(missing)}. Run them (`make councils "
+            f'IDS="{" ".join(missing)}"`), or delete partials/councils/ to '
+            "publish without council results."
+        )
+    if not used:
+        return [], record
+    cells = [c for p in used.values() for c in _public(p["council_impact"])]
     record = {
-        "measures": [m.id for m in shown],
-        "without_council_results": [
-            m.id for m in scored if m.id not in partials
-        ],
-        "package": package is not None,
-        "local_area_dataset": LOCAL_AREA.id if used else None,
+        "measures": list(used),
+        "local_area_dataset": LOCAL_AREA.id,
         "local_area_dataset_sha256": sha,
     }
     return cells, record

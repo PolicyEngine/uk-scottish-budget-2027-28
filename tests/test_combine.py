@@ -663,19 +663,13 @@ def test_an_unknown_measure_is_one_line(capsys):
 # --- Council partials (partials/councils/) ---------------------------------
 
 
-def _council_partial(measure_id, measures=None):
+def _council_partial(measure_id):
     from scottish_budget.data_build import LOCAL_AREA
     from scottish_budget.publication import COUNCILS
 
-    if measure_id == "package":
-        fingerprint = pipeline.package_fingerprint(
-            [pipeline.measure(i) for i in measures]
-        )
-    else:
-        fingerprint = _fingerprint(measure_id)
-    partial = {
+    return {
         "measure_id": measure_id,
-        "fingerprint": fingerprint,
+        "fingerprint": _fingerprint(measure_id),
         "council_impact": [
             {
                 "measure_id": measure_id,
@@ -697,9 +691,6 @@ def _council_partial(measure_id, measures=None):
             "runtime_dataset_sha256": LOCAL_AREA.sha256,
         },
     }
-    if measures is not None:
-        partial["measures"] = measures
-    return partial
 
 
 def _write_council(day, partial):
@@ -714,10 +705,7 @@ def test_without_council_runs_the_council_table_is_empty(day):
     )
     assert results["council_impact"] == []
     assert results["meta"]["local_area_dataset"] is None
-    assert receipt["council_runs"]["without_council_results"] == [
-        "starter_basic_thresholds",
-        "scp_increase",
-    ]
+    assert receipt["council_runs"]["measures"] == []
 
 
 def test_council_cells_join_the_file(day):
@@ -725,42 +713,34 @@ def test_council_cells_join_the_file(day):
 
     for measure_id in ("starter_basic_thresholds", "scp_increase"):
         _write_council(day, _council_partial(measure_id))
-    _write_council(
-        day,
-        _council_partial(
-            "package", ["starter_basic_thresholds", "scp_increase"]
-        ),
-    )
     results, receipt = pipeline.combine(
         provisional=True, out_dir=day, with_households=False
     )
     validate_results(results)
     cells = results["council_impact"]
-    assert len(cells) == 3 * 32 * len(POLICY_YEARS)
+    assert len(cells) == 2 * 32 * len(POLICY_YEARS)
     assert {c["measure_id"] for c in cells} == {
         "starter_basic_thresholds",
         "scp_increase",
-        "package",
     }
     # Row counts stay in the partials.
     assert all("n_records" not in c for c in cells)
     assert results["meta"]["local_area_dataset"] == LOCAL_AREA.id
     assert results["meta"]["local_area_dataset_sha256"] == LOCAL_AREA.sha256
-    assert receipt["council_runs"]["package"] is True
-    assert receipt["council_runs"]["without_council_results"] == []
-
-
-def test_a_measure_without_a_council_run_has_no_council_cells(day):
-    _write_council(day, _council_partial("scp_increase"))
-    results, receipt = pipeline.combine(
-        provisional=True, out_dir=day, with_households=False
-    )
-    assert {c["measure_id"] for c in results["council_impact"]} == {
-        "scp_increase"
-    }
-    assert receipt["council_runs"]["without_council_results"] == [
-        "starter_basic_thresholds"
+    assert receipt["council_runs"]["measures"] == [
+        "starter_basic_thresholds",
+        "scp_increase",
     ]
+
+
+def test_council_results_need_every_scored_measure(day):
+    # The map adds up the selected measures' cells: a measure with none
+    # would add up as nothing.
+    _write_council(day, _council_partial("scp_increase"))
+    with pytest.raises(
+        pipeline.CombineError, match="None for: starter_basic_thresholds"
+    ):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 
 def test_the_final_file_shows_signed_off_measures_by_council_only(day):
@@ -809,11 +789,15 @@ def test_a_council_partial_off_the_local_area_pin_is_refused(day):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 
-def test_a_council_package_over_other_measures_is_refused(day):
-    _write_council(
-        day, _council_partial("package", ["starter_basic_thresholds"])
-    )
-    with pytest.raises(pipeline.CombineError, match="council package run"):
+def test_a_council_partial_for_the_package_is_refused(day):
+    # Beside the measures' cells, the package's would give back a withheld
+    # one by subtraction (#33 review).
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        _write_council(day, _council_partial(measure_id))
+    package = _council_partial("scp_increase")
+    package["measure_id"] = "package"
+    _write_council(day, package)
+    with pytest.raises(pipeline.CombineError, match="per measure only"):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 

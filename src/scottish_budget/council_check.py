@@ -6,6 +6,9 @@ code every partial's fingerprint reads, so a change here re-runs nothing."""
 from scottish_budget.national import PARTNER
 from scottish_budget.publication import COUNCILS
 
+# A council's mark when it is not shown.
+HIDDEN = ("withheld (under the floor)", "withheld (partner)", "missing")
+
 
 def _year_label(year) -> str:
     return f"{year}-{str(year + 1)[-2:]}"
@@ -44,14 +47,17 @@ def council_check(results: dict) -> str:
         "net income changes by more than £1, in every council cell. A "
         "withheld council's partner is withheld with it, so the councils "
         "cannot be subtracted from Scotland's figure.",
+        "- Council results are per measure. The package is not published by "
+        "council: beside the measures' cells, its cell less the other "
+        "measures' would give back a withheld one.",
         "- Survey households appear only as bands (<10, 10–29, 30+).",
         "",
     ]
     if not columns:
         return "\n".join([*lines, "No council cells in this file.", ""])
     lines += [
-        "| Measure | Year | Shown | Under the floor | Partners |",
-        "|---|---|---|---|---|",
+        "| Measure | Year | Shown | Under the floor | Partners | Missing |",
+        "|---|---|---|---|---|---|",
     ]
     for measure_id, year in columns:
         marks = [
@@ -59,9 +65,10 @@ def council_check(results: dict) -> str:
         ]
         lines.append(
             f"| {measure_id} | {_year_label(year)} | "
-            f"{sum(not m.startswith('withheld') for m in marks)} | "
+            f"{sum(m not in HIDDEN for m in marks)} | "
             f"{marks.count('withheld (under the floor)')} | "
-            f"{marks.count('withheld (partner)')} |"
+            f"{marks.count('withheld (partner)')} | "
+            f"{marks.count('missing')} |"
         )
     lines += [
         "",

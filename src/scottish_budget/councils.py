@@ -1,6 +1,5 @@
 """Council results: the average change in household net income in each of
-Scotland's 32 councils, per measure and for the package, in both policy
-years.
+Scotland's 32 councils, per measure, in both policy years.
 
 They come from the Scottish rows of the local-area file the pinned
 policyengine.py release certifies (``engine.scottish_rows``, build
@@ -13,9 +12,13 @@ docs/METHOD.md (Geography; issue #8).
 
 Each council run builds two small simulations (baseline, then reform), one
 at a time, under the heavy-run lock: one measure per process
-(``scottish-budget generate --councils --reforms ID``), and the package
-(``--councils --package provisional|final``). The arithmetic
+(``scottish-budget generate --councils --reforms ID``). The arithmetic
 (``council_cells``) is pure numpy and is tested on synthetic arrays.
+
+The package is not run by council. Beside the measures' cells, its cell in
+a council less the other measures' would give back a measure's withheld
+cell, so the map adds up the measures' own cells instead, and withholds the
+sum when a part is withheld (``pipeline.council_tables``).
 
 Disclosure: council results are below region level, so every cell gets the
 explicit check, as a decile cell does. A cell rests on the distinct survey
@@ -42,7 +45,6 @@ from scottish_budget.engine import (
 )
 from scottish_budget.national import (
     CHANGE_THRESHOLD_GBP,
-    PACKAGE_ID,
     PARTNER,
     remainder_partners,
     survey_households,
@@ -180,16 +182,4 @@ def run_council_measure(measure) -> dict:
         reform_scenario = baseline_scenario + reform_scenario
     out = _run(measure.id, baseline_scenario, reform_scenario)
     out["custom_baseline"] = baseline_scenario is not None
-    return out
-
-
-def run_council_package(measures) -> dict:
-    """Every measure of the package together, against current law, by
-    council."""
-    scenario = None
-    for m in measures:
-        part = m.reform.to_scenario()
-        scenario = part if scenario is None else scenario + part
-    out = _run(PACKAGE_ID, None, scenario)
-    out["measures"] = [m.id for m in measures]
     return out
