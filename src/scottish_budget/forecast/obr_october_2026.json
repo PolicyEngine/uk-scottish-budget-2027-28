@@ -6,6 +6,7 @@
   "applies_to": "Every simulation the dashboard builds, baseline and reform alike (scottish_budget.forecast.with_forecast). Applied before data load, so the dataset's projected years follow it.",
   "notes": [
     "Growth rates are calendar years 2026 to 2031, keyed YYYY-01-01.YYYY-12-31 and applied before data load. CPI, RPI, CPIH, average earnings and rents are the economy detailed forecast tables' Tables 1.6 and 1.7 at four decimals, read as policyengine-uk's import_obr_forecasts reads them (the source of the engine's own March values); they equal Table A.1 to one decimal. House prices are Table A.1, as the engine cites. 2025 is outturn and is left as shipped (the October tables revise some 2025 figures, e.g. earnings 5.3% to 4.1%); after 2031 the engine's long-run path is kept.",
+    "Scottish council tax is not the OBR's in 2025 and 2026: those years hold the published Band D outturn (2025-26 and 2026-27), converted to the receipts basis the engine reads. From 2027 it is the OBR's line. Its entry gives the source and the conversion.",
     "Statutory uprating inputs keep their published outturns (September 2026 CPI 3.5%, May-July 2026 earnings 3.9%). Their forecast years are calendar-year growth plus forecast_gap, recomputed from the October tables as import_obr_forecasts does: September CPI from receipts Table 4.19, May-July earnings from Table 1.6's Q2 growth. Every Table A.3 triple-lock figure is reproduced (tests/test_forecast_basis.py).",
     "Per-capita series (GDP, mixed income, non-labour income) are aggregate growth minus ons.population growth (the engine's March 2025 vintage), as the engine derives them: nominal GDP from Table A.1, mixed and non-labour income from Table 1.12.",
     "consumer_price_index_ahc is recomputed by policyengine-uk's create_ahc_deflator from the October CPI and rents (and Ofwat water bills, unchanged).",
@@ -185,9 +186,17 @@
       }
     },
     "gov.economic_assumptions.yoy_growth.obr.council_tax.scotland": {
-      "source": "Expenditure detailed forecast tables, Table 5.1 'Council tax receipts', Scotland council tax receipts: growth over the year before, fiscal year t stored at t (2026 = 2026-27 on 2025-26), as the engine stores it (its March values cite the same table, then numbered 4.1). Receipts Table 4.22 has only the UK total.",
+      "source": "2025 and 2026: outturn, the Scotland average Band D rise in the Scottish Government's council tax datasets ('Band D council tax 1996-97 to 2026-27: data', file dated 26 March 2026, read 1 December 2026), converted with scottish_budget.measures.council_tax_freeze.growth_for_cash_change. 2027 on: expenditure detailed forecast tables, Table 5.1 'Council tax receipts', Scotland council tax receipts, as the engine stores it (its March values cite the same table, then numbered 4.1; receipts Table 4.22 has only the UK total). Every year is growth over the year before, fiscal year t stored at t (2026 = 2026-27 on 2025-26).",
+      "source_url": "https://www.gov.scot/publications/council-tax-datasets/",
+      "notes": [
+        "Basis change (María, 1 December 2026): 2025 and 2026 were the OBR's Table 5.1 receipts growth, 3.86% (the engine's own value in both years). They are now the published Band D outturn, which rose 8.83% in 2025-26 and 7.14% in 2026-27. From 2027 the OBR's 3.86% stands.",
+        "Band D, Scotland row, cell values to the penny (the sheet shows whole pounds): 2024-25 £1,418.11 (the freeze year), 2025-26 £1,543.30, 2026-27 £1,653.44. The rise b is each level over the one before, less 1: 8.8279% and 7.1367%.",
+        "policyengine-uk's uprate_council_tax grows each bill by (1 + g) / (1 + w), with w the household weight growth (gov.economic_assumptions.yoy_growth.ons.population) of the same year, so a bill grows by b when g = (1 + b)(1 + w) - 1. On policyengine-uk 2.179.2, w is 0.0033 in 2025 and 0.0020 in 2026, so g is 0.091871 and 0.073509, rounded to six decimals as council_tax_growth_change rounds. A release with another w needs new values (tests/test_council_tax_growth.py).",
+        "The bundle's data year is 2024-25, so these are its first two uprating steps: Scottish bills in 2026-27 stand 16.6% above the data year, as Band D does, where the OBR line gave 7.3%."
+      ],
       "values": {
-        "2026-01-01.2026-12-31": 0.0386,
+        "2025-01-01.2025-12-31": 0.091871,
+        "2026-01-01.2026-12-31": 0.073509,
         "2027-01-01.2027-12-31": 0.0386,
         "2028-01-01.2028-12-31": 0.0386,
         "2029-01-01.2029-12-31": 0.0386,
@@ -210,6 +219,7 @@
   "files": {
     "efo-october-2026-detailed-forecast-tables-economy.xlsx": "96795d1747bb5a4978c7fb768689d5fd31f568e5223db8a94b1bd92ba7f6c118",
     "efo-october-2026-detailed-forecast-tables-receipts.xlsx": "d115705716d77b11c190385d41cb1924f30080c9331a8a386c04d4e65a368e95",
-    "efo-october-2026-detailed-forecast-tables-expenditure.xlsx": "f379f1b88431405c279332519c4ada10b67c060bcc5370453028d98c1ac81167"
+    "efo-october-2026-detailed-forecast-tables-expenditure.xlsx": "f379f1b88431405c279332519c4ada10b67c060bcc5370453028d98c1ac81167",
+    "CTAS 2026 - Council Tax Assumptions - Band D Council Tax rates by year - 1996-97 to 2026-27.xlsx": "4e56c333178733c63d8729608740fbf7bf3b3d62ae58c3ad9ea297ad8188cf16"
   }
 }
