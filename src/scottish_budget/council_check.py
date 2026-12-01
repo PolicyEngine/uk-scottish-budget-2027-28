@@ -48,9 +48,10 @@ def council_check(results: dict) -> str:
         f"- Floor: {meta.get('disclosure_floor')} survey households whose "
         "net income changes by more than £1, in every council cell. A "
         "withheld council's partner is withheld with it, so the councils "
-        "cannot be subtracted from Scotland's figure. Differences between "
-        "measures or between years are not checked: at G1 no measure "
-        "contains another's changes.",
+        "cannot be subtracted from Scotland's figure. At G1 no measure "
+        "contains another's changes, so one measure's cells cannot give "
+        "back another's. Differences between a measure's years are not "
+        "checked.",
         "- Council results are per measure. The package is not published by "
         "council: beside the measures' cells, its cell less the other "
         "measures' would give back a withheld one.",

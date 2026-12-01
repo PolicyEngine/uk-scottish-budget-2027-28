@@ -190,7 +190,9 @@ def _floor_problem(where, item, floor, keys):
     if "n_survey_households" in item:
         return f"{where}: an exact survey-household count (publish a band)"
     band = item.get("survey_households")
-    if band is not None and band not in BAND_MOST:
+    if band is not None and (
+        not isinstance(band, str) or band not in BAND_MOST
+    ):
         # Not echoed: a malformed band may be an exact count.
         return f"{where}: survey_households is not a survey-household band"
     if any(item.get(key) is not None for key in keys):
@@ -244,7 +246,12 @@ def council_problems(results: dict) -> list[str]:
         extra = sorted(set(cell) - set(COUNCIL_FIELDS))
         if extra:
             problems.append(f"{where}: unexpected field {extra[0]}")
-        if code not in COUNCIL_NAMES:
+        if not isinstance(cell.get("measure_id"), str) or not isinstance(
+            cell.get("year"), int
+        ):
+            problems.append(f"{where}: measure_id or year of the wrong type")
+            continue
+        if not isinstance(code, str) or code not in COUNCIL_NAMES:
             problems.append(f"{where}: not a council in scottishCouncils.json")
             continue
         if cell.get("council_name") != COUNCIL_NAMES[code]:
@@ -253,9 +260,16 @@ def council_problems(results: dict) -> list[str]:
                 f"{COUNCIL_NAMES[code]!r}"
             )
         shown = [k for k in VALUE_KEYS if cell.get(k) is not None]
-        if cell.get("withheld"):
+        reason = cell.get("withheld")
+        if reason is not None and not (
+            isinstance(reason, str) and reason.strip()
+        ):
+            problems.append(f"{where}: withheld without a reason")
+        elif reason is not None:
             if shown:
                 problems.append(f"{where}: withheld but shows {shown[0]}")
+            if cell.get("survey_households") is not None:
+                problems.append(f"{where}: a band on a withheld row")
         elif sorted(shown) != sorted(("avg_change_gbp", "pct_change")):
             problems.append(
                 f"{where}: neither shown in full nor withheld with a reason"
@@ -427,7 +441,8 @@ def validate_results(results: dict) -> None:
         "council_impact",
     ):
         for cell in results.get(table, []):
-            if cell.get("measure_id") not in ids:
+            measure_id = cell.get("measure_id")
+            if not isinstance(measure_id, str) or measure_id not in ids:
                 problems.append(
                     f"{table}: unknown measure {cell.get('measure_id')!r}"
                 )

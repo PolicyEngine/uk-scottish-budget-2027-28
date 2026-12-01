@@ -148,7 +148,12 @@ function councilRow(get, keys, where, floors) {
   else if (name !== null && name !== COUNCIL_NAMES.get(code)) problems.push(`${where}.${NAME_KEY}: not the name of its code`);
   if (!String(get("measure_id") ?? "").trim()) problems.push(`${where}: council row without a measure_id`);
   const shown = COUNCIL_VALUE_KEYS.filter((k) => get(k) !== null);
-  if (get("withheld") !== null) {
+  const reason = get("withheld");
+  if (reason !== null) {
+    if (!(typeof reason === "string" && reason.trim())) problems.push(`${where}.withheld: not a reason`);
+    if (get("survey_households") !== null) {
+      problems.push(`${where}.survey_households: a band on a withheld council row`);
+    }
     if (shown.length) problems.push(`${where}.${shown[0]}: a value on a withheld council row`);
   } else if (!shown.length) problems.push(`${where}: council row that is not a figure`);
   if (isPackage(get("measure_id"))) problems.push(`${where}: ${PACKAGE_ROW}`);
@@ -230,6 +235,41 @@ function files(root) {
 
 /** Problems in one public file, against `floors` (disclosure_floor and
  * headline_floor; the floors file's when not given). */
+/** Whether an object in `text`, which JSON.parse has read, repeats a key:
+ * parsing keeps the last value only, so what it hid (a code, or a value under
+ * a withheld row) would go unseen. Keys compare as parsed, escapes read. */
+function hasRepeatedKey(text) {
+  const open = []; // a Set of keys for each open object, null for an array
+  let expectKey = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (text[j] !== '"') j += text[j] === "\\" ? 2 : 1;
+      const keys = open[open.length - 1];
+      if (expectKey && keys) {
+        const key = JSON.parse(text.slice(i, j + 1));
+        if (keys.has(key)) return true;
+        keys.add(key);
+      }
+      expectKey = false;
+      i = j;
+    } else if (c === "{") {
+      open.push(new Set());
+      expectKey = true;
+    } else if (c === "[") {
+      open.push(null);
+      expectKey = false;
+    } else if (c === "}" || c === "]") {
+      open.pop();
+      expectKey = false;
+    } else if (c === ",") {
+      expectKey = Boolean(open[open.length - 1]);
+    }
+  }
+  return false;
+}
+
 export function checkFile(file, floors = FLOORS) {
   const problems = [];
   const text = readFileSync(file, "utf8");
@@ -244,12 +284,17 @@ export function checkFile(file, floors = FLOORS) {
       problems.push(`${file}: not valid JSON`);
     }
   }
+  if (parsed && hasRepeatedKey(text)) problems.push(`${file}: a repeated JSON key`);
   const texts = parsed ? [...strings(data)] : [text];
   const codes = [...new Set(texts.flatMap((t) => t.match(AREA_CODE) ?? []))]
     .filter((code) => !COUNCIL_CODES.has(code))
     .sort();
   if (codes.length) problems.push(`${file}: area codes present (${codes[0]})`);
-  if (LOCAL_PATH.test(text)) problems.push(`${file}: a local directory path`);
+  // The raw text and, for JSON, the strings as parsed (an escaped slash such as
+  // \/Users\/ is a slash once read).
+  if ([text, ...(parsed ? texts : [])].some((t) => LOCAL_PATH.test(t))) {
+    problems.push(`${file}: a local directory path`);
+  }
   if (file.endsWith(".json")) {
     if (parsed) walk(data, file, problems, floors);
     if (parsed && file.endsWith("results.json")) {

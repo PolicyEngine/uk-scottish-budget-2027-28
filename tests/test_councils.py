@@ -325,6 +325,47 @@ def test_validation_refuses_council_figures_in_other_shapes(template):
     )
 
 
+def test_a_council_with_no_baseline_income_stops_the_run():
+    # Its percentage change has no base: say so, rather than show the
+    # average beside a missing percentage.
+    def zero_income(change=0.0):
+        frame = _frame(change=change)
+        mine = frame["council"] == CODES[0]
+        frame["household_net_income"][mine] = np.tile([1_000.0, -1_000.0], 5)
+        frame["household_net_income"][mine] += change
+        return frame
+
+    with pytest.raises(CouncilError, match="exactly zero"):
+        council_cells(
+            "m", _years(zero_income), _years(lambda: zero_income(20.0))
+        )
+
+
+def test_validation_wants_a_reason_and_no_band_on_a_withheld_row(template):
+    good = placeholder_results()["council_impact"]
+    held = next(i for i, c in enumerate(good) if c.get("withheld"))
+    for reason in ("", False, 0):
+        cells = copy.deepcopy(good)
+        cells[held]["withheld"] = reason
+        with pytest.raises(Exception, match="withheld without a reason"):
+            _valid(cells)
+    cells = copy.deepcopy(good)
+    cells[held]["survey_households"] = "30+"
+    with pytest.raises(Exception, match="a band on a withheld row"):
+        _valid(cells)
+    # Fields of the wrong type are refused, not a crash.
+    from scottish_budget.publication import PublicationError
+
+    for field, value, match in (
+        ("council_code", ["S12000036"], "not a council in scottishCouncils"),
+        ("measure_id", [1], "measure_id or year of the wrong type"),
+    ):
+        cells = copy.deepcopy(good)
+        cells[held][field] = value
+        with pytest.raises(PublicationError, match=match):
+            _valid(cells)
+
+
 def test_the_package_is_never_published_by_council():
     # The #33 review's case. In one council a measure moves one survey
     # household by £700 (weight 100 of the council's 1,000), so its cell,

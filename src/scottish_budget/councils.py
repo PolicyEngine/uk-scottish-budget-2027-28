@@ -126,6 +126,13 @@ def council_cells(measure_id: str, base: dict, reform: dict) -> list[dict]:
             total = float(wm.sum())
             gain = float((change[mask] * wm).sum())
             base_total = float((net[mask] * wm).sum())
+            if total and not base_total:
+                # No base for a percentage: stop here, plainly, rather than
+                # show the average beside a missing percentage.
+                raise CouncilError(
+                    f"The households in {code} have a baseline net income of "
+                    f"exactly zero in {year}, so no percentage change."
+                )
             year_cells.append(
                 {
                     "measure_id": measure_id,

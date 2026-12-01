@@ -367,6 +367,54 @@
       "file": "a.csv",
       "content": "area,avg_change_gbp,survey_households\nFife,12.5,30+\n",
       "problems": ["row 0.area: a council name outside council_name"]
+    },
+    {
+      "name": "a repeated key hiding an area code",
+      "file": "a.json",
+      "content": "{\"note\": \"S13002516\", \"note\": \"x\"}",
+      "problems": ["a repeated JSON key"]
+    },
+    {
+      "name": "a repeated key hiding a value under a withheld row",
+      "file": "a.json",
+      "content": "{\"council_impact\": [{\"measure_id\": \"scp_increase\", \"year\": 2027, \"council_code\": \"S12000036\", \"council_name\": \"City of Edinburgh\", \"avg_change_gbp\": 70.0, \"avg_change_gbp\": null, \"pct_change\": null, \"survey_households\": null, \"withheld\": \"fewer than 3 survey households\"}]}",
+      "problems": ["a repeated JSON key"]
+    },
+    {
+      "name": "a withheld council row with an empty reason",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": ""}]},
+      "problems": ["council_impact[0].withheld: not a reason"]
+    },
+    {
+      "name": "a withheld council row whose reason is false",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": false}]},
+      "problems": ["council_impact[0].withheld: not a reason"]
+    },
+    {
+      "name": "a withheld council row with a band",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": "30+", "withheld": "fewer than 3 survey households"}]},
+      "problems": ["council_impact[0].survey_households: a band on a withheld council row"]
+    },
+    {
+      "name": "a council_code that is a list",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": ["S12000036"], "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["council_impact[0].council_code: not one of the 32 council codes", "council_impact[0].council_code[0]: a council code outside council_code"]
+    },
+    {
+      "name": "a CSV line break that is not one",
+      "file": "a.csv",
+      "content": "a,b\nx,y\u2028z,w\n",
+      "problems": ["row 0: more cells than columns"]
+    },
+    {
+      "name": "a local path with escaped slashes",
+      "file": "a.json",
+      "content": "{\"path\": \"\\/Users\\/someone\\/x.h5\"}",
+      "problems": ["a local directory path"]
     }
   ]
 }

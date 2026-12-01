@@ -32,6 +32,7 @@ Usage: python scripts/check_public_data.py [folder]
 """
 
 import csv
+import io
 import json
 import re
 import sys
@@ -207,7 +208,7 @@ def _council_row(get, keys, where, floors):
         get, keys, where, (floors["disclosure_floor"], COUNCIL_VALUE_KEYS)
     )
     code, name = get(COUNCIL_KEY), get(NAME_KEY)
-    if code not in COUNCIL_CODES:
+    if not isinstance(code, str) or code not in COUNCIL_CODES:
         problems.append(
             f"{where}.{COUNCIL_KEY}: not one of the 32 council codes"
         )
@@ -216,7 +217,14 @@ def _council_row(get, keys, where, floors):
     if not str(get("measure_id") or "").strip():
         problems.append(f"{where}: council row without a measure_id")
     shown = [key for key in COUNCIL_VALUE_KEYS if get(key) is not None]
-    if get("withheld") is not None:
+    reason = get("withheld")
+    if reason is not None:
+        if not (isinstance(reason, str) and reason.strip()):
+            problems.append(f"{where}.withheld: not a reason")
+        if get("survey_households") is not None:
+            problems.append(
+                f"{where}.survey_households: a band on a withheld council row"
+            )
         if shown:
             problems.append(
                 f"{where}.{shown[0]}: a value on a withheld council row"
@@ -263,27 +271,45 @@ def check_file(path: Path, floors=None) -> list[str]:
     floors = floors or FLOORS
     problems = []
     text = path.read_text(encoding="utf-8")
-    data, parsed = None, False
+    data, parsed, repeated = None, False, []
+
+    def pairs(items):
+        # Parsing keeps a repeated key's last value only, so what it hid
+        # (a code, or a value under a withheld row) would go unseen.
+        keys = [key for key, _ in items]
+        if len(set(keys)) < len(keys):
+            repeated.append(True)
+        return dict(items)
+
     if path.suffix == ".json":
         try:
-            data, parsed = json.loads(text, parse_constant=_not_json), True
+            data = json.loads(
+                text, parse_constant=_not_json, object_pairs_hook=pairs
+            )
+            parsed = True
         except ValueError:
             # NaN and Infinity too: JSON has no such numbers, and the
             # JavaScript twin cannot read them.
             problems.append(f"{path}: not valid JSON")
+    if repeated:
+        problems.append(f"{path}: a repeated JSON key")
     texts = list(_strings(data)) if parsed else [text]
     codes = {
         m.group(0) for t in texts for m in AREA_CODE.finditer(t)
     } - COUNCIL_CODES
     if codes:
         problems.append(f"{path}: area codes present ({min(codes)})")
-    if LOCAL_PATH.search(text):
+    # The raw text and, for JSON, the strings as parsed (an escaped slash
+    # such as \/Users\/ is a slash once read).
+    if any(LOCAL_PATH.search(t) for t in [text, *(texts if parsed else [])]):
         problems.append(f"{path}: a local directory path")
     if path.suffix == ".json":
         if parsed:
             _walk(data, str(path), problems, floors)
     elif path.suffix == ".csv":
-        reader = csv.DictReader(text.splitlines())
+        # Lines end at \n or \r only, as in the JavaScript twin: U+2028
+        # and the like stay inside a cell.
+        reader = csv.DictReader(io.StringIO(text, newline=""))
         for field in reader.fieldnames or []:
             if field.lower() in FORBIDDEN:
                 problems.append(f"{path}: column {field}")
