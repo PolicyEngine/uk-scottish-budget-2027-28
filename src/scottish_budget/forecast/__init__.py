@@ -33,9 +33,6 @@ FORECAST_FILE = "obr_october_2026.json"
 
 OBR = "gov.economic_assumptions.yoy_growth.obr."
 FUEL_DUTY = "gov.hmrc.fuel_duty.petrol_and_diesel"
-# The last statutory rate (Hydrocarbon Oil Duties Act 1979, from 1 March
-# 2027).
-FUEL_DUTY_STATUTORY = ("2027-03-01", 0.5795)
 # The first RPI rise, on 1 July 2027 as the OBR states it: "on 1 July 2027
 # the temporary five pence cut ... will be reversed in full alongside an
 # uprating of fuel duty rates ... rising from 52.95 pence per litre to 60.59
@@ -124,7 +121,9 @@ def forecast_scenario():
 def forecast_parameters():
     """The processed parameter tree on the forecast, for code that reads
     current law's values to write a measure (in place of
-    ``policyengine_uk.system.system``, which holds the March forecast)."""
+    ``policyengine_uk.system.system``, which holds the engine's own
+    forecast: October 2026 on policyengine-uk 2.179.2, without this
+    file's values where the two differ)."""
     from policyengine_uk import Simulation
 
     situation = {

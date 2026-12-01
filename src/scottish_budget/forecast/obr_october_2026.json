@@ -3,7 +3,7 @@
   "source": "OBR, Economic and fiscal outlook, October 2026: Annex A and the detailed forecast tables (economy, receipts)",
   "source_url": "https://obr.uk/efo/economic-and-fiscal-outlook-october-2026/",
   "replaces": "OBR EFO March 2026, as shipped in policyengine-uk 2.151.0 (gov.economic_assumptions.yoy_growth.obr)",
-  "applies_to": "Every simulation the dashboard builds, baseline and reform alike (uk_budget_data.forecast.with_forecast). Applied before data load, so the dataset's projected years follow it.",
+  "applies_to": "Every simulation the dashboard builds, baseline and reform alike (scottish_budget.forecast.with_forecast). Applied before data load, so the dataset's projected years follow it.",
   "notes": [
     "Growth rates are calendar years 2026 to 2031, keyed YYYY-01-01.YYYY-12-31 and applied before data load. CPI, RPI, CPIH, average earnings and rents are the economy detailed forecast tables' Tables 1.6 and 1.7 at four decimals, read as policyengine-uk's import_obr_forecasts reads them (the source of the engine's own March values); they equal Table A.1 to one decimal. House prices are Table A.1, as the engine cites. 2025 is outturn and is left as shipped (the October tables revise some 2025 figures, e.g. earnings 5.3% to 4.1%); after 2031 the engine's long-run path is kept.",
     "Statutory uprating inputs keep their published outturns (September 2026 CPI 3.5%, May-July 2026 earnings 3.9%). Their forecast years are calendar-year growth plus forecast_gap, recomputed from the October tables as import_obr_forecasts does: September CPI from receipts Table 4.19, May-July earnings from Table 1.6's Q2 growth. Every Table A.3 triple-lock figure is reproduced (tests/test_forecast_basis.py).",

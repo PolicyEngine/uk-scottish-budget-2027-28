@@ -185,6 +185,9 @@ def test_fuel_duty_on_the_forecast_keeps_the_july_2027_step():
     assert rate == pytest.approx(blend)
     engine = system.parameters.get_child(FUEL_DUTY)(f"{YEAR}-01-01")
     assert rate == pytest.approx(engine, abs=0.001)
+    # 2026-27 runs to 5 April 2027: the key from 1 April raised it to 53.05p.
+    earlier = forecast_parameters().get_child(FUEL_DUTY)("2026-01-01")
+    assert earlier == pytest.approx(0.5295)
     s = _single(employment_income=30_000)
     s["households"]["h"]["petrol_litres"] = {str(YEAR): 1_000}
     duty = (
