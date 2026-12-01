@@ -259,6 +259,40 @@ def combined_scenario(reforms=()):
 
 PROGRAMME_KINDS = ("tax", "benefit")
 
+# Council tax is an input in policyengine-uk: each survey household carries
+# its bill (before Council Tax Reduction), which the engine grows each year
+# to the year modelled (``uprate_council_tax``) by Scotland's council tax
+# receipts growth net of household weight growth. A hand-built household
+# has none unless given. ``calculate(council_tax_bill=...)`` takes a
+# household's bill for 2026-27, the one it knows, and grows it to the year
+# by that same rule, read from each side's own parameters: a measure that
+# changes the growth (a freeze, a cap) moves the household's bill as it
+# moves the population's.
+COUNCIL_TAX_BASE_YEAR = 2026
+COUNCIL_TAX_GROWTH = (
+    "gov.economic_assumptions.yoy_growth.obr.council_tax.scotland"
+)
+
+
+def council_tax_growth(parameters, year: int) -> float:
+    """How a Scottish household's council tax grows from 2026-27 to
+    ``year`` under ``parameters`` (one side's): the product of each year's
+    (1 + g) / (1 + w), as ``uprate_council_tax`` grows a survey household's
+    bill (g, Scotland's council tax receipts growth; w, household weight
+    growth)."""
+    from policyengine_uk.data.economic_assumptions import (
+        household_weight_growth_path,
+    )
+
+    growth = parameters.get_child(COUNCIL_TAX_GROWTH)
+    weights = parameters.get_child(household_weight_growth_path())
+    factor = 1.0
+    for y in range(COUNCIL_TAX_BASE_YEAR + 1, year + 1):
+        factor *= (1 + float(growth(f"{y}-01-01"))) / (
+            1 + float(weights(f"{y}-01-01"))
+        )
+    return factor
+
 
 def programme_rows(sim, year: int) -> list[dict]:
     """Each tax and benefit the engine counts in household net income
@@ -294,6 +328,7 @@ def calculate(
     claims: bool = True,
     not_claimed=(),
     programmes: bool = False,
+    council_tax_bill=None,
 ) -> dict:
     """Net income and income tax for one situation (needs the model extra).
 
@@ -303,7 +338,10 @@ def calculate(
     (``not_claiming``). ``not_claimed=("scp",)`` turns off one benefit only
     (here, claims UC but not SCP). ``programmes=True`` adds the
     household's taxes and benefits (``programme_rows``), for the
-    calculator. Check one preset by hand per coded measure at G2.
+    calculator. ``council_tax_bill`` is the household's council tax for
+    2026-27, grown to ``year`` by this side's own growth
+    (``council_tax_growth``); left out, the household has none, as the
+    example households. Check one preset by hand per coded measure at G2.
     """
     from policyengine_uk import Simulation
 
@@ -318,6 +356,15 @@ def calculate(
         situation=situation,
         scenario=with_forecast(combined_scenario(reforms)),
     )
+    if council_tax_bill is not None:
+        import numpy as np
+
+        # Nothing has read council tax yet: building the simulation does
+        # not, so the input is set before any figure depends on it
+        grown = council_tax_bill * council_tax_growth(
+            sim.tax_benefit_system.parameters, year
+        )
+        sim.set_input("council_tax", year, np.array([grown], dtype=float))
     out = {
         "household_net_income": float(
             sim.calculate("household_net_income", year).sum()

@@ -17,6 +17,10 @@ def stand_in(job):
     if "scp_increase" in measures and len(measures) > 1:
         net += 7  # the measures together do more than each alone
     out = {"household_net_income": net, "income_tax": 0.0}
+    # The council tax the run started from: as given, or a stand-in
+    # estimate
+    spec = job.get("council_tax") or {}
+    out["council_tax_bill"] = spec.get("bill", 1_000.0) if spec else None
     if job.get("programmes"):
         out["programmes"] = [
             {

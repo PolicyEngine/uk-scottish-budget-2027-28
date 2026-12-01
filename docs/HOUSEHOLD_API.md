@@ -30,19 +30,26 @@ Modes (`CALCULATOR_MEASURES`): `published` (the default, and the only one the de
     "claims_universal_credit": true, "is_carer": false, "care_hours_per_week": 35,
     "savings_interest_income": 0, "dividend_income": 0, "property_income": 0,
     "self_employment_income": 0, "state_pension": 0, "private_pension_income": 0,
-    "student_loan_plan": "NONE", "energy_spending": 0, "fuel_spending": 0
+    "student_loan_plan": "NONE", "energy_spending": 0, "fuel_spending": 0,
+    "council_tax": 1500
   },
   "include": ["by_measure"],
   "measures": ["scp_increase", "energy_payment_bands_a_d"]
 }
 ```
 
-Every field has a default; unknown fields are refused. The answer has `figures` (the five keys of a `households[]` row in `results.json`), `programmes` (each tax and benefit in household net income under current law and with the measures, from policyengine-uk's own list), `measures` (id and name of each measure applied), `by_measure` and `interaction` (with `include: ["by_measure"]`: each measure's own change, and the change less their sum), `placeholder`, `mode`, `engine` (policyengine, policyengine-uk and policyengine-core versions) and `git_sha`.
+Every field has a default; unknown fields are refused. The answer has `figures` (the five keys of a `households[]` row in `results.json`), `programmes` (each tax and benefit in household net income under current law and with the measures, from policyengine-uk's own list), `measures` (id and name of each measure applied), `by_measure` and `interaction` (with `include: ["by_measure"]`: each measure's own change, and the change less their sum), `council_tax` (the 2026-27 bill the household started from and its basis: `entered`, `council` or `scotland`), `placeholder`, `mode`, `engine` (policyengine, policyengine-uk and policyengine-core versions) and `git_sha`.
 
 - 422: an answer out of range, naming the field (`detail[].loc`).
 - 409: the request's `measures` are not exactly the ones this build applies. A page sends the measures its `results.json` gives figures, so a page and a service built from different registries never show a mixed answer.
 - 504: the calculation took longer than `HOUSEHOLD_CALCULATION_TIMEOUT` (240 s).
 - `GET /api/version`: the commit, engine, mode, years, the forecast's fingerprint and each applied measure with the fingerprint of its definition (`fingerprint.measure_fingerprint`). `GET /api/health`.
+
+### Council tax
+
+policyengine-uk does not calculate council tax: each survey household carries its bill (before Council Tax Reduction), and the engine grows it each year to the year modelled by Scotland's council tax receipts growth net of household growth (`uprate_council_tax`). A freeze or a cap changes that growth (`measures/council_tax_freeze.py`). So the calculator asks for the household's bill for 2026-27, the one it knows, and grows it to 2027-28 by the same rule, read from each side's own parameters (`household.council_tax_growth`): under current law with the forecast, under a freeze flat in cash, under a cap at the capped rate. Asking for the 2027-28 bill instead would give both sides the same number, and a freeze would show as nothing.
+
+`council_tax` is the bill before any Council Tax Reduction (which policyengine-uk works out from it) and without water and sewerage charges. Left out, it is estimated from the council's own Band D for 2026-27 (policyengine-uk's table, without water and sewerage) times the band's statutory ratio, or from Scotland's average Band D for 2026-27 without a council (`calculator.council_tax_estimate`). policyengine-uk does not model the single person discount, so an estimate overstates a single adult's bill: they do better entering theirs. The example households in `results.json` carry no bill yet; the calculator matches them when `council_tax` is 0.
 
 A household is built from the answers alone (`calculator.household_situation`): no survey data, no dataset download and no Hugging Face token. `tests/test_calculator_engine.py` checks that a request succeeds with every dataset reader made to fail.
 
@@ -94,5 +101,6 @@ Each answer is three household simulations, and the split by measure one more pe
 
 - Where the household sits among households in Scotland: it would rest on survey data and needs a disclosure check first.
 - Net income and the marginal tax rate across earnings (the Autumn Budget's sweep).
-- Council tax: a hand-built household has none (policyengine-uk holds it as an input), as for the example households, so the council tax freeze does not show in a household's result.
+- The example households carry no council tax bill, so their figures leave council tax out (and a freeze or cap shows as nothing for them); the calculator takes or estimates the household's bill.
+- The single person discount: policyengine-uk does not model it, so an estimated bill overstates a single adult's.
 - Years: the Budget year only, as the example households.
