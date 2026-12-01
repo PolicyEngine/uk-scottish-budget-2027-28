@@ -7,11 +7,12 @@
 // one for decile and council tax band cells, one for Scotland-wide figures,
 // and checkFile and checkFolder take others; a value with no band; an exact
 // survey-household count; or something that is not a band; #22); an area
-// code (ONS: E, K, L, M, N, S or W and eight digits) other than the 32
-// councils of the reviewed reference-geography file
+// code (ONS: E, K, L, M, N, S or W and eight digits, in either case) other
+// than the 32 councils of the reviewed reference-geography file
 // (src/lib/scottishCouncils.json), one of those anywhere but in a figure's
-// council_code, or a council row (council_code) that is not a figure; a local
-// directory path; a file other than JSON or CSV; or, in results.json,
+// council_code, a council row (council_code) that is not a figure, or a
+// council row for the package; a local directory path; a file other than JSON
+// or CSV, or a CSV row with more cells than columns; or, in results.json,
 // placeholder measures without the placeholder flag and notice.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -31,15 +32,33 @@ const BAND_MOST = new Map([
   ["30+", Infinity],
 ]);
 const FORBIDDEN = new Set(["household_id", "person_id", "benunit_id", "household_weight", "person_weight", "benunit_weight", "weight"]);
-// Any ONS area code: the country's letter (K for the UK and Great Britain, L
-// and M for the Channel Islands and the Isle of Man) and eight digits.
-const AREA_CODE = /\b[EKLMNSW][0-9]{8}\b/g;
+// Any ONS area code, in either case: the country's letter (K for the UK and
+// Great Britain, L and M for the Channel Islands and the Isle of Man) and eight
+// digits, not inside a longer run of letters and digits (an underscore or an
+// accent beside it does not hide it). ASCII classes, as in the Python twin.
+const AREA_CODE = /(?<![A-Za-z0-9])[EKLMNSWeklmnsw][0-9]{8}(?![A-Za-z0-9])/g;
 // The only area codes a public file may carry: Scotland's 32 councils, and
 // only in a figure's council_code.
 const COUNCIL_CODES = new Set(COUNCIL_LIST.councils.map((c) => c.code));
 const COUNCIL_KEY = "council_code";
 const OUTSIDE = `a council code outside ${COUNCIL_KEY}`;
+// Beside the measures' rows, the package's council rows would give back a
+// withheld one by subtraction.
+const PACKAGE_ROW = "a council row for the package";
+const isPackage = (measureId) => String(measureId ?? "").toLowerCase() === "package";
 const hasCouncilCode = (text) => (String(text).match(AREA_CODE) ?? []).some((code) => COUNCIL_CODES.has(code));
+
+/** Every key and string in parsed JSON: an escape in the file (such as
+ * \u0053) cannot hide an area code from these. */
+function* strings(obj) {
+  if (Array.isArray(obj)) for (const v of obj) yield* strings(v);
+  else if (obj && typeof obj === "object") {
+    for (const [k, v] of Object.entries(obj)) {
+      yield k;
+      yield* strings(v);
+    }
+  } else if (typeof obj === "string") yield obj;
+}
 // A local directory where a path starts (as in check_public_data.py).
 const LOCAL_PATH =
   /(?:^|[^\w.\-/])(?:~\/|\/Users\/|\/home\/|\/root\/|\/private\/|\/tmp\/|\/var\/folders\/|\/Volumes\/)|file:\/\/|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]/;
@@ -96,13 +115,15 @@ function walk(obj, where, problems, floors, key = null) {
     const k = kind(keys, floors);
     if (k) problems.push(...figure((key) => obj[key] ?? null, keys, where, k));
     else if (keys.includes(COUNCIL_KEY)) problems.push(`${where}: council row that is not a figure`);
+    if (keys.includes(COUNCIL_KEY) && isPackage(obj.measure_id)) problems.push(`${where}: ${PACKAGE_ROW}`);
   } else if (typeof obj === "string" && key !== COUNCIL_KEY && hasCouncilCode(obj)) {
     problems.push(`${where}: ${OUTSIDE}`);
   }
 }
 
-/** Rows of a CSV file as objects, with quoted fields. Blank lines are
- * skipped, as Python's csv module skips them. */
+/** Rows of a CSV file as objects, with quoted fields, and the rows with more
+ * cells than columns (`wide`). Blank lines are skipped, as Python's csv module
+ * skips them. */
 function parseCsv(text) {
   const lines = [];
   let row = [];
@@ -133,7 +154,11 @@ function parseCsv(text) {
     lines.push(row);
   }
   const [fields = [], ...rest] = lines.filter((r) => r.length > 1 || r[0] !== "");
-  return { fields, rows: rest.map((r) => Object.fromEntries(fields.map((f, j) => [f, r[j] ?? ""]))) };
+  return {
+    fields,
+    rows: rest.map((r) => Object.fromEntries(fields.map((f, j) => [f, r[j] ?? ""]))),
+    wide: rest.flatMap((r, i) => (r.length > fields.length ? [i] : [])),
+  };
 }
 
 function files(root) {
@@ -150,11 +175,14 @@ function files(root) {
 export function checkFile(file, floors = FLOORS) {
   const problems = [];
   const text = readFileSync(file, "utf8");
-  const codes = [...new Set(text.match(AREA_CODE) ?? [])].filter((code) => !COUNCIL_CODES.has(code)).sort();
+  const data = file.endsWith(".json") ? JSON.parse(text) : null;
+  const texts = file.endsWith(".json") ? [...strings(data)] : [text];
+  const codes = [...new Set(texts.flatMap((t) => t.match(AREA_CODE) ?? []))]
+    .filter((code) => !COUNCIL_CODES.has(code))
+    .sort();
   if (codes.length) problems.push(`${file}: area codes present (${codes[0]})`);
   if (LOCAL_PATH.test(text)) problems.push(`${file}: a local directory path`);
   if (file.endsWith(".json")) {
-    const data = JSON.parse(text);
     walk(data, file, problems, floors);
     if (file.endsWith("results.json")) {
       const anyPlaceholder = (data.measures ?? []).some((m) => m.placeholder);
@@ -163,7 +191,7 @@ export function checkFile(file, floors = FLOORS) {
       }
     }
   } else if (file.endsWith(".csv")) {
-    const { fields, rows } = parseCsv(text);
+    const { fields, rows, wide } = parseCsv(text);
     for (const f of fields) {
       if (FORBIDDEN.has(f.toLowerCase())) problems.push(`${file}: column ${f}`);
       if (hasCouncilCode(f)) problems.push(`${file}: column ${f}: ${OUTSIDE}`);
@@ -171,9 +199,11 @@ export function checkFile(file, floors = FLOORS) {
     const k = kind(fields, floors);
     if (!k && fields.includes(COUNCIL_KEY)) problems.push(`${file}: council rows that are not figures`);
     rows.forEach((row, i) => {
+      if (wide.includes(i)) problems.push(`${file} row ${i}: more cells than columns`);
       for (const [f, v] of Object.entries(row)) {
         if (f !== COUNCIL_KEY && hasCouncilCode(v)) problems.push(`${file} row ${i}.${f}: ${OUTSIDE}`);
       }
+      if (fields.includes(COUNCIL_KEY) && isPackage(row.measure_id)) problems.push(`${file} row ${i}: ${PACKAGE_ROW}`);
       if (k) {
         const get = (key) => (row[key] === undefined || row[key] === "" ? null : row[key]);
         problems.push(...figure(get, fields, `${file} row ${i}`, k));

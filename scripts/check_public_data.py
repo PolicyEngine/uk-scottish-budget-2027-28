@@ -15,12 +15,14 @@ microdata. This fails if any file under dashboard/public/data:
    (``n_records``), several of which share one (#22). Any value key makes
    an item a figure;
 3. carries an area code (an ONS code: E, K, L, M, N, S or W and eight
-   digits, such as a council, ward, constituency or data zone) other than
-   the 32 council codes of the reviewed reference-geography file,
-   ``dashboard/src/lib/scottishCouncils.json``; one of those anywhere but
-   in the ``council_code`` field of a figure; or a row keyed on a council
-   (``council_code``) that is not a figure with a band;
-4. is not JSON or CSV.
+   digits, in either case, such as a council, ward, constituency or data
+   zone) other than the 32 council codes of the reviewed
+   reference-geography file, ``dashboard/src/lib/scottishCouncils.json``;
+   one of those anywhere but in the ``council_code`` field of a figure; a
+   row keyed on a council (``council_code``) that is not a figure with a
+   band; or a council row for the package, which beside the measures'
+   rows would give back a withheld one;
+4. is not JSON or CSV, or is a CSV with more cells in a row than columns.
 
 Usage: python scripts/check_public_data.py [folder]
 """
@@ -66,9 +68,14 @@ FORBIDDEN = {
     "benunit_weight",
     "weight",
 }
-# Any ONS area code: the country's letter (K for the UK and Great Britain, L
-# and M for the Channel Islands and the Isle of Man) and eight digits.
-AREA_CODE = re.compile(r"\b[EKLMNSW][0-9]{8}\b")
+# Any ONS area code, in either case: the country's letter (K for the UK and
+# Great Britain, L and M for the Channel Islands and the Isle of Man) and
+# eight digits, not inside a longer run of letters and digits (an underscore
+# or an accent beside it does not hide it). ASCII classes only, so the
+# JavaScript twin matches the same text.
+AREA_CODE = re.compile(
+    r"(?<![A-Za-z0-9])[EKLMNSWeklmnsw][0-9]{8}(?![A-Za-z0-9])"
+)
 # A local directory (a home folder, temp dir or drive) where a path starts:
 # public files name local files relative to the repository. Inside a URL
 # or a longer relative path the same letters are not a local directory.
@@ -129,6 +136,20 @@ def _figure(get, keys, where, kind):
     return []
 
 
+def _strings(obj):
+    """Every key and string in parsed JSON: an escape in the file (such as
+    ``\\u0053``) cannot hide an area code from these."""
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            yield str(key)
+            yield from _strings(value)
+    elif isinstance(obj, list):
+        for value in obj:
+            yield from _strings(value)
+    elif isinstance(obj, str):
+        yield obj
+
+
 def _has_council_code(text) -> bool:
     return any(
         m.group(0) in COUNCIL_CODES for m in AREA_CODE.finditer(str(text))
@@ -136,6 +157,11 @@ def _has_council_code(text) -> bool:
 
 
 OUTSIDE = f"a council code outside {COUNCIL_KEY}"
+PACKAGE_ROW = "a council row for the package"
+
+
+def _is_package(measure_id) -> bool:
+    return str(measure_id or "").lower() == "package"
 
 
 def _walk(obj, where, problems, floors, key=None):
@@ -151,6 +177,8 @@ def _walk(obj, where, problems, floors, key=None):
             problems += _figure(obj.get, obj, where, kind)
         elif COUNCIL_KEY in obj:
             problems.append(f"{where}: council row that is not a figure")
+        if COUNCIL_KEY in obj and _is_package(obj.get("measure_id")):
+            problems.append(f"{where}: {PACKAGE_ROW}")
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems, floors)
@@ -166,13 +194,17 @@ def check_file(path: Path, floors=None) -> list[str]:
     floors = floors or FLOORS
     problems = []
     text = path.read_text(encoding="utf-8")
-    codes = {m.group(0) for m in AREA_CODE.finditer(text)} - COUNCIL_CODES
+    data = json.loads(text) if path.suffix == ".json" else None
+    texts = list(_strings(data)) if path.suffix == ".json" else [text]
+    codes = {
+        m.group(0) for t in texts for m in AREA_CODE.finditer(t)
+    } - COUNCIL_CODES
     if codes:
         problems.append(f"{path}: area codes present ({min(codes)})")
     if LOCAL_PATH.search(text):
         problems.append(f"{path}: a local directory path")
     if path.suffix == ".json":
-        _walk(json.loads(text), str(path), problems, floors)
+        _walk(data, str(path), problems, floors)
     elif path.suffix == ".csv":
         reader = csv.DictReader(text.splitlines())
         for field in reader.fieldnames or []:
@@ -185,11 +217,18 @@ def check_file(path: Path, floors=None) -> list[str]:
         if not kind and COUNCIL_KEY in fields:
             problems.append(f"{path}: council rows that are not figures")
         for i, row in enumerate(reader):
+            # Cells past the header (csv puts them under None).
+            if None in row:
+                problems.append(f"{path} row {i}: more cells than columns")
             problems += [
                 f"{path} row {i}.{field}: {OUTSIDE}"
                 for field, value in row.items()
-                if field != COUNCIL_KEY and _has_council_code(value or "")
+                if field is not None
+                and field != COUNCIL_KEY
+                and _has_council_code(value or "")
             ]
+            if COUNCIL_KEY in fields and _is_package(row.get("measure_id")):
+                problems.append(f"{path} row {i}: {PACKAGE_ROW}")
             if kind:
                 problems += _figure(
                     lambda key, row=row: row.get(key) or None,

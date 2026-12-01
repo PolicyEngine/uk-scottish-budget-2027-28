@@ -211,6 +211,60 @@
       "file": "a.csv",
       "content": "area,mean_income\nN09000001,40000\n",
       "problems": ["area codes present (N09000001)"]
+    },
+    {
+      "name": "an area code joined to a word by an underscore",
+      "file": "a.json",
+      "content": {"note": "S13002516_x"},
+      "problems": ["area codes present (S13002516)"]
+    },
+    {
+      "name": "a lower-case area code",
+      "file": "a.json",
+      "content": {"note": "s13002516"},
+      "problems": ["area codes present (s13002516)"]
+    },
+    {
+      "name": "an area code after an accented letter",
+      "file": "a.json",
+      "content": {"note": "\u00e9S13002516"},
+      "problems": ["area codes present (S13002516)"]
+    },
+    {
+      "name": "an area code spelled with JSON escapes",
+      "file": "a.json",
+      "content": "{\"note\": \"\\u0053\\u0031\\u0033\\u0030\\u0030\\u0032\\u0035\\u0031\\u0036\"}",
+      "problems": ["area codes present (S13002516)"]
+    },
+    {
+      "name": "a council code joined to a key",
+      "file": "a.json",
+      "content": {"S12000047_mean": {"note": "x"}},
+      "problems": ["S12000047_mean: a council code outside council_code"]
+    },
+    {
+      "name": "hex strings that only look like area codes",
+      "file": "a.json",
+      "content": {"sha": "e12345678abcdef0", "id": "E12345678ABCDEF", "build": "f100-s42-20261123T075147Z"},
+      "problems": []
+    },
+    {
+      "name": "a council row for the package",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "package", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["council_impact[0]: a council row for the package"]
+    },
+    {
+      "name": "CSV council rows for the package",
+      "file": "a.csv",
+      "content": "measure_id,council_code,avg_change_gbp,survey_households\nscp_increase,S12000036,12.5,30+\npackage,S12000036,12.5,30+\n",
+      "problems": ["row 1: a council row for the package"]
+    },
+    {
+      "name": "a CSV row with more cells than columns",
+      "file": "a.csv",
+      "content": "area,mean_income\nx,40000,S12000036\n",
+      "problems": ["row 0: more cells than columns"]
     }
   ]
 }
