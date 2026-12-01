@@ -1,0 +1,146 @@
+"""The household calculator's web service, without the engine: its routes,
+answers and refusals, with the runs replaced by a stand-in."""
+
+import pytest
+
+pytest.importorskip("fastapi")
+
+from calculator_helpers import stand_in  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+
+from scottish_budget import api  # noqa: E402
+from scottish_budget.calculator import Runner  # noqa: E402
+from scottish_budget.household import FIGURES  # noqa: E402
+from scottish_budget.years import BUDGET_YEAR  # noqa: E402
+
+URL = "/api/household-impact"
+
+
+@pytest.fixture
+def client(registry, monkeypatch):
+    monkeypatch.setenv("GIT_SHA", "a" * 40)
+    app = api.create_app(mode="published", runner=Runner(run_one=stand_in))
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_an_answer_has_the_figures_measures_and_engine(client):
+    response = client.post(URL, json={"household": {"children": [{"age": 1}]}})
+    assert response.status_code == 200
+    answer = response.json()
+    assert tuple(answer["figures"]) == FIGURES
+    assert [m["id"] for m in answer["measures"]] == [
+        "starter_basic_thresholds"
+    ]
+    assert answer["year"] == BUDGET_YEAR
+    assert answer["mode"] == "published"
+    assert answer["placeholder"] is False
+    assert answer["git_sha"] == "a" * 40
+    assert set(answer["engine"]) == {
+        "policyengine",
+        "policyengine_uk",
+        "policyengine_core",
+    }
+    assert "calculate;dur=" in response.headers["server-timing"]
+
+
+def test_the_split_by_measure_is_asked_for(client):
+    answer = client.post(URL, json={"include": ["by_measure"]}).json()
+    assert [row["id"] for row in answer["by_measure"]] == [
+        "starter_basic_thresholds"
+    ]
+    assert answer["interaction"] == 0
+
+
+@pytest.mark.parametrize(
+    "body, location",
+    [
+        ({"household": {"age": 5}}, ["body", "household", "age"]),
+        (
+            {"household": {"children": [{"age": 25}]}},
+            ["body", "household", "children", 0, "age"],
+        ),
+        ({"year": 2030}, ["body", "year"]),
+        ({"household": {"pets": 2}}, ["body", "household", "pets"]),
+    ],
+)
+def test_refusals_name_the_field(client, body, location):
+    response = client.post(URL, json=body)
+    assert response.status_code == 422
+    assert location in [error["loc"] for error in response.json()["detail"]]
+
+
+def test_a_number_that_is_not_finite_is_refused_not_a_server_error(client):
+    response = client.post(
+        URL,
+        content='{"household": {"employment_income": NaN}}',
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+
+
+def test_a_page_built_on_other_measures_is_answered_409(client):
+    response = client.post(URL, json={"measures": ["scp_increase"]})
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail["applied"] == ["starter_basic_thresholds"]
+    assert detail["expected"] == ["scp_increase"]
+    ok = client.post(URL, json={"measures": ["starter_basic_thresholds"]})
+    assert ok.status_code == 200
+
+
+def test_a_slow_calculation_is_a_504(registry):
+    class Slow(Runner):
+        def run_many(self, jobs, timeout=None):
+            raise TimeoutError
+
+    app = api.create_app(mode="published", runner=Slow())
+    with TestClient(app) as client:
+        assert client.post(URL, json={}).status_code == 504
+
+
+def test_a_failed_calculation_does_not_echo_its_error(registry):
+    def broken(job):
+        raise RuntimeError("/home/someone/secret path")
+
+    app = api.create_app(mode="published", runner=Runner(run_one=broken))
+    with TestClient(app) as client:
+        response = client.post(URL, json={})
+    assert response.status_code == 500
+    assert "secret" not in response.text
+
+
+def test_version_names_the_commit_mode_and_measures(client):
+    found = client.get("/api/version").json()
+    assert found["git_sha"] == "a" * 40
+    assert found["mode"] == "published"
+    assert [y["year"] for y in found["years"]] == [2027, 2028]
+    assert [m["id"] for m in found["measures"]] == ["starter_basic_thresholds"]
+    assert all(len(m["fingerprint"]) == 64 for m in found["measures"])
+    assert len(found["forecast"]) == 64
+
+
+def test_health(client):
+    assert client.get("/api/health").json() == {"status": "healthy"}
+
+
+def test_any_page_may_ask(client):
+    response = client.options(
+        URL,
+        headers={
+            "Origin": "https://policyengine.org",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] in (
+        "*",
+        "https://policyengine.org",
+    )
+
+
+def test_an_unknown_mode_stops_the_service_starting(monkeypatch):
+    monkeypatch.setenv("CALCULATOR_MEASURES", "everything")
+    with pytest.raises(ValueError):
+        api.create_app(runner=Runner(run_one=stand_in))

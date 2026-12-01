@@ -1,0 +1,404 @@
+"""The household calculator without the engine: which measures it applies,
+how answers become a household, what it refuses, and how the answer is put
+together from the runs (``calculator.run`` replaced by a stand-in)."""
+
+import dataclasses
+import math
+
+import pytest
+from calculator_helpers import stand_in
+from pydantic import ValidationError
+
+from scottish_budget import calculator, pipeline, reforms
+from scottish_budget.calculator import (
+    HouseholdAnswers,
+    HouseholdImpactRequest,
+    MeasuresMismatch,
+    Runner,
+    calculator_measures,
+    household_impact,
+    household_situation,
+)
+from scottish_budget.household import (
+    FIGURES,
+    SCOTTISH_TAX_INPUT,
+    SCP_CLAIM_INPUT,
+    UC_CLAIM_INPUT,
+    household_figures,
+)
+from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
+
+
+def ids(measures):
+    return [m.id for m in measures]
+
+
+# --- Which measures -----------------------------------------------------
+
+
+def test_published_mode_applies_only_signed_off_calculator_measures(registry):
+    assert ids(calculator_measures("published")) == [
+        "starter_basic_thresholds"
+    ]
+
+
+def test_provisional_mode_adds_computed_measures_not_yet_signed(registry):
+    assert ids(calculator_measures("provisional")) == [
+        "starter_basic_thresholds",
+        "scp_increase",
+    ]
+
+
+def test_placeholder_mode_adds_placeholders_but_never_ledger_or_uncomputable(
+    registry,
+):
+    applied = ids(calculator_measures("placeholder"))
+    assert applied == [
+        "starter_basic_thresholds",
+        "scp_increase",
+        "energy_payment_bands_a_d",
+    ]
+    assert "upper_thresholds_frozen" not in applied  # ledger, calculator=False
+    assert "council_tax_bands_i_j" not in applied  # not computable
+
+
+def test_the_measures_are_those_the_example_households_apply(registry):
+    # pipeline.household_rows applies the measures combine scores (the
+    # package run's, each with a computable status) that the registry
+    # shows in the calculator
+    for provisional, mode in ((False, "published"), (True, "provisional")):
+        examples = [
+            m
+            for m in pipeline.package_measures(provisional)
+            if m.calculator and pipeline._status(m)[0] == "provisional"
+        ]
+        assert calculator_measures(mode) == examples
+
+
+def test_a_measure_hidden_from_the_calculator_is_not_applied(
+    registry, monkeypatch
+):
+    hidden = tuple(
+        dataclasses.replace(m, calculator=False)
+        if m.id == "starter_basic_thresholds"
+        else m
+        for m in registry
+    )
+    monkeypatch.setattr(reforms, "MEASURES", hidden)
+    assert calculator_measures("published") == []
+
+
+def test_before_the_day_the_published_calculator_applies_nothing(template):
+    assert calculator_measures("published") == []
+    assert calculator_measures("provisional") == []
+
+
+def test_unknown_modes_are_refused(monkeypatch):
+    with pytest.raises(ValueError):
+        calculator_measures("draft")
+    monkeypatch.setenv(calculator.MODE_ENV, "everything")
+    with pytest.raises(ValueError):
+        calculator.measures_mode()
+    monkeypatch.delenv(calculator.MODE_ENV)
+    assert calculator.measures_mode() == "published"
+
+
+# --- The household ------------------------------------------------------
+
+
+def test_a_household_is_built_in_scotland_from_the_answers():
+    answers = HouseholdAnswers(
+        age=24,
+        employment_income=18_000,
+        local_authority="GLASGOW_CITY",
+        has_partner=True,
+        partner_age=23,
+        partner_employment_income=4_000,
+        children=[{"age": 0}, {"age": 17, "in_education": False}],
+        tenure="RENT_FROM_COUNCIL",
+        monthly_rent=550,
+        council_tax_band="B",
+    )
+    situation = household_situation(answers, BUDGET_YEAR)
+    y = str(BUDGET_YEAR)
+    people = situation["people"]
+    assert list(people) == ["head", "partner", "child_1", "child_2"]
+    assert people["head"]["age"] == {y: 24}
+    assert people["head"]["employment_income"] == {y: 18_000}
+    assert people["partner"]["employment_income"] == {y: 4_000}
+    assert people["child_1"] == {"age": {y: 0}}
+    assert people["child_2"]["current_education"] == {y: "NOT_IN_EDUCATION"}
+    assert people["child_2"]["is_claimant_or_partner"] == {y: False}
+    household = situation["households"]["household"]
+    assert household["region"] == {y: "SCOTLAND"}
+    assert household["local_authority"] == {y: "GLASGOW_CITY"}
+    assert household["council_tax_band"] == {y: "B"}
+    assert household["tenure_type"] == {y: "RENT_FROM_COUNCIL"}
+    assert household["rent"] == {y: 550 * 12}
+    members = set(people)
+    assert set(household["members"]) == members
+    assert set(situation["benunits"]["benunit"]["members"]) == members
+
+
+def test_rent_counts_only_for_renters_and_care_only_for_carers():
+    owner = household_situation(
+        HouseholdAnswers(tenure="OWNED_OUTRIGHT", monthly_rent=900),
+        BUDGET_YEAR,
+    )
+    assert "rent" not in owner["households"]["household"]
+    y = str(BUDGET_YEAR)
+    assert owner["people"]["head"]["care_hours"] == {y: 0}
+    carer = household_situation(
+        HouseholdAnswers(is_carer=True, care_hours_per_week=40), BUDGET_YEAR
+    )
+    assert carer["people"]["head"]["care_hours"] == {y: 40}
+
+
+def test_a_young_person_counts_as_in_education_unless_answered_no():
+    y = str(BUDGET_YEAR)
+    situation = household_situation(
+        HouseholdAnswers(
+            children=[{"age": 16}, {"age": 19, "in_education": True}]
+        ),
+        BUDGET_YEAR,
+    )
+    assert situation["people"]["child_1"]["current_education"] == {
+        y: "POST_SECONDARY"
+    }
+    assert situation["people"]["child_2"]["current_education"] == {
+        y: "POST_SECONDARY"
+    }
+
+
+def test_not_claiming_universal_credit_sets_take_up_off():
+    y = str(BUDGET_YEAR)
+    answers = HouseholdAnswers(children=[{"age": 3}])
+    claims = household_situation(answers, BUDGET_YEAR)
+    assert UC_CLAIM_INPUT not in claims["benunits"]["benunit"]
+    no = household_situation(
+        answers.model_copy(update={"claims_universal_credit": False}),
+        BUDGET_YEAR,
+    )
+    assert no["benunits"]["benunit"][UC_CLAIM_INPUT] == {y: False}
+    assert no["people"]["child_1"][SCP_CLAIM_INPUT] == {y: False}
+
+
+@pytest.mark.parametrize(
+    "household, field",
+    [
+        ({"age": 5}, "age"),
+        ({"employment_income": -1}, "employment_income"),
+        ({"employment_income": math.inf}, "employment_income"),
+        ({"children": [{"age": 20}]}, "children"),
+        ({"children": [{"age": 1}] * 11}, "children"),
+        ({"local_authority": "MAIDSTONE"}, "local_authority"),
+        ({"council_tax_band": "I"}, "council_tax_band"),
+        ({"tenure": "RENT"}, "tenure"),
+        ({"student_loan_plan": "PLAN_3"}, "student_loan_plan"),
+        ({"care_hours_per_week": 200}, "care_hours_per_week"),
+        ({"region": "LONDON"}, "region"),
+    ],
+)
+def test_answers_out_of_range_are_refused_naming_the_field(household, field):
+    with pytest.raises(ValidationError) as refused:
+        HouseholdImpactRequest(household=household)
+    locations = [error["loc"] for error in refused.value.errors()]
+    assert any(field in location for location in locations), locations
+
+
+def test_only_the_policy_years_are_asked_about():
+    for year in POLICY_YEARS:
+        assert HouseholdImpactRequest(year=year).year == year
+    with pytest.raises(ValidationError):
+        HouseholdImpactRequest(year=min(POLICY_YEARS) - 1)
+    with pytest.raises(ValidationError):
+        HouseholdImpactRequest(include=["sweep"])
+
+
+# --- The answer, from stand-in runs -------------------------------------
+
+
+def test_the_answer_has_the_examples_five_figures_and_adds_up(registry):
+    answer = household_impact(
+        HouseholdImpactRequest(), "provisional", Runner(run_one=stand_in)
+    )
+    figures = answer["figures"]
+    assert tuple(figures) == FIGURES
+    assert figures["change"] == round(
+        figures["reform_net_income"] - figures["baseline_net_income"], 2
+    )
+    assert figures["scotland_minus_rest_of_uk"] == round(
+        figures["reform_net_income"] - figures["rest_of_uk_net_income"], 2
+    )
+    assert [m["id"] for m in answer["measures"]] == [
+        "starter_basic_thresholds",
+        "scp_increase",
+    ]
+    assert answer["placeholder"] is False
+    assert answer["by_measure"] is None and answer["interaction"] is None
+    assert answer["year"] == BUDGET_YEAR and answer["year_label"] == "2027-28"
+
+
+def test_the_calculator_and_the_examples_compute_figures_alike(registry):
+    # The same household through pipeline.household_rows' function and
+    # through the service gives the same five figures.
+    request = HouseholdImpactRequest(household={"children": [{"age": 2}]})
+    situation = household_situation(request.household, request.year)
+    measures = calculator_measures("provisional")
+
+    def calculate(people, year, reforms_=()):
+        return stand_in(
+            {
+                "situation": people,
+                "year": year,
+                "measures": [r.id for r in reforms_],
+            }
+        )
+
+    from_examples = household_figures(
+        situation, request.year, [m.reform for m in measures], calculate
+    )
+    answer = household_impact(request, "provisional", Runner(run_one=stand_in))
+    assert answer["figures"] == from_examples
+
+
+def test_taxes_and_benefits_leave_out_what_the_household_has_none_of(
+    registry,
+):
+    answer = household_impact(
+        HouseholdImpactRequest(), "provisional", Runner(run_one=stand_in)
+    )
+    rows = {row["id"]: row for row in answer["programmes"]}
+    assert list(rows) == ["income_tax", "child_benefit"]
+    tax = rows["income_tax"]
+    assert tax["change"] == round(tax["reform"] - tax["baseline"], 2)
+    assert rows["child_benefit"]["change"] == 0
+
+
+def test_each_measure_and_the_interaction_add_up_to_the_change(registry):
+    answer = household_impact(
+        HouseholdImpactRequest(include=["by_measure"]),
+        "provisional",
+        Runner(run_one=stand_in),
+    )
+    rows = answer["by_measure"]
+    assert [row["id"] for row in rows] == [
+        "starter_basic_thresholds",
+        "scp_increase",
+    ]
+    total = sum(row["change"] for row in rows) + answer["interaction"]
+    assert total == pytest.approx(answer["figures"]["change"], abs=0.01)
+    assert answer["interaction"] != 0
+
+
+def test_one_measure_is_its_own_effect_without_another_run(registry):
+    seen = []
+
+    def counting(job):
+        seen.append(job["measures"])
+        return stand_in(job)
+
+    answer = household_impact(
+        HouseholdImpactRequest(include=["by_measure"]),
+        "published",
+        Runner(run_one=counting),
+    )
+    assert answer["by_measure"] == [
+        {
+            "id": "starter_basic_thresholds",
+            "name": registry[0].reform.name,
+            "change": answer["figures"]["change"],
+        }
+    ]
+    assert answer["interaction"] == 0
+    assert len(seen) == 3
+
+
+def test_with_no_measures_the_answer_is_current_law(template):
+    answer = household_impact(
+        HouseholdImpactRequest(include=["by_measure"]),
+        "published",
+        Runner(run_one=stand_in),
+    )
+    assert answer["measures"] == []
+    figures = answer["figures"]
+    assert figures["change"] == 0
+    assert figures["reform_net_income"] == figures["baseline_net_income"]
+    assert answer["by_measure"] == [] and answer["interaction"] == 0
+
+
+def test_placeholder_answers_say_so(registry):
+    answer = household_impact(
+        HouseholdImpactRequest(), "placeholder", Runner(run_one=stand_in)
+    )
+    assert answer["placeholder"] is True
+    assert any(m["placeholder"] for m in answer["measures"])
+
+
+def test_a_page_expecting_other_measures_is_refused(registry):
+    runner = Runner(run_one=stand_in)
+    request = HouseholdImpactRequest(measures=["starter_basic_thresholds"])
+    assert household_impact(request, "published", runner)["measures"]
+    for expected in ([], ["starter_basic_thresholds", "scp_increase"]):
+        with pytest.raises(MeasuresMismatch) as refused:
+            household_impact(
+                HouseholdImpactRequest(measures=expected), "published", runner
+            )
+        assert refused.value.applied == ["starter_basic_thresholds"]
+        assert refused.value.expected == sorted(expected)
+
+
+def test_the_rest_of_uk_twin_differs_only_by_the_tax_schedule(registry):
+    jobs = []
+
+    def recording(job):
+        jobs.append(job)
+        return stand_in(job)
+
+    household_impact(
+        HouseholdImpactRequest(), "provisional", Runner(run_one=recording)
+    )
+    base, reform, twin = jobs
+    assert base["measures"] == []
+    assert reform["measures"] == twin["measures"] != []
+    y = str(BUDGET_YEAR)
+    for name, person in twin["situation"]["people"].items():
+        assert person.pop(SCOTTISH_TAX_INPUT) == {y: False}
+    assert twin["situation"] == reform["situation"]
+
+
+# --- The runner ---------------------------------------------------------
+
+
+def test_the_runner_keeps_answers_and_runs_a_job_once():
+    calls = []
+
+    def counting(job):
+        calls.append(job["n"])
+        return {"household_net_income": float(job["n"])}
+
+    runner = Runner(run_one=counting, kept=2)
+    first = runner.run_many([{"n": 1}, {"n": 2}, {"n": 1}])
+    assert [a["household_net_income"] for a in first] == [1.0, 2.0, 1.0]
+    assert calls == [1, 2]
+    runner.run_many([{"n": 2}])
+    assert calls == [1, 2]
+    runner.run_many([{"n": 3}])  # keeps two: 1 is dropped
+    runner.run_many([{"n": 1}])
+    assert calls == [1, 2, 3, 1]
+
+
+def test_a_failed_run_is_not_kept():
+    calls = []
+
+    def flaky(job):
+        calls.append(job)
+        if len(calls) == 1:
+            raise RuntimeError("engine stopped")
+        return {"household_net_income": 1.0}
+
+    runner = Runner(run_one=flaky)
+    with pytest.raises(RuntimeError):
+        runner.run_many([{"n": 1}])
+    assert runner.run_many([{"n": 1}]) == [{"household_net_income": 1.0}]
+    assert len(calls) == 2

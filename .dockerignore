@@ -1,0 +1,18 @@
+# The image copies pyproject.toml, uv.lock, README.md, LICENSE and src/
+# only (Dockerfile); this keeps the rest out of the build context.
+.git/
+.github/
+.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+dashboard/
+data/
+data_outputs/
+data_inputs/
+docs/
+scripts/
+tests/
+*.h5
+.env*

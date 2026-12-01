@@ -474,9 +474,11 @@ def household_rows(measures, calculate=None) -> list[dict]:
     """Each preset and its rest-of-UK twin, current law and with the
     measures (``household.calculate``; injectable for tests)."""
     from scottish_budget.household import calculate as engine_calculate
-    from scottish_budget.household import rest_of_uk_twin, situation_for
+    from scottish_budget.household import household_figures, situation_for
 
     calculate = calculate or engine_calculate
+    # The household calculator's service applies the same measures
+    # (calculator.calculator_measures) through the same household_figures.
     reforms = [m.reform for m in measures if m.calculator]
     rows = []
     for key, preset in presets().items():
@@ -484,20 +486,12 @@ def household_rows(measures, calculate=None) -> list[dict]:
         # A preset marked "claims": False does not claim UC or SCP; one with
         # "not_claiming": ["scp"] claims UC but not SCP.
         situation = situation_for(preset)
-        twin = rest_of_uk_twin(situation, year)
-        base = calculate(situation, year)["household_net_income"]
-        new = calculate(situation, year, reforms)["household_net_income"]
-        twin_new = calculate(twin, year, reforms)["household_net_income"]
         rows.append(
             {
                 "id": key,
                 "label": preset["label"],
                 "year": year,
-                "baseline_net_income": round(base, 2),
-                "reform_net_income": round(new, 2),
-                "change": round(new - base, 2),
-                "rest_of_uk_net_income": round(twin_new, 2),
-                "scotland_minus_rest_of_uk": round(new - twin_new, 2),
+                **household_figures(situation, year, reforms, calculate),
             }
         )
     return rows
