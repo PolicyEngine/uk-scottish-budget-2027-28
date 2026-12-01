@@ -1,7 +1,11 @@
 """Household calculator presets and the rest-of-UK twin.
 
-The calculator runs locally (``uv run --extra model``) or in the page from
-presets computed by the pipeline. Nothing here calls a hosted API.
+The example households (presets) are computed by the pipeline into
+results.json; a household's own answers are computed by the calculator's
+web service (``scottish_budget.api``). Both take their five figures from
+``household_figures`` (the runs in ``figure_jobs``, the arithmetic in
+``figures``), with the registry's measures, so an example and the same
+household entered in the calculator get the same answer.
 
 Each preset is a PolicyEngine UK situation for one year. Its rest-of-UK
 twin is the same household with ``pays_scottish_income_tax`` set to False
@@ -253,17 +257,53 @@ def combined_scenario(reforms=()):
     return scenario
 
 
+PROGRAMME_KINDS = ("tax", "benefit")
+
+
+def programme_rows(sim, year: int) -> list[dict]:
+    """Each tax and benefit the engine counts in household net income
+    this year (policyengine-uk's programs.yaml, in its budget order:
+    taxes, then benefits), summed over the household, with the engine's
+    label. Rows the household has none of are kept: the caller drops
+    those that are none on both sides."""
+    from policyengine_uk.programs import budget_variables_in_effect
+
+    parameters = sim.tax_benefit_system.get_parameters_at_instant(
+        f"{year}-01-01"
+    )
+    variables = sim.tax_benefit_system.variables
+    rows = []
+    for kind in PROGRAMME_KINDS:
+        for name in budget_variables_in_effect(kind, parameters):
+            label = str(variables[name].label or name)
+            rows.append(
+                {
+                    "id": name,
+                    "label": label[:1].upper() + label[1:],
+                    "kind": kind,
+                    "value": float(sim.calculate(name, year).sum()),
+                }
+            )
+    return rows
+
+
 def calculate(
-    situation: dict, year: int, reforms=(), claims: bool = True, not_claimed=()
-) -> dict[str, float]:
+    situation: dict,
+    year: int,
+    reforms=(),
+    claims: bool = True,
+    not_claimed=(),
+    programmes: bool = False,
+) -> dict:
     """Net income and income tax for one situation (needs the model extra).
 
     ``reforms`` is a list of registry Reforms applied together, on the
     forecast overlay. ``claims=False`` marks a household that does not
     claim: UC and SCP take-up are set false on every benefit unit
     (``not_claiming``). ``not_claimed=("scp",)`` turns off one benefit only
-    (here, claims UC but not SCP). Check one preset by hand per coded
-    measure at G2.
+    (here, claims UC but not SCP). ``programmes=True`` adds the
+    household's taxes and benefits (``programme_rows``), for the
+    calculator. Check one preset by hand per coded measure at G2.
     """
     from policyengine_uk import Simulation
 
@@ -278,12 +318,63 @@ def calculate(
         situation=situation,
         scenario=with_forecast(combined_scenario(reforms)),
     )
-    return {
+    out = {
         "household_net_income": float(
             sim.calculate("household_net_income", year).sum()
         ),
         "income_tax": float(sim.calculate("income_tax", year).sum()),
     }
+    if programmes:
+        out["programmes"] = programme_rows(sim, year)
+    return out
+
+
+# The five figures of a household, in the order results.json's
+# households[] rows hold them (docs/RESULTS_SCHEMA.md).
+FIGURES = (
+    "baseline_net_income",
+    "reform_net_income",
+    "change",
+    "rest_of_uk_net_income",
+    "scotland_minus_rest_of_uk",
+)
+
+
+def figure_jobs(situation: dict, year: int, reforms=()) -> list[tuple]:
+    """The three runs a household's figures need, as ``(situation,
+    reforms)``: current law, with the measures, and the rest-of-UK twin
+    with the measures. ``reforms`` may be Reforms or anything a runner
+    maps to them (the calculator's service passes measure ids)."""
+    reforms = tuple(reforms)
+    return [
+        (situation, ()),
+        (situation, reforms),
+        (rest_of_uk_twin(situation, year), reforms),
+    ]
+
+
+def figures(base: float, new: float, twin_new: float) -> dict[str, float]:
+    """The five figures from the three runs' net incomes (``figure_jobs``'
+    order), in £ a year to the penny."""
+    return {
+        "baseline_net_income": round(base, 2),
+        "reform_net_income": round(new, 2),
+        "change": round(new - base, 2),
+        "rest_of_uk_net_income": round(twin_new, 2),
+        "scotland_minus_rest_of_uk": round(new - twin_new, 2),
+    }
+
+
+def household_figures(
+    situation: dict, year: int, reforms=(), calculate=calculate
+) -> dict[str, float]:
+    """A household's five figures with ``reforms`` in force, one run at a
+    time (``calculate`` is injectable for tests)."""
+    base, new, twin_new = (
+        calculate(people, year, applied)["household_net_income"]
+        for people, applied in figure_jobs(situation, year, reforms)
+    )
+    return figures(base, new, twin_new)
 
 
 CURVE_MAX = 150_000

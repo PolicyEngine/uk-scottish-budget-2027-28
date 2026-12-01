@@ -1,0 +1,632 @@
+"""The household calculator: one household's answers, the registry's
+measures, and the figures the page shows for them.
+
+The measures are the registry's (``reforms.MEASURES``), chosen by the rule
+the example households in results.json follow (``calculator_measures``),
+and each household is computed by the same code as the examples
+(``household.figure_jobs``, ``household.figures`` and
+``household.calculate``, on the forecast overlay). So a change to a
+measure in the registry or in ``measures/`` changes the calculator with no
+second edit; deploying the service from the same commit puts it live
+(docs/HOUSEHOLD_API.md).
+
+A household is built from the answers alone (``household_situation``): no
+survey data, no dataset and no Hugging Face token are read.
+
+Which measures (``CALCULATOR_MEASURES`` in the environment, read by the
+service):
+
+- ``published`` (the default, and the only mode the deploy sets): the
+  measures results.json gives figures as ``published`` (signed off,
+  ``publish=True``), with ``calculator=True``. Before the day there are
+  none, and the calculator gives current law only.
+- ``provisional``: every computable measure, signed or not, as
+  ``combine --provisional`` (G2 and drills, on a local build).
+- ``placeholder``: every measure the registry can run, placeholders
+  included, for a local preview before the day. Answers say
+  ``placeholder: true`` and the page labels them; never deploy it.
+
+Nothing here needs the engine except the runs themselves (``run``), so the
+answers, the measure rules and the response shape are tested without it.
+"""
+
+import json
+import os
+import threading
+import time
+from collections import OrderedDict
+from concurrent.futures import Future, ProcessPoolExecutor, wait
+from multiprocessing import get_context
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, field_validator
+
+from scottish_budget.data_limits import blocking_limits
+from scottish_budget.household import figure_jobs, figures
+from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS, fiscal_year_label
+
+MODES = ("published", "provisional", "placeholder")
+MODE_ENV = "CALCULATOR_MEASURES"
+WORKERS_ENV = "HOUSEHOLD_WORKERS"
+COMPUTABLE_ROUTES = ("dashboard-param", "dashboard-structural")
+
+# --- Which measures -----------------------------------------------------
+
+
+def measures_mode() -> str:
+    """The mode the service runs in, from ``CALCULATOR_MEASURES``
+    (``published`` when unset). Anything else is refused at start-up."""
+    mode = os.environ.get(MODE_ENV, "published").strip() or "published"
+    if mode not in MODES:
+        raise ValueError(
+            f"{MODE_ENV} is one of {', '.join(MODES)}, not {mode!r}"
+        )
+    return mode
+
+
+def calculator_measures(mode: str = "published") -> list:
+    """The registry measures the calculator applies, in registry order.
+
+    ``published`` and ``provisional`` take the measures the package run
+    covers in that mode (``pipeline.package_measures``: computable, and
+    signed off for the final file) that the registry shows in the
+    calculator (``calculator=True``) and that no data limit blocks: the
+    measures ``combine`` gives figures and the example households apply
+    (``pipeline.household_rows``). ``placeholder`` takes every such
+    measure the registry can run, placeholders included.
+    """
+    from scottish_budget import reforms
+    from scottish_budget.pipeline import package_measures
+
+    if mode not in MODES:
+        raise ValueError(f"Mode is one of {', '.join(MODES)}, not {mode!r}")
+    if mode == "placeholder":
+        candidates = [
+            m
+            for m in reforms.MEASURES
+            if m.route in COMPUTABLE_ROUTES
+            and (m.reform.parameter_changes or m.reform.is_structural())
+        ]
+    else:
+        candidates = package_measures(provisional=mode == "provisional")
+    return [
+        m
+        for m in candidates
+        if m.calculator and not blocking_limits(m.data_limits)
+    ]
+
+
+# --- The answers --------------------------------------------------------
+
+# The largest amount a field takes, in £ a year
+MAX_AMOUNT = 10_000_000
+MAX_RENT_A_MONTH = 100_000
+MAX_SPENDING = 100_000
+OLDEST_CHILD_AGE = 19
+YOUNG_PERSON_AGE = 16
+MAX_CHILDREN = 10
+
+TENURES = (
+    "RENT_PRIVATELY",
+    "RENT_FROM_COUNCIL",
+    "RENT_FROM_HA",
+    "OWNED_WITH_MORTGAGE",
+    "OWNED_OUTRIGHT",
+)
+RENTING = frozenset({"RENT_PRIVATELY", "RENT_FROM_COUNCIL", "RENT_FROM_HA"})
+COUNCIL_TAX_BANDS = ("A", "B", "C", "D", "E", "F", "G", "H")
+STUDENT_LOAN_PLANS = (
+    "NONE",
+    "PLAN_1",
+    "PLAN_2",
+    "PLAN_4",
+    "PLAN_5",
+    "POSTGRADUATE",
+)
+# The 32 Scottish councils, as policyengine-uk's LocalAuthority names
+# (tests/test_calculator_engine.py checks them against the engine).
+SCOTTISH_COUNCILS = (
+    "ABERDEEN_CITY",
+    "ABERDEENSHIRE",
+    "ANGUS",
+    "ARGYLL_AND_BUTE",
+    "CITY_OF_EDINBURGH",
+    "CLACKMANNANSHIRE",
+    "DUMFRIES_AND_GALLOWAY",
+    "DUNDEE_CITY",
+    "EAST_AYRSHIRE",
+    "EAST_DUNBARTONSHIRE",
+    "EAST_LOTHIAN",
+    "EAST_RENFREWSHIRE",
+    "FALKIRK",
+    "FIFE",
+    "GLASGOW_CITY",
+    "HIGHLAND",
+    "INVERCLYDE",
+    "MIDLOTHIAN",
+    "MORAY",
+    "NA_H_EILEANAN_SIAR",
+    "NORTH_AYRSHIRE",
+    "NORTH_LANARKSHIRE",
+    "ORKNEY_ISLANDS",
+    "PERTH_AND_KINROSS",
+    "RENFREWSHIRE",
+    "SCOTTISH_BORDERS",
+    "SHETLAND_ISLANDS",
+    "SOUTH_AYRSHIRE",
+    "SOUTH_LANARKSHIRE",
+    "STIRLING",
+    "WEST_DUNBARTONSHIRE",
+    "WEST_LOTHIAN",
+)
+
+
+def _amount(default=0.0, top=MAX_AMOUNT, description=""):
+    return Field(default=default, ge=0, le=top, description=description)
+
+
+class Child(BaseModel):
+    """A child: everyone under 16 counts as a dependant, and a 16- to
+    19-year-old in full-time non-advanced education (school or college).
+    ``in_education`` says which a 16- to 19-year-old is (yes when left
+    out)."""
+
+    model_config = {"extra": "forbid"}
+
+    age: int = Field(..., ge=0, le=OLDEST_CHILD_AGE)
+    in_education: Optional[bool] = None
+
+
+class HouseholdAnswers(BaseModel):
+    """A household in Scotland, as the form asks about it. Amounts are £ a
+    year in the year asked about, except the monthly rent."""
+
+    model_config = {"extra": "forbid"}
+
+    age: int = Field(default=40, ge=16, le=100)
+    employment_income: float = _amount(35_000, description="Pay before tax")
+    local_authority: Optional[Literal[SCOTTISH_COUNCILS]] = Field(
+        default=None,
+        description="The council (policyengine-uk's LocalAuthority name)",
+    )
+    has_partner: bool = False
+    partner_age: int = Field(default=40, ge=16, le=100)
+    partner_employment_income: float = _amount()
+    children: list[Child] = Field(
+        default_factory=list, max_length=MAX_CHILDREN
+    )
+    tenure: Literal[TENURES] = "OWNED_WITH_MORTGAGE"
+    monthly_rent: float = _amount(top=MAX_RENT_A_MONTH)
+    council_tax_band: Literal[COUNCIL_TAX_BANDS] = "D"
+    claims_universal_credit: bool = Field(
+        default=True,
+        description=(
+            "Yes: the household claims the Universal Credit its answers "
+            "entitle it to (and the Scottish Child Payment that goes with "
+            "it). No: it claims neither."
+        ),
+    )
+    is_carer: bool = False
+    care_hours_per_week: float = Field(default=35, ge=0, le=168)
+    savings_interest_income: float = _amount()
+    dividend_income: float = _amount()
+    property_income: float = _amount()
+    self_employment_income: float = _amount()
+    state_pension: float = _amount(top=100_000)
+    private_pension_income: float = _amount()
+    student_loan_plan: Literal[STUDENT_LOAN_PLANS] = "NONE"
+    energy_spending: float = _amount(
+        top=MAX_SPENDING, description="Electricity and gas, £ a year"
+    )
+    fuel_spending: float = _amount(
+        top=MAX_SPENDING, description="Petrol and diesel, £ a year"
+    )
+
+
+def _person(year: str, **values) -> dict:
+    return {name: {year: value} for name, value in values.items()}
+
+
+# The stage and starting age policyengine-uk's qualifying young person
+# rules read for a 16- to 19-year-old in full-time non-advanced education
+# (school or college), as the Autumn Budget 2026 dashboard sets them
+# (household_impact.child_inputs)
+IN_EDUCATION = {
+    "current_education": "POST_SECONDARY",
+    "age_started_or_accepted_current_education_or_training": YOUNG_PERSON_AGE,
+}
+NOT_IN_EDUCATION = {"current_education": "NOT_IN_EDUCATION"}
+
+
+def _child(child: Child, year: str) -> dict:
+    """A child as policyengine-uk inputs: under 16, the age alone (as the
+    example households); from 16, never the claimant or partner, and their
+    education as answered (in education when not answered), so the
+    engine's own rules decide whether they count as a dependant."""
+    if child.age < YOUNG_PERSON_AGE:
+        return _person(year, age=child.age)
+    education = (
+        NOT_IN_EDUCATION if child.in_education is False else IN_EDUCATION
+    )
+    return _person(
+        year, age=child.age, is_claimant_or_partner=False, **education
+    )
+
+
+def household_situation(answers: HouseholdAnswers, year: int) -> dict:
+    """The household as a policyengine-uk situation in Scotland for one
+    year, with its take-up applied (``household.not_claiming``): one
+    benefit unit, the head, the partner if any, then the children."""
+    from scottish_budget.household import not_claiming
+
+    y = str(year)
+    people = {
+        "head": _person(
+            y,
+            age=answers.age,
+            employment_income=answers.employment_income,
+            self_employment_income=answers.self_employment_income,
+            savings_interest_income=answers.savings_interest_income,
+            dividend_income=answers.dividend_income,
+            property_income=answers.property_income,
+            private_pension_income=answers.private_pension_income,
+            state_pension=answers.state_pension,
+            student_loan_plan=answers.student_loan_plan,
+            care_hours=answers.care_hours_per_week if answers.is_carer else 0,
+        )
+    }
+    if answers.has_partner:
+        people["partner"] = _person(
+            y,
+            age=answers.partner_age,
+            employment_income=answers.partner_employment_income,
+        )
+    for index, child in enumerate(answers.children, start=1):
+        people[f"child_{index}"] = _child(child, y)
+    members = list(people)
+    household = {
+        "members": members,
+        "region": {y: "SCOTLAND"},
+        "council_tax_band": {y: answers.council_tax_band},
+        "tenure_type": {y: answers.tenure},
+        "domestic_energy_consumption": {y: answers.energy_spending},
+        "petrol_spending": {y: answers.fuel_spending},
+    }
+    if answers.local_authority is not None:
+        household["local_authority"] = {y: answers.local_authority}
+    if answers.tenure in RENTING:
+        household["rent"] = {y: round(answers.monthly_rent * 12, 2)}
+    situation = {
+        "people": people,
+        "benunits": {"benunit": {"members": members}},
+        "households": {"household": household},
+    }
+    if not answers.claims_universal_credit:
+        situation = not_claiming(situation, year)
+    return situation
+
+
+# --- The request --------------------------------------------------------
+
+PARTS = ("by_measure",)
+
+
+class HouseholdImpactRequest(BaseModel):
+    """A household, a policy year, and the slower parts to compute."""
+
+    model_config = {"extra": "forbid"}
+
+    year: int = BUDGET_YEAR
+    household: HouseholdAnswers = Field(default_factory=HouseholdAnswers)
+    include: list[Literal[PARTS]] = Field(
+        default_factory=list,
+        description=(
+            "by_measure: each measure's own effect (one more run per "
+            "measure). Left out: the headline and the taxes and benefits "
+            "only (three runs)."
+        ),
+    )
+    measures: Optional[list[str]] = Field(
+        default=None,
+        description=(
+            "The measure ids the page expects the calculator to apply (its "
+            "results.json's). Sent, they must be exactly the service's, or "
+            "the request is refused (409), so a page and a service built "
+            "from different registries never show a mixed answer."
+        ),
+    )
+
+    @field_validator("year")
+    @classmethod
+    def _policy_year(cls, year: int) -> int:
+        if year not in POLICY_YEARS:
+            raise ValueError(
+                "Choose a year from "
+                + ", ".join(fiscal_year_label(y) for y in POLICY_YEARS)
+                + f" ({', '.join(str(y) for y in POLICY_YEARS)})"
+            )
+        return year
+
+
+class MeasuresMismatch(ValueError):
+    """The page expects other measures than the service applies."""
+
+    def __init__(self, expected: list[str], applied: list[str]):
+        self.expected = sorted(expected)
+        self.applied = sorted(applied)
+        super().__init__(
+            "The calculator applies other measures than this page shows: "
+            f"the page expects {self.expected or 'none'}, the calculator "
+            f"applies {self.applied or 'none'}."
+        )
+
+
+# --- Runs ---------------------------------------------------------------
+
+
+def run(job: dict) -> dict:
+    """One simulation: ``job`` is ``{situation, year, measures (ids),
+    programmes}``. Module-level, plain data in and out, so a worker process
+    can run it. The measures are looked up in the registry here, in the
+    process that runs them."""
+    from scottish_budget.household import calculate
+    from scottish_budget.reforms import measure
+
+    reforms = [measure(measure_id).reform for measure_id in job["measures"]]
+    return calculate(
+        job["situation"],
+        job["year"],
+        reforms,
+        programmes=job.get("programmes", False),
+    )
+
+
+def _watch_parent(parent: int, every: float = 1.0) -> None:
+    """In a worker: exit when the service that started it is gone, so a
+    service killed outright leaves no worker behind."""
+
+    def watch():
+        while os.getppid() == parent:
+            time.sleep(every)
+        os._exit(0)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
+def _warm(_=None) -> bool:
+    """Load the engine in a worker: one current-law run of a single adult,
+    so the first visitor's runs don't pay for it."""
+    from scottish_budget.household import calculate
+
+    calculate(
+        household_situation(HouseholdAnswers(), BUDGET_YEAR), BUDGET_YEAR
+    )
+    return True
+
+
+def default_workers() -> int:
+    """Worker processes for runs, from ``HOUSEHOLD_WORKERS`` (default 1:
+    every run in this process, one at a time)."""
+    try:
+        return max(1, int(os.environ.get(WORKERS_ENV, "1")))
+    except ValueError:
+        return 1
+
+
+class Runner:
+    """Runs simulations, in worker processes when ``workers`` > 1, and
+    keeps the last ``kept`` answers by job, so the by-measure request
+    reuses the headline's runs and a repeated household is answered at
+    once. Two requests asking for the same run at once share it."""
+
+    def __init__(self, workers: int = 1, kept: int = 512, run_one=run):
+        self.workers = workers
+        self.kept = kept
+        self.run_one = run_one
+        self._answers: OrderedDict[str, dict] = OrderedDict()
+        self._running: dict[str, Future] = {}
+        self._lock = threading.Lock()
+        self._pool: Optional[ProcessPoolExecutor] = None
+
+    def _executor(self) -> Optional[ProcessPoolExecutor]:
+        if self.workers <= 1:
+            return None
+        if self._pool is None:
+            self._pool = ProcessPoolExecutor(
+                max_workers=self.workers,
+                mp_context=get_context("spawn"),
+                initializer=_watch_parent,
+                initargs=(os.getpid(),),
+            )
+        return self._pool
+
+    def warm(self, timeout: Optional[float] = None) -> int:
+        """Start every worker and load the engine in each (one
+        current-law run), waiting up to ``timeout`` seconds; with one
+        worker, load it in this process. Returns how many loaded. A
+        failure is left for the first request to meet, not raised here.
+        A runner given a stand-in for ``run`` has no engine to load."""
+        if self.run_one is not run:
+            return 0
+        pool = self._executor()
+        warming = (
+            [pool.submit(_warm) for _ in range(self.workers)]
+            if pool is not None
+            else None
+        )
+        if warming is None:
+            try:
+                return int(_warm())
+            except Exception:  # noqa: BLE001 - the first request reports it
+                return 0
+        done, _ = wait(warming, timeout=timeout)
+        return sum(1 for f in done if f.exception() is None)
+
+    def stop(self) -> None:
+        """End the workers, waiting for them: the service calls this from
+        its lifespan shutdown, once in-flight requests have finished, and
+        uvicorn then re-raises SIGTERM, which ends the process before any
+        exit handler could end the pool."""
+        pool, self._pool = self._pool, None
+        if pool is not None:
+            pool.shutdown(wait=True, cancel_futures=True)
+
+    @staticmethod
+    def key(job: dict) -> str:
+        return json.dumps(job, sort_keys=True)
+
+    def run_many(self, jobs: list[dict], timeout: Optional[float] = None):
+        """Each job's answer, in order."""
+        futures = []
+        pool = self._executor()
+        for job in jobs:
+            key = self.key(job)
+            with self._lock:
+                if key in self._answers:
+                    self._answers.move_to_end(key)
+                    done: Future = Future()
+                    done.set_result(self._answers[key])
+                    futures.append((key, done))
+                    continue
+                if key in self._running:
+                    futures.append((key, self._running[key]))
+                    continue
+                if pool is None:
+                    future = Future()
+                    self._running[key] = future
+                else:
+                    future = pool.submit(self.run_one, job)
+                    self._running[key] = future
+            if pool is None:
+                try:
+                    future.set_result(self.run_one(job))
+                except Exception as error:  # noqa: BLE001 - kept for .result()
+                    future.set_exception(error)
+            futures.append((key, future))
+        answers = []
+        try:
+            for key, future in futures:
+                answer = future.result(timeout=timeout)
+                with self._lock:
+                    self._answers[key] = answer
+                    self._answers.move_to_end(key)
+                    while len(self._answers) > self.kept:
+                        self._answers.popitem(last=False)
+                answers.append(answer)
+        finally:
+            with self._lock:
+                for key, future in futures:
+                    if self._running.get(key) is future and future.done():
+                        del self._running[key]
+        return answers
+
+
+# --- The answer ---------------------------------------------------------
+
+
+def programme_changes(before: list[dict], after: list[dict]) -> list[dict]:
+    """Each tax and benefit under current law and with the measures, in
+    the engine's order (a programme only one side counts comes after);
+    those the household has none of on either side (under half a penny)
+    are left out."""
+    old = {row["id"]: row for row in before}
+    new = {row["id"]: row for row in after}
+    rows = []
+    for programme in [*old, *(p for p in new if p not in old)]:
+        row = old.get(programme) or new[programme]
+        was = old[programme]["value"] if programme in old else 0.0
+        now = new[programme]["value"] if programme in new else 0.0
+        if abs(was) < 0.005 and abs(now) < 0.005:
+            continue
+        rows.append(
+            {
+                "id": programme,
+                "label": row["label"],
+                "kind": row["kind"],
+                "baseline": round(was, 2),
+                "reform": round(now, 2),
+                "change": round(now - was, 2),
+            }
+        )
+    return rows
+
+
+def household_impact(
+    request: HouseholdImpactRequest,
+    mode: str = "published",
+    runner: Optional[Runner] = None,
+    timeout: Optional[float] = None,
+) -> dict:
+    """The answer to one request: the household's five figures (as
+    results.json's households[] rows), its taxes and benefits, and with
+    ``include=["by_measure"]`` each measure's own effect and what the
+    measures do together beyond their sum.
+
+    Raises:
+        MeasuresMismatch: if the request names other measures than the
+            mode applies.
+    """
+    runner = runner or Runner()
+    applied = calculator_measures(mode)
+    ids = [m.id for m in applied]
+    if request.measures is not None and sorted(
+        set(request.measures)
+    ) != sorted(ids):
+        raise MeasuresMismatch(request.measures, ids)
+    year = request.year
+    situation = household_situation(request.household, year)
+    jobs = [
+        {
+            "situation": people,
+            "year": year,
+            "measures": list(measures),
+            "programmes": index < 2,
+        }
+        for index, (people, measures) in enumerate(
+            figure_jobs(situation, year, ids)
+        )
+    ]
+    by_measure_wanted = "by_measure" in request.include and len(ids) > 1
+    if by_measure_wanted:
+        jobs += [
+            {
+                "situation": situation,
+                "year": year,
+                "measures": [measure_id],
+                "programmes": False,
+            }
+            for measure_id in ids
+        ]
+    answers = runner.run_many(jobs, timeout=timeout)
+    base, new, twin_new = (a["household_net_income"] for a in answers[:3])
+    result = {
+        "year": year,
+        "year_label": fiscal_year_label(year),
+        "mode": mode,
+        "placeholder": any(m.placeholder for m in applied),
+        "measures": [
+            {"id": m.id, "name": m.reform.name, "placeholder": m.placeholder}
+            for m in applied
+        ],
+        "figures": figures(base, new, twin_new),
+        "programmes": programme_changes(
+            answers[0]["programmes"], answers[1]["programmes"]
+        ),
+        "by_measure": None,
+        "interaction": None,
+    }
+    if "by_measure" in request.include:
+        change = result["figures"]["change"]
+        if by_measure_wanted:
+            singles = [
+                round(a["household_net_income"] - base, 2) for a in answers[3:]
+            ]
+        else:
+            # One measure (or none): its own effect is the change itself
+            singles = [change] * len(ids)
+        result["by_measure"] = [
+            {"id": m.id, "name": m.reform.name, "change": single}
+            for m, single in zip(applied, singles)
+        ]
+        result["interaction"] = round(change - sum(singles), 2)
+    return result

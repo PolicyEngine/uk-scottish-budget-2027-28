@@ -54,18 +54,21 @@ On 26 November (policyengine 6.20.3, build b891aa69, cached data) a measure took
 ## Rollback
 
 - Vercel: promote the previous production deployment (Vercel dashboard, Deployments, "Instant rollback", or `vercel promote <deployment url>` with the team scope). This needs no new build.
+- Household calculator: run the "Deploy the household API" workflow with `rollback` and the revision to go back to (`scottish-budget-api-2027-000NN-xxx`; each deploy's log names the revision it replaced). It smoke-tests that revision before moving traffic.
 - Repository: revert the publishing PR with a new PR (`git revert -m 1 <merge sha>` on a branch), never a force-push to `main`.
 - Record the rollback, the deployment it went back to and the reason in the PR.
 
 ## Production setup (for the dashboard owner, before the event)
 
-Nothing deploys from this repository yet: `deploy.yml` runs on manual dispatch only and does nothing. Before 3 December:
+`deploy.yml` (the page) runs on manual dispatch only and does nothing: the page deploys through the Vercel project below. The household calculator's service deploys through `deploy-api.yml` ([`HOUSEHOLD_API.md`](HOUSEHOLD_API.md)). Before 3 December:
 
 1. Decide the address (issue on the multizone address): `/uk/scottish-budget-2027-28`, as `dashboard/src/lib/basePath.json` has it, or `/uk/budgets/<event>`.
 2. Create the Vercel project in the `policy-engine` team from `PolicyEngine/uk-scottish-budget-2027-28`, root directory `dashboard/`, framework Next.js, build `bun run build`, production branch `main`.
 3. Add the app-v2 zone route and rewrite once the project's domain exists.
 4. Add this repository to the `PE_UK_PRIVATE_HF_READ_TOKEN` secret's selected repositories (an organisation admin), so the certified-data CI job can pass.
 5. Drills use a local production build only, never a deployment.
+6. Household calculator ([`HOUSEHOLD_API.md`](HOUSEHOLD_API.md), Accounts and settings): set the repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT`; create the Cloud Run service `scottish-budget-api-2027` with the first deploy (`_ALLOW_CREATE=true`); set the Vercel variable `NEXT_PUBLIC_HOUSEHOLD_API_URL` to its URL followed by `/api/household-impact`, for the page's household form; decide `API_DEPLOY_ON_PUSH` (each merge that changes `src/scottish_budget/` redeploys it) and `API_MIN_INSTANCES` (1 keeps an instance warm, at the price of an always-on instance).
+7. On the day, after the publishing merge, check the calculator serves main: the workflow's last step, or `curl <service URL>/api/version` (its commit and each measure's fingerprint).
 
 ## Basis
 
