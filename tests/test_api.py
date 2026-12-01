@@ -144,3 +144,45 @@ def test_an_unknown_mode_stops_the_service_starting(monkeypatch):
     monkeypatch.setenv("CALCULATOR_MEASURES", "everything")
     with pytest.raises(ValueError):
         api.create_app(runner=Runner(run_one=stand_in))
+
+
+def test_an_error_inside_a_calculation_is_a_500_without_its_text(registry):
+    def broken(job):
+        raise ValueError("engine internals: /home/someone/path")
+
+    app = api.create_app(mode="published", runner=Runner(run_one=broken))
+    with TestClient(app) as client:
+        response = client.post(URL, json={})
+    assert response.status_code == 500
+    assert "internals" not in response.text
+
+
+def test_the_measures_list_is_bounded_and_echoed_once(client):
+    too_many = [f"m{i}" for i in range(65)]
+    assert client.post(URL, json={"measures": too_many}).status_code == 422
+    response = client.post(URL, json={"measures": ["scp_increase"]})
+    assert response.status_code == 409
+    assert response.text.count("scp_increase") == 1
+
+
+@pytest.mark.parametrize(
+    "household, field",
+    [
+        ({"has_partner": "yes"}, "has_partner"),
+        ({"age": "40"}, "age"),
+        ({"employment_income": True}, "employment_income"),
+        ({"children": [{"age": 4.5}]}, "children"),
+    ],
+)
+def test_answers_of_the_wrong_type_are_refused(client, household, field):
+    response = client.post(URL, json={"household": household})
+    assert response.status_code == 422
+    locations = [error["loc"] for error in response.json()["detail"]]
+    assert any(field in location for location in locations), locations
+
+
+def test_whole_numbers_are_amounts(client):
+    response = client.post(
+        URL, json={"household": {"employment_income": 35000, "council_tax": 0}}
+    )
+    assert response.status_code == 200

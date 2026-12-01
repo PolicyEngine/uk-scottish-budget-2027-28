@@ -50,6 +50,8 @@ def test_the_household_api_deploys_from_main_when_the_calculator_changes():
     for job in workflow["jobs"].values():
         assert job.get("timeout-minutes"), job.get("name")
         assert job["permissions"]["id-token"] == "write"
+        # Main-only in settings a branch cannot edit (docs/HOUSEHOLD_API.md)
+        assert job["environment"] == "household-api", job.get("name")
     text = (WORKFLOWS / "deploy-api.yml").read_text()
     assert "secrets." not in text  # Workload Identity Federation only
     assert "refs/heads/main" in text

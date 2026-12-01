@@ -44,7 +44,9 @@ from pydantic import BaseModel, Field, field_validator
 from scottish_budget.data_limits import blocking_limits
 from scottish_budget.household import (
     COUNCIL_TAX_BASE_YEAR,
-    SCOTTISH_BAND_RATIOS,
+    RESIDENT_AGE,
+    SINGLE_PERSON_DISCOUNT,
+    estimated_council_tax,
     figure_jobs,
     figures,
     scotland_average_council_tax,
@@ -178,7 +180,8 @@ class Child(BaseModel):
     ``in_education`` says which a 16- to 19-year-old is (yes when left
     out)."""
 
-    model_config = {"extra": "forbid"}
+    # Strict: "yes" is not true and "40" is not 40; a whole number is an amount
+    model_config = {"extra": "forbid", "strict": True}
 
     age: int = Field(..., ge=0, le=OLDEST_CHILD_AGE)
     in_education: Optional[bool] = None
@@ -188,7 +191,8 @@ class HouseholdAnswers(BaseModel):
     """A household in Scotland, as the form asks about it. Amounts are £ a
     year in the year asked about, except the monthly rent."""
 
-    model_config = {"extra": "forbid"}
+    # Strict: "yes" is not true and "40" is not 40; a whole number is an amount
+    model_config = {"extra": "forbid", "strict": True}
 
     age: int = Field(default=40, ge=16, le=100)
     employment_income: float = _amount(35_000, description="Pay before tax")
@@ -233,8 +237,9 @@ class HouseholdAnswers(BaseModel):
         ge=0,
         le=MAX_COUNCIL_TAX,
         description=(
-            "The household's council tax for 2026-27, £ a year, before any "
-            "Council Tax Reduction and without water and sewerage charges. "
+            "The household's council tax for 2026-27, £ a year, as charged "
+            "(after any single person discount), before Council Tax "
+            "Reduction and without water and sewerage charges. "
             "It is grown to the year asked about by each side's council tax "
             "growth, so a freeze or a cap shows. Left out: estimated from "
             "the council's Band D and the band (council_tax_estimate)."
@@ -243,16 +248,16 @@ class HouseholdAnswers(BaseModel):
 
 
 def council_tax_estimate(
-    local_authority: Optional[str], band: str
+    local_authority: Optional[str], band: str, adults: int
 ) -> tuple[float, str]:
     """A household's council tax for 2026-27, £ a year, when it does not
-    say: the council's own Band D for 2026-27 (policyengine-uk's table,
+    say: its council's own Band D for 2026-27 (policyengine-uk's table,
     without water and sewerage), or Scotland's average without a council
-    (``household.scotland_average_council_tax``, as the example households),
-    times the band's statutory ratio to Band D, and the basis, "council" or
-    "scotland". Before any discount or
-    Council Tax Reduction: policyengine-uk works out the reduction, and does
-    not model the single person discount."""
+    (``household.scotland_average_council_tax``, as the example
+    households), for its band, less the single person discount where one
+    adult lives there (``household.estimated_council_tax``); and the basis,
+    "council" or "scotland". Before Council Tax Reduction, which
+    policyengine-uk works out."""
     if local_authority is not None:
         from policyengine_uk.system import system
 
@@ -262,12 +267,25 @@ def council_tax_estimate(
             local_authority
         )
         if amount:
-            return (
-                round(float(amount) * SCOTTISH_BAND_RATIOS[band], 2),
-                "council",
-            )
-    # The example households' estimate (household.presets)
-    return scotland_average_council_tax(band), "scotland"
+            return estimated_council_tax(
+                float(amount), band, adults
+            ), "council"
+    return scotland_average_council_tax(band, adults), "scotland"
+
+
+def resident_adults(answers: "HouseholdAnswers") -> int:
+    """The household's council tax residents: the head and partner aged 18
+    or over, and children aged 18 or over who are not in full-time
+    education (students and school leavers are disregarded)."""
+    adults = int(answers.age >= RESIDENT_AGE)
+    if answers.has_partner:
+        adults += int(answers.partner_age >= RESIDENT_AGE)
+    adults += sum(
+        1
+        for child in answers.children
+        if child.age >= RESIDENT_AGE and child.in_education is False
+    )
+    return adults
 
 
 def council_tax_spec(answers: "HouseholdAnswers") -> dict:
@@ -279,6 +297,7 @@ def council_tax_spec(answers: "HouseholdAnswers") -> dict:
         "estimate": {
             "local_authority": answers.local_authority,
             "band": answers.council_tax_band,
+            "adults": resident_adults(answers),
         }
     }
 
@@ -369,12 +388,15 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
 # --- The request --------------------------------------------------------
 
 PARTS = ("by_measure",)
+# More than the registry could ever hold
+MAX_MEASURES = 64
 
 
 class HouseholdImpactRequest(BaseModel):
     """A household, a policy year, and the slower parts to compute."""
 
-    model_config = {"extra": "forbid"}
+    # Strict: "yes" is not true and "40" is not 40; a whole number is an amount
+    model_config = {"extra": "forbid", "strict": True}
 
     year: int = BUDGET_YEAR
     household: HouseholdAnswers = Field(default_factory=HouseholdAnswers)
@@ -388,6 +410,7 @@ class HouseholdImpactRequest(BaseModel):
     )
     measures: Optional[list[str]] = Field(
         default=None,
+        max_length=MAX_MEASURES,
         description=(
             "The measure ids the page expects the calculator to apply (its "
             "results.json's). Sent, they must be exactly the service's, or "
@@ -415,9 +438,7 @@ class MeasuresMismatch(ValueError):
         self.expected = sorted(expected)
         self.applied = sorted(applied)
         super().__init__(
-            "The calculator applies other measures than this page shows: "
-            f"the page expects {self.expected or 'none'}, the calculator "
-            f"applies {self.applied or 'none'}."
+            "The calculator applies other measures than this page shows."
         )
 
 
@@ -551,7 +572,11 @@ class Runner:
         return json.dumps(job, sort_keys=True)
 
     def run_many(self, jobs: list[dict], timeout: Optional[float] = None):
-        """Each job's answer, in order."""
+        """Each job's answer, in order, within ``timeout`` seconds for them
+        all (TimeoutError after). With one worker the runs are in this
+        process, one after another, and cannot be stopped: the limit then
+        applies only between them."""
+        deadline = None if timeout is None else time.monotonic() + timeout
         futures = []
         pool = self._executor()
         for job in jobs:
@@ -581,7 +606,12 @@ class Runner:
         answers = []
         try:
             for key, future in futures:
-                answer = future.result(timeout=timeout)
+                left = (
+                    None
+                    if deadline is None
+                    else max(0.0, deadline - time.monotonic())
+                )
+                answer = future.result(timeout=left)
                 with self._lock:
                     self._answers[key] = answer
                     self._answers.move_to_end(key)
@@ -707,6 +737,14 @@ def household_impact(
             "year_label": fiscal_year_label(COUNCIL_TAX_BASE_YEAR),
             "bill": None if bill is None else round(bill, 2),
             "basis": basis,
+            # Taken off an estimate for one adult; an entered bill is as
+            # charged
+            "single_person_discount": (
+                SINGLE_PERSON_DISCOUNT
+                if basis != "entered"
+                and council_tax["estimate"]["adults"] == 1
+                else 0.0
+            ),
         },
         "by_measure": None,
         "interaction": None,

@@ -1,5 +1,6 @@
-# The image copies pyproject.toml, uv.lock, README.md, LICENSE and src/
-# only (Dockerfile); this keeps the rest out of the build context.
+# The image copies pyproject.toml, uv.lock, README.md, LICENSE, src/ and
+# the disclosure floors only (Dockerfile); this keeps the rest out of the
+# build context.
 .git/
 .github/
 .venv/
@@ -8,6 +9,8 @@
 .pytest_cache/
 .ruff_cache/
 dashboard/
+# ...but for the disclosure floors the pipeline reads (Dockerfile)
+!dashboard/src/lib/disclosureFloors.json
 data/
 data_outputs/
 data_inputs/

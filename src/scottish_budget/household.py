@@ -158,8 +158,9 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
     # Every preset claims what it is eligible for. A preset that does not
     # claim sets "claims": False; situation_for() then applies not_claiming.
     # Each pays council tax: its 2026-27 bill from Scotland's average Band D
-    # and its band (scotland_average_council_tax), grown to the year as the
-    # calculator grows a household's bill (calculate, council_tax_bill).
+    # and its band, less the single person discount for one adult
+    # (scotland_average_council_tax), grown to the year as the calculator
+    # grows a household's bill (calculate, council_tax_bill).
     return {
         key: {
             "label": label,
@@ -167,7 +168,8 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
             "situation": situation,
             "claims": True,
             "council_tax": scotland_average_council_tax(
-                situation["households"]["household"]["council_tax_band"][y]
+                situation["households"]["household"]["council_tax_band"][y],
+                resident_adults(situation, year),
             ),
         }
         for key, (label, situation) in {**single, **others}.items()
@@ -298,11 +300,41 @@ SCOTTISH_BAND_RATIOS = {
 }
 
 
-def scotland_average_council_tax(band: str) -> float:
-    """A household's council tax for 2026-27, £ a year, when its council is
-    not known: Scotland's average Band D times its band's ratio. Before any
-    discount or Council Tax Reduction."""
-    return round(SCOTLAND_BAND_D_2026 * SCOTTISH_BAND_RATIOS[band], 2)
+# The single person discount: 25% off where one resident, an adult aged 18
+# or over, lives in the home (Local Government Finance Act 1992 s.79(1) and
+# (3)). policyengine-uk holds it
+# (gov.local_authorities.council_tax.discounts.appropriate_percentage.
+# scotland; checked by tests/test_calculator_engine.py) but does not take
+# it off a household's council tax, so an estimate here does. Scotland gives
+# no discount for a home with no resident adult (s.79(2)(a), repealed 2005).
+SINGLE_PERSON_DISCOUNT = 0.25
+RESIDENT_AGE = 18
+
+
+def estimated_council_tax(band_d: float, band: str, adults: int) -> float:
+    """A household's council tax for 2026-27, £ a year, from a Band D: its
+    band's share of it, less the single person discount where ``adults``
+    (resident adults, not disregarded) is one. Before Council Tax
+    Reduction."""
+    discount = SINGLE_PERSON_DISCOUNT if adults == 1 else 0.0
+    return round(band_d * SCOTTISH_BAND_RATIOS[band] * (1 - discount), 2)
+
+
+def scotland_average_council_tax(band: str, adults: int) -> float:
+    """A household's council tax for 2026-27 when its council is not known:
+    Scotland's average Band D for its band (``estimated_council_tax``)."""
+    return estimated_council_tax(SCOTLAND_BAND_D_2026, band, adults)
+
+
+def resident_adults(situation: dict, year: int) -> int:
+    """The people aged 18 or over in a situation: council tax residents
+    (s.79 and s.99(1)). Disregarded residents are not modelled here, as in
+    policyengine-uk."""
+    return sum(
+        1
+        for person in situation["people"].values()
+        if person["age"][str(year)] >= RESIDENT_AGE
+    )
 
 
 COUNCIL_TAX_GROWTH = (

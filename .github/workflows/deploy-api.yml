@@ -6,6 +6,9 @@ name: Deploy the household API
 # OIDC token is exchanged for a short-lived credential through Workload
 # Identity Federation, for the service account named in the repository
 # variables GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DEPLOY_SERVICE_ACCOUNT.
+# Both jobs run in the environment household-api, which admits only main;
+# the provider trusts only that environment's tokens, so a branch's copy
+# of this workflow or of cloudbuild.yaml cannot deploy.
 # That account only submits builds and reads the service: the Cloud Build
 # pipelines move traffic, under one lock, whichever way they were started.
 # No secret is stored here, and the service reads none.
@@ -78,6 +81,12 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy')
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # Main-only where a branch cannot edit it: the environment admits only
+    # main (its deployment branch rule), and the Workload Identity provider
+    # trusts only this environment's tokens (docs/HOUSEHOLD_API.md). The
+    # checks below repeat it, but a branch's copy of this file could drop
+    # them.
+    environment: household-api
     permissions:
       contents: read
       id-token: write
@@ -87,7 +96,7 @@ jobs:
       DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
       MIN_INSTANCES: ${{ vars.API_MIN_INSTANCES }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -120,12 +129,12 @@ jobs:
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
           echo "min=$min" >> "$GITHUB_OUTPUT"
 
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
 
       - name: Record the traffic
         id: before
@@ -213,6 +222,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    environment: household-api
     permissions:
       contents: read
       id-token: write
@@ -221,7 +231,7 @@ jobs:
       WIF_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       DEPLOY_SERVICE_ACCOUNT: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
 
@@ -240,12 +250,12 @@ jobs:
             exit 1
           fi
 
-      - uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
 
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2
 
       - name: Submit the rollback
         id: build

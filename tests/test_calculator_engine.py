@@ -235,19 +235,36 @@ def test_an_unknown_bill_is_the_councils_band_d_times_the_bands_ratio(
 
     amounts = system.parameters("2026-01-01").gov.local_authorities
     band_d = float(amounts.council_tax.band_d.amounts._children["FIFE"])
-    bill_d, basis = council_tax_estimate("FIFE", "D")
-    bill_h, _ = council_tax_estimate("FIFE", "H")
+    bill_d, basis = council_tax_estimate("FIFE", "D", adults=2)
+    bill_h, _ = council_tax_estimate("FIFE", "H", adults=2)
+    single, _ = council_tax_estimate("FIFE", "D", adults=1)
     assert basis == "council"
     assert bill_d == pytest.approx(band_d, abs=0.01)
     assert bill_h / bill_d == pytest.approx(882 / 360, rel=1e-4)
-    assert council_tax_estimate(None, "D")[1] == "scotland"
+    assert single == pytest.approx(0.75 * band_d, abs=0.01)
+    assert council_tax_estimate(None, "D", adults=2)[1] == "scotland"
+    # The earner lives alone: the single person discount comes off
     result = answer({**EARNER, "local_authority": "FIFE"})
     assert result["council_tax"] == {
         "year_label": "2026-27",
-        "bill": pytest.approx(band_d, abs=0.01),
+        "bill": pytest.approx(0.75 * band_d, abs=0.01),
         "basis": "council",
+        "single_person_discount": 0.25,
     }
-    assert council_tax_row(result)["baseline"] > band_d
+    assert council_tax_row(result)["baseline"] > 0.75 * band_d
+
+
+def test_the_single_person_discount_is_the_engines():
+    from policyengine_uk.system import system
+
+    from scottish_budget.household import SINGLE_PERSON_DISCOUNT
+
+    discounts = system.parameters(
+        "2026-01-01"
+    ).gov.local_authorities.council_tax.discounts
+    assert float(discounts.appropriate_percentage.scotland) == pytest.approx(
+        SINGLE_PERSON_DISCOUNT
+    )
 
 
 def test_the_band_ratios_are_the_engines():
@@ -295,6 +312,22 @@ def test_the_service_reads_no_survey_data(monkeypatch, template):
     monkeypatch.setattr(engine, "build_microsimulation", refuse)
     monkeypatch.setattr(engine, "fetch_certified_file", refuse)
     monkeypatch.setattr(policyengine_uk.Microsimulation, "__init__", refuse)
+    # Every simulation is built from a situation, never a dataset
+    built = policyengine_uk.Simulation.__init__
+
+    def from_a_situation(self, *args, **kwargs):
+        assert not args and kwargs.get("dataset") is None, kwargs.keys()
+        assert kwargs.get("situation") is not None
+        return built(self, **kwargs)
+
+    monkeypatch.setattr(
+        policyengine_uk.Simulation, "__init__", from_a_situation
+    )
+    # And nothing goes out on the network
+    import socket
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
     for token in ("HUGGING_FACE_TOKEN", "HF_TOKEN", "HUGGINGFACE_HUB_TOKEN"):
         monkeypatch.delenv(token, raising=False)
     app = api.create_app(mode="published", runner=Runner())

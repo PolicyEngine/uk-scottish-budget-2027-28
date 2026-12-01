@@ -186,9 +186,13 @@ def create_app(
             content={"detail": _json_safe(jsonable_encoder(exc.errors()))},
         )
 
-    def timed(data: HouseholdImpactRequest):
+    def timed(data: HouseholdImpactRequest, received: float):
+        # One time limit for the request, the wait for a slot included
         started = time.perf_counter()
-        result = household_impact(data, mode, runner, timeout=timeout)
+        left = timeout - (started - received)
+        if left <= 0:
+            raise TimeoutError
+        result = household_impact(data, mode, runner, timeout=left)
         return result, time.perf_counter() - started
 
     @app.post("/api/household-impact")
@@ -202,7 +206,7 @@ def create_app(
         received = time.perf_counter()
         try:
             result, calculating = await anyio.to_thread.run_sync(
-                functools.partial(timed, data), limiter=requests
+                functools.partial(timed, data, received), limiter=requests
             )
         except MeasuresMismatch as error:
             raise HTTPException(
@@ -218,9 +222,9 @@ def create_app(
                 status_code=504,
                 detail=f"The calculation took longer than {timeout:.0f} seconds.",
             )
-        except ValueError as error:
-            raise HTTPException(status_code=400, detail=str(error))
         except Exception as error:  # noqa: BLE001 - answered, not raised
+            # The answers were checked before the calculation, so an error
+            # here is the engine's or this code's: say so, without its text
             raise HTTPException(
                 status_code=500,
                 detail=f"Calculation error: {type(error).__name__}",
