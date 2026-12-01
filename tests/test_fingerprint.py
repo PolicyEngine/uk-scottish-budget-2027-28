@@ -93,3 +93,21 @@ def test_fingerprints_are_the_same_in_another_process():
         env=env,
     )
     assert json.loads(out.stdout) == here
+
+
+def test_the_pipeline_is_read_with_its_floors(monkeypatch, tmp_path):
+    """The code that counts and floors a partial's figures, and the floors
+    file, are read whole: a partial made under other rules is refused."""
+    from scottish_budget import publication
+
+    before = fingerprint.pipeline_fingerprint()
+    assert fingerprint.pipeline_fingerprint() == before
+    raised = tmp_path / "disclosureFloors.json"
+    raised.write_text('{"disclosure_floor": 10, "headline_floor": 3}')
+    monkeypatch.setattr(publication, "FLOORS_FILE", raised)
+    assert fingerprint.pipeline_fingerprint() != before
+    monkeypatch.undo()
+    assert fingerprint.pipeline_fingerprint() == before
+    more = (*fingerprint.PIPELINE_MODULES, "scottish_budget.years")
+    monkeypatch.setattr(fingerprint, "PIPELINE_MODULES", more)
+    assert fingerprint.pipeline_fingerprint() != before

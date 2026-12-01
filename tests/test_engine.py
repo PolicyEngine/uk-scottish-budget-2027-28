@@ -11,6 +11,8 @@ so they pass before and after G1. Only the uprating check reads the live
 registry, and only the placeholders still in it.
 """
 
+import datetime as dt
+
 import pytest
 
 pytest.importorskip("policyengine_uk")
@@ -145,6 +147,55 @@ def test_council_tax_freeze_reads_weight_growth_from_the_release():
     w = system.parameters.get_child(weight_growth)("2027-01-01")
     ((path, values),) = changes.parameter_changes.items()
     assert values == {"2027-01-01.2027-12-31": round(float(w), 6)}
+
+
+def test_fuel_duty_on_the_forecast_keeps_the_july_2027_step():
+    """The overlay keeps the engine's 52.95p to 30 June 2027 (#17).
+
+    Fiscal 2027-28 runs from 6 April 2027 to 5 April 2028, and fuel duty is
+    blended by days: 52.95p to 30 June, the overlay's 60.59p from 1 July,
+    and its next RPI step from 1 April 2028. The rate and a household's
+    fuel duty follow that blend, within 0.1p a litre of the engine's own
+    whatever the forecast's RPI (the step from 1 April put 2027-28 1.8p
+    higher)."""
+    from policyengine_uk import Simulation
+    from policyengine_uk.system import system
+
+    from scottish_budget.forecast import (
+        FUEL_DUTY,
+        FUEL_DUTY_FIRST_RPI_STEP,
+        forecast_parameters,
+        fuel_duty_rpi_steps,
+        with_forecast,
+    )
+
+    steps = dict(fuel_duty_rpi_steps())
+    start, july, april, end = (
+        dt.date(2027, 4, 6),
+        dt.date(2027, 7, 1),
+        dt.date(2028, 4, 1),
+        dt.date(2028, 4, 6),
+    )
+    blend = (
+        (july - start).days * 0.5295
+        + (april - july).days * FUEL_DUTY_FIRST_RPI_STEP[1]
+        + (end - april).days * steps["2028-04-01"]
+    ) / (end - start).days
+    rate = forecast_parameters().get_child(FUEL_DUTY)(f"{YEAR}-01-01")
+    assert rate == pytest.approx(blend)
+    engine = system.parameters.get_child(FUEL_DUTY)(f"{YEAR}-01-01")
+    assert rate == pytest.approx(engine, abs=0.001)
+    # 2026-27 runs to 5 April 2027: the key from 1 April raised it to 53.05p.
+    earlier = forecast_parameters().get_child(FUEL_DUTY)("2026-01-01")
+    assert earlier == pytest.approx(0.5295)
+    s = _single(employment_income=30_000)
+    s["households"]["h"]["petrol_litres"] = {str(YEAR): 1_000}
+    duty = (
+        Simulation(situation=s, scenario=with_forecast(None))
+        .calculate("fuel_duty", YEAR)
+        .sum()
+    )
+    assert duty == pytest.approx(1_000 * blend, abs=0.01)
 
 
 def _value(parameters, path, instant):

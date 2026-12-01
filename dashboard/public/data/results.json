@@ -29,7 +29,7 @@
         "label": "2028-29"
       }
     ],
-    "disclosure_floor": 10,
+    "disclosure_floor": 3,
     "headline_floor": 3
   },
   "measures": [
@@ -1191,7 +1191,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "survey_households": null,
-      "withheld": "fewer than 10 survey households"
+      "withheld": "fewer than 3 survey households"
     },
     {
       "measure_id": "scp_increase",
@@ -1672,7 +1672,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "survey_households": null,
-      "withheld": "fewer than 10 survey households"
+      "withheld": "fewer than 3 survey households"
     },
     {
       "measure_id": "council_tax_freeze",
@@ -1913,7 +1913,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "survey_households": null,
-      "withheld": "fewer than 10 survey households"
+      "withheld": "fewer than 3 survey households"
     },
     {
       "measure_id": "carer_supplement_increase",
@@ -2314,7 +2314,7 @@
       "avg_change_gbp": null,
       "pct_change": null,
       "survey_households": null,
-      "withheld": "fewer than 10 survey households"
+      "withheld": "fewer than 3 survey households"
     },
     {
       "measure_id": "lbtt_ads_increase",

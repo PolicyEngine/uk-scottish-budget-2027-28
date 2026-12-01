@@ -89,27 +89,27 @@ def test_no_internal_notes_or_jargon_in_public_text():
 def test_floor_counts_survey_households_not_rows():
     thin, uncounted, enough = apply_floor(
         [
-            {"avg_change_gbp": 5.0, "n_records": 40, "n_survey_households": 9},
+            {"avg_change_gbp": 5.0, "n_records": 40, "n_survey_households": 2},
             {"avg_change_gbp": 5.0, "n_records": 40},
             {
                 "avg_change_gbp": 5.0,
                 "n_records": 12,
-                "n_survey_households": 10,
+                "n_survey_households": 3,
             },
         ]
     )
     assert thin["avg_change_gbp"] is None
-    assert thin["withheld"] == "fewer than 10 survey households"
+    assert thin["withheld"] == "fewer than 3 survey households"
     assert uncounted["avg_change_gbp"] is None
     assert uncounted["withheld"] == "no survey-household count"
     assert enough["avg_change_gbp"] == 5.0 and "withheld" not in enough
     # No exact count is published: a band, and none on a withheld cell.
     assert all("n_survey_households" not in c for c in (thin, enough))
     assert thin["survey_households"] is None
-    assert enough["survey_households"] == "10–29"
+    assert enough["survey_households"] == "<10"
     (many,) = apply_floor([{"avg_change_gbp": 1.0, "n_survey_households": 30}])
     assert many["survey_households"] == "30+"
-    # A Scotland-wide figure on 3 to 9 is shown, under 10.
+    # A Scotland-wide figure on 3 to 9 is shown too, under 10.
     (cost,) = apply_floor(
         [{"value_bn": -0.1, "n_survey_households": 3}],
         HEADLINE_FLOOR,
@@ -133,13 +133,36 @@ def test_validation_checks_each_table_against_the_codes_floors(template):
             "survey_households": "<10",
         }
     ]
-    results["meta"]["disclosure_floor"] = 3
+    results["meta"]["disclosure_floor"] = 2
     with pytest.raises(PublicationError) as raised:
         validate_results(results)
     problems = str(raised.value)
     assert "winners_losers 2027: no survey-household band" in problems
     assert "scotland_vs_rest_of_uk" not in problems
-    assert "meta.disclosure_floor is 3, not 10" in problems
+    assert "meta.disclosure_floor is 2, not 3" in problems
+
+
+def test_one_file_sets_every_floor():
+    """María's ruling: every floor is 3, set in one file that the pipeline,
+    the Python guard and the dashboard's guard read."""
+    import sys
+
+    from scottish_budget import publication
+
+    floors = json.loads(publication.FLOORS_FILE.read_text())
+    assert floors == {"disclosure_floor": 3, "headline_floor": 3}
+    assert (
+        publication.DISCLOSURE_FLOOR == 3 and publication.HEADLINE_FLOOR == 3
+    )
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_public_data
+
+    assert (check_public_data.FLOOR, check_public_data.HEADLINE_FLOOR) == (
+        3,
+        3,
+    )
+    guard = (ROOT / "dashboard/scripts/check-public-files.mjs").read_text()
+    assert "../src/lib/disclosureFloors.json" in guard
 
 
 def test_validation_rejects_a_zero_for_a_not_computable_measure(template):
