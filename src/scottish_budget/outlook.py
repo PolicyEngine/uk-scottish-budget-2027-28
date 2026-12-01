@@ -111,6 +111,13 @@ PRICE_INDICES = {
     "ahc": "consumer_price_index_ahc",
 }
 STATUS = "pre-measures outlook"
+# A file not made from a run on the certified data (a test's synthetic
+# projections through --projections): the page's release check refuses it
+# (meta.placeholder, and "synthetic" in status and notice).
+SYNTHETIC_STATUS = "synthetic test file: never release"
+SYNTHETIC_NOTICE = (
+    "Synthetic figures for testing the page, not results from the data."
+)
 VALUE = ("value",)
 CHANGE_REASON = (
     "its change from the year before rests on fewer than %d survey households"
@@ -592,10 +599,23 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
     return doc
 
 
+def is_synthetic(run_meta: dict) -> bool:
+    """Projections not read from a run on the certified file: marked
+    synthetic by a test, or without the run's dataset SHA-256 (which
+    ``run_projections`` records from the simulation it read)."""
+    return bool(run_meta.get("synthetic")) or (
+        run_meta.get("runtime_dataset_sha256") != DATA_BUILD.sha256
+    )
+
+
 def _public_meta(run_meta: dict, generated_at: str | None) -> dict:
     record = forecast_record()
+    synthetic = is_synthetic(run_meta)
+    notice = {"notice": SYNTHETIC_NOTICE} if synthetic else {}
     return {
-        "status": STATUS,
+        "status": SYNTHETIC_STATUS if synthetic else STATUS,
+        "placeholder": synthetic,
+        **notice,
         "description": (
             "Current law in Scotland before any measure in the Scottish "
             "Budget 2027-28: policyengine-uk's current law on the forecast, "

@@ -69,6 +69,7 @@ Every cell has `value` and `survey_households`, a band (`10–29` or `30+`, or `
 - **Group totals:** when one group's rate is withheld, the other groups in that year and measure go with it, so the total cannot give it back.
 
 `meta` gives:
+- `status` and `placeholder`. A file not made from a run on the certified data (a test's synthetic projections, or any projections without the run's dataset SHA-256) is `placeholder: true`, with "synthetic" in `status` and `notice`. The page's release check refuses it, and also refuses a file whose forecast vintage is missing or differs from `results.json`'s;
 - the years (`{year, label}`), the price base and the deflators;
 - the poverty line;
 - the forecast (`vintage`, `source_url`, `fingerprint`);

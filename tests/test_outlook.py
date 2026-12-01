@@ -62,6 +62,7 @@ def projections(flip_year=None, flipped=()):
         before = a
     meta = {
         **outlook.fingerprints(),
+        "synthetic": True,
         "generated_at": "2026-12-01T09:00:00+00:00",
     }
     # As saved: through JSON.
@@ -148,6 +149,7 @@ def test_a_change_from_the_year_before_on_two_households_is_withheld():
         ]
         assert cells and all("withheld" in c for c in cells)
         assert all(c["value"] is None for c in cells)
+        assert all(c["survey_households"] is None for c in cells)
     kept = [
         c
         for c in doc["poverty"]
@@ -181,6 +183,28 @@ def test_an_exact_count_is_a_problem():
     assert outlook.public_problems(doc)
 
 
+def test_a_synthetic_file_is_a_placeholder_and_a_real_run_is_not():
+    """The page's release check refuses ``meta.placeholder`` and
+    "synthetic" in ``meta.status`` or ``meta.notice``."""
+    synthetic = outlook.build_outlook(projections())["meta"]
+    assert synthetic["placeholder"] is True
+    assert "synthetic" in synthetic["status"]
+    assert "synthetic" in synthetic["notice"].lower()
+    # Without the run's dataset SHA-256 a file is synthetic, flag or not.
+    unflagged = projections()
+    del unflagged["meta"]["synthetic"]
+    assert outlook.build_outlook(unflagged)["meta"]["placeholder"] is True
+    # As run_projections records a run on the certified file.
+    real = projections()
+    del real["meta"]["synthetic"]
+    real["meta"]["runtime_dataset_sha256"] = outlook.DATA_BUILD.sha256
+    meta = outlook.build_outlook(real)["meta"]
+    assert meta["placeholder"] is False
+    assert meta["status"] == outlook.STATUS
+    assert "notice" not in meta
+    assert meta["forecast"]["vintage"]
+
+
 def test_the_committed_outlook_is_current():
     if not outlook.PUBLIC_FILE.exists():
         pytest.skip("the outlook has not been run yet (make outlook)")
@@ -190,3 +214,4 @@ def test_the_committed_outlook_is_current():
         "outlook-file` after a floors change)"
     )
     assert outlook.public_problems(doc) == []
+    assert doc["meta"]["placeholder"] is False, "a synthetic file is committed"
