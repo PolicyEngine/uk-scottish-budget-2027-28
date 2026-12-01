@@ -58,6 +58,21 @@ describe("Methodology view", () => {
     expect(rules).toContain("withheld");
   });
 
+  it("says council results are not available until the local-area build is in results.json, then describes them", () => {
+    const { local_area_dataset: _build, ...national } = results.meta;
+    render(<MethodologyPage meta={national} measures={catalogue.measures} />);
+    expect(document.body.textContent).toContain("council results are not shown until the local data's fit is checked");
+    expect(document.body.textContent).not.toContain("is on the map");
+    cleanup();
+    // A synthetic build name
+    render(<MethodologyPage meta={{ ...national, local_area_dataset: "local-build-test", disclosure_floor: 3 }} measures={catalogue.measures} />);
+    const text = document.body.textContent;
+    expect(text).toContain("from the local-area file in the same release (local-build-test)");
+    expect(text).toContain("in each of Scotland's 32 council areas is on the map");
+    expect(text).toContain("A council figure resting on fewer than 3 survey households is withheld, as is one that would give a withheld figure back.");
+    expect(text).not.toContain("council results are not shown until");
+  });
+
   it("links each not-computable measure to its card on the Policies tab", () => {
     render(<MethodologyView data={results} catalogue={catalogue} />);
     const notComputable = results.measures.filter((m) => m.status === "not-computable");

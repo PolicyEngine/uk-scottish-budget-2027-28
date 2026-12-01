@@ -8,6 +8,7 @@ import CouncilTaxBandsCard, { bandCsv, bandRows } from "../components/households
 import { decileCsv, decilePoints, decileRows, decileSentence } from "../components/households/decileData";
 import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
+import { COUNCIL_SHAPES } from "../components/area/councilData";
 
 // happy-dom lays nothing out, so a ResponsiveContainer measures 0 wide and
 // draws nothing: here it hands the chart a fixed size instead
@@ -20,10 +21,10 @@ const catalogue = buildMeasureCatalogue(results.measures);
 const years = results.meta.years;
 const WITHHELD = "fewer than 3 survey households";
 
-function renderView(selected = catalogue.displayable, year = years[0]) {
+function renderView(selected = catalogue.displayable, year = years[0], data = results) {
   return render(
     <MeasureCatalogueProvider catalogue={catalogue}>
-      <AllHouseholdsView data={results} selected={selected} selectedIds={selected.map((m) => m.id)} year={year} years={years} />
+      <AllHouseholdsView data={data} selected={selected} selectedIds={selected.map((m) => m.id)} year={year} years={years} />
     </MeasureCatalogueProvider>,
   );
 }
@@ -39,11 +40,30 @@ describe("All households", () => {
     expect(document.getElementById("deciles")).toBeTruthy();
   });
 
-  it("says the map and the household scatter are not available for this analysis yet", () => {
-    renderView();
+  it("says the map is not available until results.json carries council results, and the scatter not at all", () => {
+    // Whether or not the committed file has the council table yet
+    const { council_impact: _councils, ...withoutCouncils } = results;
+    renderView(catalogue.displayable, years[0], withoutCouncils);
     for (const id of ["area-map-placeholder", "scatter-placeholder"]) {
       expect(within(screen.getByTestId(id)).getByText(NOT_AVAILABLE)).toBeTruthy();
     }
+  });
+
+  it("draws the council map once results.json carries council results", () => {
+    // Synthetic rows for the first measure, not results
+    const [first] = catalogue.displayable;
+    const council_impact = COUNCIL_SHAPES.councils.map(({ code, name }) => ({
+      measure_id: first.id,
+      year: years[0].year,
+      council_code: code,
+      council_name: name,
+      avg_change_gbp: 5,
+      pct_change: 0.01,
+      survey_households: "30+",
+    }));
+    renderView(catalogue.displayable, years[0], { ...results, council_impact });
+    expect(screen.queryByTestId("area-map-placeholder")).toBeNull();
+    expect(document.querySelectorAll("[data-testid=council-map] path.council-path")).toHaveLength(32);
   });
 
   it("draws the decile card from results.json, and leaves the package tables pending while empty", () => {
