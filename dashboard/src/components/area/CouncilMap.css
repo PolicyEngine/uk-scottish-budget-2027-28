@@ -1,0 +1,365 @@
+/* Impact by council area (CouncilMapCard.jsx): the Autumn Budget 2026
+   dashboard's map styles (ConstituencyMap.css there) for the controls row,
+   the search, the zoom buttons and the chosen area's card, plus the map's
+   own scale below it. Colours are tokens only (docs/COLOURS.md). */
+
+/* ---------- Controls: the Options pill beside the search ---------- */
+.map-top-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.map-top-bar .control-bar {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.map-search-section {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.search-container {
+  position: relative;
+}
+
+.constituency-search {
+  width: 100%;
+  height: 32px;
+  box-sizing: border-box;
+  /* The control pills' shape and type, a magnifier at the left */
+  padding: 0 14px 0 38px;
+  font-family: inherit;
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-700);
+  background: var(--pe-surface) var(--icon-search) no-repeat 14px center;
+  border: 1px solid var(--pe-gray-300);
+  border-radius: 999px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.constituency-search:hover:not(:disabled) {
+  border-color: var(--pe-teal-500);
+}
+
+.constituency-search:focus,
+.constituency-search:focus-visible {
+  outline: none;
+  border-color: var(--pe-teal-500);
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.constituency-search:disabled {
+  background-color: var(--pe-gray-50);
+  cursor: not-allowed;
+}
+
+.search-results {
+  position: absolute;
+  z-index: 10;
+  width: 100%;
+  margin-top: 4px;
+  background: var(--c-surface);
+  border: 1px solid var(--pe-gray-300);
+  border-radius: 5px;
+  box-shadow: 0 4px 6px var(--shadow-soft);
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.search-result-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--pe-gray-100);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.2s ease;
+}
+
+.search-result-item:last-child {
+  border-bottom: none;
+}
+
+.search-result-item:hover,
+.search-result-item:focus-visible {
+  background: var(--pe-gray-50);
+}
+
+.result-name {
+  font-weight: 500;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-700);
+  margin-bottom: 2px;
+}
+
+.result-value {
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+}
+
+/* ---------- The map ---------- */
+.council-map-canvas {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.council-map-plot {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.council-map-svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: min(620px, 72vh);
+  background: var(--c-surface);
+  border-radius: 4px;
+  touch-action: none;
+}
+
+.council-path {
+  transition: opacity var(--motion-fast, 150ms) ease;
+}
+
+.council-path:hover {
+  opacity: 0.85;
+}
+
+.map-controls-container {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 12px;
+  z-index: 10;
+}
+
+.zoom-controls {
+  display: flex;
+  gap: 4px;
+  background: var(--c-surface);
+  padding: 2px;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px var(--shadow-soft);
+}
+
+.zoom-control-btn {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--pe-gray-500);
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.zoom-control-btn:hover {
+  background: var(--pe-gray-100);
+  color: var(--pe-teal-500);
+}
+
+.zoom-control-btn svg {
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.zoom-control-btn:active {
+  transform: scale(0.95);
+}
+
+/* ---------- The chosen council's card, over the sea at the top left ---------- */
+@keyframes councilCardIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.constituency-tooltip {
+  position: absolute;
+  background: var(--tip-bg);
+  border: var(--tip-border);
+  border-radius: var(--tip-radius);
+  padding: 12px 16px;
+  box-shadow: var(--tip-shadow);
+  font-size: var(--tip-font-size);
+  box-sizing: border-box;
+  z-index: 100;
+  animation: councilCardIn 0.2s ease;
+}
+
+.council-card {
+  top: 12px;
+  left: 12px;
+  width: 260px;
+  max-width: calc(100% - 24px);
+}
+
+.tooltip-close {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 20px;
+  color: var(--pe-gray-400);
+  line-height: 1;
+}
+
+.tooltip-close:hover {
+  color: var(--pe-gray-700);
+}
+
+.constituency-tooltip h4 {
+  font-size: var(--fs-body-lg);
+  font-weight: 600;
+  color: var(--pe-gray-700);
+  margin: 0 0 8px 0;
+  padding-right: 20px;
+}
+
+.seat-card p {
+  margin: 0;
+}
+
+.seat-card-headline {
+  line-height: 1.15;
+}
+
+.seat-card-value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.seat-card-label {
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+  margin-top: 1px;
+}
+
+.seat-card-status {
+  font-size: var(--fs-small);
+  color: var(--pe-gray-700);
+}
+
+.seat-card-region {
+  margin-top: 8px !important;
+  padding-top: 6px;
+  border-top: 1px solid var(--pe-gray-200);
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+}
+
+/* ---------- The scale below the map ---------- */
+.council-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-600);
+}
+
+.council-key-scale {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 220px;
+}
+
+.council-key-bar {
+  display: block;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.council-key-labels {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+
+.council-key-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.council-key-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  border: 1px solid var(--pe-gray-300);
+}
+
+.council-key-swatch.is-withheld {
+  background: repeating-linear-gradient(45deg, var(--c-surface) 0 2px, var(--c-hatch-line) 2px 4px);
+}
+
+.council-key-swatch.is-none {
+  background: var(--c-no-data);
+}
+
+/* ---------- The table view ---------- */
+.council-table-wrapper {
+  max-height: min(620px, 72vh);
+  overflow-y: auto;
+}
+
+/* ---------- Phone ---------- */
+@media (max-width: 480px) {
+  .map-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .map-search-section {
+    flex: none;
+    max-width: 100%;
+  }
+
+  .map-controls-container {
+    top: 8px;
+    right: 8px;
+  }
+
+  .council-map-svg {
+    width: 100%;
+    height: auto;
+  }
+
+  .council-card {
+    width: auto;
+    right: 12px;
+  }
+}

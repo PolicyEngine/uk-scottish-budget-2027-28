@@ -3,6 +3,7 @@ import { PlaceholderCard } from "../components/ChartCard";
 import DecileImpactCard from "../components/households/DecileImpactCard";
 import WinnersLosersCard from "../components/households/WinnersLosersCard";
 import CouncilTaxBandsCard from "../components/households/CouncilTaxBandsCard";
+import CouncilMapCard from "../components/area/CouncilMapCard";
 
 /**
  * All households, as on the Autumn Budget 2026 dashboard (App.jsx's "all"
@@ -11,9 +12,9 @@ import CouncilTaxBandsCard from "../components/households/CouncilTaxBandsCard";
  * template, the change by council tax band. The decile card follows the
  * band's policies and year; the people who gain and lose and the council
  * tax bands come from one run of every measure together, so they follow
- * the year only. results.json has no results by area and no household
- * scatter, so those two cards say they are not available for this
- * analysis yet.
+ * the year only. By area is the council map (components/area), drawn once
+ * results.json carries council_impact; until then, and for the household
+ * scatter, the card says it is not available for this analysis yet.
  */
 export default function AllHouseholdsView({ data, selected, year, years, onOpenTab }) {
   return (
@@ -25,13 +26,17 @@ export default function AllHouseholdsView({ data, selected, year, years, onOpenT
         subtitle="Average change in household income in each council area of Scotland."
       />
       <section id="areas" className="report-section charts-stack">
-        <PlaceholderCard
-          icon="map"
-          title={`Impacts by area, ${year.label}: selected policies`}
-          description="A map of Scotland's council areas, each shaded by the average change in household income, with a search and a table of every area."
-          height={360}
-          testId="area-map-placeholder"
-        />
+        {Array.isArray(data.council_impact) ? (
+          <CouncilMapCard rows={data.council_impact} selected={selected} year={year} placeholder={Boolean(data.meta?.placeholder)} />
+        ) : (
+          <PlaceholderCard
+            icon="map"
+            title={`Impact by council area, ${year.label}`}
+            description="A map of Scotland's council areas, each shaded by the average change in household income, with a search and a table of every area."
+            height={360}
+            testId="area-map-placeholder"
+          />
+        )}
       </section>
       <SectionHeading
         id="by-income"
