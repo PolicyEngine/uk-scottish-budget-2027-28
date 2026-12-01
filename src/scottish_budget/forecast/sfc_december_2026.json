@@ -1,0 +1,209 @@
+{
+  "vintage": "SFC December 2026 (skeleton: fill on 3 December 2026)",
+  "source": "Scottish Fiscal Commission, Scotland's Economic and Fiscal Forecasts, December 2026, for the entries marked to fill; OBR EFO October 2026 (obr_october_2026.json) for every other entry, copied unchanged",
+  "source_url": null,
+  "replaces": "OBR EFO October 2026 (obr_october_2026.json) for the series the Scottish Fiscal Commission forecasts",
+  "applies_to": "Every simulation the dashboard builds, baseline and reform alike (scottish_budget.forecast.with_forecast). Applied before data load, so the dataset's projected years follow it.",
+  "notes": [
+    "Skeleton made from obr_october_2026.json by scripts/make_sfc_skeleton.py. The entries whose values are null are filled from the Commission's 3 December 2026 forecast before FORECAST_FILE in scottish_budget/forecast/__init__.py names this file; tests/test_forecast_files.py refuses the switch while any value is null.",
+    "On the day, confirm which series the Commission publishes (earnings and prices first, as docs/METHOD.md says). An entry it does not cover keeps the OBR values, and its source says so.",
+    "Fill source_url and files (the SHA-256 of each workbook read), as the OBR file records its own.",
+    "Switching the forecast changes every simulation, baseline and reform alike: the measures and the pre-measures outlook are run again on it (docs/OUTLOOK.md)."
+  ],
+  "parameter_changes": {
+    "gov.economic_assumptions.yoy_growth.obr.consumer_price_index": {
+      "source": "TO FILL: Scottish Fiscal Commission, December 2026 (calendar-year growth, as the OBR entry it replaces)",
+      "values": {
+        "2026-01-01.2026-12-31": null,
+        "2027-01-01.2027-12-31": null,
+        "2028-01-01.2028-12-31": null,
+        "2029-01-01.2029-12-31": null,
+        "2030-01-01.2030-12-31": null,
+        "2031-01-01.2031-12-31": null
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.rpi": {
+      "source": "Table 1.7, RPI (economy detailed forecast tables, calendar year), read as policyengine-uk's import_obr_forecasts reads them",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0359,
+        "2027-01-01.2027-12-31": 0.0432,
+        "2028-01-01.2028-12-31": 0.0303,
+        "2029-01-01.2029-12-31": 0.0298,
+        "2030-01-01.2030-12-31": 0.0229,
+        "2031-01-01.2031-12-31": 0.0218
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.average_earnings": {
+      "source": "TO FILL: Scottish Fiscal Commission, December 2026 (calendar-year growth, as the OBR entry it replaces)",
+      "values": {
+        "2026-01-01.2026-12-31": null,
+        "2027-01-01.2027-12-31": null,
+        "2028-01-01.2028-12-31": null,
+        "2029-01-01.2029-12-31": null,
+        "2030-01-01.2030-12-31": null,
+        "2031-01-01.2031-12-31": null
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.cpih": {
+      "source": "Table 1.7, CPIH (economy detailed forecast tables, calendar year), read as policyengine-uk's import_obr_forecasts reads them",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0324,
+        "2027-01-01.2027-12-31": 0.033,
+        "2028-01-01.2028-12-31": 0.0214,
+        "2029-01-01.2029-12-31": 0.0217,
+        "2030-01-01.2030-12-31": 0.0214,
+        "2031-01-01.2031-12-31": 0.0218
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.rent": {
+      "source": "Table 1.7, actual rents (economy detailed forecast tables, calendar year), read as policyengine-uk's import_obr_forecasts reads them",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0365,
+        "2027-01-01.2027-12-31": 0.0316,
+        "2028-01-01.2028-12-31": 0.0268,
+        "2029-01-01.2029-12-31": 0.0261,
+        "2030-01-01.2030-12-31": 0.0254,
+        "2031-01-01.2031-12-31": 0.0275
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.mortgage_interest": {
+      "source": "Table 1.7, mortgage interest payments (economy detailed forecast tables, calendar year), 2026 to 2029; the OBR's table stops in 2030 Q1, so 2030 on keeps the engine's value",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0623,
+        "2027-01-01.2027-12-31": 0.1156,
+        "2028-01-01.2028-12-31": 0.0668,
+        "2029-01-01.2029-12-31": 0.0475
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.house_prices": {
+      "source": "Table A.1, Household sector: House prices (the engine's house_prices cites Table A.1)",
+      "values": {
+        "2026-01-01.2026-12-31": 0.021,
+        "2027-01-01.2027-12-31": 0.024,
+        "2028-01-01.2028-12-31": 0.028,
+        "2029-01-01.2029-12-31": 0.028,
+        "2030-01-01.2030-12-31": 0.027,
+        "2031-01-01.2031-12-31": 0.027
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.per_capita.gdp": {
+      "source": "Table A.1, nominal GDP growth, minus ons.population growth (as the engine derives it)",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0382,
+        "2027-01-01.2027-12-31": 0.0283,
+        "2028-01-01.2028-12-31": 0.032,
+        "2029-01-01.2029-12-31": 0.0336,
+        "2030-01-01.2030-12-31": 0.0325,
+        "2031-01-01.2031-12-31": 0.0317
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.per_capita.mixed_income": {
+      "source": "Table 1.12, mixed income (£bn, calendar-year level growth), minus ons.population growth",
+      "values": {
+        "2026-01-01.2026-12-31": 0.028,
+        "2027-01-01.2027-12-31": 0.0299,
+        "2028-01-01.2028-12-31": 0.0333,
+        "2029-01-01.2029-12-31": 0.0358,
+        "2030-01-01.2030-12-31": 0.0385,
+        "2031-01-01.2031-12-31": 0.0382
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.non_labour_income": {
+      "source": "Table 1.12, non-labour income (£bn, calendar-year level growth)",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0302,
+        "2027-01-01.2027-12-31": 0.0468,
+        "2028-01-01.2028-12-31": 0.0419,
+        "2029-01-01.2029-12-31": 0.0409,
+        "2030-01-01.2030-12-31": 0.0382,
+        "2031-01-01.2031-12-31": 0.0332
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.per_capita.non_labour_income": {
+      "source": "Table 1.12, non-labour income growth, minus ons.population growth",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0264,
+        "2027-01-01.2027-12-31": 0.0431,
+        "2028-01-01.2028-12-31": 0.0379,
+        "2029-01-01.2029-12-31": 0.0365,
+        "2030-01-01.2030-12-31": 0.0337,
+        "2031-01-01.2031-12-31": 0.0289
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.social_rent": {
+      "source": "England social rent cap, September CPI + 1%: 2027 from the published September 2026 CPI (3.5%); later years the previous calendar year's Table 1.7 CPI to 1 d.p. + 1%",
+      "values": {
+        "2027-01-01.2027-12-31": 0.045,
+        "2028-01-01.2028-12-31": 0.044,
+        "2029-01-01.2029-12-31": 0.031,
+        "2030-01-01.2030-12-31": 0.031,
+        "2031-01-01.2031-12-31": 0.03
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.consumer_price_index_ahc": {
+      "source": "Table 1.7 CPI and actual rents through policyengine-uk's create_ahc_deflator.create_modified_cpi_forecast (CPI excluding rents, water and repairs; Ofwat water bills unchanged), 2026 to 2031, four decimals",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0304,
+        "2027-01-01.2027-12-31": 0.0343,
+        "2028-01-01.2028-12-31": 0.0202,
+        "2029-01-01.2029-12-31": 0.0203,
+        "2030-01-01.2030-12-31": 0.0193,
+        "2031-01-01.2031-12-31": 0.019
+      }
+    },
+    "gov.economic_assumptions.statutory_uprating_inputs.forecast_gap.cpi_september": {
+      "source": "Receipts detailed forecast tables, Table 4.19 'CPI used to uprate thresholds' (September CPI) minus Table 1.7 calendar-year CPI, as import_obr_forecasts computes it",
+      "values": {
+        "2027-09-01.2028-08-31": 0.0002,
+        "2028-09-01.2029-08-31": -0.00058,
+        "2029-09-01.2030-08-31": 0.00073,
+        "2030-09-01.2031-08-31": 5e-05,
+        "2031-09-01.2032-08-31": 0.0
+      }
+    },
+    "gov.economic_assumptions.statutory_uprating_inputs.forecast_gap.awe_total_pay_may_july": {
+      "source": "Table 1.6, Q2 average earnings growth on a year earlier minus calendar-year growth, as import_obr_forecasts computes it",
+      "values": {
+        "2027-07-01.2028-06-30": 0.00306,
+        "2028-07-01.2029-06-30": -0.00025,
+        "2029-07-01.2030-06-30": -0.00014,
+        "2030-07-01.2031-06-30": -0.00031,
+        "2031-07-01.2032-06-30": 0.00014
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.council_tax.england": {
+      "source": "Expenditure detailed forecast tables, Table 5.1 'Council tax receipts', England council tax receipts: growth over the year before, fiscal year t stored at t (2026 = 2026-27 on 2025-26), as the engine stores it (its March values cite the same table, then numbered 4.1). Receipts Table 4.22 has only the UK total.",
+      "values": {
+        "2026-01-01.2026-12-31": 0.061,
+        "2027-01-01.2027-12-31": 0.0524,
+        "2028-01-01.2028-12-31": 0.0561,
+        "2029-01-01.2029-12-31": 0.0555,
+        "2030-01-01.2030-12-31": 0.0542,
+        "2031-01-01.2031-12-31": 0.0531
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.council_tax.scotland": {
+      "source": "Expenditure detailed forecast tables, Table 5.1 'Council tax receipts', Scotland council tax receipts: growth over the year before, fiscal year t stored at t (2026 = 2026-27 on 2025-26), as the engine stores it (its March values cite the same table, then numbered 4.1). Receipts Table 4.22 has only the UK total.",
+      "values": {
+        "2026-01-01.2026-12-31": 0.0386,
+        "2027-01-01.2027-12-31": 0.0386,
+        "2028-01-01.2028-12-31": 0.0386,
+        "2029-01-01.2029-12-31": 0.0386,
+        "2030-01-01.2030-12-31": 0.0386,
+        "2031-01-01.2031-12-31": 0.0386
+      }
+    },
+    "gov.economic_assumptions.yoy_growth.obr.council_tax.wales": {
+      "source": "Expenditure detailed forecast tables, Table 5.1 'Council tax receipts', Wales council tax receipts: growth over the year before, fiscal year t stored at t (2026 = 2026-27 on 2025-26), as the engine stores it (its March values cite the same table, then numbered 4.1). Receipts Table 4.22 has only the UK total.",
+      "values": {
+        "2026-01-01.2026-12-31": 0.074,
+        "2027-01-01.2027-12-31": 0.074,
+        "2028-01-01.2028-12-31": 0.074,
+        "2029-01-01.2029-12-31": 0.074,
+        "2030-01-01.2030-12-31": 0.074,
+        "2031-01-01.2031-12-31": 0.074
+      }
+    }
+  },
+  "files": {}
+}

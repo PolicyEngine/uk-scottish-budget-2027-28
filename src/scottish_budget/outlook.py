@@ -1,0 +1,637 @@
+"""The pre-measures outlook for Scotland: the baseline, year by year,
+computed once and kept.
+
+The Outlook tab's Living standards and Poverty sub-tabs show current law in
+Scotland from 2024-25 to 2030-31: policyengine-uk's current law on the
+forecast overlay, with the decisions made before the 3 December 2026
+statement that the overlay adds (``scottish_budget.forecast``). None of it
+depends on the Budget's measures, so it is computed once, kept as a file,
+and never re-run with the measures.
+
+Two stages, as the Autumn Budget 2026 dashboard's living-standards outlook
+(``uk_budget_data.living_standards``: ``projections.py`` and ``build.py``):
+
+1. ``run_projections``: one current-law simulation on the certified bundle
+   (``engine.build_microsimulation(dataset, None)``, so ``with_forecast``),
+   read year by year for the people in Scotland. Exact figures, each with
+   the distinct survey households on every side it rests on, and the
+   forecast's price indices. Saved to ``data_outputs/outlook/`` (git-ignored:
+   exact counts are never committed). Heavy: run it under the lock
+   (``make outlook``), one simulation of about 20 minutes.
+2. ``build_outlook``: no engine, seconds. Every figure is floored on survey
+   households, counts become bands, incomes are put in 2027-28 prices, and
+   the document is written to ``dashboard/public/data/outlook.json``
+   (``make outlook-file``).
+
+Measures. Incomes follow HBAI: equivalised household net income before and
+after housing costs, with the person as the unit (each household counted
+once per member). Relative poverty is policyengine-uk's
+``in_relative_poverty_bhc`` and ``in_relative_poverty_ahc``: below 60% of
+the UK median, as the Scottish Government measures it. Depth is the share
+of people in Scotland below 40%, 50% and 60% of the UK median income after
+housing costs. Deciles rank people in Scotland against each other
+(``national.scottish_deciles``), as the rest of the dashboard does.
+
+Disclosure. Every figure needs 3 survey households (not Microcosm rows) on
+each side it rests on: a rate on the people in and out of poverty, a decile
+on its own households. Two more checks, because figures published side by
+side can be subtracted:
+- a rate whose change from the year before rests on one or two survey
+  households (the households whose status changes) is withheld, as the
+  package run counts those "changing status";
+- the depth shares are nested, so every slice between them (below 40%, 40%
+  to 50%, 50% to 60%, above 60%) must clear the floor.
+Where one group's rate is withheld, the rest of that year's groups go with
+it, so the total cannot give it back.
+
+Stale files. The projections and the public file record the engine pair,
+the dataset, the forecast with the baseline layer it carries, and the code
+that made them (``fingerprints``). ``build_outlook`` refuses projections
+from another engine, dataset, forecast or run code, and a default test
+refuses a committed file whose fingerprints are not the repository's
+(``stale_reasons``). A change of floors or of this module's second stage
+needs ``make outlook-file`` only.
+"""
+
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import numpy as np
+
+from scottish_budget.data_build import DATA_BUILD
+from scottish_budget.fingerprint import (
+    _describe,
+    _digest,
+    forecast_fingerprint,
+)
+from scottish_budget.forecast import forecast_record
+from scottish_budget.national import scottish_deciles, weakest_side
+from scottish_budget.publication import (
+    BAND_MOST,
+    DISCLOSURE_FLOOR,
+    FLOORS_FILE,
+    HEADLINE_FLOOR,
+    apply_floor,
+    withhold,
+)
+from scottish_budget.years import BUDGET_YEAR, fiscal_year_label
+
+ROOT = Path(__file__).resolve().parents[2]
+PROJECTIONS_FILE = ROOT / "data_outputs" / "outlook" / "projections.json"
+PUBLIC_FILE = ROOT / "dashboard" / "public" / "data" / "outlook.json"
+
+# 2024-25, the data year, to 2030-31, the year of the child poverty targets.
+FIRST_YEAR = 2024
+END_YEAR = 2030
+YEARS = tuple(range(FIRST_YEAR, END_YEAR + 1))
+# Incomes in 2027-28 prices, the Budget year, as on the rest of the page.
+PRICE_BASE_YEAR = BUDGET_YEAR
+BASES = ("bhc", "ahc")
+INCOME_VARIABLES = {
+    "bhc": "equiv_hbai_household_net_income",
+    "ahc": "equiv_hbai_household_net_income_ahc",
+}
+POVERTY_VARIABLES = {
+    "relative_bhc": "in_relative_poverty_bhc",
+    "relative_ahc": "in_relative_poverty_ahc",
+}
+# hbai_person_type: each person in one group, as HBAI counts them.
+PERSON_TYPES = {
+    "children": "CHILD",
+    "working_age": "WORKING_AGE_ADULT",
+    "pensioners": "PENSIONER",
+}
+GROUPS = ("all", *PERSON_TYPES)
+# Depth: shares of the UK median income after housing costs.
+DEPTH_PERCENTS = (40, 50, 60)
+# The forecast's price indices (gov.economic_assumptions.indices.obr).
+PRICE_INDICES = {
+    "bhc": "consumer_price_index",
+    "ahc": "consumer_price_index_ahc",
+}
+STATUS = "pre-measures outlook"
+VALUE = ("value",)
+CHANGE_REASON = (
+    "its change from the year before rests on fewer than %d survey households"
+)
+PARTNER_REASON = (
+    "withheld with another group, so the total cannot give it back"
+)
+
+
+class OutlookError(ValueError):
+    pass
+
+
+# --- arithmetic on arrays (pure numpy; tested on synthetic arrays) ---------
+
+
+def wquantile(values, weights, q) -> float:
+    """Weighted quantile; the running total in float64 (in float32 it ends
+    short)."""
+    values = np.asarray(values, dtype=float)
+    weights = np.asarray(weights, dtype=np.float64)
+    order = np.argsort(values, kind="stable")
+    ordered, running = values[order], np.cumsum(weights[order])
+    at = np.searchsorted(running, q * running[-1])
+    return float(ordered[min(at, len(ordered) - 1)])
+
+
+def wmedian(values, weights) -> float:
+    return wquantile(values, weights, 0.5)
+
+
+def gini(values, weights) -> float:
+    """Weighted Gini from the Lorenz curve (trapezoid rule), incomes as
+    they are (negative incomes included, as HBAI's)."""
+    values = np.asarray(values, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    order = np.argsort(values, kind="stable")
+    v, w = values[order], weights[order]
+    share = w / w.sum()
+    lorenz = np.cumsum(v * w) / np.sum(v * w)
+    before = np.concatenate([[0.0], lorenz[:-1]])
+    return float(1 - np.sum(share * (lorenz + before)))
+
+
+def survey_count(source, weight, mask=None) -> int:
+    """Distinct survey households among the rows with weight (in ``mask``)."""
+    rows = np.asarray(weight, dtype=float) > 0
+    if mask is not None:
+        rows = rows & np.asarray(mask, dtype=bool)
+    return int(len(np.unique(np.asarray(source)[rows])))
+
+
+def changing(source, weight, now, before, mask=None) -> int:
+    """Survey households whose status differs from the year before."""
+    moved = np.asarray(now, dtype=bool) != np.asarray(before, dtype=bool)
+    if mask is not None:
+        moved = moved & np.asarray(mask, dtype=bool)
+    return survey_count(source, weight, moved)
+
+
+def depth_slices(income, line):
+    """Below 40%, 40% to 50%, 50% to 60% and above 60% of ``line``: the
+    slices the nested depth shares can be subtracted into."""
+    cuts = [line * pct / 100 for pct in DEPTH_PERCENTS]
+    below = [income < cut for cut in cuts]
+    slices = [below[0]]
+    slices += [below[i] & ~below[i - 1] for i in range(1, len(below))]
+    slices.append(~below[-1])
+    return below, slices
+
+
+def year_figures(a: dict, uk_median_ahc: float, before: dict | None = None):
+    """One year's exact figures for the people in Scotland.
+
+    ``a`` holds person arrays: ``weight``, ``source`` (survey household),
+    ``type`` (hbai_person_type), ``eq_bhc``, ``eq_ahc`` and the poverty
+    flags. ``before`` is the year before's arrays, in the same order (one
+    simulation, so the same people), for the changing-status counts. Each
+    figure carries ``n``, the fewest survey households on any side it
+    rests on, and a rate also ``n_changing``.
+    """
+    w = np.asarray(a["weight"], dtype=float)
+    src = np.asarray(a["source"])
+    groups = {"all": np.ones(len(w), dtype=bool)}
+    groups |= {g: np.asarray(a["type"]) == t for g, t in PERSON_TYPES.items()}
+    n_all = survey_count(src, w)
+    out = {
+        "people": float(w.sum()),
+        "median_income": {},
+        "gini": {},
+        "decile_medians": {},
+        "poverty": {},
+    }
+    for basis in BASES:
+        income = np.asarray(a[f"eq_{basis}"], dtype=float)
+        out["median_income"][basis] = {"value": wmedian(income, w), "n": n_all}
+        out["gini"][basis] = {"value": gini(income, w), "n": n_all}
+        decile = scottish_deciles(income, w)
+        cells = []
+        for d in range(1, 11):
+            mask = (decile == d) & (w > 0)
+            cells.append(
+                {
+                    "decile": d,
+                    "value": wmedian(income[mask], w[mask])
+                    if mask.any()
+                    else None,
+                    "n": survey_count(src, w, mask),
+                }
+            )
+        out["decile_medians"][basis] = cells
+    for measure in POVERTY_VARIABLES:
+        flag = np.asarray(a[measure], dtype=bool)
+        cells = {}
+        for g, mask in groups.items():
+            people = float(w[mask].sum())
+            poor = float(w[mask & flag].sum())
+            cells[g] = {
+                "rate": poor / people if people > 0 else None,
+                "people": poor,
+                "n": weakest_side(src, w, mask & flag, mask & ~flag),
+                "n_changing": (
+                    None
+                    if before is None
+                    else changing(src, w, flag, before[measure], mask)
+                ),
+            }
+        out["poverty"][measure] = cells
+    income = np.asarray(a["eq_ahc"], dtype=float)
+    below, slices = depth_slices(income, uk_median_ahc)
+    n_slices = weakest_side(src, w, *slices)
+    prior = None
+    if before is not None:
+        prior, _ = depth_slices(
+            np.asarray(before["eq_ahc"], dtype=float), before["uk_median_ahc"]
+        )
+    out["depth_ahc"] = {
+        f"below_{pct}": {
+            "rate": float(w[below[i]].sum() / w.sum()),
+            "n": n_slices,
+            "n_changing": (
+                None if prior is None else changing(src, w, below[i], prior[i])
+            ),
+        }
+        for i, pct in enumerate(DEPTH_PERCENTS)
+    }
+    return out
+
+
+# --- stage 1: the run (engine, heavy) ---------------------------------------
+
+
+def person_arrays(sim, year):
+    """The arrays ``year_figures`` reads, for the people in Scotland, and
+    the UK median income after housing costs (all people, as the relative
+    line uses the UK median)."""
+    from scottish_budget.engine import survey_household_ids
+
+    def calc(name):
+        return sim.calculate(name, year, map_to="person").values
+
+    weight = np.asarray(calc("person_weight"), dtype=float)
+    eq_ahc = np.asarray(calc(INCOME_VARIABLES["ahc"]), dtype=float)
+    uk_median_ahc = wmedian(eq_ahc, weight)
+    scotland = np.asarray(calc("country") == "SCOTLAND")
+    a = {
+        "weight": weight[scotland],
+        "source": np.asarray(survey_household_ids(sim, year, map_to="person"))[
+            scotland
+        ],
+        "type": np.asarray(calc("hbai_person_type").astype(str))[scotland],
+        "eq_bhc": np.asarray(calc(INCOME_VARIABLES["bhc"]), dtype=float)[
+            scotland
+        ],
+        "eq_ahc": eq_ahc[scotland],
+        "uk_median_ahc": uk_median_ahc,
+    }
+    for measure, name in POVERTY_VARIABLES.items():
+        a[measure] = np.asarray(calc(name), dtype=bool)[scotland]
+    return a
+
+
+def run_projections(dataset_path=None, log=print) -> dict:
+    """The baseline, year by year, on the certified bundle: one simulation,
+    held while every year is read (heavy: under the lock)."""
+    from scottish_budget.engine import (
+        build_microsimulation,
+        simulation_provenance,
+    )
+    from scottish_budget.forecast import forecast_parameters
+
+    started = datetime.now(UTC)
+    sim = build_microsimulation(dataset_path, None)
+    provenance = simulation_provenance(sim)
+    indices = forecast_parameters().gov.economic_assumptions.indices.obr
+    projections = {
+        "meta": {
+            **fingerprints(),
+            "runtime_dataset_sha256": provenance.get("runtime_dataset_sha256"),
+            "generated_at": started.isoformat(timespec="seconds"),
+        },
+        "years": {},
+    }
+    before = None
+    for year in YEARS:
+        a = person_arrays(sim, year)
+        figures = year_figures(a, a["uk_median_ahc"], before)
+        figures["price_index"] = {
+            basis: float(getattr(indices, name)(f"{year}-01-01"))
+            for basis, name in PRICE_INDICES.items()
+        }
+        projections["years"][str(year)] = figures
+        before = a
+        log(f"{fiscal_year_label(year)} read")
+    return projections
+
+
+def save_projections(projections: dict, path: Path = PROJECTIONS_FILE) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(projections, indent=1) + "\n")
+    return path
+
+
+# --- what the files depend on -----------------------------------------------
+
+
+def projections_code() -> str:
+    """A digest of the run code: ``run_projections`` and the functions and
+    settings it reaches in this package."""
+    return _digest(_describe(run_projections, set()))
+
+
+def public_code() -> str:
+    """A digest of the second stage and the floors it applies."""
+    return _digest(
+        {
+            "build": _describe(build_outlook, set()),
+            "floors": FLOORS_FILE.read_text(),
+        }
+    )
+
+
+def fingerprints() -> dict:
+    """What the projections depend on, recorded in both files."""
+    return {
+        "engine": {
+            "policyengine": DATA_BUILD.policyengine,
+            "policyengine_uk": DATA_BUILD.engine,
+            "policyengine_core": DATA_BUILD.core,
+        },
+        "dataset": DATA_BUILD.id,
+        "dataset_sha256": DATA_BUILD.sha256,
+        "forecast": forecast_fingerprint(),
+        "projections_code": projections_code(),
+    }
+
+
+STALE_NAMES = {
+    "engine": "the engine pair",
+    "dataset": "the dataset",
+    "dataset_sha256": "the dataset file",
+    "forecast": "the forecast overlay or the baseline layer",
+    "projections_code": "the outlook's run code",
+}
+
+
+def stale_reasons(recorded: dict) -> list[str]:
+    """What has changed since a file was made: empty when it is current."""
+    now = fingerprints()
+    return [
+        f"{name} changed"
+        for key, name in STALE_NAMES.items()
+        if recorded.get(key) != now[key]
+    ]
+
+
+def public_stale_reasons(meta: dict) -> list[str]:
+    """``stale_reasons`` for the public file's meta, plus its second stage."""
+    recorded = {
+        "engine": meta.get("engine"),
+        "dataset": meta.get("dataset"),
+        "dataset_sha256": meta.get("dataset_sha256"),
+        "forecast": (meta.get("forecast") or {}).get("fingerprint"),
+        "projections_code": (meta.get("fingerprints") or {}).get(
+            "projections_code"
+        ),
+    }
+    reasons = stale_reasons(recorded)
+    if (meta.get("fingerprints") or {}).get("public_code") != public_code():
+        reasons.append("the outlook's second stage or the floors changed")
+    return reasons
+
+
+# --- stage 2: the public file (no engine) -----------------------------------
+
+
+def _withhold_changes(cells, floor):
+    """Withhold a rate whose change from the year before rests on one or
+    two survey households (0 means nothing changed, which reveals no one)."""
+    out = []
+    for cell in cells:
+        moved = cell.pop("n_changing", None)
+        if "withheld" not in cell and moved is not None and 0 < moved < floor:
+            cell = withhold(cell, VALUE, CHANGE_REASON % floor)
+        out.append(cell)
+    return out
+
+
+def _partners(cells, keys=("year", "measure")):
+    """Where one group's figure is withheld, withhold the others that share
+    its year and measure, so the total cannot give it back."""
+    withheld = {
+        tuple(cell[k] for k in keys) for cell in cells if "withheld" in cell
+    }
+    return [
+        withhold(cell, VALUE, PARTNER_REASON)
+        if "withheld" not in cell and tuple(cell[k] for k in keys) in withheld
+        else cell
+        for cell in cells
+    ]
+
+
+def _floored(cells, floor):
+    """``n`` becomes the exact count ``apply_floor`` reads, then a band."""
+    for cell in cells:
+        cell["n_survey_households"] = cell.pop("n")
+    return apply_floor(_withhold_changes(cells, floor), floor, keys=VALUE)
+
+
+def public_problems(doc: dict) -> list[str]:
+    """Every figure is shown with a band at or above its floor, or withheld;
+    no exact count is left."""
+    problems = []
+    for table, cells in doc.items():
+        if table == "meta":
+            continue
+        floor = (
+            DISCLOSURE_FLOOR
+            if table == "income_growth_by_decile"
+            else HEADLINE_FLOOR
+        )
+        for i, cell in enumerate(cells):
+            where = f"{table}[{i}]"
+            if any(key.startswith("n_") or key == "n" for key in cell):
+                problems.append(f"{where}: an exact count")
+            if "withheld" in cell:
+                if cell.get("value") is not None:
+                    problems.append(f"{where}: withheld with a value")
+                continue
+            band = cell.get("survey_households")
+            if band not in BAND_MOST or BAND_MOST[band] < floor:
+                problems.append(f"{where}: no band at the floor of {floor}")
+    return problems
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
+    """The public document from saved projections, floored and in 2027-28
+    prices. Refuses stale or incomplete projections."""
+    run_meta = projections.get("meta") or {}
+    reasons = stale_reasons(run_meta)
+    if reasons:
+        raise OutlookError(
+            "The saved projections are stale ("
+            + "; ".join(reasons)
+            + "): run `make outlook` again."
+        )
+    missing = [y for y in YEARS if str(y) not in projections.get("years", {})]
+    if missing:
+        raise OutlookError(
+            "The projections lack "
+            + ", ".join(fiscal_year_label(y) for y in missing)
+            + "."
+        )
+
+    def year(y):
+        return projections["years"][str(y)]
+
+    base = year(PRICE_BASE_YEAR)["price_index"]
+
+    def real(value, y, basis):
+        return value * base[basis] / year(y)["price_index"][basis]
+
+    income = [
+        {
+            "year": y,
+            "basis": b,
+            "value": round(real(year(y)["median_income"][b]["value"], y, b)),
+            "n": year(y)["median_income"][b]["n"],
+        }
+        for y in YEARS
+        for b in BASES
+    ]
+    growth = []
+    for y in YEARS[1:]:
+        for b in BASES:
+            pairs = zip(
+                year(y)["decile_medians"][b], year(y - 1)["decile_medians"][b]
+            )
+            for now, before in pairs:
+                value = None
+                if now["value"] and before["value"]:
+                    value = round(
+                        real(now["value"], y, b)
+                        / real(before["value"], y - 1, b)
+                        - 1,
+                        4,
+                    )
+                growth.append(
+                    {
+                        "year": y,
+                        "basis": b,
+                        "decile": now["decile"],
+                        "value": value,
+                        "n": min(now["n"], before["n"]),
+                    }
+                )
+    inequality = [
+        {
+            "year": y,
+            "basis": b,
+            "measure": "gini",
+            "value": round(year(y)["gini"][b]["value"], 4),
+            "n": year(y)["gini"][b]["n"],
+        }
+        for y in YEARS
+        for b in BASES
+    ]
+    poverty, people = [], []
+    for y in YEARS:
+        for measure in POVERTY_VARIABLES:
+            for g in GROUPS:
+                cell = year(y)["poverty"][measure][g]
+                common = {
+                    "year": y,
+                    "measure": measure,
+                    "group": g,
+                    "n": cell["n"],
+                    "n_changing": cell["n_changing"],
+                }
+                rate = cell["rate"]
+                poverty.append(
+                    {
+                        **common,
+                        "value": None if rate is None else round(rate, 4),
+                    }
+                )
+                people.append({**common, "value": round(cell["people"] / 1e3)})
+    depth = []
+    for y in YEARS:
+        for pct in DEPTH_PERCENTS:
+            cell = year(y)["depth_ahc"][f"below_{pct}"]
+            depth.append(
+                {
+                    "year": y,
+                    "measure": f"below_{pct}_pc_of_uk_median",
+                    "value": round(cell["rate"], 4),
+                    "n": cell["n"],
+                    "n_changing": cell["n_changing"],
+                }
+            )
+    doc = {
+        "meta": _public_meta(run_meta, generated_at),
+        "median_income": _floored(income, HEADLINE_FLOOR),
+        "income_growth_by_decile": _floored(growth, DISCLOSURE_FLOOR),
+        "inequality": _floored(inequality, HEADLINE_FLOOR),
+        "poverty": _partners(_floored(poverty, HEADLINE_FLOOR)),
+        "people_in_poverty": _partners(_floored(people, HEADLINE_FLOOR)),
+        "poverty_depth_ahc": _partners(
+            _floored(depth, HEADLINE_FLOOR), keys=("year",)
+        ),
+    }
+    problems = public_problems(doc)
+    if problems:
+        raise OutlookError("; ".join(problems[:5]))
+    return doc
+
+
+def _public_meta(run_meta: dict, generated_at: str | None) -> dict:
+    record = forecast_record()
+    return {
+        "status": STATUS,
+        "description": (
+            "Current law in Scotland before any measure in the Scottish "
+            "Budget 2027-28: policyengine-uk's current law on the forecast, "
+            "with the decisions made before 3 December 2026 that the "
+            "baseline adds. Not re-run with the Budget's measures."
+        ),
+        "years": [{"year": y, "label": fiscal_year_label(y)} for y in YEARS],
+        "price_base": fiscal_year_label(PRICE_BASE_YEAR),
+        "deflators": {
+            "bhc": "the forecast's consumer price index",
+            "ahc": "the forecast's consumer price index after housing costs",
+        },
+        "poverty_line": "60% of the UK median equivalised household income",
+        "forecast": {
+            "vintage": record.get("vintage"),
+            "source_url": record.get("source_url"),
+            "fingerprint": run_meta["forecast"],
+        },
+        "engine": run_meta["engine"],
+        "dataset": run_meta["dataset"],
+        "dataset_sha256": run_meta["dataset_sha256"],
+        "label": DATA_BUILD.label,
+        "fingerprints": {
+            "projections_code": run_meta["projections_code"],
+            "public_code": public_code(),
+        },
+        "floors": {
+            "disclosure_floor": DISCLOSURE_FLOOR,
+            "headline_floor": HEADLINE_FLOOR,
+        },
+        "projections_generated_at": run_meta.get("generated_at"),
+        "generated_at": generated_at or _now(),
+    }
+
+
+def write_outlook(doc: dict, path: Path = PUBLIC_FILE) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc, indent=2) + "\n")
+    return path
