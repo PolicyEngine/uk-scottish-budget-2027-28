@@ -1,14 +1,18 @@
 """The pre-measures outlook's arithmetic and public file, on synthetic
 arrays: no engine and no data."""
 
+import ast
+import importlib
+import inspect
 import json
 import sys
+import textwrap
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from scottish_budget import outlook
+from scottish_budget import fingerprint, outlook
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -177,6 +181,62 @@ def test_stale_or_incomplete_projections_are_refused(monkeypatch):
     )
     with pytest.raises(outlook.OutlookError, match="forecast"):
         outlook.build_outlook(saved)
+
+
+@pytest.mark.parametrize(
+    "helper", outlook._run_helpers(), ids=lambda f: f.__name__
+)
+def test_a_change_to_a_helper_makes_the_projections_stale(monkeypatch, helper):
+    """The run imports these inside functions, out of ``_describe``'s
+    reach; replacing one must still change the run's code digest."""
+    before = outlook.projections_code()
+
+    def replaced(*args, **kwargs):
+        return None
+
+    module = importlib.import_module(helper.__module__)
+    monkeypatch.setattr(module, helper.__name__, replaced)
+    assert outlook.projections_code() != before
+
+
+def _imported_inside(fn):
+    """The package functions ``fn`` imports inside its body."""
+    tree = ast.parse(textwrap.dedent(inspect.getsource(fn)))
+    found = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and (node.module or "").startswith(
+            "scottish_budget"
+        ):
+            module = importlib.import_module(node.module)
+            for alias in node.names:
+                value = getattr(module, alias.name, None)
+                if inspect.isfunction(value):
+                    found.add(f"{value.__module__}.{value.__qualname__}")
+    return found
+
+
+def test_every_function_the_run_imports_inside_a_function_is_digested(
+    monkeypatch,
+):
+    """Whatever the run code reaches, and whatever those functions import
+    inside their bodies, is in ``projections_code``: an import added inside
+    a function without a line in ``_run_helpers`` fails here."""
+    reached = []
+    read = fingerprint._function
+
+    def spy(fn, seen):
+        reached.append(fn)
+        return read(fn, seen)
+
+    monkeypatch.setattr(fingerprint, "_function", spy)
+    outlook.projections_code()
+    digested = {f"{fn.__module__}.{fn.__qualname__}" for fn in reached}
+    missing = {
+        (f"{fn.__module__}.{fn.__qualname__}", name)
+        for fn in reached
+        for name in _imported_inside(fn) - digested
+    }
+    assert not missing, f"imported inside a function, not digested: {missing}"
 
 
 def test_the_public_file_passes_the_public_data_guard(tmp_path):

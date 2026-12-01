@@ -34,19 +34,24 @@ housing costs. Deciles rank people in Scotland against each other
 
 Disclosure. Every figure needs 3 survey households (not Microcosm rows) on
 each side it rests on: a rate on the people in and out of poverty, a decile
-on its own households. Two more checks, because figures published side by
-side can be subtracted:
-- a rate whose change from the year before rests on one or two survey
-  households (the households whose status changes) is withheld, as the
-  package run counts those "changing status";
-- the depth shares are nested, so every slice between them (below 40%, 40%
-  to 50%, 50% to 60%, above 60%) must clear the floor.
-Where one group's rate is withheld, the rest of that year's groups go with
-it, so the total cannot give it back.
+on its own households. Figures published side by side in one year can be
+subtracted, so:
+- the depth shares are nested, and every slice between them (below 40%,
+  40% to 50%, 50% to 60%, above 60%) must clear the floor;
+- where one group's rate is withheld, the rest of that year's groups go
+  with it, so the total cannot give it back.
+Differences between a figure's years are not a disclosure concern (María's
+ruling, 1 December 2026). As a precaution, a rate whose change from the
+year before rests on one or two survey households (those whose status
+changes, as the package run counts "changing status") is still withheld.
+That check compares each year with the one before only: it does not look
+across a withheld year, or follow people who move between groups.
 
 Stale files. The projections and the public file record the engine pair,
 the dataset, the forecast with the baseline layer it carries, and the code
-that made them (``fingerprints``). ``build_outlook`` refuses projections
+that made them (``fingerprints``), including the engine and forecast
+helpers the run imports inside functions (``_run_helpers``).
+``build_outlook`` refuses projections
 from another engine, dataset, forecast or run code, and a default test
 refuses a committed file whose fingerprints are not the repository's
 (``stale_reasons``). A change of floors or of this module's second stage
@@ -344,10 +349,33 @@ def save_projections(projections: dict, path: Path = PROJECTIONS_FILE) -> Path:
 # --- what the files depend on -----------------------------------------------
 
 
+def _run_helpers() -> tuple:
+    """The package functions the run reaches through imports made inside a
+    function: here (``person_arrays``, ``run_projections``) and in
+    ``engine.build_microsimulation`` (``with_forecast``). ``_describe``
+    follows module-level names only, so they are listed; a test checks the
+    list against those imports."""
+    from scottish_budget.engine import (
+        build_microsimulation,
+        simulation_provenance,
+        survey_household_ids,
+    )
+    from scottish_budget.forecast import forecast_parameters, with_forecast
+
+    return (
+        build_microsimulation,
+        simulation_provenance,
+        survey_household_ids,
+        forecast_parameters,
+        with_forecast,
+    )
+
+
 def projections_code() -> str:
-    """A digest of the run code: ``run_projections`` and the functions and
-    settings it reaches in this package."""
-    return _digest(_describe(run_projections, set()))
+    """A digest of the run code: ``run_projections``, the helpers it
+    imports inside functions (``_run_helpers``), and the functions and
+    settings they reach in this package."""
+    return _digest(_describe([run_projections, *_run_helpers()], set()))
 
 
 def public_code() -> str:

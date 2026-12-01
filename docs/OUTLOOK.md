@@ -19,7 +19,7 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
   - the engine pair (`DATA_BUILD`);
   - the dataset and its SHA-256;
   - the forecast fingerprint (`fingerprint.forecast_fingerprint()`, which covers the overlay and the baseline layer it carries);
-  - digests of the code that made them.
+  - digests of the code that made them, including the engine and forecast helpers the run imports inside functions (`_run_helpers`; a test checks the list).
 - `build_outlook` refuses projections from another engine, dataset, forecast or run code. `tests/test_outlook.py::test_the_committed_outlook_is_current` fails when the committed file is stale, or on another forecast than `results.json`'s.
 
 **When to run it again:**
@@ -27,23 +27,24 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
 - `make outlook-file` alone after a change to the floors or to the second stage.
 - Never after a change to the Budget's measures, costings or example households.
 
-**Order.** Run it after the baseline work lands, so the file is made on the final baseline:
-- the earlier decisions in the overlay;
-- Scottish council tax growth at outturn;
-- the child poverty table's switch to relative poverty. The outlook already reads the relative poverty variables itself.
+**Order.** Run it once the baseline work has landed, so the file is made on the final baseline and its fingerprints stay current:
+- the earlier decisions in the overlay (#40), which change the baseline and the forecast fingerprint;
+- the rewrite of the code fingerprints (#36), which changes this file's code digests but not its figures;
+- Scottish council tax growth at outturn (#38) and the child poverty table's switch to relative poverty (#39) have landed.
 
-**Hold.** The run waits for María's go-ahead (1 December 2026). She ruled the same day that the runs stay on the OBR's October 2026 forecast for now, so the outlook is made on it unless she switches later.
+**Hold.** The run waits for María's go-ahead (1 December 2026). It is made on the OBR's October 2026 forecast, which the runs keep for the Budget (below).
 
-## The forecast: OBR or the Scottish Fiscal Commission
+## The forecast: OBR for the Budget, the Scottish Fiscal Commission after it
 
 The overlay is `forecast/obr_october_2026.json` (`FORECAST_FILE` in `scottish_budget/forecast/__init__.py`).
 
-**If the dashboard stays on the OBR forecast** (María's ruling for now), the outlook is run once, before the day. The Commission's published headline forecasts go on the Forecast changes tab, its December 2026 forecast beside its January 2026 one (`dashboard/public/data/sfc_forecasts.json`, filled on the day by `scripts/sfc_forecasts.py`). They are published figures, not runs, so they never touch this file.
+**For the Budget the runs stay on the OBR's October 2026 forecast** (Vahid's review and María's ruling, 1 December 2026). The Commission publishes on the day, so switching then would mean re-running the outlook and every measure inside the release window. The outlook is run once, before the day. The Commission's published headline forecasts go on the Forecast changes tab, its December 2026 forecast beside its January 2026 one (`dashboard/public/data/sfc_forecasts.json`, filled on the day by `scripts/sfc_forecasts.py`). They are published figures, not runs, so they never touch this file.
 
-**If María switches to the Commission's forecast:**
-1. Fill `forecast/sfc_december_2026.json` once the Commission publishes on 3 December. It is the OBR file with the Commission's series emptied: average earnings and CPI first (as METHOD says); confirm which series it publishes. Replace the null values with its calendar-year growth rates, and fill `source_url` and `files`.
-2. Switch `FORECAST_FILE` to it. `tests/test_forecast_files.py` refuses a file with an empty value.
-3. Run `make outlook` (about 20 minutes) and commit the new `dashboard/public/data/outlook.json`, all before the measures' runs on the same forecast. If it cannot be run in time, delete the committed file instead and release without the outlook. The page keeps its placeholders while the file is missing. A file left on the OBR forecast would be refused on a release, since its vintage differs from `results.json`'s.
+**Moving to the Commission's forecast**, in an update after the Budget:
+1. Check the Commission's December 2026 tables for every series the overlay reads. The skeleton, `forecast/sfc_december_2026.json`, is the OBR file with average earnings and CPI emptied (`TO_FILL` in `scripts/make_sfc_skeleton.py`). If the Commission also publishes another series the overlay uses, such as Scottish earnings growth or one that feeds council tax or rents, add it to `TO_FILL` and run the script again.
+2. Replace the null values with its calendar-year growth rates, and fill `source_url` and `files`.
+3. Switch `FORECAST_FILE` to it. `tests/test_forecast_files.py` refuses a file with an empty value.
+4. Run `make outlook` (about 20 minutes) and every measure again on the same forecast, then commit the new `outlook.json` with the new `results.json`. A released page refuses an outlook whose forecast vintage differs from `results.json`'s.
 
 `scripts/make_sfc_skeleton.py` rewrites the skeleton from the OBR file. Run it whenever the OBR file changes before the skeleton is filled; a test fails until the two agree.
 
@@ -64,7 +65,7 @@ Every cell has `value` and `survey_households`, a band (`10–29` or `30+`, or `
 
 **Disclosure** (counts are distinct survey households, not Microcosm rows):
 - **Rates:** a rate needs 3 survey households on each side.
-- **Change from the year before:** a rate whose change from the year before rests on one or two survey households (those whose status changes) is withheld. Publishing both years would give them away; the package run counts the same "changing status" households.
+- **Change from the year before:** differences between a figure's years are not a disclosure concern (María's ruling, 1 December 2026). As a precaution, a rate whose change from the year before rests on one or two survey households (those whose status changes, as the package run counts "changing status") is still withheld. The check compares each year with the one before only: it does not look across a withheld year, or follow people who move between groups.
 - **Depth:** the three depth shares are nested, so each slice between them must clear the floor.
 - **Group totals:** when one group's rate is withheld, the other groups in that year and measure go with it, so the total cannot give it back.
 

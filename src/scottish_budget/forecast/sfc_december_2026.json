@@ -1,12 +1,12 @@
 {
-  "vintage": "SFC December 2026 (skeleton: fill on 3 December 2026)",
+  "vintage": "SFC December 2026 (skeleton: not filled)",
   "source": "Scottish Fiscal Commission, Scotland's Economic and Fiscal Forecasts, December 2026, for the entries marked to fill; OBR EFO October 2026 (obr_october_2026.json) for every other entry, copied unchanged",
   "source_url": null,
   "replaces": "OBR EFO October 2026 (obr_october_2026.json) for the series the Scottish Fiscal Commission forecasts",
   "applies_to": "Every simulation the dashboard builds, baseline and reform alike (scottish_budget.forecast.with_forecast). Applied before data load, so the dataset's projected years follow it.",
   "notes": [
     "Skeleton made from obr_october_2026.json by scripts/make_sfc_skeleton.py. The entries whose values are null are filled from the Commission's 3 December 2026 forecast before FORECAST_FILE in scottish_budget/forecast/__init__.py names this file; tests/test_forecast_files.py refuses the switch while any value is null.",
-    "On the day, confirm which series the Commission publishes (earnings and prices first, as docs/METHOD.md says). An entry it does not cover keeps the OBR values, and its source says so.",
+    "Before filling, check which series the Commission publishes (earnings and prices first, as docs/METHOD.md says) and add any other series the overlay reads to TO_FILL in scripts/make_sfc_skeleton.py. An entry it does not cover keeps the OBR values, and its source says so.",
     "Fill source_url and files (the SHA-256 of each workbook read), as the OBR file records its own.",
     "Switching the forecast changes every simulation, baseline and reform alike: the measures and the pre-measures outlook are run again on it (docs/OUTLOOK.md)."
   ],
