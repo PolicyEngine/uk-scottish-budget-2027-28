@@ -10,11 +10,13 @@
 // code (ONS: E, K, L, M, N, S or W and eight digits, in either case) other
 // than the 32 councils of the reviewed reference-geography file
 // (src/lib/scottishCouncils.json), one of those anywhere but in a figure's
-// council_code, or a council row (one with council_code) that is not a cell:
-// its code one of the 32, and a value with a band that reaches the cell floor
-// or withheld with a reason and no value, and not for the package; a local
-// directory path; a file other than JSON or CSV, or a CSV row with more cells
-// than columns; or, in results.json, placeholder measures without the
+// council_code, or a council's name anywhere but in council_name; a council
+// row (one with council_code or council_name) that is not a cell: only the
+// council row fields, a measure_id that is not the package's, one of the 32
+// codes with its own name, and a value with a band that reaches the cell floor
+// or withheld with a reason and no value; a local directory path; a file that
+// is not valid JSON (NaN and Infinity included) or CSV, or a CSV row with more
+// cells than columns; or, in results.json, placeholder measures without the
 // placeholder flag and notice.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -36,6 +38,8 @@ const BAND_MOST = new Map([
 const FORBIDDEN = new Set([
   "household_id",
   "source_household_id",
+  "survey_household",
+  "survey_household_id",
   "person_id",
   "benunit_id",
   "household_weight",
@@ -50,13 +54,29 @@ const FORBIDDEN = new Set([
 const AREA_CODE = /(?<![A-Za-z0-9])[EKLMNSWeklmnsw][0-9]{8}(?![A-Za-z0-9])/g;
 // The only area codes a public file may carry: Scotland's 32 councils, and
 // only in a figure's council_code.
-const COUNCIL_CODES = new Set(COUNCIL_LIST.councils.map((c) => c.code));
+const COUNCIL_NAMES = new Map(COUNCIL_LIST.councils.map((c) => [c.code, c.name]));
+const COUNCIL_CODES = new Set(COUNCIL_NAMES.keys());
+const NAME_SET = new Set(COUNCIL_NAMES.values());
 const COUNCIL_KEY = "council_code";
+const NAME_KEY = "council_name";
+// A row with either key is a council row, and holds these fields only.
+const COUNCIL_FIELDS = new Set([
+  "measure_id",
+  "year",
+  COUNCIL_KEY,
+  NAME_KEY,
+  "avg_change_gbp",
+  "pct_change",
+  "survey_households",
+  "withheld",
+]);
+const NAME_OUTSIDE = `a council name outside ${NAME_KEY}`;
+const isCouncilName = (text) => NAME_SET.has(String(text));
 const OUTSIDE = `a council code outside ${COUNCIL_KEY}`;
 // Beside the measures' rows, the package's council rows would give back a
 // withheld one by subtraction.
 const PACKAGE_ROW = "a council row for the package";
-const isPackage = (measureId) => String(measureId ?? "").toLowerCase() === "package";
+const isPackage = (measureId) => String(measureId ?? "").trim().toLowerCase() === "package";
 const hasCouncilCode = (text) => (String(text).match(AREA_CODE) ?? []).some((code) => COUNCIL_CODES.has(code));
 
 /** Every key and string in parsed JSON: an escape in the file (such as
@@ -122,7 +142,11 @@ function figure(get, keys, where, [floor, valueKeys]) {
  * is null when a field is absent or empty (as in check_public_data.py). */
 function councilRow(get, keys, where, floors) {
   const problems = figure(get, keys, where, [floors.disclosure_floor, COUNCIL_VALUE_KEYS]);
-  if (!COUNCIL_CODES.has(get(COUNCIL_KEY))) problems.push(`${where}.${COUNCIL_KEY}: not one of the 32 council codes`);
+  const code = get(COUNCIL_KEY);
+  const name = get(NAME_KEY);
+  if (!COUNCIL_CODES.has(code)) problems.push(`${where}.${COUNCIL_KEY}: not one of the 32 council codes`);
+  else if (name !== null && name !== COUNCIL_NAMES.get(code)) problems.push(`${where}.${NAME_KEY}: not the name of its code`);
+  if (!String(get("measure_id") ?? "").trim()) problems.push(`${where}: council row without a measure_id`);
   const shown = COUNCIL_VALUE_KEYS.filter((k) => get(k) !== null);
   if (get("withheld") !== null) {
     if (shown.length) problems.push(`${where}.${shown[0]}: a value on a withheld council row`);
@@ -137,17 +161,21 @@ function walk(obj, where, problems, floors, key = null) {
     for (const [k, v] of Object.entries(obj)) {
       if (FORBIDDEN.has(k.toLowerCase())) problems.push(`${where}.${k}: identifier or weight`);
       if (hasCouncilCode(k)) problems.push(`${where}.${k}: ${OUTSIDE}`);
+      if (isCouncilName(k)) problems.push(`${where}.${k}: ${NAME_OUTSIDE}`);
       walk(v, `${where}.${k}`, problems, floors, k);
     }
     const keys = Object.keys(obj);
     const get = (key) => obj[key] ?? null;
-    if (keys.includes(COUNCIL_KEY)) problems.push(...councilRow(get, keys, where, floors));
-    else {
+    if (keys.includes(COUNCIL_KEY) || keys.includes(NAME_KEY)) {
+      for (const k of keys) if (!COUNCIL_FIELDS.has(k)) problems.push(`${where}.${k}: not a council row field`);
+      problems.push(...councilRow(get, keys, where, floors));
+    } else {
       const k = kind(keys, floors);
       if (k) problems.push(...figure(get, keys, where, k));
     }
-  } else if (typeof obj === "string" && key !== COUNCIL_KEY && hasCouncilCode(obj)) {
-    problems.push(`${where}: ${OUTSIDE}`);
+  } else if (typeof obj === "string") {
+    if (key !== COUNCIL_KEY && hasCouncilCode(obj)) problems.push(`${where}: ${OUTSIDE}`);
+    if (key !== NAME_KEY && isCouncilName(obj)) problems.push(`${where}: ${NAME_OUTSIDE}`);
   }
 }
 
@@ -205,16 +233,26 @@ function files(root) {
 export function checkFile(file, floors = FLOORS) {
   const problems = [];
   const text = readFileSync(file, "utf8");
-  const data = file.endsWith(".json") ? JSON.parse(text) : null;
-  const texts = file.endsWith(".json") ? [...strings(data)] : [text];
+  let data = null;
+  let parsed = false;
+  if (file.endsWith(".json")) {
+    try {
+      data = JSON.parse(text);
+      parsed = true;
+    } catch {
+      // NaN and Infinity too: JSON has no such numbers.
+      problems.push(`${file}: not valid JSON`);
+    }
+  }
+  const texts = parsed ? [...strings(data)] : [text];
   const codes = [...new Set(texts.flatMap((t) => t.match(AREA_CODE) ?? []))]
     .filter((code) => !COUNCIL_CODES.has(code))
     .sort();
   if (codes.length) problems.push(`${file}: area codes present (${codes[0]})`);
   if (LOCAL_PATH.test(text)) problems.push(`${file}: a local directory path`);
   if (file.endsWith(".json")) {
-    walk(data, file, problems, floors);
-    if (file.endsWith("results.json")) {
+    if (parsed) walk(data, file, problems, floors);
+    if (parsed && file.endsWith("results.json")) {
       const anyPlaceholder = (data.measures ?? []).some((m) => m.placeholder);
       if (anyPlaceholder && !(data.meta?.placeholder && /placeholder/i.test(data.meta?.notice ?? ""))) {
         problems.push(`${file}: placeholder measures without the placeholder flag and notice`);
@@ -225,15 +263,21 @@ export function checkFile(file, floors = FLOORS) {
     for (const f of fields) {
       if (FORBIDDEN.has(f.toLowerCase())) problems.push(`${file}: column ${f}`);
       if (hasCouncilCode(f)) problems.push(`${file}: column ${f}: ${OUTSIDE}`);
+      if (isCouncilName(f)) problems.push(`${file}: column ${f}: ${NAME_OUTSIDE}`);
     }
     const k = kind(fields, floors);
+    const council = fields.includes(COUNCIL_KEY) || fields.includes(NAME_KEY);
+    if (council) for (const f of fields) if (!COUNCIL_FIELDS.has(f)) problems.push(`${file}: column ${f}: not a council row field`);
     rows.forEach((row, i) => {
       if (wide.includes(i)) problems.push(`${file} row ${i}: more cells than columns`);
       for (const [f, v] of Object.entries(row)) {
         if (f !== COUNCIL_KEY && hasCouncilCode(v)) problems.push(`${file} row ${i}.${f}: ${OUTSIDE}`);
       }
+      for (const [f, v] of Object.entries(row)) {
+        if (f !== NAME_KEY && isCouncilName(v)) problems.push(`${file} row ${i}.${f}: ${NAME_OUTSIDE}`);
+      }
       const get = (key) => (row[key] === undefined || row[key] === "" ? null : row[key]);
-      if (fields.includes(COUNCIL_KEY)) problems.push(...councilRow(get, fields, `${file} row ${i}`, floors));
+      if (council) problems.push(...councilRow(get, fields, `${file} row ${i}`, floors));
       else if (k) problems.push(...figure(get, fields, `${file} row ${i}`, k));
     });
   } else {

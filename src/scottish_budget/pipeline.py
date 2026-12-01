@@ -304,7 +304,8 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
     partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{measure_id}.json"
-    path.write_text(json.dumps(partial, indent=2) + "\n")
+    # allow_nan=False: a NaN figure stops here, never reaches a file.
+    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
     return path
 
 
@@ -338,7 +339,8 @@ def run_package(
     partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{PACKAGE_ID}.json"
-    path.write_text(json.dumps(partial, indent=2) + "\n")
+    # allow_nan=False: a NaN figure stops here, never reaches a file.
+    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
     return path
 
 
@@ -346,7 +348,8 @@ def _write_council_partial(partial: dict, out_dir) -> Path:
     folder = Path(out_dir) / COUNCIL_FOLDER
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{partial['measure_id']}.json"
-    path.write_text(json.dumps(partial, indent=2) + "\n")
+    # allow_nan=False: a NaN figure stops here, never reaches a file.
+    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
     return path
 
 
@@ -854,5 +857,8 @@ def combine(
 
 def write(results: dict, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(
+        json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False)
+        + "\n"
+    )
     return path

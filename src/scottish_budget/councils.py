@@ -110,6 +110,13 @@ def council_cells(measure_id: str, base: dict, reform: dict) -> list[dict]:
         w = np.asarray(b["household_weight"], dtype=float)
         net = np.asarray(b["household_net_income"], dtype=float)
         change = np.asarray(r["household_net_income"], dtype=float) - net
+        # A NaN is no mover (its change is not over £1), but it would turn
+        # its council's figures into NaN and show them.
+        if not (np.isfinite(w).all() and np.isfinite(change).all()):
+            raise CouncilError(
+                f"A weight or net income that is not a number in {year}: "
+                "the council figures would not be numbers."
+            )
         source = np.asarray(b["survey_household"])
         moved = (w > 0) & (np.abs(change) > CHANGE_THRESHOLD_GBP)
         year_cells, movers = [], []

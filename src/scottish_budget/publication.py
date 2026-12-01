@@ -24,6 +24,7 @@ would give back a withheld one.
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from scottish_budget import sign_off
@@ -65,12 +66,25 @@ HEADLINE_KEYS = (
     "taxpayers",
 )
 FLOORED_TABLES = ("decile_impact", "council_tax_bands", "council_impact")
+# The fields of a council row: nothing else may ride along on one.
+COUNCIL_FIELDS = (
+    "measure_id",
+    "year",
+    "council_code",
+    "council_name",
+    "avg_change_gbp",
+    "pct_change",
+    "survey_households",
+    "withheld",
+)
 HEADLINE_TABLES = ("winners_losers", "poverty", "scotland_vs_rest_of_uk")
 
 FORBIDDEN_KEYS = frozenset(
     {
         "household_id",
         "source_household_id",
+        "survey_household",
+        "survey_household_id",
         "person_id",
         "benunit_id",
         "household_weight",
@@ -212,7 +226,10 @@ def council_problems(results: dict) -> list[str]:
         problems.append(
             "meta.local_area_dataset_sha256 missing beside council rows"
         )
-    if any(cell.get("measure_id") == "package" for cell in cells):
+    if any(
+        str(cell.get("measure_id") or "").strip().lower() == "package"
+        for cell in cells
+    ):
         problems.append(
             "council_impact: rows for the package (beside the measures' "
             "rows, the package's would give back a withheld cell by "
@@ -224,6 +241,9 @@ def council_problems(results: dict) -> list[str]:
             f"council_impact {cell.get('measure_id')}/{code}/"
             f"{cell.get('year')}"
         )
+        extra = sorted(set(cell) - set(COUNCIL_FIELDS))
+        if extra:
+            problems.append(f"{where}: unexpected field {extra[0]}")
         if code not in COUNCIL_NAMES:
             problems.append(f"{where}: not a council in scottishCouncils.json")
             continue
@@ -319,6 +339,18 @@ def floor_problems(results: dict) -> list[str]:
     return problems
 
 
+def _scalars(obj, path="$"):
+    """Every value that is not a dict or list, with where it is."""
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            yield from _scalars(value, f"{path}.{key}")
+    elif isinstance(obj, list):
+        for i, value in enumerate(obj):
+            yield from _scalars(value, f"{path}[{i}]")
+    else:
+        yield path, obj
+
+
 def _walk_keys(obj, path="$"):
     if isinstance(obj, dict):
         for key, value in obj.items():
@@ -339,6 +371,19 @@ def validate_results(results: dict) -> None:
     for where, key in _walk_keys(results):
         if key.lower() in FORBIDDEN_KEYS:
             problems.append(f"{where}: record identifier or weight")
+        if key == "n_records":
+            problems.append(f"{where}: a Microcosm row count (not published)")
+    for where, value in _scalars(results):
+        if isinstance(value, float) and not math.isfinite(value):
+            problems.append(f"{where}: not a finite number")
+    for table, rows in results.items():
+        if table == "council_impact":
+            continue
+        for where, key in _walk_keys(rows, f"$.{table}"):
+            if key in ("council_code", "council_name"):
+                problems.append(
+                    f"{where}: a council row outside council_impact"
+                )
     for m in results.get("measures", []):
         for key in REQUIRED_MEASURE:
             if key not in m:

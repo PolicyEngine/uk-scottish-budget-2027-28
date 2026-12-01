@@ -18,12 +18,15 @@ microdata. This fails if any file under dashboard/public/data:
    digits, in either case, such as a council, ward, constituency or data
    zone) other than the 32 council codes of the reviewed
    reference-geography file, ``dashboard/src/lib/scottishCouncils.json``;
-   one of those anywhere but in the ``council_code`` field of a figure; or
-   a council row (one with ``council_code``) that is not a cell: its code
-   one of the 32, and a value with a band that reaches the cell floor or
-   withheld with a reason and no value, and not for the package, which
-   beside the measures' rows would give back a withheld one;
-4. is not JSON or CSV, or is a CSV with more cells in a row than columns.
+   one of those anywhere but in the ``council_code`` field of a figure, or
+   a council's name anywhere but in ``council_name``; or a council row (one
+   with ``council_code`` or ``council_name``) that is not a cell: only the
+   council row fields, a ``measure_id`` that is not the package's (which
+   beside the measures' rows would give back a withheld one), one of the 32
+   codes with its own name, and a value with a band that reaches the cell
+   floor or withheld with a reason and no value;
+4. is not JSON (NaN and Infinity included) or CSV, or is a CSV with more
+   cells in a row than columns.
 
 Usage: python scripts/check_public_data.py [folder]
 """
@@ -46,16 +49,29 @@ HEADLINE_FLOOR = FLOORS["headline_floor"]  # Scotland-wide figures
 # The only area codes a public file may carry: Scotland's 32 councils, from
 # the reviewed reference-geography file the pipeline and the JavaScript twin
 # read.
-COUNCIL_CODES = frozenset(
-    c["code"]
+COUNCIL_NAMES = {
+    c["code"]: c["name"]
     for c in json.loads(
         (
             Path(__file__).resolve().parents[1]
             / "dashboard/src/lib/scottishCouncils.json"
         ).read_text()
     )["councils"]
-)
+}
+COUNCIL_CODES = frozenset(COUNCIL_NAMES)
 COUNCIL_KEY = "council_code"
+NAME_KEY = "council_name"
+# A row with either key is a council row, and holds these fields only.
+COUNCIL_FIELDS = (
+    "measure_id",
+    "year",
+    COUNCIL_KEY,
+    NAME_KEY,
+    "avg_change_gbp",
+    "pct_change",
+    "survey_households",
+    "withheld",
+)
 # The bands a figure's survey households are published in (an exact count
 # never is), with the most a figure in each can rest on: a shown figure's
 # band must reach its floor.
@@ -63,6 +79,8 @@ BAND_MOST = {"<10": 9, "10–29": 29, "30+": float("inf")}
 FORBIDDEN = {
     "household_id",
     "source_household_id",
+    "survey_household",
+    "survey_household_id",
     "person_id",
     "benunit_id",
     "household_weight",
@@ -141,6 +159,10 @@ def _figure(get, keys, where, kind):
     return []
 
 
+def _not_json(name):
+    raise ValueError(f"{name} is not a JSON number")
+
+
 def _strings(obj):
     """Every key and string in parsed JSON: an escape in the file (such as
     ``\\u0053``) cannot hide an area code from these."""
@@ -165,8 +187,15 @@ OUTSIDE = f"a council code outside {COUNCIL_KEY}"
 PACKAGE_ROW = "a council row for the package"
 
 
+NAME_OUTSIDE = f"a council name outside {NAME_KEY}"
+
+
 def _is_package(measure_id) -> bool:
-    return str(measure_id or "").lower() == "package"
+    return str(measure_id or "").strip().lower() == "package"
+
+
+def _is_council_name(text) -> bool:
+    return str(text) in COUNCIL_NAMES.values()
 
 
 def _council_row(get, keys, where, floors):
@@ -177,10 +206,15 @@ def _council_row(get, keys, where, floors):
     problems = _figure(
         get, keys, where, (floors["disclosure_floor"], COUNCIL_VALUE_KEYS)
     )
-    if get(COUNCIL_KEY) not in COUNCIL_CODES:
+    code, name = get(COUNCIL_KEY), get(NAME_KEY)
+    if code not in COUNCIL_CODES:
         problems.append(
             f"{where}.{COUNCIL_KEY}: not one of the 32 council codes"
         )
+    elif name is not None and name != COUNCIL_NAMES[code]:
+        problems.append(f"{where}.{NAME_KEY}: not the name of its code")
+    if not str(get("measure_id") or "").strip():
+        problems.append(f"{where}: council row without a measure_id")
     shown = [key for key in COUNCIL_VALUE_KEYS if get(key) is not None]
     if get("withheld") is not None:
         if shown:
@@ -201,18 +235,26 @@ def _walk(obj, where, problems, floors, key=None):
                 problems.append(f"{where}.{k}: identifier or weight")
             if _has_council_code(k):
                 problems.append(f"{where}.{k}: {OUTSIDE}")
+            if _is_council_name(k):
+                problems.append(f"{where}.{k}: {NAME_OUTSIDE}")
             _walk(value, f"{where}.{k}", problems, floors, k)
-        if COUNCIL_KEY in obj:
+        if COUNCIL_KEY in obj or NAME_KEY in obj:
+            problems += [
+                f"{where}.{k}: not a council row field"
+                for k in obj
+                if k not in COUNCIL_FIELDS
+            ]
             problems += _council_row(obj.get, obj, where, floors)
         elif kind := _kind(obj, floors):
             problems += _figure(obj.get, obj, where, kind)
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems, floors)
-    elif (
-        isinstance(obj, str) and key != COUNCIL_KEY and _has_council_code(obj)
-    ):
-        problems.append(f"{where}: {OUTSIDE}")
+    elif isinstance(obj, str):
+        if key != COUNCIL_KEY and _has_council_code(obj):
+            problems.append(f"{where}: {OUTSIDE}")
+        if key != NAME_KEY and _is_council_name(obj):
+            problems.append(f"{where}: {NAME_OUTSIDE}")
 
 
 def check_file(path: Path, floors=None) -> list[str]:
@@ -221,8 +263,15 @@ def check_file(path: Path, floors=None) -> list[str]:
     floors = floors or FLOORS
     problems = []
     text = path.read_text(encoding="utf-8")
-    data = json.loads(text) if path.suffix == ".json" else None
-    texts = list(_strings(data)) if path.suffix == ".json" else [text]
+    data, parsed = None, False
+    if path.suffix == ".json":
+        try:
+            data, parsed = json.loads(text, parse_constant=_not_json), True
+        except ValueError:
+            # NaN and Infinity too: JSON has no such numbers, and the
+            # JavaScript twin cannot read them.
+            problems.append(f"{path}: not valid JSON")
+    texts = list(_strings(data)) if parsed else [text]
     codes = {
         m.group(0) for t in texts for m in AREA_CODE.finditer(t)
     } - COUNCIL_CODES
@@ -231,7 +280,8 @@ def check_file(path: Path, floors=None) -> list[str]:
     if LOCAL_PATH.search(text):
         problems.append(f"{path}: a local directory path")
     if path.suffix == ".json":
-        _walk(data, str(path), problems, floors)
+        if parsed:
+            _walk(data, str(path), problems, floors)
     elif path.suffix == ".csv":
         reader = csv.DictReader(text.splitlines())
         for field in reader.fieldnames or []:
@@ -239,8 +289,17 @@ def check_file(path: Path, floors=None) -> list[str]:
                 problems.append(f"{path}: column {field}")
             if _has_council_code(field):
                 problems.append(f"{path}: column {field}: {OUTSIDE}")
+            if _is_council_name(field):
+                problems.append(f"{path}: column {field}: {NAME_OUTSIDE}")
         fields = reader.fieldnames or []
         kind = _kind(fields, floors)
+        council = COUNCIL_KEY in fields or NAME_KEY in fields
+        if council:
+            problems += [
+                f"{path}: column {field}: not a council row field"
+                for field in fields
+                if field not in COUNCIL_FIELDS
+            ]
         for i, row in enumerate(reader):
             # Cells past the header (csv puts them under None).
             if None in row:
@@ -252,11 +311,18 @@ def check_file(path: Path, floors=None) -> list[str]:
                 and field != COUNCIL_KEY
                 and _has_council_code(value or "")
             ]
+            problems += [
+                f"{path} row {i}.{field}: {NAME_OUTSIDE}"
+                for field, value in row.items()
+                if field is not None
+                and field != NAME_KEY
+                and _is_council_name(value or "")
+            ]
 
             def get(key, row=row):
                 return row.get(key) or None
 
-            if COUNCIL_KEY in fields:
+            if council:
                 problems += _council_row(
                     get, fields, f"{path} row {i}", floors
                 )

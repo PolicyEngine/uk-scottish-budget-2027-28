@@ -1,6 +1,7 @@
 """Council results: the arithmetic, the floor and the public table, on
 synthetic arrays (no engine, no data)."""
 
+import copy
 import json
 import types
 
@@ -257,6 +258,73 @@ def test_validation_wants_each_council_row_shown_or_withheld(template):
     _valid([])
 
 
+def test_a_nan_is_never_a_council_figure(tmp_path, template):
+    # A household whose net income is NaN moves by no more than £1, but it
+    # would turn its council's figures into NaN, shown with a band.
+    def nan_income():
+        frame = _frame(change=10.0)
+        frame["household_net_income"][0] = np.nan
+        return frame
+
+    with pytest.raises(CouncilError, match="not a number"):
+        council_cells("m", _years(_frame), _years(nan_income))
+    from scottish_budget.pipeline import write
+
+    with pytest.raises(ValueError):
+        write({"avg_change_gbp": float("nan")}, tmp_path / "results.json")
+    results = placeholder_results()
+    at = next(
+        i
+        for i, c in enumerate(results["council_impact"])
+        if not c.get("withheld")
+    )
+    results["council_impact"][at]["avg_change_gbp"] = float("nan")
+    with pytest.raises(Exception, match="not a finite number"):
+        validate_results(results)
+
+
+def test_validation_refuses_council_figures_in_other_shapes(template):
+    # Forms a review of 1ee3230 found passing (synthetic values).
+    good = placeholder_results()
+    cells = good["council_impact"]
+    held = next(i for i, c in enumerate(cells) if c.get("withheld"))
+    shown = next(i for i, c in enumerate(cells) if not c.get("withheld"))
+
+    def refused(change, match):
+        results = copy.deepcopy(good)
+        change(results)
+        with pytest.raises(Exception, match=match):
+            validate_results(results)
+
+    by_name = {"measure_id": "package", "year": 2027, "council_name": "Fife"}
+    refused(
+        lambda r: r.update(council_package=[{**by_name, "pct_change": 0.3}]),
+        "a council row outside council_impact",
+    )
+    refused(
+        lambda r: r["council_impact"][held].update(change_gbp=70.0),
+        "unexpected field change_gbp",
+    )
+    refused(
+        lambda r: r["council_impact"][held].update(detail={"avg": 70.0}),
+        "unexpected field detail",
+    )
+    refused(
+        lambda r: r["council_impact"][shown].update(n_records=1),
+        "a Microcosm row count",
+    )
+    refused(
+        lambda r: r["council_impact"][shown].update(survey_household=[1, 2]),
+        "record identifier",
+    )
+    refused(
+        lambda r: r["council_impact"].append(
+            {**r["council_impact"][shown], "measure_id": "package "}
+        ),
+        "rows for the package",
+    )
+
+
 def test_the_package_is_never_published_by_council():
     # The #33 review's case. In one council a measure moves one survey
     # household by £700 (weight 100 of the council's 1,000), so its cell,
@@ -290,6 +358,11 @@ def test_the_package_is_never_published_by_council():
     )
     measures = [{"id": i, "budgetary_impact": []} for i in ("lone", "all")]
     meta = {"local_area_dataset": "x", "local_area_dataset_sha256": "y"}
+    # As combine publishes them: the row count stays in the partials.
+    lone, shown, package = (
+        [{k: v for k, v in c.items() if k != "n_records"} for c in cells]
+        for cells in (lone, shown, package)
+    )
     problems = council_problems(
         {
             "council_impact": lone + shown + package,
