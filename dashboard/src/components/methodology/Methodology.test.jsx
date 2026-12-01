@@ -1,5 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../../../public/data/results.json";
 import MethodologyView from "../../views/MethodologyView";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
@@ -29,6 +29,23 @@ describe("Methodology view", () => {
       expect(document.getElementById(id), id).toBeTruthy();
     }
     for (const id of new Set(Object.values(METHOD_ANCHORS))) expect(document.getElementById(id), id).toBeTruthy();
+  });
+
+  it("says whether you can enter your own household, as the form does", () => {
+    render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />);
+    const yours = () => document.getElementById(METHOD_ANCHORS.yourHousehold);
+    expect(document.body.textContent).toContain("Entering your own household is not available for this analysis yet.");
+    expect(yours().textContent).toContain("Not available");
+    cleanup();
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", "http://localhost:8010/api/household-impact");
+    try {
+      render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />);
+      expect(document.body.textContent).toContain("and your own household, computed when you ask with the same measures.");
+      expect(document.body.textContent).not.toContain("Entering your own household is not available");
+      expect(yours().textContent).toContain("A home where everyone is under 18, or under 18 or a student, is exempt.");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("names the model and data from results.json", () => {
