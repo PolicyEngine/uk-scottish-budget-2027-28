@@ -217,6 +217,15 @@ def build(
             f"the workbook has no rows for {', '.join(missing)}, already in "
             "the file: pass --replace to write only what it holds"
         )
+    # A workbook with no forecast new to the file, while the file waits for
+    # one: most likely last time's workbook run again by mistake
+    waiting = (previous or {}).get("pending")
+    if waiting and kept and not (found - set(kept)) and not replace:
+        raise ValueError(
+            f"the workbook holds no forecast that is not already in the "
+            f"file, which still waits for {waiting}: is it the new "
+            "workbook? Pass --replace to write it anyway"
+        )
     forecasts = [
         f for f in table["forecasts"] if not only or f["label"] in only
     ]

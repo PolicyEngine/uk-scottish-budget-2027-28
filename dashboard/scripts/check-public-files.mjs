@@ -25,6 +25,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
+import nextEnv from "@next/env";
 import COUNCIL_LIST from "../src/lib/scottishCouncils.json" with { type: "json" };
 
 // The floors, from the one file the pipeline and scripts/check_public_data.py
@@ -381,17 +382,21 @@ export function identifierKeyProblems(file) {
     visit(readJson(file), file);
   } else if (file.endsWith(".csv")) {
     const header = readFileSync(file, "utf8").replace(/^\ufeff/, "").split(/\r?\n/).find((line) => line && !line.startsWith("#")) ?? "";
-    for (const key of header.split(",")) check(key.trim().replace(/^"|"$/g, ""), file);
+    // Quoted fields kept whole, as Python's csv module reads them
+    const keys = header.match(/("([^"]|"")*"|[^,]*)(,|$)/g) ?? [];
+    for (const key of keys) check(key.replace(/,$/, "").trim().replace(/^"|"$/g, "").replace(/""/g, '"'), file);
   }
   return problems;
 }
 
 /**
  * On a released build, results.json's rows must be final too, not only its
- * envelope: no measure still placeholder (flag or status), pending or not
- * yet run, no provisional measure carrying figures, and the package tables
- * filled wherever a measure has figures (a final combine run without the
- * package would publish them empty).
+ * envelope: no measure still a placeholder (flag or status) and no
+ * provisional measure carrying figures; at least one published measure; and
+ * the package tables, the example households and the income tax curve
+ * filled (a final combine run without the package, or with --no-households,
+ * would publish them empty). A measure held for a model change ("pending",
+ * shown as "Needs a model change first") is final and passes.
  */
 export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
   if (!release || !file.endsWith("results.json")) return [];
@@ -399,7 +404,7 @@ export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_R
   if (!data) return [];
   const problems = [];
   for (const m of data.measures ?? []) {
-    if (m.placeholder || ["placeholder", "pending", "not_yet_run"].includes(m.status)) {
+    if (m.placeholder || m.status === "placeholder") {
       problems.push(`${file}: measure ${m.id} is ${m.status}${m.placeholder ? " (placeholder)" : ""} in a released build`);
     }
     if (m.status === "provisional" && Array.isArray(m.budgetary_impact)) {
@@ -407,9 +412,13 @@ export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_R
     }
   }
   const scored = (data.measures ?? []).some((m) => Array.isArray(m.budgetary_impact) && m.status === "published");
-  if (scored) {
+  if (!scored) problems.push(`${file}: no published measure in a released build`);
+  else {
     for (const table of ["winners_losers", "poverty", "council_tax_bands", "scotland_vs_rest_of_uk"]) {
       if (!(data[table] ?? []).length) problems.push(`${file}: ${table} is empty: run the package before the final combine`);
+    }
+    for (const table of ["households", "income_tax_curve"]) {
+      if (!(data[table] ?? []).length) problems.push(`${file}: ${table} is empty: combine without --no-households`);
     }
   }
   return problems;
@@ -484,33 +493,15 @@ export function releaseForecastProblems(file, release = process.env.NEXT_PUBLIC_
   ];
 }
 
-/**
- * NEXT_PUBLIC_RELEASE as `next build` will see it: the environment first,
- * else the first of the env files Next loads for a production build that
- * sets it (.env.production.local, .env.local, .env.production, .env), so
- * the guard and the build agree however the flag is set.
- */
-export function releaseFlagFromEnvFiles(dir) {
-  for (const name of [".env.production.local", ".env.local", ".env.production", ".env"]) {
-    let text;
-    try {
-      text = readFileSync(join(dir, name), "utf8");
-    } catch {
-      continue;
-    }
-    const match = text.match(/^\s*(?:export\s+)?NEXT_PUBLIC_RELEASE\s*=\s*["']?([^"'\r\n#]*)["']?/m);
-    if (match) return match[1].trim();
-  }
-  return undefined;
-}
-
 // Run as a script (bun scripts/check-public-files.mjs), not imported by a test.
 const here = import.meta.url.startsWith("file:") ? fileURLToPath(import.meta.url) : null;
 if (here && process.argv[1] && resolve(process.argv[1]) === here) {
-  if (process.env.NEXT_PUBLIC_RELEASE === undefined) {
-    const fromFiles = releaseFlagFromEnvFiles(fileURLToPath(new URL("../", import.meta.url)));
-    if (fromFiles !== undefined) process.env.NEXT_PUBLIC_RELEASE = fromFiles;
-  }
+  // NEXT_PUBLIC_RELEASE as `next build` sees it: Next's own env loader, in
+  // production mode, over the shell's environment. package.json runs this
+  // with `bun --no-env-file`, so Bun's loader (which reads .env, .env.local and
+  // the NODE_ENV file) never sets a different value first.
+  const { loadEnvConfig } = nextEnv;
+  loadEnvConfig(fileURLToPath(new URL("../", import.meta.url)), false, { info: () => {}, error: console.error });
   const problems = checkFolder(fileURLToPath(new URL("../public/data/", import.meta.url)));
   for (const p of problems) console.error(p);
   console.log(`${problems.length} problem(s) in public/data`);

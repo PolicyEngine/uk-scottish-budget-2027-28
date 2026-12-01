@@ -234,7 +234,7 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
         />,
       );
       const peLeft = row.xPe < row.xOfficial || (row.xPe === row.xOfficial && row.xPe < 0);
-      if (bn(row.pe) === bn(row.official)) {
+      if (difference === 0) {
         const text = `${formatBn(row.pe)}, same`;
         const cx = (xPe + xOfficial) / 2;
         const outer = row.xPe < 0 ? "left" : "right";

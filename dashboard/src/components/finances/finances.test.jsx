@@ -177,7 +177,7 @@ describe("official costings comparison", () => {
     const csv = comparisonCsv(rows, { title: "T" }).split("\r\n");
     // After Policy, Ours, the Commission's compared figure and the difference
     expect(csv.find((l) => l.startsWith("Policy,"))).toMatch(
-      /Difference, ours minus official \(£bn\)",Scottish Fiscal Commission after behaviour \(£bn\),/,
+      /Difference, ours minus official, each to the nearest £1m \(£bn\)",Scottish Fiscal Commission after behaviour \(£bn\),/,
     );
     expect(csv.find((l) => l.startsWith("Measure A")).split(",")[4]).toBe("-0.25");
 

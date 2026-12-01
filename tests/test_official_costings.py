@@ -81,3 +81,20 @@ def test_a_measure_and_year_appear_once(tmp_path):
         ReconcileError, match="line 3: scp_increase 2027 appears twice"
     ):
         read_official(path)
+
+
+def test_a_year_written_two_ways_is_still_one_year(tmp_path):
+    path = tmp_path / "official.csv"
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        writer.writeheader()
+        for year in ("2027", "+2027"):
+            writer.writerow(
+                {
+                    "measure_id": "scp_increase",
+                    "year": year,
+                    "official_value_bn": "-0.1",
+                }
+            )
+    with pytest.raises(ReconcileError, match="appears twice"):
+        read_official(path)

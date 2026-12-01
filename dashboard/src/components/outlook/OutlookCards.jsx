@@ -341,7 +341,7 @@ function DecileGrowthCard({ doc, yearLabel }) {
               axisLine={AXIS_LINE}
               tickLine={false}
               interval={0}
-              height={withheld.size ? (narrow ? 72 : 60) : 44}
+              height={withheld.size ? 60 : 44}
               label={{ value: "Income decile", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
             />
             <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={pctTick} tick={TICK_STYLE} width={axisWidth(axis.ticks, pctTick)} axisLine={false} tickLine={false} />

@@ -110,6 +110,7 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
             ...(activeCount > 1 ? [{ color: CHART_COLOURS.net, label: "Net change", type: "line" }] : []),
           ],
           logo: CHART_LOGO,
+          notes: anyWithheld ? [`Withheld: income decile ${points.filter((p) => p.withheld).map((p) => p.decile).join(", ")}, so no bar and no net change.`] : [],
         },
         csv: () => decileCsv(points, selected, { metric, year: year.year }),
         image: activeCount > 0,

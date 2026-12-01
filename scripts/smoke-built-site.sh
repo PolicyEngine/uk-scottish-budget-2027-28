@@ -73,6 +73,10 @@ code=$(fetch "$SITE/data/results.json")
 if [ "$code" != 200 ] || [ ! -s "$body" ]; then
   echo "FAIL $SITE/data/results.json: HTTP $code"
   failures=$((failures + 1))
+elif [ "$BANNER_PREFIX" = RELEASE ] && { ! grep -q '"status": *"published"' "$body" || grep -q '"placeholder": *true' "$body"; }; then
+  # A released site serves the final file only
+  echo "FAIL $SITE/data/results.json: a released site serves results that are not final"
+  failures=$((failures + 1))
 else
   echo "ok   $SITE/data/results.json"
 fi

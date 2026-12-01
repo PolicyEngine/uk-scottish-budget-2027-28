@@ -99,7 +99,12 @@ def _check_after_behaviour(rows: list[dict]) -> None:
     problems = []
     seen = {}
     for i, row in enumerate(rows, start=2):
-        key = (row.get("measure_id"), (row.get("year") or "").strip())
+        # The year as read_official reads it, so "2027" and "+2027" are one year
+        try:
+            year = int((row.get("year") or "").strip())
+        except ValueError:
+            year = (row.get("year") or "").strip()
+        key = (row.get("measure_id"), year)
         if key in seen:
             problems.append(
                 f"line {i}: {key[0]} {key[1]} appears twice (also line "

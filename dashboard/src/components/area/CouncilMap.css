@@ -365,8 +365,16 @@
     height: auto;
   }
 
+  /* The chosen council's card goes under the map, clear of the zoom buttons */
+  .council-map-canvas {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .council-card {
+    position: static;
     width: auto;
-    right: 12px;
+    max-width: none;
+    margin-top: 8px;
   }
 }

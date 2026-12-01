@@ -245,12 +245,12 @@ export default function ForecastChangesPanel({ forecasts, meta, yearLabel }) {
         subtitle={
           latest ? (
             <>
-              Growth by financial year in the Commission&apos;s headline economy forecasts, its {latest.label} forecast
+              Growth by financial year (the unemployment rate as a level) in the Commission&apos;s headline economy forecasts, its {latest.label} forecast
               beside its {earlier.label} one. {ourForecast}
             </>
           ) : (
             <>
-              Growth by financial year in the Commission&apos;s {earlier ? `${earlier.label} ` : ""}headline economy
+              Growth by financial year (the unemployment rate as a level) in the Commission&apos;s {earlier ? `${earlier.label} ` : ""}headline economy
               forecasts.{pending ? ` Its ${pending} forecast, published with the Budget on 3 December, goes beside it.` : ""}{" "}
               {ourForecast}
             </>

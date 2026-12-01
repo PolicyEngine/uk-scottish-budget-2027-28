@@ -152,15 +152,6 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
   const onMap = view === "map";
   const card = chosen ? byCode.get(chosen) : null;
 
-  // Escape closes the chosen council's card
-  useEffect(() => {
-    if (!chosen) return undefined;
-    const close = (event) => {
-      if (event.key === "Escape") setChosen(null);
-    };
-    document.addEventListener("keydown", close);
-    return () => document.removeEventListener("keydown", close);
-  }, [chosen]);
 
   const matches = useMemo(() => {
     const text = query.trim().toLowerCase();
@@ -173,16 +164,29 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
     const shape = COUNCIL_SHAPES.councils.find((c) => c.code === code);
     if (shape) setZoom(viewOf(shape.box));
   };
-  // A council picked from the search: focus goes to its card, and back to the search on Close
+  // Focus follows what opened a council's card: a search pick moves it into
+  // the card and Close or Escape returns it to the search; Enter on a council
+  // returns it to that council; a pointer leaves it where it is
   const searchRef = useRef(null);
   const closeRef = useRef(null);
-  const focusCard = useRef(false);
+  const opener = useRef(null);
+  const closeCard = () => {
+    const from = opener.current;
+    opener.current = null;
+    setChosen(null);
+    if (from?.via === "search") searchRef.current?.focus();
+    else if (from?.via === "keyboard") svgRef.current?.querySelector(`path[data-code="${from.code}"]`)?.focus();
+  };
+
+  // Escape closes the chosen council's card, focus back to what opened it
   useEffect(() => {
-    if (focusCard.current && chosen) {
-      closeRef.current?.focus();
-      focusCard.current = false;
-    }
-  }, [chosen]);
+    if (!chosen) return undefined;
+    const close = (event) => {
+      if (event.key === "Escape") closeCard();
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  });
 
   // Drag to pan once zoomed in; a drag is not a click
   const toUnits = () => {
@@ -244,8 +248,10 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                   className="search-result-item"
                   onClick={() => {
                     setQuery("");
-                    focusCard.current = true;
+                    opener.current = { via: "search", code: match.code };
                     choose(match.code);
+                    // After the card renders, even when this council was open already
+                    requestAnimationFrame(() => closeRef.current?.focus());
                   }}
                 >
                   <div className="result-name">{match.name}</div>
@@ -360,6 +366,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                         event.stopPropagation();
                         if (drag.current?.moved) return;
                         hide();
+                        opener.current = { via: "pointer", code: shape.code };
                         setChosen(shape.code === chosen ? null : shape.code);
                       }}
                       tabIndex={0}
@@ -369,7 +376,11 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
                           event.preventDefault();
-                          setChosen(shape.code === chosen ? null : shape.code);
+                          if (shape.code === chosen) closeCard();
+                          else {
+                            opener.current = { via: "keyboard", code: shape.code };
+                            setChosen(shape.code);
+                          }
                         }
                       }}
                     />
@@ -397,23 +408,26 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
             </div>
           </div>
           {card && (
-            <div className="constituency-tooltip seat-card council-card" role="dialog" aria-label={`${card.name}, ${year.label}`} aria-live="polite">
+            <div
+              className="constituency-tooltip seat-card council-card"
+              role="dialog"
+              aria-label={`${card.name}, ${year.label}`}
+              aria-describedby="council-card-figure"
+              aria-live="polite"
+            >
               <button
                 ref={closeRef}
                 type="button"
                 className="tooltip-close"
                 aria-label="Close"
-                onClick={() => {
-                  setChosen(null);
-                  searchRef.current?.focus();
-                }}
+                onClick={closeCard}
               >
                 ×
               </button>
               <h4>{card.name}</h4>
               {card.status === "shown" ? (
                 <>
-                  <p className="seat-card-headline">
+                  <p className="seat-card-headline" id="council-card-figure">
                     <span className="seat-card-value" style={{ color: card.value < 0 ? CHART_COLOURS.lossText : card.value > 0 ? CHART_COLOURS.gainText : undefined }}>
                       {formatCouncilValue(card.value, metric)}
                     </span>
@@ -421,9 +435,9 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                   <p className="seat-card-label">{COUNCIL_METRICS[metric].unit}</p>
                 </>
               ) : card.status === "withheld" ? (
-                <p className="seat-card-status withheld">Withheld{card.reason ? `: ${card.reason}` : ""}</p>
+                <p className="seat-card-status withheld" id="council-card-figure">Withheld{card.reason ? `: ${card.reason}` : ""}</p>
               ) : (
-                <p className="seat-card-status">No figure for this council in {year.label}.</p>
+                <p className="seat-card-status" id="council-card-figure">No figure for this council in {year.label}.</p>
               )}
               <p className="seat-card-region">ONS code {card.code}</p>
             </div>

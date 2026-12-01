@@ -16,7 +16,7 @@ function formatBn(value) {
 const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 
 export const OFFICIAL_COSTING = "Official costing";
-export const COSTING_CAPTION = "Scottish Fiscal Commission, a year (+ is more revenue)";
+export const COSTING_CAPTION = "Scottish Fiscal Commission's costing, £ a year (+ is more revenue)";
 export const COSTING_PENDING = "Filled from the Scottish Fiscal Commission's costings when they are published.";
 
 /** A measure's official costing rows (results.json official_costings[]), by year. */
