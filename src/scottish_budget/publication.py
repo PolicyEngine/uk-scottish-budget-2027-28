@@ -452,9 +452,19 @@ def validate_results(results: dict) -> None:
         raise PublicationError("; ".join(problems))
 
 
+def results_text(results: dict) -> str:
+    """results.json exactly as it is written: UTF-8, and no NaN or
+    infinity (``allow_nan=False`` refuses one)."""
+    return (
+        json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False)
+        + "\n"
+    )
+
+
 def manifest(results: dict) -> dict:
-    """SHA-256 of the canonical results, for the G0/G5 clock table."""
-    body = json.dumps(results, sort_keys=True, separators=(",", ":"))
+    """The SHA-256 of results.json as written (what ``shasum -a 256``
+    prints for the file), for the G0/G5 clock table."""
+    body = results_text(results)
     return {
         "sha256": hashlib.sha256(body.encode()).hexdigest(),
         "placeholder": bool(results.get("meta", {}).get("placeholder")),

@@ -273,9 +273,9 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
   // The Budget's measures without figures: decisions made before it are in every figure, not here
   const notModelled = measures.filter((measure) => !isModelled(measure) && !measure.in_baseline);
   const notComputable = measures.filter((measure) => measure.status === "not-computable");
-  // The data's limits each measure's results.json entry names (caveats[]),
-  // each once with the measures it applies to; until the file carries them,
-  // the payments the data are not calibrated to
+  // The data's limits each measure's results.json entry names (caveats[],
+  // the registry's data limits that leave it computable), each once with
+  // the measures it applies to
   const caveats = [];
   for (const measure of measures) {
     for (const text of measure.caveats ?? []) {
@@ -680,7 +680,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.limits}
             title="What the figures leave out"
-            preview={`Not modelled · Current law not modelled · Geography · ${caveats.length > 0 ? "Data limits" : "Payments not calibrated"} · Not computable`}
+            preview={`Not modelled · Current law not modelled · Geography · ${caveats.length > 0 ? "Data limits · " : ""}Not computable`}
           >
             <FactList
               items={[
@@ -700,15 +700,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     ? "Council results reweight the Scottish sample to each council, so differences between councils come out narrower than in official figures."
                     : "Scotland as a whole. Council results are not shown until the local data's fit is checked.",
                 ],
-                ...(caveats.length > 0
-                  ? caveats.map((c) => ["Data limit", `${c.text} (${c.names.join(", ")})`, HeartPulse])
-                  : [
-                      [
-                        "Payments not calibrated",
-                        "Adult Disability Payment and Carer Support Payment: the data are not calibrated to Social Security Scotland's caseloads for these payments, so costs of changes to them may differ from official estimates.",
-                        HeartPulse,
-                      ],
-                    ]),
+                ...caveats.map((c) => ["Data limit", `${c.text} (${c.names.join(", ")})`, HeartPulse]),
                 ...(notComputable.length > 0
                   ? [
                       [

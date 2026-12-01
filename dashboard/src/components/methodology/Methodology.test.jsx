@@ -109,14 +109,21 @@ describe("Methodology view", () => {
 
   it("lists each data limit the measures carry once, with the measures it applies to", () => {
     // Synthetic caveats, in results.json's measures[].caveats shape (#36)
-    const withCaveats = catalogue.measures.map((m, i) => (i < 2 ? { ...m, caveats: ["A synthetic data limit."] } : m));
+    const plain = catalogue.measures.map((m) => ({ ...m, caveats: [] }));
+    const withCaveats = plain.map((m, i) => (i < 2 ? { ...m, caveats: ["A synthetic data limit."] } : m));
     render(<MethodologyPage meta={results.meta} measures={withCaveats} />);
-    const text = document.body.textContent;
-    expect(text).toContain(`A synthetic data limit. (${withCaveats[0].name}, ${withCaveats[1].name})`);
-    expect(text).not.toContain("Payments not calibrated");
+    expect(document.body.textContent).toContain(`A synthetic data limit. (${withCaveats[0].name}, ${withCaveats[1].name})`);
     cleanup();
+    // No fixed line in their place: the page says what the file carries
+    render(<MethodologyPage meta={results.meta} measures={plain} />);
+    expect(document.body.textContent).not.toMatch(/Data limit|Payments not calibrated/);
+  });
+
+  it("states the committed file's caveats (#36's MethodologyTab test, moved here)", () => {
     render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />);
-    expect(document.body.textContent).toContain("Payments not calibrated");
+    const texts = new Set(results.measures.flatMap((m) => m.caveats ?? []));
+    expect(texts.size).toBeGreaterThan(0);
+    for (const text of texts) expect(document.body.textContent).toContain(text);
   });
 
   it("never throws on a malformed link", () => {

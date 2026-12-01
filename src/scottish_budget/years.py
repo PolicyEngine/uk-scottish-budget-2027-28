@@ -8,7 +8,8 @@ once).
 import json
 from pathlib import Path
 
-_CONFIG = json.loads((Path(__file__).parent / "years.json").read_text())
+YEARS_FILE = Path(__file__).parent / "years.json"
+_CONFIG = json.loads(YEARS_FILE.read_text())
 
 BASE_YEAR: int = _CONFIG["base_year"]
 BUDGET_YEAR: int = _CONFIG["budget_year"]
