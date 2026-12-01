@@ -229,3 +229,53 @@ def test_summarise_says_whether_anyone_moves_by_more_than_a_pound():
     assert not any(summarise("m", base, pennies)["any_change"].values())
     gain = {y: _frame(change=50.0) for y in POLICY_YEARS}
     assert all(summarise("m", base, gain)["any_change"].values())
+
+
+def test_empty_values_are_not_a_baseline_change():
+    """Both dicts empty: nothing to run, and nothing in the baseline either
+    (Max's second review of #36)."""
+    m = reforms.measure("starter_basic_thresholds")
+    empty = dataclasses.replace(
+        m,
+        placeholder=False,
+        reform=m.reform.model_copy(
+            update={"parameter_changes": {}, "baseline_parameter_changes": {}}
+        ),
+    )
+    assert reforms.not_computable_reason(empty) == (
+        "it has no parameter values and no modifier yet"
+    )
+    assert pipeline._status(empty) == (
+        "pending",
+        "Not run yet: no parameter values or modifier.",
+    )
+
+
+def test_a_baseline_modifier_alone_is_not_run():
+    """A custom baseline with nothing on the reform side: the package run
+    and the example households score against current law, so it is not
+    run (before, ``is_structural`` counted the baseline modifier)."""
+    m = reforms.measure("starter_basic_thresholds")
+    baseline_only = dataclasses.replace(
+        m,
+        placeholder=False,
+        reform=m.reform.model_copy(
+            update={
+                "parameter_changes": {},
+                "baseline_simulation_modifier": lambda sim: sim,
+            }
+        ),
+    )
+    assert "only its baseline" in reforms.not_computable_reason(baseline_only)
+    assert baseline_only.id not in [m.id for m in reforms.computable()]
+
+
+def test_a_council_run_follows_the_same_rule(monkeypatch, tmp_path):
+    """``run_councils`` refuses what ``run_one`` refuses, so council and
+    national runs follow one rule (the council session's note on #36)."""
+    _registry(
+        monkeypatch,
+        _real(new_band_before_higher={}, starter_basic_thresholds={}),
+    )
+    with pytest.raises(pipeline.CombineError, match="no modifier yet"):
+        pipeline.run_councils("new_band_before_higher", out_dir=tmp_path)

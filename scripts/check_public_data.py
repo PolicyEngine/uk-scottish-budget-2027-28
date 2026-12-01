@@ -106,6 +106,19 @@ LOCAL_PATH = re.compile(
     r"|file://"
     r"|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]"
 )
+# A count of households written in any text: survey households are
+# published only as bands, prose included. "fewer than N" names the floor,
+# not a count. Digits or words, any case, "survey" optional.
+NUMBER_WORDS = (
+    "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    "thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty"
+)
+HOUSEHOLD_COUNT = re.compile(
+    r"(?<!fewer than )\b(?:\d[\d,]*|" + NUMBER_WORDS + r")\s+"
+    r"(?:survey[\s-]+)?households?\b",
+    re.IGNORECASE,
+)
+COUNT_IN_TEXT = "a count of households in text (publish a band)"
 VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
 HEADLINE_KEYS = (
     "value_bn",
@@ -259,6 +272,8 @@ def _walk(obj, where, problems, floors, key=None):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems, floors)
     elif isinstance(obj, str):
+        if HOUSEHOLD_COUNT.search(obj):
+            problems.append(f"{where}: {COUNT_IN_TEXT}")
         if key != COUNCIL_KEY and _has_council_code(obj):
             problems.append(f"{where}: {OUTSIDE}")
         if key != NAME_KEY and _is_council_name(obj):
@@ -343,6 +358,11 @@ def check_file(path: Path, floors=None) -> list[str]:
                 if field is not None
                 and field != NAME_KEY
                 and _is_council_name(value or "")
+            ]
+            problems += [
+                f"{path} row {i}.{field}: {COUNT_IN_TEXT}"
+                for field, value in row.items()
+                if field is not None and HOUSEHOLD_COUNT.search(value or "")
             ]
 
             def get(key, row=row):

@@ -73,6 +73,12 @@ def _function(fn, seen):
         seen.discard(id(fn))
 
 
+def _package_module(value) -> bool:
+    return inspect.ismodule(value) and (value.__name__ or "").startswith(
+        PACKAGE
+    )
+
+
 def _read_function(fn, name, seen):
     module = fn.__module__ or ""
     if module.startswith(MEASURE_MODULES) and module in sys.modules:
@@ -80,12 +86,27 @@ def _read_function(fn, name, seen):
     else:
         source = _source(fn)
     used = {}
-    for global_name in _names(fn.__code__):
+    names = _names(fn.__code__)
+    for global_name in names:
         if global_name not in fn.__globals__:
             continue
         value = fn.__globals__[global_name]
         if isinstance(value, (*SIMPLE, list, tuple, dict)) or _ours(value, fn):
             used[global_name] = _describe(value, seen)
+        elif _package_module(value):
+            # A helper called as ``module.attr`` (``formula_tools.call_formula``
+            # after ``from scottish_budget import formula_tools``): read the
+            # module's values and functions the code names.
+            attrs = {}
+            for attr in names:
+                if attr == global_name or not hasattr(value, attr):
+                    continue
+                found = getattr(value, attr)
+                if isinstance(found, (*SIMPLE, list, tuple, dict)) or _ours(
+                    found, fn
+                ):
+                    attrs[attr] = _describe(found, seen)
+            used[global_name] = attrs
     closure = []
     for cell in fn.__closure__ or ():
         try:

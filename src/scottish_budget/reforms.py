@@ -535,8 +535,16 @@ def not_computable_reason(m: Measure) -> str | None:
         return f"its route is {m.route}"
     if blocking_limits(m.data_limits):
         return "a data limit makes it not computable"
-    if not (m.reform.parameter_changes or m.reform.is_structural()):
-        if m.reform.has_custom_baseline():
+    reform_side = (
+        m.reform.parameter_changes
+        or m.reform.simulation_modifier is not None
+        or m.reform.parameter_changes_factory is not None
+    )
+    if not reform_side:
+        if (
+            m.reform.baseline_parameter_changes
+            or m.reform.baseline_simulation_modifier is not None
+        ):
             # The package run and the example households score against
             # current law, so a baseline-only change has nothing to score.
             return (

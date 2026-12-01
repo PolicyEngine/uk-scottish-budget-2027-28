@@ -123,7 +123,10 @@ def _status(m: Measure) -> tuple[str, str | None]:
         # Out of placeholder but nothing to run (G1 not finished, or only a
         # baseline change): no partial is expected and no figure is shown,
         # never a £0 cost.
-        if m.reform.has_custom_baseline():
+        if (
+            m.reform.baseline_parameter_changes
+            or m.reform.baseline_simulation_modifier is not None
+        ):
             return "pending", "Not run: the measure changes only its baseline."
         return "pending", "Not run yet: no parameter values or modifier."
     return "provisional", None

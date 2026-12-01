@@ -260,10 +260,10 @@ def test_public_text_gives_no_exact_survey_household_count():
     """Survey households are published only as bands (METHOD, Disclosure),
     prose included (Max's review of #36). A withheld figure's reason names
     the floor, which is not a count."""
-    import re
+    import sys
+
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import check_public_data
 
     text = json.dumps(placeholder_results(), ensure_ascii=False)
-    counts = re.findall(
-        r"(?<!fewer than )\b\d[\d,]*\s+survey households", text
-    )
-    assert counts == []
+    assert not check_public_data.HOUSEHOLD_COUNT.search(text)

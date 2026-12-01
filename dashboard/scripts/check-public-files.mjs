@@ -93,6 +93,12 @@ function* strings(obj) {
 // A local directory where a path starts (as in check_public_data.py).
 const LOCAL_PATH =
   /(?:^|[^\w.\-/])(?:~\/|\/Users\/|\/home\/|\/root\/|\/private\/|\/tmp\/|\/var\/folders\/|\/Volumes\/)|file:\/\/|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]/;
+// A count of households written in any text (as in check_public_data.py):
+// survey households are published only as bands, prose included.
+const NUMBER_WORDS =
+  "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty";
+const HOUSEHOLD_COUNT = new RegExp(`(?<!fewer than )\\b(?:\\d[\\d,]*|${NUMBER_WORDS})\\s+(?:survey[\\s-]+)?households?\\b`, "i");
+const COUNT_IN_TEXT = "a count of households in text (publish a band)";
 const VALUE_KEYS = ["avg_change_gbp", "pct_change", "value"];
 const HEADLINE_KEYS = [
   "value_bn",
@@ -179,6 +185,7 @@ function walk(obj, where, problems, floors, key = null) {
       if (k) problems.push(...figure(get, keys, where, k));
     }
   } else if (typeof obj === "string") {
+    if (HOUSEHOLD_COUNT.test(obj)) problems.push(`${where}: ${COUNT_IN_TEXT}`);
     if (key !== COUNCIL_KEY && hasCouncilCode(obj)) problems.push(`${where}: ${OUTSIDE}`);
     if (key !== NAME_KEY && isCouncilName(obj)) problems.push(`${where}: ${NAME_OUTSIDE}`);
   }
@@ -320,6 +327,9 @@ export function checkFile(file, floors = FLOORS) {
       }
       for (const [f, v] of Object.entries(row)) {
         if (f !== NAME_KEY && isCouncilName(v)) problems.push(`${file} row ${i}.${f}: ${NAME_OUTSIDE}`);
+      }
+      for (const [f, v] of Object.entries(row)) {
+        if (HOUSEHOLD_COUNT.test(v ?? "")) problems.push(`${file} row ${i}.${f}: ${COUNT_IN_TEXT}`);
       }
       const get = (key) => (row[key] === undefined || row[key] === "" ? null : row[key]);
       if (council) problems.push(...councilRow(get, fields, `${file} row ${i}`, floors));

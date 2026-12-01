@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from scottish_budget import fingerprint
+from scottish_budget import fingerprint, formula_tools
 from scottish_budget.fingerprint import (
     forecast_fingerprint,
     measure_fingerprint,
@@ -171,3 +171,21 @@ def test_every_closure_is_read():
 
     assert measure_fingerprint(both(1, 2)) == measure_fingerprint(both(1, 2))
     assert measure_fingerprint(both(1, 2)) != measure_fingerprint(both(1, 3))
+
+
+def test_a_helper_called_through_a_package_module_is_read(monkeypatch):
+    """``formula_tools.call_formula(...)`` after importing the module whole
+    is read too (Max's second review of #36). ``formula_tools`` is imported
+    whole at the top of this module, as a measure module would."""
+
+    def modifier(sim):
+        return formula_tools.call_formula("x", None, 2027, None)
+
+    m = _measure(simulation_modifier=modifier)
+    before = measure_fingerprint(m)
+
+    def call_formula(variable, entity, period, parameters):
+        return 0
+
+    monkeypatch.setattr(formula_tools, "call_formula", call_formula)
+    assert measure_fingerprint(m) != before

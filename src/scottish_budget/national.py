@@ -190,8 +190,8 @@ def remainder_partners(counts, movers, floor) -> set:
 def summarise(measure_id: str, base: dict, reform: dict) -> dict:
     """Costs, decile cells, winners and losers, child poverty, and whether
     any Scottish household's income changes by more than £1 in each year
-    (``any_change``, never published: ``run_one`` refuses a run that
-    changes nobody)."""
+    (``any_change``, never published: a run that changes nobody is
+    flagged, by ``generate`` and in the receipt's ``changes_nobody``)."""
     figures, cells, winners, poverty = [], [], [], []
     any_change = {}
     for year in POLICY_YEARS:
