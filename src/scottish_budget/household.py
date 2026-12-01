@@ -5,7 +5,10 @@ results.json; a household's own answers are computed by the calculator's
 web service (``scottish_budget.api``). Both take their five figures from
 ``household_figures`` (the runs in ``figure_jobs``, the arithmetic in
 ``figures``), with the registry's measures, so an example and the same
-household entered in the calculator get the same answer.
+household entered in the calculator get the same answer, where the
+calculator's questions can describe the example: every example but the
+part-time carer, whose Carer Support Payment the example fixes while the
+calculator works it out from the hours of care.
 
 Each preset is a PolicyEngine UK situation for one year. Its rest-of-UK
 twin is the same household with ``pays_scottish_income_tax`` set to False
@@ -305,8 +308,17 @@ SCOTTISH_BAND_RATIOS = {
 # (3)). policyengine-uk holds it
 # (gov.local_authorities.council_tax.discounts.appropriate_percentage.
 # scotland; checked by tests/test_calculator_engine.py) but does not take
-# it off a household's council tax, so an estimate here does. Scotland gives
-# no discount for a home with no resident adult (s.79(2)(a), repealed 2005).
+# it off a household's council tax, so an estimate here does.
+#
+# A home where nobody counts as a resident pays none. One where everyone is
+# under 18 is exempt (Council Tax (Exempt Dwellings) (Scotland) Order 1997,
+# Sch. 1 para 18), and so is one where everyone is under 18 or a student
+# (para 10), which takes in an 18- or 19-year-old at school or college (a
+# student under the Council Tax (Discounts) (Scotland) Consolidation and
+# Amendment Order 2003, art. 6(1)(b)). Those are the only homes the
+# calculator's questions can describe with nobody counting. Residents all
+# disregarded for other reasons would get 50% off (s.79(2)(b)); the
+# questions do not ask about those.
 SINGLE_PERSON_DISCOUNT = 0.25
 RESIDENT_AGE = 18
 
@@ -314,8 +326,11 @@ RESIDENT_AGE = 18
 def estimated_council_tax(band_d: float, band: str, adults: int) -> float:
     """A household's council tax for 2026-27, £ a year, from a Band D: its
     band's share of it, less the single person discount where ``adults``
-    (resident adults, not disregarded) is one. Before Council Tax
+    (residents aged 18 or over who are not disregarded) is one, and
+    nothing where it is none (an exempt home). Before Council Tax
     Reduction."""
+    if adults == 0:
+        return 0.0
     discount = SINGLE_PERSON_DISCOUNT if adults == 1 else 0.0
     return round(band_d * SCOTTISH_BAND_RATIOS[band] * (1 - discount), 2)
 

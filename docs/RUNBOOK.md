@@ -55,6 +55,7 @@ On 26 November (policyengine 6.20.3, build b891aa69, cached data) a measure took
 
 - Vercel: promote the previous production deployment (Vercel dashboard, Deployments, "Instant rollback", or `vercel promote <deployment url>` with the team scope). This needs no new build.
 - Household calculator: run the "Deploy the household API" workflow with `rollback` and the revision to go back to (`scottish-budget-api-2027-000NN-xxx`; each deploy's log names the revision it replaced). It smoke-tests that revision before moving traffic.
+- Household calculator, after a deploy or rollback build that was cancelled or ran out of time: its tag (`b…` or `rb…`, an address with no traffic) stays. List the tags with `gcloud run services describe scottish-budget-api-2027 --project policyengine-apps --region europe-west1 --format='yaml(status.traffic)'` and remove one with `gcloud run services update-traffic scottish-budget-api-2027 --project policyengine-apps --region europe-west1 --remove-tags <tag>`.
 - Repository: revert the publishing PR with a new PR (`git revert -m 1 <merge sha>` on a branch), never a force-push to `main`.
 - Record the rollback, the deployment it went back to and the reason in the PR.
 
@@ -67,7 +68,7 @@ On 26 November (policyengine 6.20.3, build b891aa69, cached data) a measure took
 3. Add the app-v2 zone route and rewrite once the project's domain exists.
 4. Add this repository to the `PE_UK_PRIVATE_HF_READ_TOKEN` secret's selected repositories (an organisation admin), so the certified-data CI job can pass.
 5. Drills use a local production build only, never a deployment.
-6. Household calculator ([`HOUSEHOLD_API.md`](HOUSEHOLD_API.md), Accounts and settings): create the GitHub environment `household-api` with `main` as its only deployment branch, and a Workload Identity provider that trusts only that environment; set the repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT`; create the Cloud Run service `scottish-budget-api-2027` with the first deploy (`_ALLOW_CREATE=true`); set the Vercel variable `NEXT_PUBLIC_HOUSEHOLD_API_URL` to its URL followed by `/api/household-impact`, for the page's household form; decide `API_DEPLOY_ON_PUSH` (each merge that changes `src/scottish_budget/` redeploys it) and `API_MIN_INSTANCES` (1 keeps an instance warm, at the price of an always-on instance).
+6. Household calculator ([`HOUSEHOLD_API.md`](HOUSEHOLD_API.md), Accounts and settings): create the GitHub environment `household-api` with `main` as its only deployment branch, and a Workload Identity provider that trusts only that environment, run from main (the condition in `HOUSEHOLD_API.md`); set the repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT`; create the Cloud Run service `scottish-budget-api-2027` with the first deploy (`_ALLOW_CREATE=true`); set the Vercel variable `NEXT_PUBLIC_HOUSEHOLD_API_URL` to its URL followed by `/api/household-impact`, for the page's household form; decide `API_DEPLOY_ON_PUSH` (each merge that changes `src/scottish_budget/` redeploys it) and `API_MIN_INSTANCES` (1 keeps an instance warm, at the price of an always-on instance).
 7. On the day, after the publishing merge, check the calculator serves main: the workflow's last step, or `curl <service URL>/api/version` (its commit and each measure's fingerprint).
 
 ## Basis

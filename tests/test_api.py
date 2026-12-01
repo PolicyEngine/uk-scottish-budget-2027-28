@@ -186,3 +186,79 @@ def test_whole_numbers_are_amounts(client):
         URL, json={"household": {"employment_income": 35000, "council_tax": 0}}
     )
     assert response.status_code == 200
+
+
+def test_a_body_over_the_limit_is_refused_before_it_is_read(client):
+    padding = " " * (api.MAX_BODY_BYTES + 1)
+    response = client.post(
+        URL,
+        content="{}" + padding,
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 413
+    assert len(response.content) < 200
+
+    # Without a Content-Length too, as the body arrives
+    def chunks():
+        yield b"{"
+        yield b" " * (api.MAX_BODY_BYTES + 1)
+        yield b"}"
+
+    response = client.post(
+        URL, content=chunks(), headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 413
+
+
+def test_a_body_within_the_limit_is_answered(client):
+    padding = " " * (api.MAX_BODY_BYTES - 10)
+    response = client.post(
+        URL,
+        content="{}" + padding,
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 200
+
+
+def test_a_refusal_does_not_echo_what_was_sent(client):
+    name = "z" * 5_000
+    response = client.post(URL, json={"household": {name: 1}})
+    assert response.status_code == 422
+    assert name not in response.text
+    (error,) = response.json()["detail"]
+    assert error["loc"][:2] == ["body", "household"]
+    assert set(error) == {"loc", "msg", "type"}
+    response = client.post(
+        URL, json={"household": {"age": "forty-two years old"}}
+    )
+    assert response.status_code == 422
+    assert "forty-two" not in response.text
+
+
+def test_a_request_waiting_for_a_slot_is_answered_at_the_limit(
+    registry, monkeypatch
+):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setenv("HOUSEHOLD_CONCURRENT_REQUESTS", "1")
+    monkeypatch.setenv("HOUSEHOLD_CALCULATION_TIMEOUT", "0.5")
+    release = threading.Event()
+
+    def held(job):
+        release.wait(5)
+        return stand_in(job)
+
+    app = api.create_app(mode="published", runner=Runner(run_one=held))
+    with TestClient(app) as client, ThreadPoolExecutor(2) as pool:
+        first = pool.submit(client.post, URL, json={})
+        time.sleep(0.1)
+        started = time.monotonic()
+        second = client.post(URL, json={"household": {"age": 30}})
+        waited = time.monotonic() - started
+        release.set()
+        assert first.result().status_code in (200, 504)
+    assert second.status_code == 504
+    # Answered at its limit, not once the first request let go
+    assert waited < 1.0

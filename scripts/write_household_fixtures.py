@@ -19,6 +19,7 @@ from scottish_budget.household import (
 
 COUNCIL_TAX_BASIS = (
     "Scotland's average Band D for 2026-27 times the band's statutory ratio, "
+    "less the 25% single person discount where one adult lives there, "
     "before Council Tax Reduction; grown to the year by Scotland's council tax "
     "receipts growth net of household growth, read from each side's "
     "parameters (policyengine-uk's uprate_council_tax rule)"
