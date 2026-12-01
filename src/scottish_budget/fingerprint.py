@@ -124,20 +124,33 @@ def measure_fingerprint(measure) -> str:
     )
 
 
-# The code that turns simulations into a partial's figures and floors them.
-PIPELINE_MODULES = ("scottish_budget.national", "scottish_budget.publication")
+# The code that builds the simulations, turns them into a partial's figures
+# and floors them, nationally and by council: ``engine`` writes the Scottish
+# rows and reads each household's council and survey household, ``models``
+# turns a measure into its scenarios (``Reform.to_scenario``) and
+# ``forecast`` lays each one on the forecast (``with_forecast``).
+PIPELINE_MODULES = (
+    "scottish_budget.engine",
+    "scottish_budget.models",
+    "scottish_budget.forecast",
+    "scottish_budget.national",
+    "scottish_budget.publication",
+    "scottish_budget.councils",
+)
 
 
 def pipeline_fingerprint() -> str:
     """A digest of the code that computes and floors a partial's figures,
-    and of the floors, so partials made under other rules are refused."""
-    from scottish_budget.publication import FLOORS_FILE
+    of the floors and of the council list, so partials made under other
+    rules are refused."""
+    from scottish_budget.publication import COUNCILS_FILE, FLOORS_FILE
 
     body = {
         name: Path(importlib.util.find_spec(name).origin).read_text()
         for name in PIPELINE_MODULES
     }
     body["floors"] = FLOORS_FILE.read_text()
+    body["councils"] = COUNCILS_FILE.read_text()
     return _digest(body)
 
 

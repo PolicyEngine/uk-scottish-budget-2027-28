@@ -1,0 +1,134 @@
+{
+  "about": "Scotland's 32 council areas, the one list of area codes public files may carry. The council results table (council_impact in results.json) keys on these codes; the pipeline labels and validates council rows from this file, and both public-data guards (scripts/check_public_data.py, dashboard/scripts/check-public-files.mjs) allow exactly these codes, only as a figure's council_code, and refuse every other area code.",
+  "source": "ONS, Local Authority Districts (April 2023) Names and Codes in the United Kingdom (LAD23CD, LAD23NM), as policyengine.py 6.20.3 ships them (policyengine/data/uk_geography/local_authorities_2023.csv). Contains public sector information licensed under the Open Government Licence v3.0.",
+  "councils": [
+    {
+      "code": "S12000033",
+      "name": "Aberdeen City"
+    },
+    {
+      "code": "S12000034",
+      "name": "Aberdeenshire"
+    },
+    {
+      "code": "S12000041",
+      "name": "Angus"
+    },
+    {
+      "code": "S12000035",
+      "name": "Argyll and Bute"
+    },
+    {
+      "code": "S12000036",
+      "name": "City of Edinburgh"
+    },
+    {
+      "code": "S12000005",
+      "name": "Clackmannanshire"
+    },
+    {
+      "code": "S12000006",
+      "name": "Dumfries and Galloway"
+    },
+    {
+      "code": "S12000042",
+      "name": "Dundee City"
+    },
+    {
+      "code": "S12000008",
+      "name": "East Ayrshire"
+    },
+    {
+      "code": "S12000045",
+      "name": "East Dunbartonshire"
+    },
+    {
+      "code": "S12000010",
+      "name": "East Lothian"
+    },
+    {
+      "code": "S12000011",
+      "name": "East Renfrewshire"
+    },
+    {
+      "code": "S12000014",
+      "name": "Falkirk"
+    },
+    {
+      "code": "S12000047",
+      "name": "Fife"
+    },
+    {
+      "code": "S12000049",
+      "name": "Glasgow City"
+    },
+    {
+      "code": "S12000017",
+      "name": "Highland"
+    },
+    {
+      "code": "S12000018",
+      "name": "Inverclyde"
+    },
+    {
+      "code": "S12000019",
+      "name": "Midlothian"
+    },
+    {
+      "code": "S12000020",
+      "name": "Moray"
+    },
+    {
+      "code": "S12000013",
+      "name": "Na h-Eileanan Siar"
+    },
+    {
+      "code": "S12000021",
+      "name": "North Ayrshire"
+    },
+    {
+      "code": "S12000050",
+      "name": "North Lanarkshire"
+    },
+    {
+      "code": "S12000023",
+      "name": "Orkney Islands"
+    },
+    {
+      "code": "S12000048",
+      "name": "Perth and Kinross"
+    },
+    {
+      "code": "S12000038",
+      "name": "Renfrewshire"
+    },
+    {
+      "code": "S12000026",
+      "name": "Scottish Borders"
+    },
+    {
+      "code": "S12000027",
+      "name": "Shetland Islands"
+    },
+    {
+      "code": "S12000028",
+      "name": "South Ayrshire"
+    },
+    {
+      "code": "S12000029",
+      "name": "South Lanarkshire"
+    },
+    {
+      "code": "S12000030",
+      "name": "Stirling"
+    },
+    {
+      "code": "S12000039",
+      "name": "West Dunbartonshire"
+    },
+    {
+      "code": "S12000040",
+      "name": "West Lothian"
+    }
+  ]
+}
