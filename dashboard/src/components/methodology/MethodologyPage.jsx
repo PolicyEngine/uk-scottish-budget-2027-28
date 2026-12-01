@@ -655,7 +655,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               </p>
               <p className="method-rule">
                 The counts are of <Term id="surveyHouseholds">survey households</Term>: the model&apos;s data hold
-                several records for each. A share needs that many on every side (those who gain, lose or see little
+                several records for each. A change rests on those whose income changes by more than £1 a year, or, where
+                none does, on every survey household in the cell. A share needs that many on every side (those who gain, lose or see little
                 change), since each side can be had from the others.
               </p>
               <p className="method-rule">
