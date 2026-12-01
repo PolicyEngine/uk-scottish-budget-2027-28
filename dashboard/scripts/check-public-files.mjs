@@ -428,7 +428,9 @@ export function withheldValueProblems(file) {
     if (Array.isArray(obj)) return obj.forEach((v, i) => visit(v, `${where}[${i}]`));
     if (!obj || typeof obj !== "object") return;
     // A council row has its own rule in checkFile (withheld with a reason and no value)
-    if (obj.withheld && !("council_code" in obj || "council_name" in obj)) {
+    // Withheld: a reason present (anything but null, false or ""), as the Python twin reads it
+    const withheld = "withheld" in obj && ![null, false, "", 0].includes(obj.withheld);
+    if (withheld && !("council_code" in obj || "council_name" in obj)) {
       const shown = keys.filter((k) => obj[k] !== null && obj[k] !== undefined);
       if (shown.length) problems.push(`${where}.${shown[0]}: withheld, yet it carries a figure`);
     }
@@ -448,9 +450,10 @@ export function releaseOutlookProblems(file, release = process.env.NEXT_PUBLIC_R
   if (!release || !file.endsWith("outlook.json")) return [];
   const meta = readJson(file)?.meta ?? {};
   const problems = [];
-  const words = `${meta.status ?? ""} ${meta.notice ?? ""}`;
-  if (meta.placeholder || /placeholder|synthetic|illustrative|\btest\b/i.test(words)) {
-    problems.push(`${file}: a released build needs the outlook from a real run, not a placeholder or synthetic file`);
+  // Only the writer's real run: status "pre-measures outlook" with placeholder false
+  // (src/scottish_budget/outlook.py); anything else, a test file included, is refused
+  if (meta.placeholder !== false || meta.status !== "pre-measures outlook") {
+    problems.push(`${file}: a released build needs the outlook from a real run (meta.status "pre-measures outlook", placeholder false)`);
   }
   // results.json beside it, if there is one
   let ours;

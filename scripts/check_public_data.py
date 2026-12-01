@@ -434,7 +434,14 @@ def withheld_value_problems(path: Path) -> list[str]:
         elif isinstance(obj, dict):
             # A council row has its own rule in check_file
             council = "council_code" in obj or "council_name" in obj
-            if obj.get("withheld") and not council:
+            # A reason present (anything but None, False or ""), as the
+            # JavaScript twin reads it
+            withheld = "withheld" in obj and obj["withheld"] not in (
+                None,
+                False,
+                "",
+            )
+            if withheld and not council:
                 shown = [k for k in keys if obj.get(k) is not None]
                 if shown:
                     problems.append(

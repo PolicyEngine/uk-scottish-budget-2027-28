@@ -7,6 +7,7 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 | T−120 | Integrator | `uv sync --locked --extra dev --extra model`; `uv run python -m scottish_budget.certified_data` passes; the local-area file fetched once (RUNBOOK, Set-up) |
 | by T−60 | Integrator | **G0**: `uv run --extra model scottish-budget freeze` (fetches the data file as runs do), pasted into the PR |
 | T+0 | Reconciler | **G1** starts: one ledger line per statement item, route and cause |
+| T+0, only if the runs switch forecast | Integrator | If María moves the runs to the Commission's forecast: fill `forecast/sfc_december_2026.json` from its publication, switch `FORECAST_FILE`, then `make outlook` under the lock and commit `outlook.json` (or delete it to release without the outlook), all before the measures' runs (RUNBOOK, Current-law outlook) |
 | T+0 to T+10 | Integrator | Values into `reforms.py`, `placeholder=False`, unannounced entries deleted; no measure contains another's changes (RUNBOOK, G1); commit |
 | T+10 to T+30 | Integrator | Under the lock, one process each: `generate --reforms ID`; then `generate --package provisional`; `combine --provisional`; commit |
 | by T+30 | Scorer | **G2**: one hand-checked household per coded measure |

@@ -59,4 +59,4 @@ Living standards and Poverty on the Pre-measures forecast tab read a third file,
   - `poverty` and `people_in_poverty` (`year`, `measure` `relative_bhc` or `relative_ahc`, `group` `all`, `children`, `working_age` or `pensioners`: a share as a fraction, and people in thousands);
   - `poverty_depth_ahc` (`year`, `measure` `below_40_pc_of_uk_median`, `below_50_...` or `below_60_...`: a share).
 - A withheld cell has `value: null`, `survey_households: null` and a `withheld` reason. The page never draws or quotes a cell with a `withheld` reason, and both public-data guards refuse one that still carries a value.
-- A released build refuses an `outlook.json` marked placeholder, synthetic or illustrative (`meta.placeholder`, or those words in `meta.status` or `meta.notice`), or one whose `meta.forecast.vintage` is missing or differs from `results.json`'s.
+- A released build accepts only a real run's `outlook.json`: `meta.status` "pre-measures outlook" and `meta.placeholder` false (the writer marks anything else, a synthetic or test file included). It also refuses one whose `meta.forecast.vintage` is missing or differs from `results.json`'s.

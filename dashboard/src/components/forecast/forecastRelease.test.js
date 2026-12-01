@@ -40,17 +40,23 @@ describe("the outlook file on a released build", () => {
   };
 
   it("passes a real run's file on the same forecast as results.json", () => {
-    const path = file({ meta: { status: "pre-measures outlook", forecast: { vintage: "OBR EFO October 2026" } } }, "outlook.json", folder());
+    const path = file({ meta: { status: "pre-measures outlook", placeholder: false, forecast: { vintage: "OBR EFO October 2026" } } }, "outlook.json", folder());
     expect(releaseOutlookProblems(path, true)).toEqual([]);
   });
 
   it("refuses a placeholder or synthetic file, and one on another forecast", () => {
     const placeholder = file({ meta: { placeholder: true, notice: "Illustrative figures, not results", forecast: { vintage: "OBR EFO October 2026" } } }, "outlook.json", folder());
-    expect(releaseOutlookProblems(placeholder, true)).toEqual([expect.stringContaining("not a placeholder or synthetic file")]);
-    const other = file({ meta: { forecast: { vintage: "Another forecast" } } }, "outlook.json", folder());
+    expect(releaseOutlookProblems(placeholder, true)).toEqual([expect.stringContaining("needs the outlook from a real run")]);
+    // Only the real run's status passes: another status, or none, is refused
+    const template = file({ meta: { status: "pre-release template", forecast: { vintage: "OBR EFO October 2026" } } }, "outlook.json", folder());
+    expect(releaseOutlookProblems(template, true)).toEqual([expect.stringContaining("needs the outlook from a real run")]);
+    const other = file({ meta: { status: "pre-measures outlook", placeholder: false, forecast: { vintage: "Another forecast" } } }, "outlook.json", folder());
     expect(releaseOutlookProblems(other, true)).toEqual([expect.stringContaining("results.json on the OBR EFO October 2026 one")]);
     const none = file({ meta: {} }, "outlook.json", folder());
-    expect(releaseOutlookProblems(none, true)).toEqual([expect.stringContaining("needs the outlook's forecast")]);
+    // No status and no forecast: refused on both counts
+    expect(releaseOutlookProblems(none, true)).toEqual(
+      expect.arrayContaining([expect.stringContaining("needs the outlook's forecast"), expect.stringContaining("from a real run")]),
+    );
     // Before release, nothing is refused
     expect(releaseOutlookProblems(placeholder, false)).toEqual([]);
   });
@@ -62,6 +68,9 @@ describe("a withheld item", () => {
     expect(withheldValueProblems(held)).toEqual([expect.stringContaining("poverty[0].value: withheld, yet it carries a figure")]);
     const clean = file({ poverty: [{ year: 2026, value: null, survey_households: null, withheld: "too few" }] }, "outlook.json");
     expect(withheldValueProblems(clean)).toEqual([]);
+    // Any reason that is present counts, as in the Python twin (tests/test_withheld_values.py)
+    const listed = file({ poverty: [{ year: 2026, value: 0.2, survey_households: "30+", withheld: [] }] }, "outlook.json");
+    expect(withheldValueProblems(listed)).toHaveLength(1);
   });
 });
 

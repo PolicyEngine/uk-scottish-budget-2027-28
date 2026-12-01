@@ -60,3 +60,21 @@ def test_a_survey_id_under_any_prefix_is_refused(tmp_path):
     problems = check_public_data.check_folder(tmp_path)
     assert any("source_household_id: identifier" in p for p in problems)
     assert any("donor_person_id: identifier" in p for p in problems)
+
+
+def test_any_reason_present_counts_as_in_the_javascript_twin(tmp_path):
+    folder = _folder(
+        tmp_path,
+        [
+            {
+                "year": 2026,
+                "value": 0.2,
+                "survey_households": "30+",
+                "withheld": [],
+            }
+        ],
+    )
+    problems = check_public_data.withheld_value_problems(
+        folder / "outlook.json"
+    )
+    assert len(problems) == 1
