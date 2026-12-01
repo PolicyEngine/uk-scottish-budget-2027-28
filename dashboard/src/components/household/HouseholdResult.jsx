@@ -6,7 +6,8 @@ import { HOUSEHOLD_COLUMNS, figureText, isWord, toneOf } from "./householdFigure
  * A chosen example's result, as AB's personal/SingleYearResults.jsx lays
  * out a household's: the headline card (here the five figures results.json
  * carries for each example: net income under current law and with the
- * measures, the change, and the same household in the rest of the UK),
+ * measures, the change, and the same household on the rest-of-UK income
+ * tax schedule),
  * then the parts AB draws from its household API (how net income changes
  * measure by measure, where the household sits, its taxes and benefits,
  * and across earnings), each "Not available for this analysis yet":
@@ -28,7 +29,7 @@ export default function HouseholdResult({ household, placeholder, yearLabel, onO
           icon="wallet"
           id="household-result"
           title={`The household's result, ${yearLabel}`}
-          subtitle={`${household.label}: net income under current law and with the measures, and the same household in the rest of the UK.`}
+          subtitle={`${household.label}: net income under current law and with the measures, and the same household on the rest-of-UK income tax schedule.`}
         />
         <section className={`card result-card household-result-card ${tone}`.trim()} aria-label="The household's result">
           <dl className="household-result-tiles">

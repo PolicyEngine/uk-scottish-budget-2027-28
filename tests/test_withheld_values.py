@@ -78,3 +78,23 @@ def test_any_reason_present_counts_as_in_the_javascript_twin(tmp_path):
         folder / "outlook.json"
     )
     assert len(problems) == 1
+
+
+def test_reads_a_csv_header_as_the_javascript_twin_does(tmp_path):
+    # forecastRelease.test.js has the same three files
+    def problems(name, text):
+        folder = tmp_path / name.split(".")[0]
+        folder.mkdir()
+        (folder / name).write_text(text, encoding="utf-8")
+        return check_public_data.check_folder(folder)
+
+    # A byte-order mark before a column on the guards' list
+    bom = problems("bom.csv", "\ufeffhousehold_id,year\n1,2027\n")
+    assert len(bom) == 1 and "column household_id" in bom[0]
+    # A column on the list under a "#" line
+    note = problems("note.csv", "# note,x\nhousehold_id,year\n1,2027\n")
+    assert len(note) == 1
+    assert 'household_id: identifier or weight under "#" lines' in note[0]
+    # A quote that closes mid-field: the field reads x_household_id
+    quote = problems("quote.csv", '"x_household"_id,c\n1,2\n')
+    assert len(quote) == 1 and "x_household_id: identifier" in quote[0]

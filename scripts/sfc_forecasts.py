@@ -19,8 +19,10 @@ figures workbook and run:
     uv run python scripts/sfc_forecasts.py WORKBOOK.xlsx --url PAGE
 
 where PAGE is the publication's web page. Its table carries the January
-2026 forecast beside the new one, so the file then holds both. Before the
-day the file holds January 2026 alone, made with:
+2026 forecast beside the new one, so the file then holds both. While the
+file waits for a forecast it refuses a workbook without it. Before the
+day the file holds January 2026 alone, made with (--replace to remake it,
+as it already waits for December 2026):
 
     uv run python scripts/sfc_forecasts.py JANUARY.xlsx \\
         --only "January 2026" --pending "December 2026"
@@ -217,14 +219,15 @@ def build(
             f"the workbook has no rows for {', '.join(missing)}, already in "
             "the file: pass --replace to write only what it holds"
         )
-    # A workbook with no forecast new to the file, while the file waits for
-    # one: most likely last time's workbook run again by mistake
+    # A workbook without the forecast the file waits for: most likely last
+    # time's workbook run again by mistake, though it may carry the forecast
+    # before last time's too
     waiting = (previous or {}).get("pending")
-    if waiting and kept and not (found - set(kept)) and not replace:
+    if waiting and waiting not in found and not replace:
         raise ValueError(
-            f"the workbook holds no forecast that is not already in the "
-            f"file, which still waits for {waiting}: is it the new "
-            "workbook? Pass --replace to write it anyway"
+            f"the file still waits for {waiting}, and the workbook has no "
+            "rows for it: is it the new workbook? If its new forecast has "
+            "another label, pass --replace to write it anyway"
         )
     forecasts = [
         f for f in table["forecasts"] if not only or f["label"] in only

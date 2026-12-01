@@ -39,11 +39,11 @@ describe("household figures", () => {
   });
 
   it("says the household against the rest of the UK in words", () => {
-    expect(restOfUkLine(household, false)).toBe("£50 a year more than the same household in the rest of the UK");
+    expect(restOfUkLine(household, false)).toBe("£50 a year more than on the rest-of-UK income tax schedule");
     expect(restOfUkLine({ ...household, scotland_minus_rest_of_uk: 0 }, false)).toBe(
-      "The same net income as the same household in the rest of the UK",
+      "The same net income as on the rest-of-UK income tax schedule",
     );
-    expect(restOfUkLine(household, true)).toBe("Against the same household in the rest of the UK: Placeholder");
+    expect(restOfUkLine(household, true)).toBe("Against the rest-of-UK income tax schedule: Placeholder");
   });
 
   it("keeps words in the CSV: Placeholder and withheld are written, not left blank", () => {

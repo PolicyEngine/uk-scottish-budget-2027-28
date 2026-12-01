@@ -6,7 +6,8 @@ import { HOUSEHOLD_COLUMNS, figureText, householdCsvRows, isWord } from "./house
 /**
  * Every example household in one table, as the template had them: net
  * income under current law and with the measures, the change, and the
- * same household in the rest of the UK, £ a year. In the card markup of
+ * same household on the rest-of-UK income tax schedule, £ a year. In the
+ * card markup of
  * the Autumn Budget dashboard (ChartCard), with its download menu: the
  * table as CSV (a placeholder or withheld figure written as that word,
  * never a blank), or as an image.

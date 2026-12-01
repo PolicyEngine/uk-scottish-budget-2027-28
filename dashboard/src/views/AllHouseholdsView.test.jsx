@@ -81,10 +81,26 @@ describe("All households", () => {
     expect(cell).toBeTruthy();
     renderView();
     const card = screen.getByTestId("decile-card");
-    expect(within(card).getByTestId("withheld-note").textContent).toContain("withheld");
+    // The note names the withheld deciles, so a phone's short mark is explained
+    expect(within(card).getByTestId("withheld-note").textContent).toMatch(new RegExp(`^Withheld: income decile [0-9, ]*\\b${cell.decile}\\b`));
     // The chart is drawn, and the withheld decile's tick says so
     expect(card.querySelector(".recharts-surface")).toBeTruthy();
     expect(card.querySelector(".decile-tick.is-withheld")?.textContent).toContain(`${cell.decile}withheld`);
+  });
+
+  it("on a phone, explains the short mark a withheld decile gets", () => {
+    const cell = results.decile_impact.find((c) => c.withheld && c.year === years[0].year);
+    const media = (query) => ({ matches: query === "(max-width: 768px)", media: query, addEventListener() {}, removeEventListener() {} });
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation(media);
+    try {
+      renderView();
+      const card = screen.getByTestId("decile-card");
+      // The tick's title says why; under the number, the short mark
+      expect(card.querySelector(".decile-tick.is-withheld")?.textContent.endsWith(`${cell.decile}–`)).toBe(true);
+      expect(within(card).getByTestId("withheld-note").textContent).toMatch(/^Withheld \(marked –\): income decile/);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("shows no withheld note when no selected measure has a withheld cell that year", () => {
@@ -186,5 +202,22 @@ describe("council tax bands", () => {
     expect(lines.slice(-2)).toEqual(["A,12.5", "H,withheld"]);
     render(<CouncilTaxBandsCard cells={cells} year={years[0]} />);
     expect(screen.queryByText(PENDING)).toBeNull();
+    // The note names the withheld band (synthetic cells, not results)
+    expect(screen.getByTestId("bands-withheld-note").textContent).toMatch(/^Withheld: band H\. A withheld band rests on too few/);
+  });
+
+  it("on a phone, marks a withheld band short and explains the mark", () => {
+    const cells = [
+      { measure_id: "package", year: 2027, band: "A", avg_change_gbp: 12.5, survey_households: "30+" },
+      { measure_id: "package", year: 2027, band: "B", avg_change_gbp: null, survey_households: null, withheld: WITHHELD },
+    ];
+    const media = (query) => ({ matches: query === "(max-width: 768px)", media: query, addEventListener() {}, removeEventListener() {} });
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation(media);
+    try {
+      render(<CouncilTaxBandsCard cells={cells} year={years[0]} />);
+      expect(screen.getByTestId("bands-withheld-note").textContent).toMatch(/^Withheld \(marked –\): band B\./);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -75,6 +75,11 @@ describe("Policies view", () => {
     const ledger = { ...notModelled[0], status: "ledger", route_label: STATUS_LABEL.ledger };
     expect(cardFacts(ledger, budgetYear).map((f) => f.key)).toEqual(["starts", "status"]);
     expect(cardFacts({ status: "something-new" }, budgetYear)[1].value).toBe("Status not stated");
+    // Pending is a model change only on that route; on another the measure has not been run
+    const held = { ...notModelled[0], status: "pending", route: "needs-pe-uk-first" };
+    expect(cardFacts(held, budgetYear)[1].value).toBe("Needs a model change first");
+    const unrun = { ...notModelled[0], status: "pending", route: "dashboard-param" };
+    expect(cardFacts(unrun, budgetYear)[1].value).toBe("Not run yet");
   });
 
   it("flags a measure that starts after the Budget year, and one already in current law", () => {

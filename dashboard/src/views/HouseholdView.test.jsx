@@ -138,9 +138,9 @@ describe("Household calculator", () => {
     render(<HouseholdView {...props(MODEL)} />);
     const [single, pensioner] = screen.getAllByTestId("household-card");
     expect(single.querySelector(".household-card-figure").textContent).toBe("+£120 a year");
-    expect(single.textContent).toContain("£180 a year less than the same household in the rest of the UK");
+    expect(single.textContent).toContain("£180 a year less than on the rest-of-UK income tax schedule");
     expect(pensioner.querySelector(".household-card-figure").textContent).toBe("No change");
-    expect(pensioner.textContent).toContain("Against the same household in the rest of the UK: withheld");
+    expect(pensioner.textContent).toContain("Against the rest-of-UK income tax schedule: withheld");
     const table = screen.getByTestId("household-table");
     expect(within(table).queryAllByText("Placeholder")).toHaveLength(0);
     expect(within(table).getAllByText("withheld")).toHaveLength(2);

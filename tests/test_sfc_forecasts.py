@@ -162,3 +162,26 @@ def test_refuses_last_times_workbook_while_a_forecast_is_pending(tmp_path):
     book = workbook(tmp_path / "book.xlsx")
     with pytest.raises(ValueError, match="still waits for March 2027"):
         sfc_forecasts.build(book, before, url="https://new.test/")
+
+
+def test_refuses_a_workbook_without_the_pending_forecast(tmp_path):
+    # Last time's workbook also carries the forecast before last time's, so
+    # it has a forecast new to a file made with --only
+    before = {
+        "forecasts": [{"label": "December 2026", "url": None}],
+        "pending": "March 2027",
+    }
+    book = workbook(tmp_path / "book.xlsx")
+    with pytest.raises(ValueError, match="still waits for March 2027"):
+        sfc_forecasts.build(book, before, url="https://new.test/")
+    # The new workbook, with the forecast the file waits for, goes through
+    waiting = {
+        "forecasts": [{"label": "January 2026", "url": None}],
+        "pending": "December 2026",
+    }
+    data = sfc_forecasts.build(book, waiting, url="https://new.test/")
+    assert [f["label"] for f in data["forecasts"]] == [
+        "January 2026",
+        "December 2026",
+    ]
+    assert "pending" not in data

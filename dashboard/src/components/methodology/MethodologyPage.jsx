@@ -657,8 +657,11 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 The counts are of <Term id="surveyHouseholds">survey households</Term>: the model&apos;s data hold
                 several records for each. A change rests on those whose income changes by more than £1 a year, or, where
                 none does, on every survey household in the cell. A share needs that many on every side (those who gain, lose or see little
-                change), since each side can be had from the others; a side with no one in it needs none. A cell is also
-                withheld where it would give a withheld one back by subtraction from the cells around it.
+                change), since each side can be had from the others; a side with no one in it needs none. A measure&apos;s
+                deciles add up to its cost, and its councils to Scotland&apos;s change, so the total less the cells
+                shown gives the withheld cells back together. While the survey households whose income changes in those
+                withheld cells are some but fewer than {meta.disclosure_floor}, the shown cell with the fewest of them is
+                withheld too; if no shown cell has any, every cell is withheld.
               </p>
               <p className="method-rule">
                 A withheld figure reads &ldquo;withheld&rdquo;, never zero or blank, and a total leaves it out and says

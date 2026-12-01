@@ -169,13 +169,23 @@ html[data-deep-link] .view-tabs-bar[hidden] {
   text-decoration-color: currentColor;
 }
 
-/* The provisional caveat: a small badge under the lead */
+/* The provisional caveat: a small badge under the lead; on a phone, where
+   it wraps, a rounded box as in the About drawer, not a pill */
 .landing .publication-provisional {
   display: inline-block;
   margin: 18px 0 0;
   padding: 3px 12px;
   border-radius: 999px;
   font-size: var(--fs-caption);
+}
+
+@media (max-width: 640px) {
+  .landing .publication-provisional {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 8px;
+    line-height: 1.5;
+  }
 }
 
 .landing-boxes {

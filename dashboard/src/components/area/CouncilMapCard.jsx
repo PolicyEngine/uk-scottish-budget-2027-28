@@ -166,27 +166,42 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
   };
   // Focus follows what opened a council's card: a search pick moves it into
   // the card and Close or Escape returns it to the search; Enter on a council
-  // returns it to that council; a pointer leaves it where it is
+  // returns it to that council; a pointer leaves it where it is, unless it
+  // was in the card, when it goes to the council
   const searchRef = useRef(null);
+  const searchBoxRef = useRef(null);
   const closeRef = useRef(null);
+  const cardRef = useRef(null);
   const opener = useRef(null);
+  const councilPath = (code) => svgRef.current?.querySelector(`path[data-code="${code}"]`);
   const closeCard = () => {
     const from = opener.current;
+    const inCard = Boolean(cardRef.current?.contains(document.activeElement));
     opener.current = null;
     setChosen(null);
     if (from?.via === "search") searchRef.current?.focus();
-    else if (from?.via === "keyboard") svgRef.current?.querySelector(`path[data-code="${from.code}"]`)?.focus();
+    else if (from?.via === "keyboard" || inCard) councilPath(from?.code ?? chosen)?.focus();
   };
 
-  // Escape closes the chosen council's card, focus back to what opened it
+  // Escape closes the chosen council's card, focus back to what opened it:
+  // only from the map, the card or the search (or with nothing focused), so
+  // Escape on another control (a list, a zoom button's tip) stays with it
   useEffect(() => {
-    if (!chosen) return undefined;
+    if (!chosen || !onMap) return undefined;
     const close = (event) => {
-      if (event.key === "Escape") closeCard();
+      if (event.key !== "Escape") return;
+      const active = document.activeElement;
+      const here = [svgRef, cardRef, searchBoxRef].some((ref) => ref.current?.contains(active));
+      if (here || !active || active === document.body) closeCard();
     };
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   });
+
+  // On a phone the card opens under the map: bring it into view
+  useEffect(() => {
+    if (chosen && window.matchMedia?.("(max-width: 480px)")?.matches) cardRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [chosen]);
 
   // Drag to pan once zoomed in; a drag is not a click
   const toUnits = () => {
@@ -227,7 +242,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
         ]}
       />
       <div className="map-search-section">
-        <div className="search-container">
+        <div className="search-container" ref={searchBoxRef}>
           <input
             ref={searchRef}
             type="search"
@@ -376,8 +391,11 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                       onKeyDown={(event) => {
                         if (event.key === "Enter" || event.key === " ") {
                           event.preventDefault();
-                          if (shape.code === chosen) closeCard();
-                          else {
+                          if (shape.code === chosen) {
+                            // Its own key closes it: focus stays on this council
+                            opener.current = null;
+                            closeCard();
+                          } else {
                             opener.current = { via: "keyboard", code: shape.code };
                             setChosen(shape.code);
                           }
@@ -409,6 +427,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
           </div>
           {card && (
             <div
+              ref={cardRef}
               className="constituency-tooltip seat-card council-card"
               role="dialog"
               aria-label={`${card.name}, ${year.label}`}

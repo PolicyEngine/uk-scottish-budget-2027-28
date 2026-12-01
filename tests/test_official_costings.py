@@ -98,3 +98,16 @@ def test_a_year_written_two_ways_is_still_one_year(tmp_path):
             )
     with pytest.raises(ReconcileError, match="appears twice"):
         read_official(path)
+
+
+def test_a_file_saved_by_excel_with_a_byte_order_mark_reads(tmp_path):
+    path = _write(tmp_path, official_value_bn="-0.1")
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+    assert read_official(path)[0]["measure_id"] == "scp_increase"
+
+
+def test_a_short_row_is_refused_by_line_not_with_a_traceback(tmp_path):
+    path = tmp_path / "official.csv"
+    path.write_text(",".join(COLUMNS) + "\nscp_increase\n", encoding="utf-8")
+    with pytest.raises(ReconcileError, match="line 2: year None"):
+        read_official(path)
