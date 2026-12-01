@@ -17,6 +17,13 @@ from scottish_budget.household import (
     situation_for,
 )
 
+COUNCIL_TAX_BASIS = (
+    "Scotland's average Band D for 2026-27 times the band's statutory ratio, "
+    "before Council Tax Reduction; grown to the year by Scotland's council tax "
+    "receipts growth net of household growth, read from each side's "
+    "parameters (policyengine-uk's uprate_council_tax rule)"
+)
+
 OUT = (
     Path(__file__).resolve().parents[1] / "data_inputs" / "household_fixtures"
 )
@@ -35,6 +42,12 @@ def fixtures() -> dict[str, dict]:
             "not_claiming": list(not_claimed(preset)),
             "situation": situation,
             "rest_of_uk_twin": rest_of_uk_twin(situation, preset["year"]),
+            # Not in the situation: the calculation grows this bill to the
+            # year for each side (household.calculate, council_tax_bill)
+            "council_tax": {
+                "bill_2026_27": preset["council_tax"],
+                "basis": COUNCIL_TAX_BASIS,
+            },
         }
     return out
 

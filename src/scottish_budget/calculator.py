@@ -44,8 +44,10 @@ from pydantic import BaseModel, Field, field_validator
 from scottish_budget.data_limits import blocking_limits
 from scottish_budget.household import (
     COUNCIL_TAX_BASE_YEAR,
+    SCOTTISH_BAND_RATIOS,
     figure_jobs,
     figures,
+    scotland_average_council_tax,
 )
 from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS, fiscal_year_label
 
@@ -240,36 +242,32 @@ class HouseholdAnswers(BaseModel):
     )
 
 
-# Scotland's average Band D council tax for 2026-27, £ a year, for a
-# household that names no council: Scottish Government, Council Tax
-# datasets, "Band D Council Tax 1996-97 to 2026-27", excluding water and
-# sewerage, as the UK Autumn Budget 2026 dashboard uses it.
-# https://www.gov.scot/publications/council-tax-datasets/
-SCOTLAND_BAND_D_2026 = 1_653.44
-
-
 def council_tax_estimate(
     local_authority: Optional[str], band: str
 ) -> tuple[float, str]:
     """A household's council tax for 2026-27, £ a year, when it does not
     say: the council's own Band D for 2026-27 (policyengine-uk's table,
-    without water and sewerage), or Scotland's average without a council,
-    times the band's statutory ratio to Band D (policyengine-uk's Scottish
-    ratios), and the basis, "council" or "scotland". Before any discount or
+    without water and sewerage), or Scotland's average without a council
+    (``household.scotland_average_council_tax``, as the example households),
+    times the band's statutory ratio to Band D, and the basis, "council" or
+    "scotland". Before any discount or
     Council Tax Reduction: policyengine-uk works out the reduction, and does
     not model the single person discount."""
-    from policyengine_uk.system import system
-
-    council_tax = system.parameters(
-        f"{COUNCIL_TAX_BASE_YEAR}-01-01"
-    ).gov.local_authorities.council_tax
-    band_d, basis = SCOTLAND_BAND_D_2026, "scotland"
     if local_authority is not None:
-        amount = council_tax.band_d.amounts._children.get(local_authority)
+        from policyengine_uk.system import system
+
+        amount = system.parameters(
+            f"{COUNCIL_TAX_BASE_YEAR}-01-01"
+        ).gov.local_authorities.council_tax.band_d.amounts._children.get(
+            local_authority
+        )
         if amount:
-            band_d, basis = float(amount), "council"
-    ratio = float(getattr(council_tax.band_ratios.scotland, band))
-    return round(band_d * ratio, 2), basis
+            return (
+                round(float(amount) * SCOTTISH_BAND_RATIOS[band], 2),
+                "council",
+            )
+    # The example households' estimate (household.presets)
+    return scotland_average_council_tax(band), "scotland"
 
 
 def council_tax_spec(answers: "HouseholdAnswers") -> dict:

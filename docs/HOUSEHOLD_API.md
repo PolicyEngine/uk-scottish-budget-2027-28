@@ -49,7 +49,7 @@ Every field has a default; unknown fields are refused. The answer has `figures` 
 
 policyengine-uk does not calculate council tax: each survey household carries its bill (before Council Tax Reduction), and the engine grows it each year to the year modelled by Scotland's council tax receipts growth net of household growth (`uprate_council_tax`). A freeze or a cap changes that growth (`measures/council_tax_freeze.py`). So the calculator asks for the household's bill for 2026-27, the one it knows, and grows it to 2027-28 by the same rule, read from each side's own parameters (`household.council_tax_growth`): under current law with the forecast, under a freeze flat in cash, under a cap at the capped rate. Asking for the 2027-28 bill instead would give both sides the same number, and a freeze would show as nothing.
 
-`council_tax` is the bill before any Council Tax Reduction (which policyengine-uk works out from it) and without water and sewerage charges. Left out, it is estimated from the council's own Band D for 2026-27 (policyengine-uk's table, without water and sewerage) times the band's statutory ratio, or from Scotland's average Band D for 2026-27 without a council (`calculator.council_tax_estimate`). policyengine-uk does not model the single person discount, so an estimate overstates a single adult's bill: they do better entering theirs. The example households in `results.json` carry no bill yet; the calculator matches them when `council_tax` is 0.
+`council_tax` is the bill before any Council Tax Reduction (which policyengine-uk works out from it) and without water and sewerage charges. Left out, it is estimated from the council's own Band D for 2026-27 (policyengine-uk's table, without water and sewerage) times the band's statutory ratio, or from Scotland's average Band D for 2026-27 without a council (`calculator.council_tax_estimate`). policyengine-uk does not model the single person discount, so an estimate overstates a single adult's bill: they do better entering theirs. The example households in `results.json` pay council tax the same way, from Scotland's average Band D and their band, so the calculator gives an example household its figures when no council or bill is given.
 
 A household is built from the answers alone (`calculator.household_situation`): no survey data, no dataset download and no Hugging Face token. `tests/test_calculator_engine.py` checks that a request succeeds with every dataset reader made to fail.
 
@@ -107,6 +107,5 @@ Each answer is three household simulations, and the split by measure one more pe
 
 - Where the household sits among households in Scotland: it would rest on survey data and needs a disclosure check first.
 - Net income and the marginal tax rate across earnings (the Autumn Budget's sweep).
-- The example households carry no council tax bill, so their figures leave council tax out (and a freeze or cap shows as nothing for them); the calculator takes or estimates the household's bill.
 - The single person discount: policyengine-uk does not model it, so an estimated bill overstates a single adult's.
 - Years: the Budget year only, as the example households.
