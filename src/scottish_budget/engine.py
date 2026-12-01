@@ -28,6 +28,7 @@ import functools
 import hashlib
 import json
 import subprocess
+import tempfile
 from importlib import metadata
 from pathlib import Path
 
@@ -37,6 +38,7 @@ from scottish_budget.data_build import (
     HF_REPO,
     HF_REPO_TYPE,
     LABEL,
+    LOCAL_AREA,
     hf_token,
 )
 
@@ -46,6 +48,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # made from one survey household share its id (#22). No engine variable
 # carries it, so it is read from the file the simulation loaded.
 SURVEY_HOUSEHOLD = "source_household_id"
+# The council a local-area row sits in, as its ONS code. The engine's
+# local_authority is an enum of names, so the code is read from the file.
+COUNCIL = "la_code_oa"
+SCOTTISH_COUNCIL_PREFIX = "S12"
 
 # What DATA_BUILD says each installed package must be.
 _PINNED_VERSIONS = {
@@ -267,6 +273,47 @@ def check_engine() -> str:
     return DATA_BUILD.engine
 
 
+def installed_local_area() -> dict:
+    """The local-area file the installed policyengine.py certifies, as its
+    manifest names it (``LOCAL_AREA.dataset``), or {} if it names none."""
+    from policyengine.provenance.manifest import get_release_manifest
+
+    found = get_release_manifest("uk").datasets.get(LOCAL_AREA.dataset)
+    if found is None:
+        return {}
+    return {
+        "path": found.path,
+        "sha256": found.sha256,
+        "revision": found.revision,
+    }
+
+
+def local_area_differences(found: dict) -> list[str]:
+    """Fields of the installed local-area pin that are not LOCAL_AREA's."""
+    return _differences(
+        found,
+        {
+            "path": LOCAL_AREA.hf_path,
+            "sha256": LOCAL_AREA.sha256,
+            "revision": LOCAL_AREA.revision,
+        },
+        f"policyengine.py's {LOCAL_AREA.dataset}:",
+    )
+
+
+def check_local_area() -> None:
+    """Refuse an installed engine, or a policyengine.py local-area pin,
+    other than DATA_BUILD's and LOCAL_AREA's."""
+    check_engine()
+    wrong = local_area_differences(installed_local_area())
+    if wrong:
+        raise EngineMismatch(
+            f"{'; '.join(wrong)}. Council runs use local-area build "
+            f"{LOCAL_AREA.id}, as certified in policyengine "
+            f"{DATA_BUILD.policyengine}: run `uv sync --locked --extra model`."
+        )
+
+
 def pair_record(dataset=None, dataset_sha256=None) -> dict:
     """The G0 pair check: the installed packages, policyengine.py's pins,
     the build's own manifest and the dataset file a run would load, each
@@ -481,3 +528,153 @@ def survey_household_ids(sim, year, map_to="household"):
             f"household table of {repo_path(path)}."
         )
     return sources[at]
+
+
+# --- Council results: the Scottish rows of the local-area file -------------
+
+
+@functools.lru_cache(maxsize=2)
+def council_table(path: str) -> tuple:
+    """``(household_id, la_code_oa)`` arrays from the household table of the
+    dataset file at ``path``, sorted by ``household_id``."""
+    import numpy as np
+    import pandas as pd
+
+    with pd.HDFStore(path, mode="r") as store:
+        table = store.select("household", columns=["household_id", COUNCIL])
+    ids = table["household_id"].to_numpy()
+    order = np.argsort(ids, kind="stable")
+    return ids[order], table[COUNCIL].astype(str).to_numpy()[order]
+
+
+def council_codes(sim, year):
+    """Each household's council (``la_code_oa``, an ONS S12 code), in the
+    simulation's order of households, from the file it loaded."""
+    import numpy as np
+
+    path = sim.scottish_budget_dataset_file
+    ids, codes = council_table(str(path))
+    wanted = np.asarray(sim.calculate("household_id", year).values)
+    at = np.minimum(np.searchsorted(ids, wanted), max(len(ids) - 1, 0))
+    if not len(ids) or not (ids[at] == wanted).all():
+        raise DatasetMismatch(
+            f"Households in the {year} simulation are missing from the "
+            f"household table of {repo_path(path)}."
+        )
+    return codes[at]
+
+
+def write_scottish_rows(source, destination) -> int:
+    """Write the Scottish rows of the local-area file at ``source`` (every
+    household in an S12 council, with its people and benefit units) to
+    ``destination``. It goes through policyengine-uk's dataset class, so the
+    projection rules the file declares (savings income, ISA income, energy
+    prices) travel with the rows; written with pandas alone they would not,
+    and savings income would be projected on another rule. The UK totals
+    the shares of national totals divide by are columns on every row, so
+    they travel too (policyengine_uk.utils.uk_totals). Returns the number of
+    households written."""
+    from policyengine_uk.data.dataset_schema import UKSingleYearDataset
+
+    full = UKSingleYearDataset(file_path=str(source))
+    household = full.household
+    scottish = (
+        household[COUNCIL]
+        .astype(str)
+        .str.startswith(SCOTTISH_COUNCIL_PREFIX)
+        .to_numpy()
+    )
+    in_scotland = (household["region"].astype(str) == "SCOTLAND").to_numpy()
+    if (scottish != in_scotland).any():
+        raise DatasetMismatch(
+            f"In {repo_path(source)}, the households in Scottish councils "
+            "are not the households in Scotland."
+        )
+    household = household[scottish]
+    person = full.person[
+        full.person["person_household_id"].isin(household["household_id"])
+    ]
+    benunit = full.benunit[
+        full.benunit["benunit_id"].isin(person["person_benunit_id"])
+    ]
+    UKSingleYearDataset(
+        person=person.reset_index(drop=True),
+        benunit=benunit.reset_index(drop=True),
+        household=household.reset_index(drop=True),
+        fiscal_year=int(full.time_period),
+        energy_price_basis=full.energy_price_basis,
+        isa_income_contract=full.isa_income_contract,
+        savings_income_projection=full.savings_income_projection,
+    ).save(str(destination))
+    return int(scottish.sum())
+
+
+@contextlib.contextmanager
+def scottish_rows():
+    """The Scottish rows of the certified local-area file, as a temporary
+    file, and the provenance a council run records, for the block.
+
+    policyengine.py downloads the file into ``./data/`` at the repository
+    root (once, about 910 MB) and checks its SHA-256 against the release's
+    pin, which must be LOCAL_AREA's. The rows give each Scottish household
+    exactly what the whole file gives it, for a fraction of the memory: a
+    household's taxes and benefits are worked out from its own members
+    (checked against the whole file on 1 December 2026)."""
+    from policyengine.provenance.dataset_materialization import (
+        materialize_dataset,
+    )
+
+    check_local_area()
+    with contextlib.chdir(ROOT):
+        source = Path(materialize_dataset("uk", LOCAL_AREA.dataset).path)
+    source = source if source.is_absolute() else ROOT / source
+    sha = sha256_file(source)
+    if sha != LOCAL_AREA.sha256:
+        raise DatasetMismatch(
+            f"{repo_path(source)} has SHA-256 {sha}, not local-area build "
+            f"{LOCAL_AREA.id}'s {LOCAL_AREA.sha256}."
+        )
+    provenance = {
+        "runtime_dataset": LOCAL_AREA.id,
+        "runtime_dataset_uri": (
+            f"hf://{HF_REPO}/{LOCAL_AREA.hf_path}@{LOCAL_AREA.revision}"
+        ),
+        "runtime_dataset_revision": LOCAL_AREA.revision,
+        "runtime_dataset_source": repo_path(source),
+        "runtime_dataset_sha256": sha,
+        "rows": "Scottish councils (la_code_oa S12)",
+        "label": (
+            f"local-area build {LOCAL_AREA.short_id}, policyengine-uk "
+            f"{DATA_BUILD.engine}, certified in policyengine "
+            f"{DATA_BUILD.policyengine}"
+        ),
+    }
+    with tempfile.TemporaryDirectory(prefix="scottish-councils-") as folder:
+        extract = Path(folder) / "scottish_rows.h5"
+        write_scottish_rows(source, extract)
+        yield extract, provenance
+
+
+def build_council_microsimulation(extract, provenance, scenario=None):
+    """A managed Microsimulation of the Scottish rows (``scottish_rows``),
+    on the forecast, under ``scenario`` (None for current law)."""
+    import policyengine as pe
+
+    from scottish_budget.forecast import with_forecast
+
+    sim = pe.uk.managed_microsimulation(
+        dataset=str(extract),
+        allow_unmanaged=True,
+        scenario=with_forecast(scenario),
+    )
+    bundle = dict(getattr(sim, "policyengine_bundle", {}) or {})
+    sim.scottish_budget_dataset_file = Path(extract)
+    sim.scottish_budget_provenance = {
+        **provenance,
+        "bundle_id": bundle.get("bundle_id"),
+        "managed_by": (
+            f"policyengine.py {bundle.get('policyengine_version')} "
+            "(pe.uk.managed_microsimulation)"
+        ),
+    }
+    return sim
