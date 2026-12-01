@@ -1,4 +1,5 @@
 from scottish_budget.forecast import (
+    FUEL_DUTY,
     forecast_parameter_changes,
     forecast_record,
 )
@@ -18,6 +19,16 @@ def test_forecast_is_the_october_2026_obr_vintage():
         "gov.economic_assumptions.yoy_growth.obr.consumer_price_index"
     ]
     assert cpi[calendar_key(2027)] == 0.0342
+
+
+def test_fuel_duty_overlay_starts_at_the_july_2027_step():
+    """Budget 2026 keeps the 5p cut to 1 July 2027, so the overlay starts
+    there and the engine's 52.95p stands from April to June (#17)."""
+    path = forecast_parameter_changes()[FUEL_DUTY]
+    first = min(path)
+    assert first == "2027-07-01.2028-03-31"
+    assert path[first] == 0.6059
+    assert "2028-04-01.2029-03-31" in path
 
 
 def test_no_registry_measure_changes_a_forecast_path():
