@@ -3,9 +3,11 @@
 The figures come from UKDS-licensed survey microdata, so public files
 carry no record identifiers or weights, and a figure resting on too few
 survey households is withheld (published as null with a reason, never as
-0): a decile or council tax band cell below ``DISCLOSURE_FLOOR`` (10), and
-a Scotland-wide figure below ``HEADLINE_FLOOR`` (3, CD171's absolute
-floor). The Scotland-wide figures are each measure's cost and the
+0): a decile or council tax band cell below ``DISCLOSURE_FLOOR``, and a
+Scotland-wide figure below ``HEADLINE_FLOOR``. Both are 3, CD171's absolute
+floor (María's ruling of 29 October 2026), set in one file,
+``dashboard/src/lib/disclosureFloors.json``, which the pipeline and both
+public-data guards read. The Scotland-wide figures are each measure's cost and the
 package's winners and losers, child poverty and Scotland against the rest
 of the UK. The floors count the distinct survey households a figure rests
 on (``national.survey_households``), never Microcosm rows, several of
@@ -18,17 +20,22 @@ nothing.
 
 import hashlib
 import json
+from pathlib import Path
 
 from scottish_budget import sign_off
 
-DISCLOSURE_FLOOR = 10
-HEADLINE_FLOOR = 3
+ROOT = Path(__file__).resolve().parents[2]
+FLOORS_FILE = ROOT / "dashboard" / "src" / "lib" / "disclosureFloors.json"
+_FLOORS = json.loads(FLOORS_FILE.read_text())
+DISCLOSURE_FLOOR = _FLOORS["disclosure_floor"]
+HEADLINE_FLOOR = _FLOORS["headline_floor"]
 BAND_UNDER_10, BAND_10_TO_29, BAND_30_PLUS = "<10", "10–29", "30+"
-# The fewest survey households a shown figure in each band rests on.
-BAND_LEAST = {
-    BAND_UNDER_10: HEADLINE_FLOOR,
-    BAND_10_TO_29: 10,
-    BAND_30_PLUS: 30,
+# The most survey households a figure in each band can rest on: a shown
+# figure's band must reach its floor.
+BAND_MOST = {
+    BAND_UNDER_10: 9,
+    BAND_10_TO_29: 29,
+    BAND_30_PLUS: float("inf"),
 }
 # The values each floor withholds.
 VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
@@ -154,7 +161,7 @@ def _floor_problem(where, item, floor, keys):
     if "n_survey_households" in item:
         return f"{where}: an exact survey-household count (publish a band)"
     band = item.get("survey_households")
-    if band is not None and band not in BAND_LEAST:
+    if band is not None and band not in BAND_MOST:
         return f"{where}: {band!r} is not a survey-household band"
     if any(item.get(key) is not None for key in keys):
         if band is None:
@@ -162,7 +169,7 @@ def _floor_problem(where, item, floor, keys):
                 f"{where}: no survey-household band (made before survey "
                 "households were counted: re-run it)"
             )
-        if BAND_LEAST[band] < floor:
+        if BAND_MOST[band] < floor:
             return f"{where}: below the disclosure floor"
     return None
 

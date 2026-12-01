@@ -4,6 +4,8 @@ import re
 import tomllib
 from pathlib import Path
 
+import pytest
+
 from scottish_budget.data_build import DATA_BUILD, LABEL
 from scottish_budget.engine import check_dataset, pinned_dataset, sha256_file
 from scottish_budget.pipeline import LOCKED_ENGINE
@@ -322,6 +324,7 @@ def test_survey_households_follow_the_simulation_order(monkeypatch, tmp_path):
         engine.survey_household_ids(sim_with([10, 14]), 2027)
 
 
+@pytest.mark.engine  # needs pandas and PyTables: CI's engine job has them
 def test_survey_households_are_read_from_the_household_table(tmp_path):
     import pytest
 

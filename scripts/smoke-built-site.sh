@@ -6,7 +6,9 @@
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
 #   default http://127.0.0.1:3000/uk/scottish-budget-2027-28
-#   banner prefix: text the banner must start with (MOCK for a drill build)
+#   banner prefix: text the banner must start with (MOCK for a drill build),
+#   or RELEASE for a released build (NEXT_PUBLIC_RELEASE=1): then the page
+#   must be indexable (no noindex meta or header) and carry no banner
 set -euo pipefail
 
 SITE="${1:-http://127.0.0.1:3000/uk/scottish-budget-2027-28}"
@@ -33,6 +35,18 @@ for tab in "${TABS[@]}"; do
     continue
   fi
   meta=$(grep -o '<meta name="robots"[^>]*>' "$body" || true)
+  if [ "$BANNER_PREFIX" = RELEASE ]; then
+    if printf '%s' "$meta" | grep -q noindex || grep -qi '^x-robots-tag:.*noindex' "$headers"; then
+      echo "FAIL $url: released build still carries noindex ($meta)"
+      failures=$((failures + 1))
+    fi
+    if grep -q 'data-testid="pre-release-banner"' "$body" || grep -qi 'pre-release template' "$body"; then
+      echo "FAIL $url: released build still shows the pre-release banner or title"
+      failures=$((failures + 1))
+    fi
+    echo "ok   $url"
+    continue
+  fi
   if ! printf '%s' "$meta" | grep -q noindex || ! printf '%s' "$meta" | grep -q nofollow; then
     echo "FAIL $url: robots meta is not noindex, nofollow ($meta)"
     failures=$((failures + 1))

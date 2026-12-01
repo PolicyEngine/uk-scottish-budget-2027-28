@@ -3,23 +3,29 @@
 // in tests/fixtures/public_data_cases.json). It fails if a public file
 // carries record identifiers or weights; a figure that breaks the
 // survey-household floor (a value whose band, survey_households "<10",
-// "10–29" or "30+", is under its floor: 10 for a decile or council tax band
-// cell, 3 for a Scotland-wide figure; a value with no band; an exact
+// "10–29" or "30+", cannot reach its floor, from src/lib/disclosureFloors.json:
+// one for decile and council tax band cells, one for Scotland-wide figures,
+// and checkFile and checkFolder take others; a value with no band; an exact
 // survey-household count; or something that is not a band; #22); area
 // codes; a local directory path; a file other than JSON or CSV; or, in
-// results.json, placeholder measures without the placeholder flag and notice.
+// results.json, placeholder measures without the placeholder flag and notice; or, on a released
+// build (NEXT_PUBLIC_RELEASE=1, src/lib/release.mjs), if results.json is
+// anything but the final published file.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
 
-const FLOOR = 10; // decile and council tax band cells
-const HEADLINE_FLOOR = 3; // Scotland-wide figures
-// The bands a figure's survey households are published in, with the fewest
-// a shown figure in each rests on: an exact count is never published.
-const BAND_LEAST = new Map([
-  ["<10", HEADLINE_FLOOR],
-  ["10–29", 10],
-  ["30+", 30],
+// The floors, from the one file the pipeline and scripts/check_public_data.py
+// read: disclosure_floor for decile and council tax band cells, headline_floor
+// for Scotland-wide figures.
+// The bands a figure's survey households are published in (an exact count
+// never is), with the most a figure in each can rest on: a shown figure's
+// band must reach its floor.
+const BAND_MOST = new Map([
+  ["<10", 9],
+  ["10–29", 29],
+  ["30+", Infinity],
 ]);
 const FORBIDDEN = new Set(["household_id", "person_id", "benunit_id", "household_weight", "person_weight", "benunit_weight", "weight"]);
 const AREA_CODE = /\b(S12|S14|S16|S01|E14|W07|N06)\d{6}\b/;
@@ -42,10 +48,10 @@ const FIGURE_KEYS = ["n_records", "survey_households", "n_survey_households"];
 
 /** [floor, value keys] for an item with these keys, or null if it is not a
  * figure from the microdata. */
-function kind(keys) {
+function kind(keys, floors) {
   const has = (k) => keys.includes(k);
-  if (HEADLINE_KEYS.some(has)) return [HEADLINE_FLOOR, HEADLINE_KEYS];
-  if ([...VALUE_KEYS, ...FIGURE_KEYS].some(has)) return [FLOOR, VALUE_KEYS];
+  if (HEADLINE_KEYS.some(has)) return [floors.headline_floor, HEADLINE_KEYS];
+  if ([...VALUE_KEYS, ...FIGURE_KEYS].some(has)) return [floors.disclosure_floor, VALUE_KEYS];
   return null;
 }
 
@@ -56,26 +62,26 @@ function figure(get, keys, where, [floor, valueKeys]) {
     return [`${where}.n_survey_households: an exact survey-household count (publish a band)`];
   }
   const band = get("survey_households");
-  if (band !== null && !(typeof band === "string" && BAND_LEAST.has(band))) {
+  if (band !== null && !(typeof band === "string" && BAND_MOST.has(band))) {
     return [`${where}.survey_households: not a band`];
   }
   const shown = valueKeys.filter((k) => get(k) !== null);
   if (shown.length && band === null) return [`${where}.${shown[0]}: value with no survey-household band`];
-  if (shown.length && BAND_LEAST.get(band) < floor) {
+  if (shown.length && BAND_MOST.get(band) < floor) {
     return [`${where}.${shown[0]}: value on a band under the floor of ${floor}`];
   }
   return [];
 }
 
-function walk(obj, where, problems) {
-  if (Array.isArray(obj)) return obj.forEach((v, i) => walk(v, `${where}[${i}]`, problems));
+function walk(obj, where, problems, floors) {
+  if (Array.isArray(obj)) return obj.forEach((v, i) => walk(v, `${where}[${i}]`, problems, floors));
   if (obj && typeof obj === "object") {
     for (const [k, v] of Object.entries(obj)) {
       if (FORBIDDEN.has(k.toLowerCase())) problems.push(`${where}.${k}: identifier or weight`);
-      walk(v, `${where}.${k}`, problems);
+      walk(v, `${where}.${k}`, problems, floors);
     }
     const keys = Object.keys(obj);
-    const k = kind(keys);
+    const k = kind(keys, floors);
     if (k) problems.push(...figure((key) => obj[key] ?? null, keys, where, k));
   }
 }
@@ -124,24 +130,29 @@ function files(root) {
     });
 }
 
-export function checkFile(file) {
+/** Problems in one public file, against `floors` (disclosure_floor and
+ * headline_floor; the floors file's when not given). */
+export function checkFile(file, floors = FLOORS) {
   const problems = [];
   const text = readFileSync(file, "utf8");
   if (AREA_CODE.test(text)) problems.push(`${file}: area codes present`);
   if (LOCAL_PATH.test(text)) problems.push(`${file}: a local directory path`);
   if (file.endsWith(".json")) {
     const data = JSON.parse(text);
-    walk(data, file, problems);
+    walk(data, file, problems, floors);
     if (file.endsWith("results.json")) {
       const anyPlaceholder = (data.measures ?? []).some((m) => m.placeholder);
       if (anyPlaceholder && !(data.meta?.placeholder && /placeholder/i.test(data.meta?.notice ?? ""))) {
         problems.push(`${file}: placeholder measures without the placeholder flag and notice`);
       }
+      if (process.env.NEXT_PUBLIC_RELEASE === "1" && (data.meta?.placeholder || anyPlaceholder || data.meta?.status !== "published")) {
+        problems.push(`${file}: a released build needs the final results (status "${data.meta?.status}", placeholder ${Boolean(data.meta?.placeholder || anyPlaceholder)})`);
+      }
     }
   } else if (file.endsWith(".csv")) {
     const { fields, rows } = parseCsv(text);
     for (const f of fields) if (FORBIDDEN.has(f.toLowerCase())) problems.push(`${file}: column ${f}`);
-    const k = kind(fields);
+    const k = kind(fields, floors);
     if (k) {
       rows.forEach((row, i) => {
         const get = (key) => (row[key] === undefined || row[key] === "" ? null : row[key]);
@@ -154,10 +165,10 @@ export function checkFile(file) {
   return problems;
 }
 
-export function checkFolder(root) {
+export function checkFolder(root, floors = FLOORS) {
   return files(root)
     .filter((p) => !p.endsWith(".gitkeep"))
-    .flatMap(checkFile);
+    .flatMap((p) => checkFile(p, floors));
 }
 
 // Run as a script (bun scripts/check-public-files.mjs), not imported by a test.

@@ -39,9 +39,11 @@ Pipeline (Python 3.13, [uv](https://docs.astral.sh/uv/)):
 
 ```
 uv sync --extra dev
-uv run pytest
+uv run --extra dev pytest
 uv run scottish-budget generate --placeholder   # writes dashboard/public/data/results.json
 ```
+
+Name the extras on every `uv run`: it syncs the environment to the extras it is given, so a bare `uv run pytest` drops the dev extra and cannot import pytest.
 
 Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A placeholder measure refuses to run. `make help` lists the shortcuts.
 
@@ -63,7 +65,7 @@ HOUSEHOLD_WORKERS=4 PORT=8010 uv run --extra model --extra api scottish-budget-a
 
 and run the page with `NEXT_PUBLIC_HOUSEHOLD_API_URL=http://localhost:8010/api/household-impact`. Without it the form is a disabled preview.
 
-Every page shows a pre-release banner and is marked noindex. The page is to be deployed on Vercel (`docs/RUNBOOK.md`, Production setup); the household calculator's service deploys to Cloud Run through the "Deploy the household API" workflow (`.github/workflows/deploy-api.yml`, `cloudbuild.yaml`), from main only, as the UK Autumn Budget 2026 dashboard's does.
+Every page shows a pre-release banner and is marked noindex until a build sets `NEXT_PUBLIC_RELEASE=1` on the day (`dashboard/src/lib/release.mjs`). The page is to be deployed on Vercel (`docs/RUNBOOK.md`, Production setup); the household calculator's service deploys to Cloud Run through the "Deploy the household API" workflow (`.github/workflows/deploy-api.yml`, `cloudbuild.yaml`), from main only, as the UK Autumn Budget 2026 dashboard's does.
 
 ## Layout
 

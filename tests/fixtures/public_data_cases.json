@@ -1,9 +1,16 @@
 {
-  "about": "Cases both public-data guards must agree on: scripts/check_public_data.py (tests/test_public_data_guard.py) and dashboard/scripts/check-public-files.mjs (dashboard/src/utils/checkPublicFiles.test.js). Each case is one file in an empty folder; problems holds a piece of each problem expected, in any order.",
+  "about": "Cases both public-data guards must agree on: scripts/check_public_data.py (tests/test_public_data_guard.py) and dashboard/scripts/check-public-files.mjs (dashboard/src/utils/checkPublicFiles.test.js). Each case is one file in an empty folder; problems holds a piece of each problem expected, in any order. A case without floors is checked against dashboard/src/lib/disclosureFloors.json (3 and 3); floors, where given, replace them, to show a raised floor at work.",
   "cases": [
     {
-      "name": "a cell on a band under 10",
+      "name": "a cell on under 10 survey households, whose floor is 3",
       "file": "a.json",
+      "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "<10"}]},
+      "problems": []
+    },
+    {
+      "name": "a cell on under 10 survey households, at a cell floor of 10",
+      "file": "a.json",
+      "floors": {"disclosure_floor": 10, "headline_floor": 3},
       "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "<10"}]},
       "problems": ["avg_change_gbp: value on a band under the floor of 10"]
     },
@@ -28,7 +35,7 @@
     {
       "name": "a withheld cell",
       "file": "a.json",
-      "content": {"rows": [{"avg_change_gbp": null, "pct_change": null, "n_records": 40, "survey_households": null, "withheld": "fewer than 10 survey households"}]},
+      "content": {"rows": [{"avg_change_gbp": null, "pct_change": null, "n_records": 40, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
       "problems": []
     },
     {
@@ -62,6 +69,13 @@
       "problems": []
     },
     {
+      "name": "a cost on under 10 survey households, at a headline floor of 10",
+      "file": "a.json",
+      "floors": {"disclosure_floor": 3, "headline_floor": 10},
+      "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1, "survey_households": "<10"}]}]},
+      "problems": ["value_bn: value on a band under the floor of 10"]
+    },
+    {
       "name": "a cost with no band",
       "file": "a.json",
       "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1}]}]},
@@ -86,6 +100,13 @@
     {
       "name": "CSV cells",
       "file": "a.csv",
+      "content": "avg_change_gbp,n_records,survey_households\n3.0,40,<10\n3.0,40,\n3.0,40,30+\n,3,\n",
+      "problems": ["row 1.avg_change_gbp: value with no survey-household band"]
+    },
+    {
+      "name": "CSV cells at a cell floor of 10",
+      "file": "a.csv",
+      "floors": {"disclosure_floor": 10, "headline_floor": 3},
       "content": "avg_change_gbp,n_records,survey_households\n3.0,40,<10\n3.0,40,\n3.0,40,30+\n,3,\n",
       "problems": ["row 0.avg_change_gbp: value on a band under the floor of 10", "row 1.avg_change_gbp: value with no survey-household band"]
     },

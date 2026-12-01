@@ -14,17 +14,13 @@ def test_committed_public_folder_is_clean():
     assert check_public_data.check_folder(ROOT / "dashboard/public/data") == []
 
 
-def test_guard_catches_ids_floor_and_area_codes(tmp_path):
+def test_guard_catches_ids_a_missing_band_and_area_codes(tmp_path):
     (tmp_path / "a.json").write_text(
         json.dumps(
             {
                 "rows": [
                     {"person_id": 1},
-                    {
-                        "avg_change_gbp": 3.0,
-                        "n_records": 40,
-                        "survey_households": "<10",
-                    },
+                    {"avg_change_gbp": 3.0, "n_records": 40},
                     {"code": "S12000033"},
                 ]
             }
@@ -34,7 +30,7 @@ def test_guard_catches_ids_floor_and_area_codes(tmp_path):
     problems = check_public_data.check_folder(tmp_path)
     text = "\n".join(problems)
     assert "identifier" in text
-    assert "under the floor of 10" in text
+    assert "no survey-household band" in text
     assert "area codes" in text
     assert "only .json and .csv" in text
 
@@ -52,7 +48,7 @@ def test_guard_on_the_cases_both_guards_share(case, tmp_path):
     (tmp_path / case["file"]).write_text(
         content if isinstance(content, str) else json.dumps(content)
     )
-    problems = check_public_data.check_folder(tmp_path)
+    problems = check_public_data.check_folder(tmp_path, case.get("floors"))
     assert len(problems) == len(case["problems"]), problems
     for piece in case["problems"]:
         assert sum(piece in p for p in problems) == 1, (piece, problems)
