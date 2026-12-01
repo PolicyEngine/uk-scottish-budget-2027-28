@@ -173,6 +173,21 @@ def test_a_young_person_counts_as_in_education_unless_answered_no():
     }
 
 
+def test_the_head_and_partner_are_the_claimant_and_partner():
+    # Set for them, so a 16- to 19-year-old's False does not leave the
+    # benefit unit with no claimant (the engine takes False for anyone
+    # left unset once one person has a value)
+    answers = HouseholdAnswers(
+        has_partner=True, children=[{"age": 17}, {"age": 4}]
+    )
+    people = household_situation(answers, BUDGET_YEAR)["people"]
+    y = str(BUDGET_YEAR)
+    assert people["head"]["is_claimant_or_partner"] == {y: True}
+    assert people["partner"]["is_claimant_or_partner"] == {y: True}
+    assert people["child_1"]["is_claimant_or_partner"] == {y: False}
+    assert "is_claimant_or_partner" not in people["child_2"]
+
+
 def test_not_claiming_universal_credit_sets_take_up_off():
     y = str(BUDGET_YEAR)
     answers = HouseholdAnswers(children=[{"age": 3}])
@@ -543,6 +558,17 @@ def test_a_failed_run_is_not_kept():
     assert len(calls) == 2
 
 
+def test_the_page_offers_the_councils_the_service_takes():
+    import json
+    from pathlib import Path
+
+    page = Path(__file__).resolve().parents[1] / (
+        "dashboard/src/components/household/scottishCouncils.json"
+    )
+    offered = [council["id"] for council in json.loads(page.read_text())]
+    assert sorted(offered) == sorted(calculator.SCOTTISH_COUNCILS)
+
+
 def test_the_time_limit_covers_all_of_a_requests_runs():
     import time
     from concurrent.futures import ThreadPoolExecutor
@@ -689,9 +715,13 @@ def test_the_form_describes_every_example_but_the_carer():
             for name, value in theirs.items():
                 assert person[name] == value, (key, name)
             # What the example leaves to the engine, the calculator sets to
-            # the engine's default: no income, no student loan, no care
+            # the engine's default (no income, no student loan, no care) or,
+            # for the adults, to what the engine infers: they are the claimant
+            # and partner (the engine tests check the figures agree)
             for name, value in person.items():
-                if name not in theirs:
+                if name == "is_claimant_or_partner" and name not in theirs:
+                    assert value[str(BUDGET_YEAR)] is True, (key, name)
+                elif name not in theirs:
                     assert value[str(BUDGET_YEAR)] in (0, "NONE"), (key, name)
         for name, value in ours.items():
             if name not in given and name != "members":

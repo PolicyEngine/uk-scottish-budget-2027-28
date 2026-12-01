@@ -17,7 +17,7 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 | documents + 30 | Reconciler | **G3**: `scottish-budget reconcile --official ...` exits 0; integrator sets `publish=True` per reconciled measure |
 | after G3 | Integrator | `generate --package final`; `combine --official data_inputs/official/sfc_costings_2027_28.csv`; `council-check`; public data checks. A council run that fails: as after G2 |
 | after G3 | Integrator | **G4**: under the lock, `cd dashboard && bun run build && bun run start`; from the repository root, `scripts/smoke-built-site.sh`; kill the server |
-| any time | Integrator | **G5** on a correction: re-run affected measures, nationally and by council (a council re-run that fails: as after G2), and the package; correct `data_inputs/official/sfc_costings_2027_28.csv` in place and commit it; `reconcile` until it exits 0; `combine --official data_inputs/official/sfc_costings_2027_28.csv` and record the costings SHA-256 it prints; new SHA; G4 again |
+| any time | Integrator | **G5** on a correction: re-run affected measures, nationally and by council (a council re-run that fails: as after G2), and the package; correct `data_inputs/official/sfc_costings_2027_28.csv` in place and commit it; `reconcile` until it exits 0; `combine --official data_inputs/official/sfc_costings_2027_28.csv` and record the costings SHA-256 it prints; new SHA; G4 again; redeploy the household calculator and check its `/api/version` names the commit |
 | on go-ahead | Dashboard owner | Build with `NEXT_PUBLIC_RELEASE=1` (drops banner, noindex and the pre-release title), smoke with `RELEASE`; deploy only with the go-ahead |
 
 ## Never

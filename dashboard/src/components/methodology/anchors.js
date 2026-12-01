@@ -26,6 +26,7 @@ export const METHOD_ANCHORS = {
   scatter: "method-area",
   personal: "method-personal",
   householdCalc: "method-household-calc",
+  yourHousehold: "method-your-household",
   living: "method-living",
   forecastFeed: "method-forecast-feed",
   disclosure: "disclosure",
