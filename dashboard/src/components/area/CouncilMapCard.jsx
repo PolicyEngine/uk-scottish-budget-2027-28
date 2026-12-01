@@ -15,6 +15,8 @@ import {
   councilCsv,
   councilSentence,
   councilValues,
+  leftOutNote,
+  withoutCouncilFigures,
   formatCouncilValue,
   hasCouncilFigures,
   metricFor,
@@ -141,6 +143,8 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
   const metric = metricFor(option);
   const selectedIds = useMemo(() => selected.map((m) => m.id), [selected]);
   const values = useMemo(() => councilValues(rows, selectedIds, year.year, metric), [rows, selectedIds, year.year, metric]);
+  // Selected policies with no council figures add nothing: say which
+  const leftOut = leftOutNote(withoutCouncilFigures(rows, selected, year.year), year.label);
   const byCode = useMemo(() => new Map(values.map((v) => [v.code, v])), [values]);
   const published = hasCouncilFigures(rows, year.year);
   const { tip, handlers, hide } = useFloatingTooltip(plotRef, `${year.year}-${metric}-${selectedIds.join(",")}`);
@@ -247,7 +251,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
     ? {
         chartRef,
         name: `impact-by-council-${option}-${year.year}`,
-        csv: () => councilCsv(values, { metric, title, placeholder }),
+        csv: () => councilCsv(values, { metric, title, placeholder, leftOut }),
         image: onMap,
         exportOptions: {
           title,
@@ -271,7 +275,11 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
     <ChartCard
       icon="map"
       title={title}
-      description={published ? councilSentence(values, metric, year.label) : "Average change in household income in each council area of Scotland."}
+      description={
+        published
+          ? [councilSentence(values, metric, year.label), leftOut].filter(Boolean).join(" ")
+          : "Average change in household income in each council area of Scotland."
+      }
       controls={controls}
       download={download}
       downloadDisabledReason="Nothing to download until the model has run"

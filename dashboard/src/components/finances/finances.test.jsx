@@ -110,7 +110,8 @@ describe("headline figures", () => {
       year,
       false,
     );
-    expect(some.value).toBe("−£125m");
+    // To the nearest £1m, as the Commission publishes: never £5m steps
+    expect(some.value).toBe("−£123m");
     expect(some.sub).toContain("1 without a figure is not included.");
   });
 

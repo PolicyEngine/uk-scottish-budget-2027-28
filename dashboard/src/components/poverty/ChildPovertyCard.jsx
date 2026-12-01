@@ -19,7 +19,10 @@ import {
 } from "../../utils/chartTheme";
 import { chartMotion } from "../../utils/chartMotion";
 import { CHART_LOGO } from "../../utils/chartLogo";
-import { formatCount, formatShare } from "../../utils/format";
+import { formatShare } from "../../utils/format";
+
+// A change in the number of children, signed with a true minus, as the headline tile has it
+const signedCount = (value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("en-GB")}`;
 import { BASES, basisLabel, formatPoints, povertyCsv, povertyPoints, povertySentence } from "./povertyData";
 import "./poverty.css";
 
@@ -99,7 +102,7 @@ export default function ChildPovertyCard({ rows = [], years, year }) {
   const withheld = new Set(points.filter((p) => p.withheld).map((p) => p.label));
   const plotted = points.filter((p) => !p.missing).map((p) => ({ ...p, bar: p.change }));
   const { domain, ticks } = divergingAxis([0, ...plotted.filter((p) => !p.withheld).map((p) => p.change)]);
-  const tickFormat = (value) => `${value < 0 ? "-" : value > 0 ? "+" : ""}${Math.abs(value).toFixed(1)}`;
+  const tickFormat = (value) => `${value < 0 ? "−" : value > 0 ? "+" : ""}${Math.abs(value).toFixed(1)}`;
   const title = "Change in the child poverty rate";
   const controls = (
     <ControlBar
@@ -120,7 +123,7 @@ export default function ChildPovertyCard({ rows = [], years, year }) {
   const tiles = current && !current.missing && [
     { key: "baseline", label: "Children in poverty, current law", value: current.withheld ? "withheld" : formatShare(current.baseline) },
     { key: "reform", label: "Children in poverty, with the measures", value: current.withheld ? "withheld" : formatShare(current.reform) },
-    { key: "count", label: "Children in poverty, change", value: current.withheld ? "withheld" : formatCount(current.count) },
+    { key: "count", label: "Children in poverty, change", value: current.withheld ? "withheld" : signedCount(current.count) },
   ];
   return (
     <ChartCard

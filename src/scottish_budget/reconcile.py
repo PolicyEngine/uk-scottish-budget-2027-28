@@ -22,6 +22,7 @@ applies only where the costing has no behaviour in it.
 """
 
 import csv
+import math
 from pathlib import Path
 
 from scottish_budget.reforms import CAUSES, MEASURES
@@ -79,7 +80,43 @@ def read_official(path) -> list[dict]:
             problems.append(f"line {i}: unknown cause {cause!r}")
     if problems:
         raise ReconcileError("; ".join(problems))
+    _check_after_behaviour(rows)
     return rows
+
+
+def _check_after_behaviour(rows: list[dict]) -> None:
+    """Refuse a bad official_post_behavioural_bn, the optional column.
+
+    The figure compared is official_value_bn: the Commission's static
+    costing for a tax measure, or its one figure for social security. Its
+    figure after behaviour only rides beside it, so a row with that alone
+    would leave reconcile nothing to compare and still pass; and a figure
+    copied from a PDF may carry a typographic minus. Both are refused here,
+    before G3 can pass on them.
+    """
+    problems = []
+    for i, row in enumerate(rows, start=2):
+        after = (row.get("official_post_behavioural_bn") or "").strip()
+        if not after:
+            continue
+        try:
+            number = float(after)
+        except ValueError:
+            number = None
+        if number is None or not math.isfinite(number):
+            problems.append(
+                f"line {i}: official_post_behavioural_bn {after!r} is not "
+                "a number (type it plainly: a hyphen for minus, no "
+                "thousands separator)"
+            )
+        if not (row.get("official_value_bn") or "").strip():
+            problems.append(
+                f"line {i}: official_post_behavioural_bn without "
+                "official_value_bn (the figure compared: the static "
+                "costing, or the Commission's one figure)"
+            )
+    if problems:
+        raise ReconcileError("; ".join(problems))
 
 
 def _ours(results: dict) -> dict[tuple[str, int], dict]:

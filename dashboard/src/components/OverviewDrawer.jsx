@@ -30,7 +30,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
  * @param {React.ReactNode} [props.provisional] - The provisional notice, when it applies
  * @param {{current: HTMLElement|null}} props.returnFocus - Where focus goes on closing
  */
-export default function OverviewDrawer({ open, onClose, onOpen, provisional, provisionalWording = false, returnFocus, note = null, policyengine = null }) {
+export default function OverviewDrawer({ open, onClose, onOpen, provisional, provisionalWording = false, returnFocus, note = null, policyengine = null, forecast = null }) {
   const panelRef = useRef(null);
   const closeRef = useRef(null);
   const wasOpen = useRef(false);
@@ -151,6 +151,7 @@ export default function OverviewDrawer({ open, onClose, onOpen, provisional, pro
               headingId="overview-heading"
               provisional={provisional}
               note={note}
+              forecast={forecast}
               className="overview-intro"
             />
           </div>

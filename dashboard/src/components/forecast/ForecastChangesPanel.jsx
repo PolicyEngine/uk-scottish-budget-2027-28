@@ -5,7 +5,7 @@ import ChartTooltip, { TOOLTIP_PROPS } from "../ChartTooltip";
 import NotAvailable from "../NotAvailable";
 import SectionHeading from "../SectionHeading";
 import SeriesToggle from "../SeriesToggle";
-import SourceLink from "../SourceLink";
+import ForecastLink from "../ForecastLink";
 import ViewToggle from "../ViewToggle";
 import UnitLabel from "../households/UnitLabel";
 import { METHOD_ANCHORS } from "../methodology/anchors";
@@ -222,11 +222,12 @@ export default function ForecastChangesPanel({ forecasts, meta, yearLabel }) {
   const [view, setView] = useState("chart");
   const { earlier, latest, pending } = forecastPair(forecasts);
   const series = orderedSeries(forecasts);
-  const obr = meta?.forecast?.vintage?.replace(/^OBR (EFO )?/, "") ?? null;
+  const obr = meta?.forecast?.vintage?.match(/^OBR (?:EFO )?(.+)$/)?.[1] ?? null;
   const ourForecast = (
     <>
-      Our figures use the <SourceLink source="obr_efo_current">OBR&apos;s {obr ? `${obr} ` : ""}forecast</SourceLink>, not
-      these.
+      Our figures use the{" "}
+      <ForecastLink forecast={meta?.forecast}>{obr ? `OBR's ${obr} forecast` : (meta?.forecast?.vintage ?? "OBR's forecast")}</ForecastLink>,
+      not these.
     </>
   );
   const pairs = [];

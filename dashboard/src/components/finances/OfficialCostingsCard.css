@@ -95,7 +95,14 @@
    in the note): muted, as the household table's zero change and dash */
 .value-cell.is-zero,
 .value-cell.is-none {
-  color: var(--pe-gray-400);
+  /* gray-500, not 400: readable on white (WCAG AA) */
+  color: var(--pe-gray-500);
+}
+
+/* A row opens its policy's panel from the keyboard too */
+.comparison-table tbody tr[tabindex]:focus-visible {
+  outline: 2px solid var(--pe-teal-500);
+  outline-offset: -2px;
 }
 
 .comparison-table-note {

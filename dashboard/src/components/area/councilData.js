@@ -10,6 +10,7 @@
 // part would give the part back.
 import { buildChartCsv, CSV_SOURCE } from "../../utils/chartCsv";
 import { CHART_COLOURS } from "../../utils/chartTheme";
+import { shortNameOf } from "../../utils/policyDetails";
 import shapes from "../../lib/geo/councilShapes.json";
 
 export const COUNCIL_SHAPES = shapes;
@@ -88,6 +89,24 @@ export function councilValues(rows, selectedIds, year, metric) {
 /** Whether the table has any council figure for the year. */
 export const hasCouncilFigures = (rows, year) => (rows ?? []).some((row) => row.year === year);
 
+/**
+ * The selected policies with no council figures for the year (scored
+ * nationally but not run by council, or starting later): councilValues
+ * adds nothing for them, so the card and the CSV name them.
+ */
+export function withoutCouncilFigures(rows, selected, year) {
+  const have = new Set((rows ?? []).filter((row) => row.year === year).map((row) => row.measure_id));
+  return (selected ?? []).filter((measure) => !have.has(measure.id));
+}
+
+/** The line naming them: "Leaves out A and B, which have no council figures for 2027-28." */
+export function leftOutNote(left, yearLabel) {
+  if (!left.length) return null;
+  const names = left.map((m) => shortNameOf(m));
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `Leaves out ${list}, which ${left.length === 1 ? "has" : "have"} no council figures for ${yearLabel}.`;
+}
+
 // The scale: amber at a loss, light grey at no change, teal at a gain, each
 // half in RGB, symmetric round 0 and clamped at its ends, drawn in a
 // hundred steps (as the Autumn Budget 2026 map's scaleColour)
@@ -121,10 +140,10 @@ export function formatCouncilValue(value, metric) {
   return metric === "pct_change" ? `${sign}${shown}%` : `${sign}£${shown}`;
 }
 
-/** The scale's three labels: "−£50", "£0", "+£50" (or %). */
+/** The scale's three labels: "−£50 or less", "£0", "+£50 or more" (or %): its colours stop at the ends. */
 export function scaleLabels(metric) {
   const { extent } = COUNCIL_METRICS[metric];
-  return [formatCouncilValue(-extent, metric), formatCouncilValue(0, metric), formatCouncilValue(extent, metric)];
+  return [`${formatCouncilValue(-extent, metric)} or less`, formatCouncilValue(0, metric), `${formatCouncilValue(extent, metric)} or more`];
 }
 
 /** Councils by their figure, largest gain first; the withheld and those with no figure last, by name. */
@@ -155,7 +174,7 @@ export function councilSentence(values, metric, yearLabel) {
 }
 
 /** The CSV of the map and the table: "withheld" for a withheld council, never a number. */
-export function councilCsv(values, { metric, title, placeholder = false }) {
+export function councilCsv(values, { metric, title, placeholder = false, leftOut = null }) {
   const { unit, csvUnits, decimals } = COUNCIL_METRICS[metric];
   return buildChartCsv({
     title,
@@ -174,6 +193,7 @@ export function councilCsv(values, { metric, title, placeholder = false }) {
     notes: [
       values.some((v) => v.status === "withheld") &&
         "withheld: the figure rests on too few survey households to publish, or would give a withheld figure back",
+      leftOut,
       placeholder && "Placeholder figures: not results of the Scottish Budget 2027-28",
     ].filter(Boolean),
   });

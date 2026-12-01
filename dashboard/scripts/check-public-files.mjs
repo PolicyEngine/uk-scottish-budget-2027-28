@@ -168,7 +168,22 @@ export function checkFile(file, floors = FLOORS) {
 export function checkFolder(root, floors = FLOORS) {
   return files(root)
     .filter((p) => !p.endsWith(".gitkeep"))
-    .flatMap((p) => checkFile(p, floors));
+    .flatMap((p) => [...checkFile(p, floors), ...releaseForecastProblems(p)]);
+}
+
+/**
+ * On a released build (NEXT_PUBLIC_RELEASE=1), the Scottish Fiscal
+ * Commission's forecasts file must hold its new forecast: one still
+ * `pending` would leave Forecast changes saying the forecast is yet to come
+ * (scripts/sfc_forecasts.py fills it on the day; docs/RUNBOOK.md).
+ */
+export function releaseForecastProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
+  if (!release || !file.endsWith("sfc_forecasts.json")) return [];
+  const data = JSON.parse(readFileSync(file, "utf8"));
+  if (!data.pending) return [];
+  return [
+    `${file}: a released build needs the Commission's ${data.pending} forecast (run scripts/sfc_forecasts.py, or remove "pending" to release without it)`,
+  ];
 }
 
 // Run as a script (bun scripts/check-public-files.mjs), not imported by a test.

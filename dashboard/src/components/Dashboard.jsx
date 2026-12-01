@@ -383,7 +383,7 @@ export default function Dashboard({ data, forecasts = null }) {
                 placeholder shows instead (utils/bootView.js) */}
             {landing && <BootSkeleton viewTabs={VIEWS} />}
             <div className={`view-stage${landing ? " is-landing" : ""}`}>
-              {landing && <LandingPage onOpen={handleTabChange} provisionalWording={Boolean(meta.placeholder)} />}
+              {landing && <LandingPage onOpen={handleTabChange} provisionalWording={Boolean(meta.placeholder)} forecast={meta.forecast} />}
               {landing && <LandingBackdrop />}
               <div className="view-panels">
                 {VIEWS.filter(({ value }) => visited.includes(value)).map(({ value }) => (
@@ -418,6 +418,7 @@ export default function Dashboard({ data, forecasts = null }) {
                 returnFocus={aboutTabRef}
                 provisionalWording={Boolean(meta.placeholder)}
                 policyengine={meta.policyengine}
+                forecast={meta.forecast}
               />
             )}
           </div>

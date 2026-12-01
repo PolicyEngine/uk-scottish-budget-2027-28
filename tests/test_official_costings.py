@@ -1,0 +1,58 @@
+"""The costings file's optional column, official_post_behavioural_bn.
+
+The figures are synthetic, not the Commission's.
+"""
+
+import csv
+
+import pytest
+
+from scottish_budget.reconcile import ReconcileError, read_official
+
+COLUMNS = [
+    "measure_id",
+    "year",
+    "official_value_bn",
+    "official_post_behavioural_bn",
+    "official_source",
+    "basis",
+    "reason",
+    "cause",
+]
+
+
+def _write(tmp_path, **row):
+    path = tmp_path / "official.csv"
+    base = {"measure_id": "scp_increase", "year": "2027"}
+    with open(path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerow({**base, **row})
+    return path
+
+
+def test_the_figure_after_behaviour_rides_beside_the_static_one(tmp_path):
+    rows = read_official(
+        _write(
+            tmp_path,
+            official_value_bn="-0.25",
+            official_post_behavioural_bn="-0.2",
+            basis="static",
+        )
+    )
+    assert rows[0]["official_post_behavioural_bn"] == "-0.2"
+
+
+def test_a_figure_after_behaviour_alone_is_refused(tmp_path):
+    path = _write(tmp_path, official_post_behavioural_bn="-0.2")
+    with pytest.raises(ReconcileError, match="without official_value_bn"):
+        read_official(path)
+
+
+@pytest.mark.parametrize("text", ["−0.2", "1,200", "nan", "inf"])
+def test_a_figure_after_behaviour_must_be_a_plain_number(tmp_path, text):
+    path = _write(
+        tmp_path, official_value_bn="-0.25", official_post_behavioural_bn=text
+    )
+    with pytest.raises(ReconcileError, match="is not a number"):
+        read_official(path)

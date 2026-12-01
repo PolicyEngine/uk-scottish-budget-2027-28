@@ -47,11 +47,16 @@ export function cardPills(measure) {
   ].filter(Boolean);
 }
 
-/** A modelled card's "About this result": how the model takes it, and its basis note as a caveat. */
+/**
+ * A modelled card's "About this result": how the model takes it; then, as
+ * caveats, why its figure is not final yet where the file says (a measure
+ * still awaiting sign-off: combine keeps it provisional with no figure, and
+ * a reason), and its basis note.
+ */
 export function modellingInfo(measure) {
   return {
     how: [routeSentence(measure)],
-    caveats: [measure.basis_note],
+    caveats: [isModelled(measure) ? measure.reason : null, measure.basis_note],
   };
 }
 

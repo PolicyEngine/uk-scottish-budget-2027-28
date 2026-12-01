@@ -36,6 +36,8 @@ for tab in "${TABS[@]}"; do
   fi
   meta=$(grep -o '<meta name="robots"[^>]*>' "$body" || true)
   if [ "$BANNER_PREFIX" = RELEASE ]; then
+    # "ok" only when this page raised no failure
+    before=$failures
     if printf '%s' "$meta" | grep -q noindex || grep -qi '^x-robots-tag:.*noindex' "$headers"; then
       echo "FAIL $url: released build still carries noindex ($meta)"
       failures=$((failures + 1))
@@ -44,7 +46,7 @@ for tab in "${TABS[@]}"; do
       echo "FAIL $url: released build still shows the pre-release banner or title"
       failures=$((failures + 1))
     fi
-    echo "ok   $url"
+    if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
     continue
   fi
   if ! printf '%s' "$meta" | grep -q noindex || ! printf '%s' "$meta" | grep -q nofollow; then

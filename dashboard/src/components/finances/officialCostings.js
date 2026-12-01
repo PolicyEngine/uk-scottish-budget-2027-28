@@ -51,11 +51,17 @@ export function pctOfOfficial(pe, official) {
   return (pe / official) * 100;
 }
 
-/** The official basis in the legend's words: static, post-behavioural, or as written. */
+/**
+ * The official basis in the legend's words: static, post-behavioural, or
+ * as written. The costings file's `basis` says which figure
+ * `official_value_bn` is ("static" for a tax measure, "post-behavioural"
+ * where the Commission gives one figure); "static" is tested first, so
+ * "static; figure after behaviour beside" still reads static.
+ */
 export function basisKind(basis) {
   const text = String(basis ?? "").trim();
-  if (/behav/i.test(text)) return "post-behavioural";
   if (/static/i.test(text)) return "static";
+  if (/behav/i.test(text)) return "post-behavioural";
   return text || null;
 }
 
@@ -126,7 +132,8 @@ export function comparisonSentence(rows) {
     const [row] = paired;
     return `For ${row.name}, our static estimate is ${keep(formatBn(row.pe))} and ${costing} is ${keep(formatBn(row.official))}${heldText}.`;
   }
-  const gap = (row) => Math.abs(shownDifference(row.pe, row.official));
+  // Ranked and counted on the figures themselves, not their rounding
+  const gap = (row) => Math.abs(row.pe - row.official);
   const close = paired.filter((row) => gap(row) <= CLOSE_BN + 1e-9).length;
   const largest = paired.reduce((best, row) => (gap(row) > gap(best) ? row : best));
   const all = paired.length;

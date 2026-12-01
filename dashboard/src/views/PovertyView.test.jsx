@@ -58,6 +58,6 @@ describe("Poverty", () => {
     const tiles = screen.getByTestId("poverty-tiles");
     expect(tiles.textContent).toContain("25.0%");
     expect(tiles.textContent).toContain("24.0%");
-    expect(tiles.textContent).toContain("-1,000");
+    expect(tiles.textContent).toContain("−1,000");
   });
 });

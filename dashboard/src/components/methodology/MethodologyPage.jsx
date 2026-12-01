@@ -22,6 +22,7 @@ import FactList from "./FactList";
 import MethodGlossary from "./MethodGlossary";
 import MethodContents, { revealAnchor } from "./MethodContents";
 import { AnchorLink, ExternalLink, SourceLink, Topic } from "./MethodUi";
+import ForecastLink from "../ForecastLink";
 import { glossaryAnchor } from "./glossary";
 import { METHOD_ANCHORS } from "./anchors";
 import { isModelled, whyNotModelled } from "../policies/policyStatus";
@@ -223,6 +224,17 @@ export default function MethodologyPage({ meta, measures }) {
   const years = meta.years ?? [];
   const notModelled = measures.filter((measure) => !isModelled(measure));
   const notComputable = measures.filter((measure) => measure.status === "not-computable");
+  // The data's limits each measure's results.json entry names (caveats[]),
+  // each once with the measures it applies to; until the file carries them,
+  // the payments the data are not calibrated to
+  const caveats = [];
+  for (const measure of measures) {
+    for (const text of measure.caveats ?? []) {
+      const found = caveats.find((c) => c.text === text);
+      if (found) found.names.push(measure.name);
+      else caveats.push({ text, names: [measure.name] });
+    }
+  }
   const calculator = calculatorMeasures(measures);
   const engineLabel = meta.engine_label ?? `build ${meta.dataset}, policyengine-uk ${meta.policyengine_uk}`;
   const forecast = meta.forecast?.vintage ?? "OBR forecast";
@@ -297,7 +309,7 @@ export default function MethodologyPage({ meta, measures }) {
                   "Projection",
                   <>
                     Each year&apos;s figures are projected from 2024-25 on the{" "}
-                    <SourceLink id="obr_efo_current">{forecast}</SourceLink> forecast, which every simulation uses.
+                    <ForecastLink forecast={meta.forecast}>{forecast}</ForecastLink> forecast, which every simulation uses.
                   </>,
                 ],
                 [
@@ -321,7 +333,7 @@ export default function MethodologyPage({ meta, measures }) {
               items={[
                 [
                   "Checks",
-                  "The page reads one file of aggregates. Before every build, two checks (one in Python, one in JavaScript, on the same cases) refuse record identifiers, weights, area codes, an exact count of survey households, and any figure below its floor.",
+                  "The page reads one file of aggregates. Each figure resting on too few survey households is withheld when that file is written. Before every build, two checks (one in Python, one in JavaScript, on the same cases) refuse record identifiers, weights, area codes other than council areas', an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
                 ],
               ]}
             />
@@ -338,8 +350,9 @@ export default function MethodologyPage({ meta, measures }) {
                 items={Object.entries(meta.basis ?? {}).map(([key, value]) => [BASIS_LABELS[key] ?? key, value])}
               />
               <p className="method-lead" data-testid="basis-note">
-                Official costings include behavioural responses, so static figures differ from them, most for the top
-                income tax bands.
+                We compare our static figures with the Scottish Fiscal Commission&apos;s static costings, which it
+                publishes for tax measures. Its figures after behavioural responses, the ones in its headline tables,
+                show beside them and are not compared. For social security it publishes one figure.
               </p>
             </>
           }
@@ -417,7 +430,8 @@ export default function MethodologyPage({ meta, measures }) {
                   "Official costings",
                   <>
                     The <SourceLink id="sfc_costings">Scottish Fiscal Commission</SourceLink>&apos;s costings beside ours,
-                    once they are published. Theirs include behavioural responses; ours are static.
+                    once they are published: its static costing where it gives one, compared with ours, and its figure
+                    after behaviour beside it.
                   </>,
                 ],
               ]}
@@ -553,7 +567,7 @@ export default function MethodologyPage({ meta, measures }) {
                   "Forecast",
                   <>
                     Every simulation, with and without the measures, runs on the{" "}
-                    <SourceLink id="obr_efo_current">{forecast}</SourceLink> forecast, applied before the data load.
+                    <ForecastLink forecast={meta.forecast}>{forecast}</ForecastLink> forecast, applied before the data load.
                   </>,
                 ],
                 [
@@ -606,7 +620,7 @@ export default function MethodologyPage({ meta, measures }) {
           <Topic
             id={METHOD_ANCHORS.limits}
             title="What the figures leave out"
-            preview="Not modelled · Geography · Payments not calibrated · Not computable"
+            preview={`Not modelled · Geography · ${caveats.length > 0 ? "Data limits" : "Payments not calibrated"} · Not computable`}
           >
             <FactList
               items={[
@@ -615,12 +629,21 @@ export default function MethodologyPage({ meta, measures }) {
                   "Air Departure Tax, non-domestic rates, behaviour in property purchases, and spending other than cash payments to households.",
                   CircleSlash,
                 ],
-                ["Geography", "Scotland as a whole. Council results are not shown until the local data's fit is checked."],
                 [
-                  "Payments not calibrated",
-                  "Adult Disability Payment and Carer Support Payment: the data are not calibrated to Social Security Scotland's caseloads for these payments, so costs of changes to them may differ from official estimates.",
-                  HeartPulse,
+                  "Geography",
+                  localArea
+                    ? "Council results reweight the Scottish sample to each council, so differences between councils come out narrower than in official figures."
+                    : "Scotland as a whole. Council results are not shown until the local data's fit is checked.",
                 ],
+                ...(caveats.length > 0
+                  ? caveats.map((c) => ["Data limit", `${c.text} (${c.names.join(", ")})`, HeartPulse])
+                  : [
+                      [
+                        "Payments not calibrated",
+                        "Adult Disability Payment and Carer Support Payment: the data are not calibrated to Social Security Scotland's caseloads for these payments, so costs of changes to them may differ from official estimates.",
+                        HeartPulse,
+                      ],
+                    ]),
                 ...(notComputable.length > 0
                   ? [
                       [

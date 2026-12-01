@@ -70,7 +70,21 @@ describe("Methodology view", () => {
     expect(text).toContain("from the local-area file in the same release (local-build-test)");
     expect(text).toContain("in each of Scotland's 32 council areas is on the map");
     expect(text).toContain("A council figure resting on fewer than 3 survey households is withheld, as is one that would give a withheld figure back.");
-    expect(text).not.toContain("council results are not shown until");
+    // Nowhere on the page, in the Data section or the Limitations
+    expect(text).not.toMatch(/council results are not shown until/i);
+    expect(text).toContain("Council results reweight the Scottish sample to each council");
+  });
+
+  it("lists each data limit the measures carry once, with the measures it applies to", () => {
+    // Synthetic caveats, in results.json's measures[].caveats shape (#36)
+    const withCaveats = catalogue.measures.map((m, i) => (i < 2 ? { ...m, caveats: ["A synthetic data limit."] } : m));
+    render(<MethodologyPage meta={results.meta} measures={withCaveats} />);
+    const text = document.body.textContent;
+    expect(text).toContain(`A synthetic data limit. (${withCaveats[0].name}, ${withCaveats[1].name})`);
+    expect(text).not.toContain("Payments not calibrated");
+    cleanup();
+    render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />);
+    expect(document.body.textContent).toContain("Payments not calibrated");
   });
 
   it("links each not-computable measure to its card on the Policies tab", () => {

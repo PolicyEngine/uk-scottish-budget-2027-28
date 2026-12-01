@@ -42,8 +42,9 @@ export function revenueChartData(measures, years) {
         shown += 1;
       }
     }
-    // Rounded to remove floating-point noise only
-    point.netImpact = shown === 0 && point.withheld.length > 0 ? null : Math.round(net * 1e6) / 1e6;
+    // No net, never 0, when no selected policy has a figure for the year
+    // (withheld, or not computed); rounded to remove floating-point noise only
+    point.netImpact = shown === 0 ? null : Math.round(net * 1e6) / 1e6;
     return point;
   });
 }
@@ -69,9 +70,9 @@ export function revenueSentence(net, yearText, withheldCount = 0) {
       ? ` This leaves out ${withheldCount} withheld figure${withheldCount === 1 ? "" : "s"}.`
       : "";
   if (net == null || !Number.isFinite(net)) {
-    return withheldCount > 0 ? `In ${yearText}, every selected figure is withheld.` : null;
+    return withheldCount > 0 ? `In ${yearText}, every selected figure is withheld.` : `In ${yearText}, no selected policy has a figure yet.`;
   }
-  // The chart's own rounding (£m to the nearest £5m under £1bn, £bn to one
+  // The chart's own rounding (£m to the nearest £1m under £1bn, £bn to one
   // decimal), in words, so the text and the tooltip agree
   const amount = formatBnOrM(Math.abs(net)).replace(/m$/, " million").replace(/bn$/, " billion");
   if (Math.abs(net) < 0.0005) return `In ${yearText}, the selected policies change no revenue.${leftOut}`;

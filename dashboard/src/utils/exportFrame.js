@@ -3,9 +3,11 @@
  * away from the page: a header with the chart's title (with its year or
  * years) and a line saying what is shown (the policies, the Options
  * choices), the plot and its legend as the chart's own builder drew them,
- * at one scale, then the PolicyEngine logo at the bottom right: no source,
- * provisional or date line and no rule above the logo in the image (the
- * CSV keeps those facts as "#" lines).
+ * at one scale, then the PolicyEngine logo at the bottom right: no source
+ * or date line and no rule above the logo in the image (the CSV keeps
+ * those facts as "#" lines). While the figures are placeholders, the
+ * header's last line says so (the provisional label), so an image taken
+ * before release never passes for the Budget's figures.
  *
  * One path for every chart and the map: ChartDownloadMenu composes the
  * frame (downloadFrame) when a download runs and hands it to the format;
@@ -311,6 +313,13 @@ export async function frameSvg(built, frame, { logo } = {}) {
     y += SUBTITLE_SIZE * LINE + 6;
     parts.push(textBlock(subtitleLines, { x: PAD, y, size: SUBTITLE_SIZE, weight: 400, fill: CHART_COLOURS.axisTitle }));
     y += (subtitleLines.length - 1) * SUBTITLE_SIZE * LINE;
+  }
+  // While the figures are placeholders: the label, in the loss colour
+  if (frame.provisional) {
+    const lines = wrapLines(frame.provisional, inner, SUBTITLE_SIZE, 600);
+    y += SUBTITLE_SIZE * LINE + 6;
+    parts.push(textBlock(lines, { x: PAD, y, size: SUBTITLE_SIZE, weight: 600, fill: CHART_COLOURS.lossText }));
+    y += (lines.length - 1) * SUBTITLE_SIZE * LINE;
   }
   const plotTop = y + 20;
 
