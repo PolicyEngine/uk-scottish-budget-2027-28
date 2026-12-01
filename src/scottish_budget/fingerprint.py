@@ -47,18 +47,40 @@ def _ours(value, fn) -> bool:
     return module.startswith(PACKAGE) or module == fn.__module__
 
 
+def _names(code) -> list[str]:
+    """The names ``code`` uses, and those of the functions defined inside
+    it: a measure's nested ``formula`` calls helpers such as
+    ``formula_tools.call_formula`` that its outer function never names."""
+    names = list(code.co_names)
+    for const in code.co_consts:
+        if inspect.iscode(const):
+            names += _names(const)
+    return list(dict.fromkeys(names))
+
+
 def _function(fn, seen):
+    """``fn`` by its source, defaults, captured values and the package
+    globals it or its nested functions use. ``seen`` guards against a
+    cycle only: a function met again elsewhere (a second closure from the
+    same factory, with other captured values) is read again."""
     name = f"{fn.__module__}.{fn.__qualname__}"
-    if name in seen:
+    if id(fn) in seen:
         return name
-    seen.add(name)
+    seen.add(id(fn))
+    try:
+        return _read_function(fn, name, seen)
+    finally:
+        seen.discard(id(fn))
+
+
+def _read_function(fn, name, seen):
     module = fn.__module__ or ""
     if module.startswith(MEASURE_MODULES) and module in sys.modules:
         source = _source(sys.modules[module])
     else:
         source = _source(fn)
     used = {}
-    for global_name in fn.__code__.co_names:
+    for global_name in _names(fn.__code__):
         if global_name not in fn.__globals__:
             continue
         value = fn.__globals__[global_name]
@@ -124,14 +146,17 @@ def measure_fingerprint(measure) -> str:
     )
 
 
-# The code that builds the simulations, reads the survey households every
-# floor counts (``engine.survey_household_ids``), turns them into a
-# partial's figures and floors them, and the measure types it runs.
+# The code that builds the simulations on the forecast, reads the survey
+# households every floor counts (``engine.survey_household_ids``), turns
+# them into a partial's figures and floors them, the measure types it runs
+# and the policy years.
 PIPELINE_MODULES = (
     "scottish_budget.engine",
+    "scottish_budget.forecast",
     "scottish_budget.models",
     "scottish_budget.national",
     "scottish_budget.publication",
+    "scottish_budget.years",
 )
 
 
@@ -139,12 +164,14 @@ def pipeline_fingerprint() -> str:
     """A digest of the code that computes and floors a partial's figures,
     and of the floors, so partials made under other rules are refused."""
     from scottish_budget.publication import FLOORS_FILE
+    from scottish_budget.years import YEARS_FILE
 
     body = {
         name: Path(importlib.util.find_spec(name).origin).read_text()
         for name in PIPELINE_MODULES
     }
     body["floors"] = FLOORS_FILE.read_text()
+    body["years"] = YEARS_FILE.read_text()
     return _digest(body)
 
 

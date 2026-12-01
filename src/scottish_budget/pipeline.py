@@ -106,8 +106,11 @@ def _status(m: Measure) -> tuple[str, str | None]:
     if m.placeholder:
         return "placeholder", None
     if not_computable_reason(m) is not None:
-        # Out of placeholder but nothing to run yet (G1 not finished): no
-        # partial is expected and no figure is shown, never a £0 cost.
+        # Out of placeholder but nothing to run (G1 not finished, or only a
+        # baseline change): no partial is expected and no figure is shown,
+        # never a £0 cost.
+        if m.reform.has_custom_baseline():
+            return "pending", "Not run: the measure changes only its baseline."
         return "pending", "Not run yet: no parameter values or modifier."
     return "provisional", None
 
@@ -261,18 +264,21 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
     # Read before the run, so it is what the run was made from.
     fingerprint = partial_fingerprint(m)
     partial = run_measure(m, dataset_path)
-    if not any(partial.get("any_change", {}).values()):
-        raise CombineError(
-            f"{measure_id} changes no Scottish household's net income by "
-            "more than £1 in any policy year: check its values (G1) before "
-            "it is run again."
-        )
     partial["versions"] = installed_versions()
     partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{measure_id}.json"
     path.write_text(json.dumps(partial, indent=2) + "\n")
     return path
+
+
+def changes_nobody(partial: dict) -> bool:
+    """True when the run moves no Scottish household's net income by more
+    than £1 in any policy year. That is most often values left at current
+    law at G1 (such a measure belongs in the ledger as a trap row), so it is
+    flagged by ``generate`` and in the receipt; it is not refused, since a
+    real measure that small still has figures."""
+    return "any_change" in partial and not any(partial["any_change"].values())
 
 
 PACKAGE_ID = "package"
@@ -684,6 +690,9 @@ def combine(
         "dataset_sha256": engine["dataset_sha256"],
         "measures_scored": [m.id for m in scored],
         "not_yet_run": [m.id for m in not_yet_run],
+        "changes_nobody": [
+            m.id for m in scored if changes_nobody(partials[m.id])
+        ],
         "placeholders_dropped": dropped,
         "official_costings": {
             "path": repo_path(official),
@@ -700,5 +709,5 @@ def combine(
 
 def write(results: dict, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(results_text(results))
+    path.write_text(results_text(results), encoding="utf-8")
     return path

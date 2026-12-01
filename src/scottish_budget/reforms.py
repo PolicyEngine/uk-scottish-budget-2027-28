@@ -536,6 +536,13 @@ def not_computable_reason(m: Measure) -> str | None:
     if blocking_limits(m.data_limits):
         return "a data limit makes it not computable"
     if not (m.reform.parameter_changes or m.reform.is_structural()):
+        if m.reform.has_custom_baseline():
+            # The package run and the example households score against
+            # current law, so a baseline-only change has nothing to score.
+            return (
+                "it changes only its baseline, and the package run and the "
+                "example households score against current law"
+            )
         return "it has no parameter values and no modifier yet"
     return None
 

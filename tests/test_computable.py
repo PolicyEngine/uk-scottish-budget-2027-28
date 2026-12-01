@@ -131,7 +131,14 @@ def test_a_blocking_data_limit_keeps_a_measure_out_of_every_run(
     )
 
 
-def test_run_one_refuses_a_run_that_changes_nobody(monkeypatch, tmp_path):
+def test_a_run_that_changes_nobody_is_written_and_flagged(
+    monkeypatch, tmp_path, capsys
+):
+    """Flagged, not refused (Max's review of #36): values left at current
+    law at G1 are the usual cause, but a real measure that small still has
+    figures, and refusing it would stop the final file."""
+    from scottish_budget import cli
+
     _registry(monkeypatch, _real(starter_basic_thresholds={}))
     monkeypatch.setattr(pipeline, "installed_versions", lambda: {})
     monkeypatch.setattr(
@@ -142,9 +149,21 @@ def test_run_one_refuses_a_run_that_changes_nobody(monkeypatch, tmp_path):
             "any_change": {str(y): False for y in POLICY_YEARS},
         },
     )
-    with pytest.raises(pipeline.CombineError, match="changes no Scottish"):
-        pipeline.run_one("starter_basic_thresholds", out_dir=tmp_path)
-    assert not (tmp_path / "starter_basic_thresholds.json").exists()
+    code = cli.main(
+        [
+            "generate",
+            "--reforms",
+            "starter_basic_thresholds",
+            "--partial-dir",
+            str(tmp_path),
+        ]
+    )
+    assert code == 0
+    written = json.loads(
+        (tmp_path / "starter_basic_thresholds.json").read_text()
+    )
+    assert pipeline.changes_nobody(written)
+    assert "changes no Scottish household" in capsys.readouterr().err
 
     monkeypatch.setattr(
         national,
@@ -155,7 +174,33 @@ def test_run_one_refuses_a_run_that_changes_nobody(monkeypatch, tmp_path):
         },
     )
     path = pipeline.run_one("starter_basic_thresholds", out_dir=tmp_path)
-    assert path.exists()
+    assert not pipeline.changes_nobody(json.loads(path.read_text()))
+    # Partials from before the flag existed carry no ``any_change``.
+    assert not pipeline.changes_nobody({"budgetary_impact": []})
+
+
+def test_a_baseline_only_measure_says_why_it_is_not_run(monkeypatch):
+    """The package run and the example households score against current
+    law, so a measure that changes only its baseline is not run, and its
+    reason says so (Max's review of #36)."""
+    path = "gov.hmrc.income_tax.rates.scotland.rates[1].rate"
+    m = reforms.measure("starter_basic_thresholds")
+    baseline_only = dataclasses.replace(
+        m,
+        placeholder=False,
+        reform=m.reform.model_copy(
+            update={
+                "parameter_changes": {},
+                "baseline_parameter_changes": {path: {"2027": 0.2}},
+            }
+        ),
+    )
+    reason = reforms.not_computable_reason(baseline_only)
+    assert "only its baseline" in reason
+    assert pipeline._status(baseline_only) == (
+        "pending",
+        "Not run: the measure changes only its baseline.",
+    )
 
 
 def _frame(n=400, change=0.0):

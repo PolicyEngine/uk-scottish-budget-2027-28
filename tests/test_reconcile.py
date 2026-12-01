@@ -129,3 +129,19 @@ def test_a_value_that_is_not_a_number_is_named(tmp_path):
     )
     with pytest.raises(ReconcileError, match="line 2: official_value_bn"):
         read_official(path)
+
+
+@pytest.mark.parametrize("value", ["nan", "NaN", "inf", "-Infinity"])
+def test_a_value_that_is_not_finite_is_refused(tmp_path, value):
+    path = _write(
+        tmp_path,
+        [
+            {
+                "measure_id": "starter_basic_thresholds",
+                "year": "2027",
+                "official_value_bn": value,
+            }
+        ],
+    )
+    with pytest.raises(ReconcileError, match="is not a number"):
+        read_official(path)

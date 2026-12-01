@@ -350,6 +350,20 @@ def test_a_partial_g2_lists_the_measures_not_yet_run(day):
     assert {c["measure_id"] for c in results["winners_losers"]} == {"package"}
     assert receipt["not_yet_run"] == ["scp_increase"]
     assert receipt["measures_scored"] == ["starter_basic_thresholds"]
+    assert receipt["changes_nobody"] == []
+
+
+def test_the_receipt_lists_a_run_that_changes_nobody(day):
+    flat = _partial("starter_basic_thresholds")
+    flat["any_change"] = {"2027": False, "2028": False}
+    (day / "starter_basic_thresholds.json").write_text(json.dumps(flat))
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
+    )
+    _, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert receipt["changes_nobody"] == ["starter_basic_thresholds"]
 
 
 def test_a_partial_g2_before_the_package_has_run(day):

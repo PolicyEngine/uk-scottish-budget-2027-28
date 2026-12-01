@@ -17,6 +17,7 @@ has no behaviour in it.
 """
 
 import csv
+import math
 from pathlib import Path
 
 from scottish_budget.reforms import CAUSES, MEASURES
@@ -73,8 +74,8 @@ def read_official(path) -> list[dict]:
             problems.append(f"line {i}: unknown cause {cause!r}")
         value = (row.get("official_value_bn") or "").strip()
         try:
-            if value:
-                float(value)
+            if value and not math.isfinite(float(value)):
+                raise ValueError(value)
         except ValueError:
             problems.append(
                 f"line {i}: official_value_bn {value!r} is not a number "

@@ -80,6 +80,16 @@ def _generate(args) -> int:
         return 2
     path = run_one(args.reforms, args.dataset, args.partial_dir or PARTIAL_DIR)
     print(json.dumps({"partial": repo_path(path)}))
+    from scottish_budget.pipeline import changes_nobody
+
+    if changes_nobody(json.loads(path.read_text())):
+        print(
+            f"warning: {args.reforms} changes no Scottish household's net "
+            "income by more than £1 in any policy year. Check its values "
+            "(G1): a measure equal to current law belongs in the ledger as "
+            "a trap row (in_baseline=True).",
+            file=sys.stderr,
+        )
     return 0
 
 
@@ -122,6 +132,12 @@ def _combine(args) -> int:
                 **(
                     {"not_yet_run": receipt["not_yet_run"]}
                     if receipt.get("not_yet_run")
+                    else {}
+                ),
+                # Runs that move nobody's income by more than £1 (G1 check).
+                **(
+                    {"changes_nobody": receipt["changes_nobody"]}
+                    if receipt.get("changes_nobody")
                     else {}
                 ),
             }
