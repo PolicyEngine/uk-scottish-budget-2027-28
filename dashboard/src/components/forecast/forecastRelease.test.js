@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   identifierKeyProblems,
-  releaseFlagFromEnvFiles,
   releaseForecastProblems,
   releaseOutlookProblems,
   releaseResultsProblems,
@@ -88,7 +87,7 @@ describe("the guard's other checks", () => {
       { id: "b", status: "provisional", budgetary_impact: [{ year: 2027, value_bn: 0.1 }] },
       { id: "c", status: "placeholder", placeholder: false, budgetary_impact: null },
     ];
-    const path = file({ meta: { status: "published" }, measures, winners_losers: [], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}] }, "results.json");
+    const path = file({ meta: { status: "published" }, measures, winners_losers: [], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] }, "results.json");
     const problems = releaseResultsProblems(path, true);
     expect(problems).toEqual(
       expect.arrayContaining([
@@ -100,12 +99,20 @@ describe("the guard's other checks", () => {
     expect(releaseResultsProblems(path, false)).toEqual([]);
   });
 
-  it("reads the release flag from the env files Next loads, in Next's order", () => {
-    const dir = mkdtempSync(join(tmpdir(), "env-"));
-    expect(releaseFlagFromEnvFiles(dir)).toBeUndefined();
-    writeFileSync(join(dir, ".env.production"), "NEXT_PUBLIC_RELEASE=1\n");
-    expect(releaseFlagFromEnvFiles(dir)).toBe("1");
-    writeFileSync(join(dir, ".env.production.local"), 'NEXT_PUBLIC_RELEASE="0"\n');
-    expect(releaseFlagFromEnvFiles(dir)).toBe("0");
+  it("passes a final file with a measure held for a model change, and refuses gaps", () => {
+    const published = { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] };
+    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] };
+    const measures = [
+      published,
+      { id: "held", status: "pending", budgetary_impact: null },
+      { id: "ledger", status: "ledger", budgetary_impact: null },
+      { id: "nc", status: "not-computable", budgetary_impact: null },
+    ];
+    const final = file({ meta: { status: "published" }, measures, ...filled }, "results.json");
+    expect(releaseResultsProblems(final, true)).toEqual([]);
+    const noHouseholds = file({ meta: { status: "published" }, measures, ...filled, households: [] }, "results.json");
+    expect(releaseResultsProblems(noHouseholds, true)).toEqual([expect.stringContaining("households is empty")]);
+    const nothing = file({ meta: { status: "published" }, measures: measures.slice(1), ...filled }, "results.json");
+    expect(releaseResultsProblems(nothing, true)).toEqual([expect.stringContaining("no published measure")]);
   });
 });

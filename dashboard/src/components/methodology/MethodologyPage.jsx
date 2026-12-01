@@ -384,7 +384,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Checks",
-                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the same cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
+                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the shared cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor. On a released build the JavaScript check also refuses results, forecasts or an outlook that are not final.",
                 ],
               ]}
             />
@@ -657,7 +657,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 The counts are of <Term id="surveyHouseholds">survey households</Term>: the model&apos;s data hold
                 several records for each. A change rests on those whose income changes by more than £1 a year, or, where
                 none does, on every survey household in the cell. A share needs that many on every side (those who gain, lose or see little
-                change), since each side can be had from the others.
+                change), since each side can be had from the others; a side with no one in it needs none. A cell is also
+                withheld where it would give a withheld one back by subtraction from the cells around it.
               </p>
               <p className="method-rule">
                 A withheld figure reads &ldquo;withheld&rdquo;, never zero or blank, and a total leaves it out and says

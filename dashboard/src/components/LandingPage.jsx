@@ -57,11 +57,11 @@ export function LandingIntro({ headingId, provisional, note = null, forecast = n
         Estimates from <SourceLink source="policyengine_uk_model" />{" "}of how
         Scottish Budget 2027-28 measures affect the Scottish Government&rsquo;s
         revenue and the incomes of households in Scotland across the income
-        distribution, set against current law. Costings are our own; the
+        distribution, set against current law. The figures are our own; the
         economic forecast is the <ForecastLink forecast={forecast} />.
       </p>
       {note && <p className="landing-intro landing-intro-note">{note}</p>}
-      {provisional}
+      {typeof provisional === "string" ? <p className="publication-provisional">{provisional}</p> : provisional}
     </div>
   );
 }

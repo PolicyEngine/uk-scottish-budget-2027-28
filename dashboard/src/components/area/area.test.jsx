@@ -148,6 +148,10 @@ describe("the council map card", () => {
     fireEvent.keyDown(path, { key: "Enter" });
     expect(screen.getByRole("dialog", { name: "City of Edinburgh, 2027-28" })).toBeTruthy();
     expect(document.querySelector("svg.council-map-svg").getAttribute("role")).toBe("group");
+    // Escape closes it and hands focus back to the council that opened it
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "City of Edinburgh, 2027-28" })).toBeNull();
+    expect(document.activeElement).toBe(path);
   });
 
   it("shows every council as a table, withheld last and in words", () => {

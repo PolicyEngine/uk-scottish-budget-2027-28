@@ -149,3 +149,16 @@ def test_refuses_a_workbook_that_drops_a_forecast_in_the_file(tmp_path):
         "January 2026",
         "December 2026",
     ]
+
+
+def test_refuses_last_times_workbook_while_a_forecast_is_pending(tmp_path):
+    before = {
+        "forecasts": [
+            {"label": "January 2026", "url": None},
+            {"label": "December 2026", "url": None},
+        ],
+        "pending": "March 2027",
+    }
+    book = workbook(tmp_path / "book.xlsx")
+    with pytest.raises(ValueError, match="still waits for March 2027"):
+        sfc_forecasts.build(book, before, url="https://new.test/")

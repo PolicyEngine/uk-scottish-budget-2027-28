@@ -139,7 +139,7 @@ export default function ChildPovertyCard({ rows = [], years, year }) {
           ? {
               chartRef,
               name: `child-poverty-${basis}`,
-              exportOptions: { title: `${title}, ${basisLabel(basis).toLowerCase()}`, logo: CHART_LOGO },
+              exportOptions: { title: `${title} (relative poverty), ${basisLabel(basis).toLowerCase()}`, logo: CHART_LOGO },
               csv: () => povertyCsv(points, basis),
             }
           : null

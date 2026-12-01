@@ -57,7 +57,7 @@ export function povertySentence(point, basis) {
 
 export function povertyCsv(points, basis) {
   return buildChartCsv({
-    title: `Child poverty in Scotland, ${basisLabel(basis).toLowerCase()}, all measures together`,
+    title: `Child poverty in Scotland (relative poverty), ${basisLabel(basis).toLowerCase()}, all measures together`,
     units: "rates as shares of children (0 to 1); change in percentage points; children",
     columns: [
       { key: "label", label: "Year" },

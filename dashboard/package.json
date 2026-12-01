@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "bun scripts/check-public-files.mjs && next build",
+    "build": "bun --no-env-file scripts/check-public-files.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "check-public": "bun scripts/check-public-files.mjs"
+    "check-public": "bun --no-env-file scripts/check-public-files.mjs"
   },
   "dependencies": {
     "@policyengine/ui-kit": "0.12.0",

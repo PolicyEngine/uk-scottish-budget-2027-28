@@ -123,7 +123,7 @@ export function laterRevenueNote(net, later) {
 export function revenueCsv(data, measures, { placeholder = false } = {}) {
   return buildChartCsv({
     title: "Net effect of the selected policies on Scottish Government revenue",
-    units: "£ billion a year; positive values are revenue for the Scottish Government, negative values are costs",
+    units: "£ billion a year: the static change in households' net income, sign reversed; positive values are revenue for the Scottish Government, negative values are costs",
     source: CSV_SOURCE,
     columns: [
       { key: "fiscal_year", label: "Fiscal year" },

@@ -162,7 +162,7 @@ export function comparisonCsv(rows, { title, placeholder = false } = {}) {
       { key: "name", label: "Policy" },
       { key: "pe", label: "Ours, static (£bn)", decimals: 4 },
       { key: "official", label: "Scottish Fiscal Commission (£bn)", decimals: 4 },
-      { key: "difference", label: "Difference, ours minus official (£bn)", decimals: 4 },
+      { key: "difference", label: "Difference, ours minus official, each to the nearest £1m (£bn)", decimals: 4 },
       { key: "afterBehaviour", label: "Scottish Fiscal Commission after behaviour (£bn)", decimals: 4 },
       { key: "basis", label: "Official basis" },
       { key: "source", label: "Official source" },

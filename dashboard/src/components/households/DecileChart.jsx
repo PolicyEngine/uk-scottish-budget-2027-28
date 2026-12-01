@@ -45,9 +45,9 @@ const tooltipFormat = (kind) =>
 export function DecileTick({ x, y, payload, withheld, narrow = false }) {
   const decile = Number(payload?.value);
   const isWithheld = withheld.has(decile);
-  // On a phone a decile is narrower than the word: an even decile's word
-  // drops a line when its neighbour is withheld too, so the two never overlap
-  const drop = narrow && decile % 2 === 0 && (withheld.has(decile - 1) || withheld.has(decile + 1)) ? 12 : 0;
+  // On a phone a decile is narrower than the word: a short mark instead,
+  // with the word in its title and the card's note naming the deciles
+  const mark = narrow ? "–" : "withheld";
   return (
     <g transform={`translate(${x},${y})`} className={isWithheld ? "decile-tick is-withheld" : "decile-tick"}>
       {isWithheld && <title>{`Income decile ${decile}: withheld, as it rests on too few survey households`}</title>}
@@ -58,14 +58,14 @@ export function DecileTick({ x, y, payload, withheld, narrow = false }) {
           phone, "withheld" under decile 10 ran past the card's edge) */}
       {isWithheld && (
         <text
-          dy={26 + drop}
-          dx={decile === 10 ? 6 : decile === 1 ? -6 : 0}
-          textAnchor={decile === 10 ? "end" : decile === 1 ? "start" : "middle"}
+          dy={26}
+          dx={narrow ? 0 : decile === 10 ? 6 : decile === 1 ? -6 : 0}
+          textAnchor={narrow ? "middle" : decile === 10 ? "end" : decile === 1 ? "start" : "middle"}
           fontSize={11}
           fontStyle="italic"
           fill={CHART_COLOURS.tick}
         >
-          withheld
+          {mark}
         </text>
       )}
     </g>
@@ -109,7 +109,7 @@ export default function DecileChart({ points, metric, activeCount, highlight = n
             axisLine={AXIS_LINE}
             tickLine={false}
             interval={0}
-            height={withheld.size ? (narrow ? 72 : 60) : 44}
+            height={withheld.size ? 60 : 44}
             label={{ value: "Income decile", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
           />
           <YAxis
