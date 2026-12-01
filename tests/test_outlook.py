@@ -69,6 +69,14 @@ def projections(flip_year=None, flipped=()):
     return json.loads(json.dumps({"meta": meta, "years": years}))
 
 
+def real_projections():
+    """As ``run_projections`` records a run on the certified file."""
+    saved = projections()
+    del saved["meta"]["synthetic"]
+    saved["meta"]["runtime_dataset_sha256"] = outlook.DATA_BUILD.sha256
+    return saved
+
+
 def test_weighted_median_and_gini():
     assert outlook.wmedian([1, 2, 3], [1, 1, 1]) == 2
     assert outlook.wmedian([1, 2, 3], [1, 1, 10]) == 3
@@ -194,15 +202,23 @@ def test_a_synthetic_file_is_a_placeholder_and_a_real_run_is_not():
     unflagged = projections()
     del unflagged["meta"]["synthetic"]
     assert outlook.build_outlook(unflagged)["meta"]["placeholder"] is True
-    # As run_projections records a run on the certified file.
-    real = projections()
-    del real["meta"]["synthetic"]
-    real["meta"]["runtime_dataset_sha256"] = outlook.DATA_BUILD.sha256
-    meta = outlook.build_outlook(real)["meta"]
+    meta = outlook.build_outlook(real_projections())["meta"]
     assert meta["placeholder"] is False
     assert meta["status"] == outlook.STATUS
     assert "notice" not in meta
     assert meta["forecast"]["vintage"]
+
+
+# What the page's release check (dashboard/scripts/check-public-files.mjs,
+# #32) accepts, and nothing else: written out here, not read from the
+# module, so changing the writer's constant fails this file, not the release.
+RELEASED_STATUS = "pre-measures outlook"
+
+
+def test_a_real_run_carries_exactly_what_the_release_check_accepts():
+    meta = outlook.build_outlook(real_projections())["meta"]
+    assert meta["status"] == RELEASED_STATUS
+    assert meta["placeholder"] is False
 
 
 def test_the_committed_outlook_is_current():
@@ -215,3 +231,13 @@ def test_the_committed_outlook_is_current():
     )
     assert outlook.public_problems(doc) == []
     assert doc["meta"]["placeholder"] is False, "a synthetic file is committed"
+    assert doc["meta"]["status"] == RELEASED_STATUS
+    # A released page refuses an outlook on another forecast than the
+    # results': on a switch, re-run it (or delete it) with the results.
+    results = json.loads(
+        (ROOT / "dashboard" / "public" / "data" / "results.json").read_text()
+    )
+    assert (
+        doc["meta"]["forecast"]["vintage"]
+        == results["meta"]["forecast"]["vintage"]
+    ), "the outlook and results.json are on different forecasts"

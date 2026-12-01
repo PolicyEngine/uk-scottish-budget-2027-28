@@ -20,7 +20,7 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
   - the dataset and its SHA-256;
   - the forecast fingerprint (`fingerprint.forecast_fingerprint()`, which covers the overlay and the baseline layer it carries);
   - digests of the code that made them.
-- `build_outlook` refuses projections from another engine, dataset, forecast or run code. `tests/test_outlook.py::test_the_committed_outlook_is_current` fails when the committed file is stale.
+- `build_outlook` refuses projections from another engine, dataset, forecast or run code. `tests/test_outlook.py::test_the_committed_outlook_is_current` fails when the committed file is stale, or on another forecast than `results.json`'s.
 
 **When to run it again:**
 - `make outlook` after a bundle change, any change to the forecast overlay or the baseline layer (including a switch of forecast), or a change to the run code.
@@ -43,7 +43,7 @@ The overlay is `forecast/obr_october_2026.json` (`FORECAST_FILE` in `scottish_bu
 **If María switches to the Commission's forecast:**
 1. Fill `forecast/sfc_december_2026.json` once the Commission publishes on 3 December. It is the OBR file with the Commission's series emptied: average earnings and CPI first (as METHOD says); confirm which series it publishes. Replace the null values with its calendar-year growth rates, and fill `source_url` and `files`.
 2. Switch `FORECAST_FILE` to it. `tests/test_forecast_files.py` refuses a file with an empty value.
-3. Run `make outlook` (about 20 minutes), then the measures on the same forecast.
+3. Run `make outlook` (about 20 minutes) and commit the new `dashboard/public/data/outlook.json`, all before the measures' runs on the same forecast. If it cannot be run in time, delete the committed file instead and release without the outlook. The page keeps its placeholders while the file is missing. A file left on the OBR forecast would be refused on a release, since its vintage differs from `results.json`'s.
 
 `scripts/make_sfc_skeleton.py` rewrites the skeleton from the OBR file. Run it whenever the OBR file changes before the skeleton is filled; a test fails until the two agree.
 
@@ -69,7 +69,7 @@ Every cell has `value` and `survey_households`, a band (`10–29` or `30+`, or `
 - **Group totals:** when one group's rate is withheld, the other groups in that year and measure go with it, so the total cannot give it back.
 
 `meta` gives:
-- `status` and `placeholder`. A file not made from a run on the certified data (a test's synthetic projections, or any projections without the run's dataset SHA-256) is `placeholder: true`, with "synthetic" in `status` and `notice`. The page's release check refuses it, and also refuses a file whose forecast vintage is missing or differs from `results.json`'s;
+- `status` and `placeholder`. A real run's file has `status` "pre-measures outlook" and `placeholder: false`. A released page accepts nothing else (`dashboard/scripts/check-public-files.mjs`, from #32), and `tests/test_outlook.py` pins both values. A file not made from a run on the certified data (a test's synthetic projections, or any projections without the run's dataset SHA-256) is `placeholder: true`, with "synthetic" in `status` and `notice`. The release check also refuses a file whose forecast vintage is missing or differs from `results.json`'s;
 - the years (`{year, label}`), the price base and the deflators;
 - the poverty line;
 - the forecast (`vintage`, `source_url`, `fingerprint`);
