@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import OfficialCostingsChart, { fitName } from "./OfficialCostingsChart";
+import { approxTextWidth } from "../../utils/chartTheme";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
 import HeadlineTiles, { revenueTile } from "./HeadlineTiles";
 import OfficialCostingsCard from "./OfficialCostingsCard";
@@ -206,6 +208,31 @@ describe("official costings comparison", () => {
     const row = within(table).getByText("Measure B").closest("tr");
     expect(within(row).getAllByText("withheld")).toHaveLength(2);
     expect(within(table).getAllByRole("row")).toHaveLength(3);
+  });
+});
+
+describe("the comparison chart on a phone", () => {
+  it("cuts a long name to its room with an ellipsis, and leaves a short one", () => {
+    expect(fitName("Short", 100, 12, approxTextWidth)).toBe("Short");
+    const cut = fitName("A very long policy name that cannot fit", 100, 12, approxTextWidth);
+    expect(cut.endsWith("…")).toBe(true);
+    expect(approxTextWidth(cut, 12)).toBeLessThanOrEqual(100);
+  });
+
+  it("keeps a long name beside its difference, and whole in the row's label", () => {
+    const name = "Synthetic measure with a name too long for a phone's row beside its difference";
+    const rows = [{ id: "a", name, pe: -0.3, official: -0.2, peWithheld: false }];
+    const media = (query) => ({ matches: query === "(max-width: 768px)", media: query, addEventListener() {}, removeEventListener() {} });
+    const spy = vi.spyOn(window, "matchMedia").mockImplementation(media);
+    try {
+      render(<OfficialCostingsChart rows={rows} yearLabel="2027-28" />);
+      const shown = document.querySelector(".mrl-svg-name").textContent;
+      expect(shown.endsWith("…")).toBe(true);
+      expect(name.startsWith(shown.slice(0, -1).trimEnd())).toBe(true);
+      expect(document.querySelector(".obr-dumbbell-row").getAttribute("aria-label")).toContain(name);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

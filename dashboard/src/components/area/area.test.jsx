@@ -154,6 +154,44 @@ describe("the council map card", () => {
     expect(document.activeElement).toBe(path);
   });
 
+  it("leaves Escape on another control to that control", () => {
+    render(
+      <>
+        <button type="button">Year</button>
+        <CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />
+      </>,
+    );
+    fireEvent.keyDown(document.querySelector(`path[data-code="${EDINBURGH}"]`), { key: "Enter" });
+    const other = screen.getByRole("button", { name: "Year" });
+    other.focus();
+    fireEvent.keyDown(other, { key: "Escape" });
+    expect(screen.getByRole("dialog", { name: "City of Edinburgh, 2027-28" })).toBeTruthy();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("gives focus to the council when a tapped council's card closes from inside", () => {
+    render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
+    const path = document.querySelector(`path[data-code="${EDINBURGH}"]`);
+    fireEvent.click(path);
+    const close = within(screen.getByRole("dialog", { name: "City of Edinburgh, 2027-28" })).getByRole("button", { name: "Close" });
+    close.focus();
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(path);
+  });
+
+  it("keeps focus on a council whose own Enter closes the card a search opened", () => {
+    render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
+    const search = screen.getByRole("searchbox", { name: "Search or select a council area" });
+    fireEvent.change(search, { target: { value: "edinb" } });
+    fireEvent.click(within(search.closest(".search-container")).getByRole("button", { name: /City of Edinburgh/ }));
+    const path = document.querySelector(`path[data-code="${EDINBURGH}"]`);
+    path.focus();
+    fireEvent.keyDown(path, { key: "Enter" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(path);
+  });
+
   it("shows every council as a table, withheld last and in words", () => {
     render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
     fireEvent.click(screen.getByRole("button", { name: /^Options:/ }));

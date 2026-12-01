@@ -127,7 +127,8 @@ function ChartDownloadMenu({ formats: formatsProp, download, chartTitle, period,
     setBusy(format);
     try {
       const frame = downloadFrame({
-        title: chartTitle ?? download?.exportOptions?.title,
+        // A card's own export title wins: it can say more than the card's (relative poverty, the forecasts' source)
+        title: download?.exportOptions?.title ?? chartTitle,
         period,
         policies: context.policies,
         selection: cardSelection(rootRef.current),

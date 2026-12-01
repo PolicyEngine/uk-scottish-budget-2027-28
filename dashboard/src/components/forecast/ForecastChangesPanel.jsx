@@ -21,6 +21,7 @@ import {
   useNarrowViewport,
 } from "../../utils/chartTheme";
 import { chartMotion } from "../../utils/chartMotion";
+import { PublishedDownloads } from "../../utils/downloadContext";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import {
   SERIES_INFO,
@@ -232,44 +233,48 @@ export default function ForecastChangesPanel({ forecasts, meta, yearLabel }) {
   );
   const pairs = [];
   for (let i = 0; i < series.length; i += 2) pairs.push(series.slice(i, i + 2));
+  // The Commission's figures as published: their downloads carry no
+  // provisional label from our results, nor the policies selected
   return (
-    <div className="results-container" data-testid="forecast-changes">
-      <SectionHeading
-        id="outlook-forecast"
-        icon="trend"
-        title={
-          latest
-            ? `The Scottish Fiscal Commission's ${earlier.label} and ${latest.label} forecasts`
-            : "The Scottish Fiscal Commission's economy forecasts"
-        }
-        subtitle={
-          latest ? (
-            <>
-              Growth by financial year (the unemployment rate as a level) in the Commission&apos;s headline economy forecasts, its {latest.label} forecast
-              beside its {earlier.label} one. {ourForecast}
-            </>
-          ) : (
-            <>
-              Growth by financial year (the unemployment rate as a level) in the Commission&apos;s {earlier ? `${earlier.label} ` : ""}headline economy
-              forecasts.{pending ? ` Its ${pending} forecast, published with the Budget on 3 December, goes beside it.` : ""}{" "}
-              {ourForecast}
-            </>
-          )
-        }
-      />
-      {series.length === 0 ? (
-        <section className="report-section charts-grid">
-          <NotAvailable kind="pending" height={280} />
-        </section>
-      ) : (
-        pairs.map((pair) => (
-          <section key={pair.map((s) => s.key).join("-")} className="report-section charts-grid">
-            {pair.map((s) => (
-              <ForecastCard key={s.key} data={forecasts} series={s} yearLabel={yearLabel} view={view} onViewChange={setView} meta={meta} />
-            ))}
+    <PublishedDownloads>
+      <div className="results-container" data-testid="forecast-changes">
+        <SectionHeading
+          id="outlook-forecast"
+          icon="trend"
+          title={
+            latest
+              ? `The Scottish Fiscal Commission's ${earlier.label} and ${latest.label} forecasts`
+              : "The Scottish Fiscal Commission's economy forecasts"
+          }
+          subtitle={
+            latest ? (
+              <>
+                Growth by financial year (the unemployment rate as a level) in the Commission&apos;s headline economy forecasts, its {latest.label} forecast
+                beside its {earlier.label} one. {ourForecast}
+              </>
+            ) : (
+              <>
+                Growth by financial year (the unemployment rate as a level) in the Commission&apos;s {earlier ? `${earlier.label} ` : ""}headline economy
+                forecasts.{pending ? ` Its ${pending} forecast, published with the Budget on 3 December, goes beside it.` : ""}{" "}
+                {ourForecast}
+              </>
+            )
+          }
+        />
+        {series.length === 0 ? (
+          <section className="report-section charts-grid">
+            <NotAvailable kind="pending" height={280} />
           </section>
-        ))
-      )}
-    </div>
+        ) : (
+          pairs.map((pair) => (
+            <section key={pair.map((s) => s.key).join("-")} className="report-section charts-grid">
+              {pair.map((s) => (
+                <ForecastCard key={s.key} data={forecasts} series={s} yearLabel={yearLabel} view={view} onViewChange={setView} meta={meta} />
+              ))}
+            </section>
+          ))
+        )}
+      </div>
+    </PublishedDownloads>
   );
 }

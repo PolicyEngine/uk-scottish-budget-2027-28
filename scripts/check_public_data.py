@@ -309,7 +309,10 @@ def check_file(path: Path, floors=None) -> list[str]:
     elif path.suffix == ".csv":
         # Lines end at \n or \r only, as in the JavaScript twin: U+2028
         # and the like stay inside a cell.
-        reader = csv.DictReader(io.StringIO(text, newline=""))
+        # A leading byte-order mark dropped, as in the JavaScript twin
+        reader = csv.DictReader(
+            io.StringIO(text.removeprefix("\ufeff"), newline="")
+        )
         for field in reader.fieldnames or []:
             if field.lower() in FORBIDDEN:
                 problems.append(f"{path}: column {field}")
@@ -389,9 +392,16 @@ def identifier_key_problems(path: Path) -> list[str]:
     rule."""
     problems = []
 
-    def check(key, where):
-        if ID_KEY.search(key) and key.lower() not in FORBIDDEN:
+    # A name on the guards' own list is check_file's to refuse, unless the
+    # header is not the first row check_file reads (under "#" lines)
+    def check(key, where, everything=False):
+        listed = key.lower() in FORBIDDEN
+        if ID_KEY.search(key) and not listed:
             problems.append(f"{where}.{key}: identifier")
+        elif everything and listed:
+            problems.append(
+                f'{where}.{key}: identifier or weight under "#" lines'
+            )
 
     if path.suffix == ".json":
 
@@ -406,12 +416,20 @@ def identifier_key_problems(path: Path) -> list[str]:
 
         visit(_read_json(path), str(path))
     elif path.suffix == ".csv":
-        lines = path.read_text(encoding="utf-8-sig").splitlines()
-        header = next(
-            (ln for ln in lines if ln and not ln.startswith("#")), ""
+        # The header as check_file's reader reads it (lines end at \n or
+        # \r only), under any "#" lines
+        text = path.read_text(encoding="utf-8").removeprefix("\ufeff")
+        rows = [
+            r
+            for r in csv.reader(io.StringIO(text, newline=""))
+            if r and r != [""]
+        ]
+        at = next(
+            (i for i, r in enumerate(rows) if not r[0].startswith("#")),
+            None,
         )
-        for key in next(csv.reader([header]), []):
-            check(key.strip(), str(path))
+        for key in rows[at] if at is not None else []:
+            check(key.strip(), str(path), everything=at > 0)
     return problems
 
 

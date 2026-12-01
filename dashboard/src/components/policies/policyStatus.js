@@ -19,7 +19,11 @@ export const MODELLED_STATUSES = new Set(["placeholder", "provisional", "publish
 export const isModelled = (measure) => Boolean(measure.displayable) || MODELLED_STATUSES.has(measure.status);
 
 /** A status in plain words; an unknown one as "Status not stated", never its code. */
-export const statusLabel = (measure) => STATUS_LABEL[measure.status] ?? "Status not stated";
+export function statusLabel(measure) {
+  // Pending is a model change only on that route; on another it has not been run (no values yet)
+  if (measure.status === "pending" && measure.route !== "needs-pe-uk-first") return "Not run yet";
+  return STATUS_LABEL[measure.status] ?? "Status not stated";
+}
 
 /**
  * Why a measure is not modelled, in the registry's own public words: its

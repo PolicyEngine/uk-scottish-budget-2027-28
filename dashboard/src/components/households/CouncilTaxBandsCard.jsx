@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartCard from "../ChartCard";
 import NotAvailable from "../NotAvailable";
+import Note from "../Note";
 import { TOOLTIP_PROPS } from "../ChartTooltip";
 import UnitLabel from "./UnitLabel";
 import { decileTickFormat } from "./DecileChart";
@@ -21,6 +22,7 @@ import { chartMotion } from "../../utils/chartMotion";
 import { buildChartCsv, fiscalYear } from "../../utils/chartCsv";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import { formatChangeGbp } from "../../utils/format";
+import { MethodLink } from "../../utils/methodLink";
 
 const INFO = {
   shows:
@@ -54,11 +56,12 @@ export function bandCsv(rows, year) {
   });
 }
 
-function BandTick({ x, y, payload, withheld, index, visibleTicksCount }) {
+export function BandTick({ x, y, payload, withheld, index, visibleTicksCount, narrow = false }) {
   const isWithheld = withheld.has(payload?.value);
-  // At either end of the axis the word keeps inside the plot
-  const first = index === 0;
-  const last = visibleTicksCount !== undefined && index === visibleTicksCount - 1;
+  // At either end of the axis the word keeps inside the plot; on a phone a
+  // band is narrower than the word, so a short mark, which the note explains
+  const first = !narrow && index === 0;
+  const last = !narrow && visibleTicksCount !== undefined && index === visibleTicksCount - 1;
   return (
     <g transform={`translate(${x},${y})`}>
       {isWithheld && <title>{`Band ${payload.value}: withheld, as it rests on too few survey households`}</title>}
@@ -74,7 +77,7 @@ function BandTick({ x, y, payload, withheld, index, visibleTicksCount }) {
           fontStyle="italic"
           fill={CHART_COLOURS.tick}
         >
-          withheld
+          {narrow ? "–" : "withheld"}
         </text>
       )}
     </g>
@@ -122,7 +125,7 @@ export default function CouncilTaxBandsCard({ cells = [], year }) {
           ? {
               chartRef,
               name: `council-tax-bands-${year.year}`,
-              exportOptions: { title, logo: CHART_LOGO },
+              exportOptions: { title, logo: CHART_LOGO, notes: withheld.size ? [`Withheld: band ${[...withheld].join(", ")}, so no bar.`] : [] },
               csv: () => bandCsv(rows, year.year),
             }
           : null
@@ -138,7 +141,7 @@ export default function CouncilTaxBandsCard({ cells = [], year }) {
             <CartesianGrid {...GRID_PROPS} />
             <XAxis
               dataKey="band"
-              tick={<BandTick withheld={withheld} />}
+              tick={<BandTick withheld={withheld} narrow={narrow} />}
               axisLine={AXIS_LINE}
               tickLine={false}
               interval={0}
@@ -166,6 +169,14 @@ export default function CouncilTaxBandsCard({ cells = [], year }) {
         </ResponsiveContainer>
       ) : (
         <NotAvailable kind="pending" height={200} />
+      )}
+      {withheld.size > 0 && (
+        <div data-testid="bands-withheld-note">
+          <Note>
+            Withheld{narrow ? " (marked –)" : ""}: band {[...withheld].join(", ")}. A withheld band rests on too few
+            survey households, so it has no bar (<MethodLink anchor="disclosure">disclosure</MethodLink>).
+          </Note>
+        </div>
       )}
     </ChartCard>
   );

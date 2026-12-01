@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  checkFolder,
   identifierKeyProblems,
   releaseForecastProblems,
   releaseOutlookProblems,
@@ -81,6 +82,23 @@ describe("the guard's other checks", () => {
     expect(identifierKeyProblems(file({ rows: [{ council_code: "x" }] }, "y.json"))).toEqual([]);
   });
 
+  it("reads a CSV header as Python's csv module does, the Python twin's cases too", () => {
+    // tests/test_withheld_values.py has the same three files
+    const csv = (name, text) => {
+      const dir = mkdtempSync(join(tmpdir(), "csv-"));
+      writeFileSync(join(dir, name), text);
+      return checkFolder(dir);
+    };
+    // A byte-order mark before a column on the guards' list
+    expect(csv("bom.csv", "\ufeffhousehold_id,year\n1,2027\n")).toEqual([expect.stringContaining("column household_id")]);
+    // A column on the list under a "#" line
+    expect(csv("note.csv", "# note,x\nhousehold_id,year\n1,2027\n")).toEqual([
+      expect.stringContaining('household_id: identifier or weight under "#" lines'),
+    ]);
+    // A quote that closes mid-field: the field reads x_household_id
+    expect(csv("quote.csv", '"x_household"_id,c\n1,2\n')).toEqual([expect.stringContaining("x_household_id: identifier")]);
+  });
+
   it("refuses unfinished rows and empty package tables on a released build", () => {
     const measures = [
       { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
@@ -104,7 +122,9 @@ describe("the guard's other checks", () => {
     const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] };
     const measures = [
       published,
-      { id: "held", status: "pending", budgetary_impact: null },
+      { id: "held", status: "pending", route: "needs-pe-uk-first", budgetary_impact: null },
+      // Computed, awaiting sign-off: listed with no figures
+      { id: "unsigned", status: "provisional", route: "dashboard-param", budgetary_impact: null },
       { id: "ledger", status: "ledger", budgetary_impact: null },
       { id: "nc", status: "not-computable", budgetary_impact: null },
     ];
@@ -114,5 +134,24 @@ describe("the guard's other checks", () => {
     expect(releaseResultsProblems(noHouseholds, true)).toEqual([expect.stringContaining("households is empty")]);
     const nothing = file({ meta: { status: "published" }, measures: measures.slice(1), ...filled }, "results.json");
     expect(releaseResultsProblems(nothing, true)).toEqual([expect.stringContaining("no published measure")]);
+  });
+
+  it("refuses a pending measure that is not held for a model change, and any other status", () => {
+    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] };
+    const measures = [
+      { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
+      // Not run: no parameter values yet, or a baseline change only (#36)
+      { id: "unrun", status: "pending", route: "dashboard-param", reason: "Not run yet: no parameter values or modifier.", budgetary_impact: null },
+      { id: "draft", status: "draft", budgetary_impact: null },
+      { id: "cased", status: "Published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
+      { id: "empty", status: "published", budgetary_impact: null },
+    ];
+    const problems = releaseResultsProblems(file({ meta: { status: "published" }, measures, ...filled }, "results.json"), true);
+    expect(problems).toEqual([
+      expect.stringContaining("measure unrun is pending but has not been run (route dashboard-param)"),
+      expect.stringContaining("measure draft is draft"),
+      expect.stringContaining("measure cased is Published"),
+      expect.stringContaining("measure empty is published without figures"),
+    ]);
   });
 });

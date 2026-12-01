@@ -92,10 +92,14 @@ export function forecastSentence(data, series, yearLabel) {
   if (!row) return null;
   if (!latest) return `${series.label}, ${row.year}: ${formatPct(row.earlier)} in the ${earlier.label} forecast.`;
   if (row.earlier === null) return `${series.label}, ${row.year}: ${formatPct(row.latest)} in the ${latest.label} forecast.`;
-  const same = formatPct(row.latest) === formatPct(row.earlier);
-  return same
-    ? `${series.label}, ${row.year}: ${formatPct(row.latest)} in the ${latest.label} forecast, the same as in ${earlier.label}.`
-    : `${series.label}, ${row.year}: ${formatPct(row.latest)} in the ${latest.label} forecast, against ${formatPct(row.earlier)} in ${earlier.label}.`;
+  // "The same" only for equal figures; figures that only round alike say so
+  if (row.latest === row.earlier) {
+    return `${series.label}, ${row.year}: ${formatPct(row.latest)} in the ${latest.label} forecast, the same as in ${earlier.label}.`;
+  }
+  if (formatPct(row.latest) === formatPct(row.earlier)) {
+    return `${series.label}, ${row.year}: ${formatPct(row.latest)} in the ${latest.label} forecast and in ${earlier.label}, each rounded to one decimal place.`;
+  }
+  return `${series.label}, ${row.year}: ${formatPct(row.latest)} in the ${latest.label} forecast, against ${formatPct(row.earlier)} in ${earlier.label}.`;
 }
 
 /** Notes on the years that are outturn, not forecast, one per forecast that has one. */

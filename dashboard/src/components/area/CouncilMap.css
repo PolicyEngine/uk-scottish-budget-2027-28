@@ -371,8 +371,11 @@
     align-items: stretch;
   }
 
+  /* Relative, not static: the card holds its Close button, off the zoom buttons */
   .council-card {
-    position: static;
+    position: relative;
+    top: auto;
+    left: auto;
     width: auto;
     max-width: none;
     margin-top: 8px;

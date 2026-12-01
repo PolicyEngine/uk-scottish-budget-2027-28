@@ -9,7 +9,7 @@ import { DECILE_METRICS, decileCsv, decileHasEffect, decilePoints, decileSentenc
 import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import { drawnNames, exportLegendItems, legendMembership, noFigureReason } from "../../utils/legendMembership";
 import { CHART_LOGO } from "../../utils/chartLogo";
-import { CHART_COLOURS } from "../../utils/chartTheme";
+import { CHART_COLOURS, useNarrowViewport } from "../../utils/chartTheme";
 import { MethodLink } from "../../utils/methodLink";
 
 // The address keeps the choice when it is not the default (?decile=relative)
@@ -79,7 +79,10 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
   const netLabel = activeCount > 1 ? "Net change" : undefined;
   const key = useMeasureKey(members, netLabel);
   const published = cells.some((c) => c.year === year.year);
-  const anyWithheld = points.some((p) => p.withheld);
+  const withheldDeciles = points.filter((p) => p.withheld).map((p) => p.decile);
+  const anyWithheld = withheldDeciles.length > 0;
+  // On a phone the chart marks a withheld decile "–", not "withheld" (DecileTick)
+  const narrow = useNarrowViewport();
   const title = `Impact by income decile, ${year.label}`;
   const sentence = published ? decileSentence(points, kind) : null;
   const controls = (
@@ -110,7 +113,7 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
             ...(activeCount > 1 ? [{ color: CHART_COLOURS.net, label: "Net change", type: "line" }] : []),
           ],
           logo: CHART_LOGO,
-          notes: anyWithheld ? [`Withheld: income decile ${points.filter((p) => p.withheld).map((p) => p.decile).join(", ")}, so no bar and no net change.`] : [],
+          notes: anyWithheld ? [`Withheld: income decile ${withheldDeciles.join(", ")}, so no bar and no net change.`] : [],
         },
         csv: () => decileCsv(points, selected, { metric, year: year.year }),
         image: activeCount > 0,
@@ -145,8 +148,9 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
       {published && anyWithheld && (
         <div data-testid="withheld-note">
           <Note>
-            A decile marked withheld rests on too few survey households for at least one selected policy, so it has no
-            bar and no net change (<MethodLink anchor="disclosure">disclosure</MethodLink>).
+            Withheld{narrow ? " (marked –)" : ""}: income decile {withheldDeciles.join(", ")}. A withheld decile rests on
+            too few survey households for at least one selected policy, so it has no bar and no net change (
+            <MethodLink anchor="disclosure">disclosure</MethodLink>).
           </Note>
         </div>
       )}

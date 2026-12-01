@@ -188,14 +188,17 @@ function walk(obj, where, problems, floors, key = null) {
   }
 }
 
-/** Rows of a CSV file as objects, with quoted fields, and the rows with more
- * cells than columns (`wide`). Blank lines are skipped, as Python's csv module
- * skips them. */
-function parseCsv(text) {
+/** A CSV file's rows as arrays of cells, as Python's csv module reads them:
+ * a quote opens a quoted field only at the field's start (elsewhere it is
+ * kept), lines end at \n or \r, and blank lines are skipped. A leading
+ * byte-order mark is dropped. */
+function csvRows(text) {
   const lines = [];
   let row = [];
   let field = "";
   let quoted = false;
+  let start = true;
+  text = text.replace(/^\ufeff/, "");
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (quoted) {
@@ -204,23 +207,35 @@ function parseCsv(text) {
         i++;
       } else if (c === '"') quoted = false;
       else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") {
+    } else if (c === '"' && start) {
+      quoted = true;
+      start = false;
+    } else if (c === ",") {
       row.push(field);
       field = "";
+      start = true;
     } else if (c === "\n" || c === "\r") {
       if (c === "\r" && text[i + 1] === "\n") i++;
       row.push(field);
       lines.push(row);
       row = [];
       field = "";
-    } else field += c;
+      start = true;
+    } else {
+      field += c;
+      start = false;
+    }
   }
   if (field !== "" || row.length) {
     row.push(field);
     lines.push(row);
   }
-  const [fields = [], ...rest] = lines.filter((r) => r.length > 1 || r[0] !== "");
+  return lines.filter((r) => r.length > 1 || r[0] !== "");
+}
+
+/** Rows of a CSV file as objects, and the rows with more cells than columns (`wide`). */
+function parseCsv(text) {
+  const [fields = [], ...rest] = csvRows(text);
   return {
     fields,
     rows: rest.map((r) => Object.fromEntries(fields.map((f, j) => [f, r[j] ?? ""]))),
@@ -367,8 +382,12 @@ const ID_KEY = /(^|_)(household|person|benunit)_id$/i;
 /** Keys that name a survey record's identifier, in a JSON file's objects or a CSV's header. */
 export function identifierKeyProblems(file) {
   const problems = [];
-  const check = (key, where) => {
-    if (ID_KEY.test(key) && !FORBIDDEN.has(key.toLowerCase())) problems.push(`${where}.${key}: identifier`);
+  // A name on the guards' own list is checkFile's to refuse, unless the
+  // header is not the first row checkFile reads (under "#" lines)
+  const check = (key, where, all = false) => {
+    const listed = FORBIDDEN.has(key.toLowerCase());
+    if (ID_KEY.test(key) && !listed) problems.push(`${where}.${key}: identifier`);
+    else if (all && listed) problems.push(`${where}.${key}: identifier or weight under "#" lines`);
   };
   if (file.endsWith(".json")) {
     const visit = (obj, where) => {
@@ -381,34 +400,43 @@ export function identifierKeyProblems(file) {
     };
     visit(readJson(file), file);
   } else if (file.endsWith(".csv")) {
-    const header = readFileSync(file, "utf8").replace(/^\ufeff/, "").split(/\r?\n/).find((line) => line && !line.startsWith("#")) ?? "";
-    // Quoted fields kept whole, as Python's csv module reads them
-    const keys = header.match(/("([^"]|"")*"|[^,]*)(,|$)/g) ?? [];
-    for (const key of keys) check(key.replace(/,$/, "").trim().replace(/^"|"$/g, "").replace(/""/g, '"'), file);
+    // The header as Python's csv module reads it, under any "#" lines
+    const rows = csvRows(readFileSync(file, "utf8"));
+    const at = rows.findIndex((r) => !r[0].startsWith("#"));
+    for (const key of rows[at] ?? []) check(key.trim(), file, at > 0);
   }
   return problems;
 }
 
 /**
  * On a released build, results.json's rows must be final too, not only its
- * envelope: no measure still a placeholder (flag or status) and no
- * provisional measure carrying figures; at least one published measure; and
- * the package tables, the example households and the income tax curve
- * filled (a final combine run without the package, or with --no-households,
- * would publish them empty). A measure held for a model change ("pending",
- * shown as "Needs a model change first") is final and passes.
+ * envelope. Each measure's status must be one a final combine writes
+ * (src/scottish_budget/pipeline.py): published with figures; provisional
+ * with none (computed, awaiting sign-off); not computable; recorded in the
+ * ledger; or pending because it needs a model change first (route
+ * needs-pe-uk-first). A pending measure on any other route has not been run
+ * (no parameter values yet, or a baseline change only), and anything else (a
+ * placeholder, an unknown or miscased status) is refused. At least one
+ * measure must be published, and the package tables, the example households
+ * and the income tax curve filled (a final combine run without the package,
+ * or with --no-households, would publish them empty).
  */
+const FINAL_STATUSES = new Set(["published", "provisional", "not-computable", "ledger", "pending"]);
 export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
   if (!release || !file.endsWith("results.json")) return [];
   const data = readJson(file);
   if (!data) return [];
   const problems = [];
   for (const m of data.measures ?? []) {
-    if (m.placeholder || m.status === "placeholder") {
+    const figures = Array.isArray(m.budgetary_impact);
+    if (m.placeholder || !FINAL_STATUSES.has(m.status)) {
       problems.push(`${file}: measure ${m.id} is ${m.status}${m.placeholder ? " (placeholder)" : ""} in a released build`);
-    }
-    if (m.status === "provisional" && Array.isArray(m.budgetary_impact)) {
+    } else if (m.status === "provisional" && figures) {
       problems.push(`${file}: measure ${m.id} is provisional but carries figures in a released build`);
+    } else if (m.status === "published" && !figures) {
+      problems.push(`${file}: measure ${m.id} is published without figures in a released build`);
+    } else if (m.status === "pending" && m.route !== "needs-pe-uk-first") {
+      problems.push(`${file}: measure ${m.id} is pending but has not been run (route ${m.route}): give it its values and run it, or move it to the ledger`);
     }
   }
   const scored = (data.measures ?? []).some((m) => Array.isArray(m.budgetary_impact) && m.status === "published");
@@ -493,13 +521,14 @@ export function releaseForecastProblems(file, release = process.env.NEXT_PUBLIC_
   ];
 }
 
-// Run as a script (bun scripts/check-public-files.mjs), not imported by a test.
+// Run as a script (node scripts/check-public-files.mjs), not imported by a test.
 const here = import.meta.url.startsWith("file:") ? fileURLToPath(import.meta.url) : null;
 if (here && process.argv[1] && resolve(process.argv[1]) === here) {
   // NEXT_PUBLIC_RELEASE as `next build` sees it: Next's own env loader, in
   // production mode, over the shell's environment. package.json runs this
-  // with `bun --no-env-file`, so Bun's loader (which reads .env, .env.local and
-  // the NODE_ENV file) never sets a different value first.
+  // with `node`, which reads no env file itself, as `next build` runs on
+  // node: Bun's own loader (.env, .env.local and the NODE_ENV file, unless
+  // a Bun that knows --no-env-file is told so) could set another value first.
   const { loadEnvConfig } = nextEnv;
   loadEnvConfig(fileURLToPath(new URL("../", import.meta.url)), false, { info: () => {}, error: console.error });
   const problems = checkFolder(fileURLToPath(new URL("../public/data/", import.meta.url)));

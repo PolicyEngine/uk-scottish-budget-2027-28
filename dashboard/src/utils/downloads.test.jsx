@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { DownloadContext, PACKAGE_POLICIES, PackageDownloads, useDownloadContext } from "./downloadContext";
+import { DownloadContext, PACKAGE_POLICIES, PackageDownloads, PublishedDownloads, useDownloadContext } from "./downloadContext";
 import { downloadFrame, frameSvg } from "./exportFrame";
 
 afterEach(cleanup);
@@ -20,6 +20,19 @@ describe("downloads of the package run", () => {
       </DownloadContext.Provider>,
     );
     expect(screen.getByTestId("context").textContent).toBe(`${PACKAGE_POLICIES} | Placeholder figures`);
+  });
+});
+
+describe("downloads of figures another body publishes", () => {
+  it("name no policies and carry no provisional label of ours", () => {
+    render(
+      <DownloadContext.Provider value={{ policies: "One selected policy", provisional: "Placeholder figures" }}>
+        <PublishedDownloads>
+          <Shows />
+        </PublishedDownloads>
+      </DownloadContext.Provider>,
+    );
+    expect(screen.getByTestId("context").textContent).toBe("null | null");
   });
 });
 

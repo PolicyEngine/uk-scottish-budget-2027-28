@@ -58,7 +58,8 @@ class ReconcileError(ValueError):
 
 
 def read_official(path) -> list[dict]:
-    with open(path, newline="", encoding="utf-8") as handle:
+    # utf-8-sig: Excel's "CSV UTF-8" starts the file with a byte-order mark
+    with open(path, newline="", encoding="utf-8-sig") as handle:
         rows = list(csv.DictReader(handle))
     known = {m.id for m in MEASURES}
     problems = []
@@ -68,7 +69,8 @@ def read_official(path) -> list[dict]:
                 f"line {i}: unknown measure {row.get('measure_id')!r}"
             )
         try:
-            year = int(row.get("year", ""))
+            # A short row leaves its missing cells None
+            year = int((row.get("year") or "").strip())
         except ValueError:
             year = None
         if year not in POLICY_YEARS:

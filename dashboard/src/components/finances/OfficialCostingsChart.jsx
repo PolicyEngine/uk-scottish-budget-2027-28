@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { approxTextWidth, CHART_COLOURS, fitTicks, ROW_RADIUS, TICK_STYLE, useNarrowViewport } from "../../utils/chartTheme";
+import { approxTextWidth, CHART_COLOURS, fitTicks, ROW_RADIUS, TICK_STYLE, tickTextWidth, useNarrowViewport } from "../../utils/chartTheme";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import useElementWidth from "../../hooks/useElementWidth";
 import { SVG_LABEL_INDENT, SvgMeasureLabel } from "../MeasureRowLabel";
@@ -30,6 +30,8 @@ export const OFFICIAL_COLOUR = CHART_COLOURS.obr;
 const GAP_COLOUR = CHART_COLOURS.axis;
 const PE_LABEL_COLOUR = CHART_COLOURS.gainText;
 const OFFICIAL_LABEL_COLOUR = CHART_COLOURS.obrText;
+// Grey text on a hovered or selected row's band: gray-600, as gray-500 there is under 4.5:1
+const OFFICIAL_LABEL_ON_BAND = CHART_COLOURS.axisTitle;
 const PE_RADIUS = 5;
 const OFFICIAL_RADIUS = 8;
 const BAND_PAD = 8;
@@ -64,6 +66,18 @@ export function dumbbellLegendItems(kind) {
     { color: PE_COLOUR, label: "Ours (static)", type: "dot" },
     { color: OFFICIAL_COLOUR, label: kind ? `Official costing (${kind})` : "Official costing", type: "ring" },
   ];
+}
+
+/**
+ * A policy's name cut to `room` px with an ellipsis: on a phone the name
+ * shares its line with the difference. The row's label, its tooltip and the
+ * table keep the whole name.
+ */
+export function fitName(name, room, fontSize, measure = tickTextWidth) {
+  if (measure(name, fontSize) <= room) return name;
+  let cut = name;
+  while (cut.length > 1 && measure(`${cut.trimEnd()}…`, fontSize) > room) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
 }
 
 /** A row's spoken summary. */
@@ -186,7 +200,7 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
       </g>
     );
   };
-  const missingLabel = (text, side, cx, cy, key) => (
+  const missingLabel = (text, side, cx, cy, key, colour = OFFICIAL_LABEL_COLOUR) => (
     <text
       key={key}
       className="obr-dumbbell-missing"
@@ -194,7 +208,7 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
       y={cy}
       dy="0.35em"
       textAnchor={side === "left" ? "end" : "start"}
-      fill={OFFICIAL_LABEL_COLOUR}
+      fill={colour}
       fontSize={12}
       fontStyle="italic"
     >
@@ -211,9 +225,14 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
     const decimals = rowDecimals(row.pe, row.official);
     const difference = shownDifference(row.pe, row.official, decimals);
     const background = rowBackground(row, index);
+    const greyText = background === CHART_COLOURS.hover || background === CHART_COLOURS.highlightBand ? OFFICIAL_LABEL_ON_BAND : OFFICIAL_LABEL_COLOUR;
     const bn = (value) => formatBn(value, decimals);
     const differenceText = row.peWithheld ? WITHHELD : difference === null ? "—" : formatDifference(difference, decimals);
     const centre = (plotLeft + plotRight) / 2;
+    // On a phone the name and the difference share a line: the name gives way
+    const nameText = narrow
+      ? fitName(row.name, width - 2 * BAND_PAD - SVG_LABEL_INDENT.full - chevron - tickTextWidth(differenceText, 12) - 12, fontSize)
+      : row.name;
 
     if (pePart && officialPart) {
       const xPe = x(row.xPe);
@@ -236,18 +255,19 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
       const peLeft = row.xPe < row.xOfficial || (row.xPe === row.xOfficial && row.xPe < 0);
       if (difference === 0) {
         const text = `${formatBn(row.pe)}, same`;
-        const cx = (xPe + xOfficial) / 2;
+        // Each side tested at the dot its label starts from, as valueLabel draws it
+        const from = (side) => (side === "left" ? Math.min(xPe, xOfficial) : Math.max(xPe, xOfficial));
         const outer = row.xPe < 0 ? "left" : "right";
-        const side = fits(text, outer, cx) ? outer : outer === "left" ? "right" : "left";
-        parts.push(valueLabel(text, side, side === "left" ? Math.min(xPe, xOfficial) : Math.max(xPe, xOfficial), cy, CHART_COLOURS.zeroLine, "same", background));
+        const side = fits(text, outer, from(outer)) ? outer : outer === "left" ? "right" : "left";
+        parts.push(valueLabel(text, side, from(side), cy, CHART_COLOURS.zeroLine, "same", background));
       } else {
         parts.push(
           valueLabel(bn(row.pe), peLeft ? "left" : "right", xPe, cy, PE_LABEL_COLOUR, "pe-label", background),
-          valueLabel(bn(row.official), peLeft ? "right" : "left", xOfficial, cy, OFFICIAL_LABEL_COLOUR, "official-label", background),
+          valueLabel(bn(row.official), peLeft ? "right" : "left", xOfficial, cy, greyText, "official-label", background),
         );
       }
     } else if (pct && row.noBase) {
-      parts.push(missingLabel(`Official costing ${formatBn(row.official)}: no % to show`, "right", plotLeft - labelGap, cy, "missing"));
+      parts.push(missingLabel(`Official costing ${formatBn(row.official)}: no % to show`, "right", plotLeft - labelGap, cy, "missing", greyText));
     } else if (pePart || officialPart) {
       const value = pePart ? row.xPe : row.xOfficial;
       const cx = x(value);
@@ -259,11 +279,11 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
         side === "right" ? cx + labelGap + approxTextWidth(text, 12) <= width - BAND_PAD - diffWidth : cx - labelGap - approxTextWidth(text, 12) >= 0;
       if (!room(otherSide, missingText) && room(labelSide, missingText) && room(otherSide, valueText)) [labelSide, otherSide] = [otherSide, labelSide];
       parts.push(
-        valueLabel(valueText, labelSide, cx, cy, pePart ? PE_LABEL_COLOUR : OFFICIAL_LABEL_COLOUR, "label", background),
-        missingLabel(missingText, otherSide, cx + (otherSide === "right" ? 2 : -2), cy, "missing"),
+        valueLabel(valueText, labelSide, cx, cy, pePart ? PE_LABEL_COLOUR : greyText, "label", background),
+        missingLabel(missingText, otherSide, cx + (otherSide === "right" ? 2 : -2), cy, "missing", greyText),
       );
     } else {
-      parts.push(missingLabel(row.peWithheld ? "Ours withheld" : "No figures", "right", plotLeft - labelGap, cy, "missing"));
+      parts.push(missingLabel(row.peWithheld ? "Ours withheld" : "No figures", "right", plotLeft - labelGap, cy, "missing", greyText));
     }
 
     if (officialPart) parts.push(<circle key="official-backing" className="obr-dumbbell-dot-move" cx={x(row.xOfficial)} cy={cy} r={OFFICIAL_RADIUS} fill={background} />);
@@ -321,11 +341,11 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
         {...rowHandlers(row.id, tooltip)}
       >
         <rect className="obr-dumbbell-hit" x={1} y={top + index * rowHeight + 1} width={width - 2} height={rowHeight - 2} rx={ROW_RADIUS} fill="transparent" />
-        {narrow && backing(BAND_PAD, nameY, approxTextWidth(row.name, fontSize) + SVG_LABEL_INDENT.full, background)}
+        {narrow && backing(BAND_PAD, nameY, tickTextWidth(nameText, fontSize) + SVG_LABEL_INDENT.full, background)}
         <g className="obr-dumbbell-name">
           <SvgMeasureLabel
             measure={row.measure ?? { id: row.id, name: row.name }}
-            name={row.name}
+            name={nameText}
             x={BAND_PAD}
             y={nameY}
             fontSize={fontSize}

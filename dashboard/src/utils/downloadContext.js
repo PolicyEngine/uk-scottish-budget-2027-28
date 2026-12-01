@@ -24,6 +24,15 @@ export function PackageDownloads({ children }) {
   return createElement(DownloadContext.Provider, { value: { ...context, policies: PACKAGE_POLICIES } }, children);
 }
 
+/**
+ * Around figures another body publishes (the Scottish Fiscal Commission's
+ * forecasts): their downloads name no policies and carry no provisional
+ * label, since neither the selection nor our results' status touches them.
+ */
+export function PublishedDownloads({ children }) {
+  return createElement(DownloadContext.Provider, { value: { policies: null, provisional: null } }, children);
+}
+
 /** "All 9 policies", one policy's name, or the names joined. */
 export function policiesLabel(selectedIds, policies) {
   if (!selectedIds?.length) return null;
