@@ -66,7 +66,7 @@ export default function MethodologyTab({ meta, measures, repoUrl, onOpenPolicy }
             Not modelled: Air Departure Tax, non-domestic rates, behaviour in property purchases, and spending other than cash
             payments to households.
           </li>
-          <li>Geography: Scotland as a whole. Council results are not shown until the local data fit is checked.</li>
+          <li>Geography: Scotland as a whole. Council results come from the local-area file in the same bundle, which reweights the Scottish sample to each council: differences between councils come out narrower than in official figures, and a council figure resting on fewer than 3 survey households is withheld.</li>
           <li>
             Adult Disability Payment and Carer Support Payment: the data are not calibrated to Social Security
             Scotland&apos;s caseloads for these payments, so costs of changes to them may differ from official estimates.
