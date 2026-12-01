@@ -18,10 +18,11 @@ microdata. This fails if any file under dashboard/public/data:
    digits, in either case, such as a council, ward, constituency or data
    zone) other than the 32 council codes of the reviewed
    reference-geography file, ``dashboard/src/lib/scottishCouncils.json``;
-   one of those anywhere but in the ``council_code`` field of a figure; a
-   row keyed on a council (``council_code``) that is not a figure with a
-   band; or a council row for the package, which beside the measures'
-   rows would give back a withheld one;
+   one of those anywhere but in the ``council_code`` field of a figure; or
+   a council row (one with ``council_code``) that is not a cell: its code
+   one of the 32, and a value with a band that reaches the cell floor or
+   withheld with a reason and no value, and not for the package, which
+   beside the measures' rows would give back a withheld one;
 4. is not JSON or CSV, or is a CSV with more cells in a row than columns.
 
 Usage: python scripts/check_public_data.py [folder]
@@ -61,6 +62,7 @@ COUNCIL_KEY = "council_code"
 BAND_MOST = {"<10": 9, "10–29": 29, "30+": float("inf")}
 FORBIDDEN = {
     "household_id",
+    "source_household_id",
     "person_id",
     "benunit_id",
     "household_weight",
@@ -98,6 +100,9 @@ HEADLINE_KEYS = (
     "taxpayers",
 )
 FIGURE_KEYS = ("n_records", "survey_households", "n_survey_households")
+# A council row is a cell whatever else it carries: any value on it needs a
+# band that reaches the cell floor.
+COUNCIL_VALUE_KEYS = (*VALUE_KEYS, *HEADLINE_KEYS)
 
 
 def _kind(keys, floors):
@@ -164,6 +169,31 @@ def _is_package(measure_id) -> bool:
     return str(measure_id or "").lower() == "package"
 
 
+def _council_row(get, keys, where, floors):
+    """Problems with one council row: it must be a cell on one of the 32
+    codes, shown with a band or withheld with a reason, and not the
+    package's. ``get(key)`` reads a field (None when absent or empty). The
+    JavaScript twin applies the same rule."""
+    problems = _figure(
+        get, keys, where, (floors["disclosure_floor"], COUNCIL_VALUE_KEYS)
+    )
+    if get(COUNCIL_KEY) not in COUNCIL_CODES:
+        problems.append(
+            f"{where}.{COUNCIL_KEY}: not one of the 32 council codes"
+        )
+    shown = [key for key in COUNCIL_VALUE_KEYS if get(key) is not None]
+    if get("withheld") is not None:
+        if shown:
+            problems.append(
+                f"{where}.{shown[0]}: a value on a withheld council row"
+            )
+    elif not shown:
+        problems.append(f"{where}: council row that is not a figure")
+    if _is_package(get("measure_id")):
+        problems.append(f"{where}: {PACKAGE_ROW}")
+    return problems
+
+
 def _walk(obj, where, problems, floors, key=None):
     if isinstance(obj, dict):
         for k, value in obj.items():
@@ -172,13 +202,10 @@ def _walk(obj, where, problems, floors, key=None):
             if _has_council_code(k):
                 problems.append(f"{where}.{k}: {OUTSIDE}")
             _walk(value, f"{where}.{k}", problems, floors, k)
-        kind = _kind(obj, floors)
-        if kind:
+        if COUNCIL_KEY in obj:
+            problems += _council_row(obj.get, obj, where, floors)
+        elif kind := _kind(obj, floors):
             problems += _figure(obj.get, obj, where, kind)
-        elif COUNCIL_KEY in obj:
-            problems.append(f"{where}: council row that is not a figure")
-        if COUNCIL_KEY in obj and _is_package(obj.get("measure_id")):
-            problems.append(f"{where}: {PACKAGE_ROW}")
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems, floors)
@@ -214,8 +241,6 @@ def check_file(path: Path, floors=None) -> list[str]:
                 problems.append(f"{path}: column {field}: {OUTSIDE}")
         fields = reader.fieldnames or []
         kind = _kind(fields, floors)
-        if not kind and COUNCIL_KEY in fields:
-            problems.append(f"{path}: council rows that are not figures")
         for i, row in enumerate(reader):
             # Cells past the header (csv puts them under None).
             if None in row:
@@ -227,15 +252,16 @@ def check_file(path: Path, floors=None) -> list[str]:
                 and field != COUNCIL_KEY
                 and _has_council_code(value or "")
             ]
-            if COUNCIL_KEY in fields and _is_package(row.get("measure_id")):
-                problems.append(f"{path} row {i}: {PACKAGE_ROW}")
-            if kind:
-                problems += _figure(
-                    lambda key, row=row: row.get(key) or None,
-                    fields,
-                    f"{path} row {i}",
-                    kind,
+
+            def get(key, row=row):
+                return row.get(key) or None
+
+            if COUNCIL_KEY in fields:
+                problems += _council_row(
+                    get, fields, f"{path} row {i}", floors
                 )
+            elif kind:
+                problems += _figure(get, fields, f"{path} row {i}", kind)
     else:
         problems.append(f"{path}: only .json and .csv are allowed")
     return problems
