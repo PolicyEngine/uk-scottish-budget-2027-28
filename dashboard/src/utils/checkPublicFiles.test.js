@@ -15,7 +15,7 @@ describe("public files guard", () => {
       const dir = mkdtempSync(join(tmpdir(), "public-guard-"));
       try {
         writeFileSync(join(dir, c.file), typeof c.content === "string" ? c.content : JSON.stringify(c.content));
-        const problems = checkFolder(dir);
+        const problems = checkFolder(dir, c.floors);
         expect(problems).toHaveLength(c.problems.length);
         for (const piece of c.problems) expect(problems.filter((p) => p.includes(piece))).toHaveLength(1);
       } finally {

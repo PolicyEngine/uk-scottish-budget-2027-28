@@ -19,10 +19,7 @@ LABEL = (
 
 def _fingerprint(measure_id):
     """What a run of the measure as the registry holds it records."""
-    return {
-        "measure": pipeline.measure_fingerprint(pipeline.measure(measure_id)),
-        "forecast": pipeline.forecast_fingerprint(),
-    }
+    return pipeline.partial_fingerprint(pipeline.measure(measure_id))
 
 
 def _partial(measure_id):
@@ -259,13 +256,9 @@ def test_computable_measure_without_a_partial_is_refused(day):
 def _package(measure_ids):
     p = _partial("package")
     p["measures"] = measure_ids
-    p["fingerprint"] = {
-        "measures": {
-            i: pipeline.measure_fingerprint(pipeline.measure(i))
-            for i in measure_ids
-        },
-        "forecast": pipeline.forecast_fingerprint(),
-    }
+    p["fingerprint"] = pipeline.package_fingerprint(
+        [pipeline.measure(i) for i in measure_ids]
+    )
     p["poverty"] = [
         {
             "measure_id": "package",
@@ -323,9 +316,13 @@ def test_a_package_over_other_measures_is_refused(day):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 
-def test_cells_below_the_floor_must_be_withheld(day):
+def test_a_higher_floor_refuses_a_band_under_it(day, monkeypatch):
+    """The floors are 3, but the checks follow whatever the floors file
+    says: at a cell floor of 10, a shown band cell under 10 is refused."""
+    from scottish_budget import publication
     from scottish_budget.publication import PublicationError
 
+    monkeypatch.setattr(publication, "DISCLOSURE_FLOOR", 10)
     (day / "package.json").write_text(
         json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
     )
@@ -412,6 +409,16 @@ def test_a_partial_from_before_a_correction_is_refused(day, monkeypatch):
         json.dumps(_partial("starter_basic_thresholds"))
     )
     pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_partials_under_other_rules_are_refused(day, monkeypatch):
+    """A change to the code that counts and floors the figures, or to the
+    floors file, leaves every partial made before it out of date."""
+    monkeypatch.setattr(pipeline, "pipeline_fingerprint", lambda: "another")
+    with pytest.raises(
+        pipeline.CombineError, match="starter_basic_thresholds, scp_increase"
+    ):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 
 def test_partials_on_another_forecast_are_refused(day, monkeypatch):

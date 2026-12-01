@@ -39,9 +39,11 @@ Pipeline (Python 3.13, [uv](https://docs.astral.sh/uv/)):
 
 ```
 uv sync --extra dev
-uv run pytest
+uv run --extra dev pytest
 uv run scottish-budget generate --placeholder   # writes dashboard/public/data/results.json
 ```
+
+Name the extras on every `uv run`: it syncs the environment to the extras it is given, so a bare `uv run pytest` drops the dev extra and cannot import pytest.
 
 Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A placeholder measure refuses to run. `make help` lists the shortcuts.
 

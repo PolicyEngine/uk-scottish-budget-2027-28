@@ -14,8 +14,8 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `forecast` | `{vintage, source_url}` | The forecast overlay |
 | `basis` | object | The declared basis (METHOD.md) |
 | `years` | list of `{year, label}` | Policy years, e.g. `{2027, "2027-28"}` |
-| `disclosure_floor` | int | Survey households (not Microcosm rows) below which a decile or band cell is withheld (10) |
-| `headline_floor` | int | Survey households below which a Scotland-wide figure is withheld (3): each measure's cost, and the winners and losers, poverty and rest-of-UK rows |
+| `disclosure_floor` | int | Survey households (not Microcosm rows) below which a decile or band cell is withheld (3, from `dashboard/src/lib/disclosureFloors.json`) |
+| `headline_floor` | int | Survey households below which a Scotland-wide figure is withheld (3, from the same file): each measure's cost, and the winners and losers, poverty and rest-of-UK rows |
 
 ## measures[]
 

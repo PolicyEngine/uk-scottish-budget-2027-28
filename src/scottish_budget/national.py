@@ -111,15 +111,19 @@ def survey_households(source, weight, change) -> int:
 
     Rows made from one survey household share its ``source`` id and count
     once (#22). A change rests on the households with weight whose net
-    income changes, as ``policyengine.disclosure`` counts support: a decile
-    where two survey households gain rests on those two, however many
-    others it holds. Where none changes, the value is 0 and rests on every
-    household with weight in the cell, so an empty or thin cell is still
-    withheld, never shown as 0. A row without weight counts for nothing.
+    income changes by more than £1 (``CHANGE_THRESHOLD_GBP``): as
+    ``policyengine.disclosure`` counts support, smaller changes count for
+    nothing. A decile where two survey households gain rests on those two,
+    however many others it holds or move by pennies. Where none changes by
+    more, the value rests on every household with weight in the cell, so
+    an empty or thin cell is still withheld, never shown as 0. A row
+    without weight counts for nothing.
     """
     source = np.asarray(source)
     present = np.asarray(weight, dtype=float) > 0
-    moved = present & (np.asarray(change, dtype=float) != 0)
+    moved = present & (
+        np.abs(np.asarray(change, dtype=float)) > CHANGE_THRESHOLD_GBP
+    )
     rows = moved if moved.any() else present
     return int(len(np.unique(source[rows])))
 
@@ -155,7 +159,12 @@ def remainder_partners(counts, movers, floor) -> set:
     changes, one set per cell) must then be none or at least ``floor``.
     While they are not, the shown cell with the fewest movers is withheld
     too, as ``policyengine.disclosure`` resolves a recoverable remainder.
-    ``counts`` are the cells' ``survey_households``.
+    If no shown cell has movers and they are still fewer than ``floor``,
+    the measure's movers are all in withheld cells: a cost published on a
+    lower floor than the cells' would give them back, and the cells
+    showing 0 would say where they are. So every cell is withheld. (With
+    the floors equal, the cost is then withheld too.) ``counts`` are
+    the cells' ``survey_households``.
     """
     under = {i for i, n in enumerate(counts) if n < floor}
     extra = set()
@@ -169,7 +178,7 @@ def remainder_partners(counts, movers, floor) -> set:
             if i not in under | extra and movers[i]
         ]
         if not shown:
-            return extra
+            return set(range(len(counts))) - under
         extra.add(min(shown, key=lambda i: (len(movers[i]), i)))
 
 
@@ -195,7 +204,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
             b["equiv_household_net_income"][scot], people_w
         )
         net = b["household_net_income"][scot]
-        moved = (w > 0) & (change != 0)
+        moved = (w > 0) & (np.abs(change) > CHANGE_THRESHOLD_GBP)
         year_cells, movers = [], []
         for d in range(1, 11):
             mask = decile == d
@@ -330,10 +339,12 @@ def by_council_tax_band(measure_id: str, base: dict, reform: dict) -> list:
         change = (r["household_net_income"] - b["household_net_income"])[scot]
         source = b["survey_household"][scot]
         band = b["council_tax_band"][scot]
+        moved = (w > 0) & (np.abs(change) > CHANGE_THRESHOLD_GBP)
+        year_cells, movers = [], []
         for name in BANDS:
             mask = band == name
             total = w[mask].sum()
-            cells.append(
+            year_cells.append(
                 {
                     "measure_id": measure_id,
                     "year": year,
@@ -349,6 +360,13 @@ def by_council_tax_band(measure_id: str, base: dict, reform: dict) -> list:
                     ),
                 }
             )
+            movers.append(set(source[mask & moved].tolist()))
+        # The bands add up to the package's change, which the measures'
+        # costs come close to: a withheld band must not come back.
+        counts = [c["n_survey_households"] for c in year_cells]
+        for i in remainder_partners(counts, movers, DISCLOSURE_FLOOR):
+            year_cells[i] = withhold(year_cells[i], VALUE_KEYS, PARTNER)
+        cells += year_cells
     return apply_floor(cells, DISCLOSURE_FLOOR)
 
 

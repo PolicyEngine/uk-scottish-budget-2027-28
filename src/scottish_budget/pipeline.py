@@ -35,6 +35,7 @@ from scottish_budget.engine import (
 from scottish_budget.fingerprint import (
     forecast_fingerprint,
     measure_fingerprint,
+    pipeline_fingerprint,
 )
 from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
@@ -149,8 +150,8 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                 seed = _seed(row["id"], year, decile)
                 # A household's gain is the government's cost.
                 gain = -sign * (seed % 200 + 1) / 4
-                # Illustrative: some top-decile cells rest on enough rows
-                # but too few survey households, to show a withheld cell.
+                # Illustrative: some top-decile cells rest on too few survey
+                # households, to show a withheld cell.
                 thin = decile == 10 and seed % 5 == 0
                 cells.append(
                     {
@@ -159,7 +160,7 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
                         "decile": decile,
                         "avg_change_gbp": round(gain, 2),
                         "pct_change": round(gain / 400, 3),
-                        "n_survey_households": 6 if thin else 150,
+                        "n_survey_households": 2 if thin else 150,
                     }
                 )
     return apply_floor(cells)
@@ -238,10 +239,7 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
             "statement and placeholder=False first (G1)."
         )
     # Read before the run, so it is what the run was made from.
-    fingerprint = {
-        "measure": measure_fingerprint(m),
-        "forecast": forecast_fingerprint(),
-    }
+    fingerprint = partial_fingerprint(m)
     partial = run_measure(m, dataset_path)
     partial["versions"] = installed_versions()
     partial["fingerprint"] = fingerprint
@@ -274,10 +272,7 @@ def run_package(
     measures = package_measures(provisional)
     if not measures:
         raise CombineError("No measure to run as a package.")
-    fingerprint = {
-        "measures": {m.id: measure_fingerprint(m) for m in measures},
-        "forecast": forecast_fingerprint(),
-    }
+    fingerprint = package_fingerprint(measures)
     partial = engine_package(measures, dataset_path)
     partial["versions"] = installed_versions()
     partial["provisional"] = provisional
@@ -359,27 +354,40 @@ def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
     ]
 
 
+def partial_fingerprint(m) -> dict:
+    """What a run of ``m`` is made from: its definition, the forecast, and
+    the code that computes and floors its figures."""
+    return {
+        "measure": measure_fingerprint(m),
+        "forecast": forecast_fingerprint(),
+        "pipeline": pipeline_fingerprint(),
+    }
+
+
+def package_fingerprint(measures) -> dict:
+    """What a package run of ``measures`` is made from."""
+    return {
+        "measures": {m.id: measure_fingerprint(m) for m in measures},
+        "forecast": forecast_fingerprint(),
+        "pipeline": pipeline_fingerprint(),
+    }
+
+
 def stale_partials(partials: dict, package, scored) -> list[str]:
-    """The partials made from another definition of their measure, or on
-    another forecast, than the registry and the overlay hold now: a figure
-    from before a correction (G5) or a forecast change. A partial with no
-    fingerprint (made before partials carried one) is stale too."""
-    forecast = forecast_fingerprint()
-    current = {m.id: measure_fingerprint(m) for m in scored}
-    stale = []
-    for m in scored:
-        found = partials[m.id].get("fingerprint") or {}
-        if found.get("measure") != current[m.id] or (
-            found.get("forecast") != forecast
-        ):
-            stale.append(m.id)
-    if package is not None:
-        found = package.get("fingerprint") or {}
-        if (
-            found.get("measures") != current
-            or found.get("forecast") != forecast
-        ):
-            stale.append(PACKAGE_ID)
+    """The partials made from another definition of their measure, on
+    another forecast, or by other code than the registry, the overlay and
+    the pipeline hold now: a figure from before a correction (G5), a
+    forecast change or a change to how figures are floored. A partial with
+    no fingerprint, or an older kind of one, is stale too."""
+    stale = [
+        m.id
+        for m in scored
+        if partials[m.id].get("fingerprint") != partial_fingerprint(m)
+    ]
+    if package is not None and (
+        package.get("fingerprint") != package_fingerprint(scored)
+    ):
+        stale.append(PACKAGE_ID)
     return stale
 
 

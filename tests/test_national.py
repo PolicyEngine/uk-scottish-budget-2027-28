@@ -59,11 +59,11 @@ def test_summarise_costs_a_gain_and_counts_scotland_only():
 
 
 def test_a_cell_on_enough_rows_but_too_few_survey_households_is_withheld():
-    # Five Microcosm rows to a survey household: each Scottish decile has
-    # 20 rows but 8 survey households, under the floor of 10 (#22).
-    base = {y: _frame(400, rows_per_survey_household=5) for y in POLICY_YEARS}
+    # Twenty Microcosm rows to a survey household: each Scottish decile has
+    # 20 rows but 2 survey households, under the floor of 3 (#22).
+    base = {y: _frame(400, rows_per_survey_household=20) for y in POLICY_YEARS}
     reform = {
-        y: _frame(400, change=10.0, rows_per_survey_household=5)
+        y: _frame(400, change=10.0, rows_per_survey_household=20)
         for y in POLICY_YEARS
     }
     cells = summarise("m", base, reform)["decile_impact"]
@@ -73,7 +73,7 @@ def test_a_cell_on_enough_rows_but_too_few_survey_households_is_withheld():
     assert all(c["survey_households"] is None for c in cells)
     assert all("n_survey_households" not in c for c in cells)
     assert all(
-        c["withheld"] == "fewer than 10 survey households" for c in cells
+        c["withheld"] == "fewer than 3 survey households" for c in cells
     )
     # One survey household per row: 20 survey households, shown.
     base = {y: _frame(400) for y in POLICY_YEARS}
@@ -86,24 +86,53 @@ def test_a_cell_on_enough_rows_but_too_few_survey_households_is_withheld():
 
 
 def test_a_change_rests_on_the_survey_households_it_moves():
-    # Every decile has 20 survey households, but in the bottom one only two
-    # gain: that cell rests on two and is withheld. Where nobody gains the
-    # cell shows 0, resting on all 20.
+    # Every decile has 20 survey households. In the bottom one only two
+    # gain, so that cell rests on two and is withheld; the others all gain.
+    # Decile 2 then goes as its partner, so the cost cannot give decile 1
+    # back, and deciles 3 to 10 show.
     base = {y: _frame(400) for y in POLICY_YEARS}
-    reform = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400, change=10.0) for y in POLICY_YEARS}
     for frame in reform.values():
-        frame["household_net_income"][[0, 2]] += 50.0
+        bottom = list(range(4, 40, 2))  # decile 1 but its first two rows
+        frame["household_net_income"][bottom] -= 10.0
     year = POLICY_YEARS[0]
     cells = [
         c
         for c in summarise("m", base, reform)["decile_impact"]
         if c["year"] == year
     ]
-    assert cells[0]["decile"] == 1 and cells[0]["avg_change_gbp"] is None
-    assert cells[0]["survey_households"] is None
-    for c in cells[1:]:
-        assert c["avg_change_gbp"] == 0.0
+    assert cells[0]["withheld"] == "fewer than 3 survey households"
+    assert cells[1]["withheld"] == PARTNER
+    for c in cells[2:]:
+        assert c["avg_change_gbp"] == 10.0
         assert c["survey_households"] == "10–29"
+
+
+def test_a_measure_on_fewer_movers_than_the_floor_shows_no_decile():
+    """Two survey households gain, both in decile 1: their cost is withheld,
+    and so is every decile, so the zeros cannot say where they are."""
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400) for y in POLICY_YEARS}
+    for frame in reform.values():
+        frame["household_net_income"][[0, 2]] += 50.0
+    out = summarise("m", base, reform)
+    assert all(c["avg_change_gbp"] is None for c in out["decile_impact"])
+    assert out["budgetary_impact"][0]["value_bn"] is None
+
+
+def test_changes_of_pennies_are_not_support():
+    """Vahid's case on #30: two survey households gain £500 and everyone
+    else £0.004. Only the two count, so their decile, the cost and the
+    winners row are all withheld."""
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400, change=0.004) for y in POLICY_YEARS}
+    for frame in reform.values():
+        frame["household_net_income"][[396, 398]] += 500.0  # decile 10
+    out = summarise("m", base, reform)
+    deciles = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
+    assert deciles[9]["avg_change_gbp"] is None
+    assert out["budgetary_impact"][0]["value_bn"] is None
+    assert out["winners_losers"][0]["gain_share"] is None
 
 
 def test_survey_households_count_sources_with_weight():
@@ -130,7 +159,7 @@ def test_a_withheld_decile_cannot_come_back_from_the_cost():
         frame["household_net_income"][list(range(360, 380, 2))] += 5_000.0
     out = summarise("m", base, reform)
     cells = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
-    assert cells[8]["withheld"] == "fewer than 10 survey households"
+    assert cells[8]["withheld"] == "fewer than 3 survey households"
     assert cells[9]["withheld"] == PARTNER
     assert cells[9]["avg_change_gbp"] is None
     assert cells[9]["survey_households"] is None
@@ -145,6 +174,33 @@ def test_a_withheld_decile_cannot_come_back_from_the_cost():
         frame["household_net_income"][list(range(360, 380, 2))] += 5_000.0
     cells = summarise("m", base, reform)["decile_impact"]
     assert cells[9]["avg_change_gbp"] == 5_000.0 * 10 / 20
+
+
+def test_a_withheld_council_tax_band_cannot_come_back():
+    """Band B's change rests on two survey households, so band A, the only
+    other band that moves, is withheld too (Vahid's review of #30)."""
+    from scottish_budget.national import by_council_tax_band
+
+    def frame(change):
+        f = _frame(400, change=change)
+        bands = np.array(["A"] * 400)
+        bands[[0, 2]] = "B"  # two Scottish households in band B
+        f["council_tax_band"] = bands
+        return f
+
+    base = {y: frame(0.0) for y in POLICY_YEARS}
+    reform = {y: frame(10.0) for y in POLICY_YEARS}
+    cells = by_council_tax_band("package", base, reform)
+    a, b = (
+        next(
+            c
+            for c in cells
+            if c["band"] == name and c["year"] == POLICY_YEARS[0]
+        )
+        for name in ("A", "B")
+    )
+    assert b["withheld"] == "fewer than 3 survey households"
+    assert a["withheld"] == PARTNER and a["avg_change_gbp"] is None
 
 
 def test_remainder_partners_hide_the_fewest_movers_until_the_floor():
@@ -163,6 +219,9 @@ def test_remainder_partners_hide_the_fewest_movers_until_the_floor():
     # Nothing withheld, or nothing withheld that moves: nothing more.
     assert remainder_partners([12, 30], [set(range(12)), set()], 10) == set()
     assert remainder_partners([12, 4], [set(range(12)), set()], 10) == set()
+    # The movers are all in withheld cells and still under the floor:
+    # every cell goes, so a cost on a lower floor cannot place them.
+    assert remainder_partners([40, 5], [set(), set(range(5))], 10) == {0}
     # A survey household with copies in two cells counts once.
     assert remainder_partners(
         [12, 5, 5], [set(range(12)), set(range(5)), set(range(5))], 10

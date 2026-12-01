@@ -13,9 +13,11 @@ the engine and data pair is checked separately.
 
 import functools
 import hashlib
+import importlib.util
 import inspect
 import json
 import sys
+from pathlib import Path
 
 from scottish_budget.forecast import forecast_parameter_changes
 
@@ -120,6 +122,23 @@ def measure_fingerprint(measure) -> str:
             )
         }
     )
+
+
+# The code that turns simulations into a partial's figures and floors them.
+PIPELINE_MODULES = ("scottish_budget.national", "scottish_budget.publication")
+
+
+def pipeline_fingerprint() -> str:
+    """A digest of the code that computes and floors a partial's figures,
+    and of the floors, so partials made under other rules are refused."""
+    from scottish_budget.publication import FLOORS_FILE
+
+    body = {
+        name: Path(importlib.util.find_spec(name).origin).read_text()
+        for name in PIPELINE_MODULES
+    }
+    body["floors"] = FLOORS_FILE.read_text()
+    return _digest(body)
 
 
 def forecast_fingerprint() -> str:
