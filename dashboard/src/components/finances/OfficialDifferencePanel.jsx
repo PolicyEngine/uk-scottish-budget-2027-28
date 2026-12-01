@@ -9,7 +9,9 @@ const line = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 /**
  * The selected policy beside the comparison chart, as the Autumn Budget
  * 2026 dashboard's ObrDifferencePanel.jsx: the policy, the two figures for
- * the year and the gap, then the official costing's basis and source. The
+ * the year and the gap (and, across under them, the Commission's figure
+ * after behaviour where it gives one: beside the comparison, never
+ * differenced), then the official costing's basis and source. The
  * Autumn Budget panel's "Why they differ" points were written by hand per
  * measure after its costings came out; there are none here until the
  * Commission's are in. A withheld estimate of ours reads "withheld", and so
@@ -52,6 +54,12 @@ export default function OfficialDifferencePanel({ row, yearLabel, kind }) {
               <dt>Difference</dt>
               <dd className={row.peWithheld ? "withheld" : undefined}>{row.peWithheld ? WITHHELD : formatDifference(difference, decimals)}</dd>
             </div>
+            {isValue(row.afterBehaviour) && (
+              <div className="is-after">
+                <dt>Official, after behaviour</dt>
+                <dd>{formatBn(row.afterBehaviour, decimals)}</dd>
+              </div>
+            )}
           </dl>
         )}
         {(row.basis || row.source) && (

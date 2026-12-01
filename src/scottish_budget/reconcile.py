@@ -1,9 +1,14 @@
 """G3: join our figures to the official costings and flag the gaps.
 
 The official file is a CSV with one row per measure and fiscal year:
-``measure_id, year, official_value_bn, official_source, basis, reason,
-cause``. ``year`` is the first calendar year of the fiscal year (2027 for
-2027-28). Values are £bn, negative a cost, on the official basis.
+``measure_id, year, official_value_bn, official_post_behavioural_bn,
+official_source, basis, reason, cause``. ``year`` is the first calendar
+year of the fiscal year (2027 for 2027-28). Values are £bn, negative a
+cost. ``official_value_bn`` is the figure reconciled: the Commission's
+static costing where it publishes one (each tax measure), else its single
+figure (social security). ``official_post_behavioural_bn``, its figure
+after behaviour, is shown beside ours on the page and never reconciled;
+blank where there is none.
 
 Every row must name a registry measure and a policy year, or the command
 fails. A gap over ``THRESHOLD`` (10%) needs a written reason and a cause
@@ -11,9 +16,9 @@ class; rows that lack one are flagged and the command exits non-zero, so
 G3 is not passed until every flagged gap has a reason.
 
 Cause guidance (docs/RUNBOOK.md, "Gap reasons at G3"): a gap against a
-costing that includes behaviour, or a grant to councils, is ``basis``;
-take-up or caseload (``data_calibration``) applies only where the costing
-has no behaviour in it.
+costing that includes behaviour (one with no static figure), or a grant
+to councils, is ``basis``; take-up or caseload (``data_calibration``)
+applies only where the costing has no behaviour in it.
 """
 
 import csv
@@ -27,6 +32,7 @@ COLUMNS = (
     "measure_id",
     "year",
     "official_value_bn",
+    "official_post_behavioural_bn",
     "official_source",
     "basis",
     "reason",

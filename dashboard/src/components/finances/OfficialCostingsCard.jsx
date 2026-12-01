@@ -21,6 +21,7 @@ import {
   formatDifference,
   rowDecimals,
   rowsKind,
+  hasAfterBehaviour,
   shownDifference,
 } from "./officialCostings";
 import { WITHHELD } from "./revenueData";
@@ -101,6 +102,7 @@ export default function OfficialCostingsCard({ costings = [], measures, year, pl
   const title = `${COMPARISON_TITLE}, ${year.label}`;
   const kind = rowsKind(rows);
   const covered = rows.some((row) => row.official !== null);
+  const afterShown = hasAfterBehaviour(rows);
   const showTable = view === "table";
   const hasGap = (row) => row.pe !== null && row.official !== null && shownDifference(row.pe, row.official, rowDecimals(row.pe, row.official)) !== 0;
   const selectedRow = rows.find((row) => row.id === picked) ?? rows.find(hasGap) ?? rows[0];
@@ -113,7 +115,7 @@ export default function OfficialCostingsCard({ costings = [], measures, year, pl
     image: covered,
     exportOptions: {
       title,
-      description: `Each row shows a policy's effect on revenue in ${year.label}: our static estimate and the Scottish Fiscal Commission's costing, with the difference (ours minus official) at the right.`,
+      description: `Each row shows a policy's effect on revenue in ${year.label}: our static estimate and the Scottish Fiscal Commission's costing (its static figure where it publishes one), with the difference (ours minus official) at the right.`,
       legendItems: dumbbellLegendItems(kind),
       logo: CHART_LOGO,
       svgSelector: showTable ? undefined : "svg",
@@ -197,6 +199,11 @@ export default function OfficialCostingsCard({ costings = [], measures, year, pl
                       <th scope="col" className="num">
                         Difference
                       </th>
+                      {afterShown && (
+                        <th scope="col" className="num">
+                          After behaviour
+                        </th>
+                      )}
                     </tr>
                   </thead>
                   <tbody>
@@ -217,12 +224,18 @@ export default function OfficialCostingsCard({ costings = [], measures, year, pl
                           <td className={`value-cell difference${row.peWithheld ? " withheld" : difference === null ? " is-none" : ""}`}>
                             {row.peWithheld ? WITHHELD : formatDifference(difference, decimals)}
                           </td>
+                          {afterShown && cell(row.afterBehaviour, decimals, "obr after")}
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
                 <p className="comparison-table-note">Difference: ours minus the Commission&apos;s costing.</p>
+                {afterShown && (
+                  <p className="comparison-table-note">
+                    After behaviour: the Commission&apos;s figure with the behavioural responses it expects, shown beside the comparison and not differenced.
+                  </p>
+                )}
                 {rows.some((row) => row.peWithheld) && (
                   <p className="comparison-table-note">
                     Withheld: our estimate rests on too few survey households to publish, so it has no difference.

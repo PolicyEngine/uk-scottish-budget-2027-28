@@ -70,7 +70,8 @@ export function dumbbellLegendItems(kind) {
 function summary(row, decimals) {
   const ours = row.peWithheld ? WITHHELD : isValue(row.pe) ? formatBn(row.pe, decimals) : "no estimate";
   const official = isValue(row.official) ? formatBn(row.official, decimals) : "none";
-  return `${row.name}: ours ${ours}, official ${official}`;
+  const after = isValue(row.afterBehaviour) ? `, ${formatBn(row.afterBehaviour, decimals)} after behaviour` : "";
+  return `${row.name}: ours ${ours}, official ${official}${after}`;
 }
 
 export default function OfficialCostingsChart({ rows, yearLabel, kind = null, scale = "bn", chartRef, tooltipKey, selectedId = null, onSelect, showLogo = true }) {
@@ -295,6 +296,10 @@ export default function OfficialCostingsChart({ rows, yearLabel, kind = null, sc
             text: isValue(row.official) ? bn(row.official) : "Not in the official costings",
             color: OFFICIAL_COLOUR,
           },
+          // Beside the comparison, not drawn: no swatch
+          ...(isValue(row.afterBehaviour)
+            ? [{ key: "after", name: "Official, after behaviour", text: bn(row.afterBehaviour), color: "transparent" }]
+            : []),
           ...(row.peWithheld
             ? [{ key: "difference", name: "Difference (ours − official)", text: WITHHELD, color: GAP_COLOUR }]
             : difference !== null

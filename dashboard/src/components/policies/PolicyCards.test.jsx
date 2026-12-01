@@ -168,4 +168,18 @@ describe("Policies view", () => {
     expect(costingPreview(costingRows(costings, m.id))).toBe(`£bn, ${yearLabel(budgetYear)} · Source`);
     expect(costingPreview([])).toBe("Not published yet");
   });
+
+  it("shows the official figure after behaviour as a second line where the file gives one", () => {
+    const m = notModelled[0];
+    // Synthetic figures, not published costings
+    const costings = [
+      { measure_id: m.id, year: budgetYear, official_value_bn: 1.23, official_post_behavioural_bn: 1.11, source: "Test source", basis: "static" },
+    ];
+    renderView({ data: { ...results, official_costings: costings } });
+    fireEvent.click(screen.getByRole("button", { name: UNMODELLED_TITLE }));
+    fireEvent.click(within(cardOf(m.id)).getByRole("button", { name: /Official costing/ }));
+    const table = within(cardOf(m.id)).getByTestId("official-costing");
+    expect(within(table).getByRole("rowheader", { name: "Static" }).closest("tr").textContent).toContain("+£1.23bn");
+    expect(within(table).getByRole("rowheader", { name: "After behaviour" }).closest("tr").textContent).toContain("+£1.11bn");
+  });
 });

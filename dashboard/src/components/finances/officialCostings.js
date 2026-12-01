@@ -1,10 +1,13 @@
 // The comparison with the Scottish Fiscal Commission's costings, from
 // results.json's official_costings ({measure_id, year, official_value_bn,
-// source, basis}) and each measure's own figure, in the shapes the Autumn
-// Budget 2026 dashboard's comparison reads (OBRComparisonTable.jsx
+// official_post_behavioural_bn, source, basis}) and each measure's own
+// figure, in the shapes the Autumn Budget 2026 dashboard's comparison reads (OBRComparisonTable.jsx
 // comparisonRows and comparisonSentence; OBRDumbbellChart.jsx's formats).
 // A withheld figure of ours is never differenced: official minus a shown
 // difference would give it back, so its difference reads "withheld" too.
+// The official figure compared is the Commission's static costing where it
+// publishes one; its figure after behaviour (afterBehaviour) rides beside
+// it, on hover, in the panel and the table, and is never differenced.
 import { buildChartCsv, CSV_SOURCE } from "../../utils/chartCsv";
 import { shortNameOf } from "../../utils/policyDetails";
 import { figureIn, WITHHELD } from "./revenueData";
@@ -62,8 +65,8 @@ export const hasCostings = (costings, year) => (costings ?? []).some((row) => ro
 /**
  * One row per selected measure the official costings cover in `year`,
  * largest official costing first (by size, either sign), ties in the
- * catalogue's order: {id, name, measure, pe, peWithheld, official, kind,
- * basis, source}, null for a missing figure.
+ * catalogue's order: {id, name, measure, pe, peWithheld, official,
+ * afterBehaviour, kind, basis, source}, null for a missing figure.
  *
  * @param {Array<Object>} costings - results.json official_costings
  * @param {Array<Object>} measures - The selected catalogue measures
@@ -82,6 +85,7 @@ export function comparisonRows(costings, measures, year) {
       pe: ours.value,
       peWithheld: Boolean(ours.withheld),
       official: isValue(costing.official_value_bn) ? costing.official_value_bn : null,
+      afterBehaviour: isValue(costing.official_post_behavioural_bn) ? costing.official_post_behavioural_bn : null,
       kind: basisKind(costing.basis),
       basis: costing.basis ?? null,
       source: costing.source ?? null,
@@ -93,6 +97,9 @@ export function comparisonRows(costings, measures, year) {
     .sort((a, b) => size(b.row) - size(a.row) || a.index - b.index)
     .map(({ row }) => row);
 }
+
+/** Whether any row has the Commission's figure after behaviour to show beside it. */
+export const hasAfterBehaviour = (rows) => rows.some((row) => row.afterBehaviour !== null);
 
 /** The legend's kind for a set of rows: one kind when they share it, else none. */
 export function rowsKind(rows) {
@@ -142,6 +149,7 @@ export function comparisonCsv(rows, { title, placeholder = false } = {}) {
       { key: "pe", label: "Ours, static (£bn)", decimals: 4 },
       { key: "official", label: "Scottish Fiscal Commission (£bn)", decimals: 4 },
       { key: "difference", label: "Difference, ours minus official (£bn)", decimals: 4 },
+      { key: "afterBehaviour", label: "Scottish Fiscal Commission after behaviour (£bn)", decimals: 4 },
       { key: "basis", label: "Official basis" },
       { key: "source", label: "Official source" },
     ],
@@ -150,6 +158,7 @@ export function comparisonCsv(rows, { title, placeholder = false } = {}) {
       pe: row.peWithheld ? WITHHELD : row.pe ?? undefined,
       official: row.official ?? undefined,
       difference: row.peWithheld ? WITHHELD : row.pe !== null && row.official !== null ? row.pe - row.official : undefined,
+      afterBehaviour: row.afterBehaviour ?? undefined,
       basis: row.basis ?? undefined,
       source: row.source ?? undefined,
     })),
@@ -166,15 +175,16 @@ export const COMPARISON_INFO = {
   shows:
     "Our estimate of each policy's effect on the Scottish Government's revenue beside the Scottish Fiscal Commission's costing for the same year, in £m under £1bn and £bn above; positive values raise revenue. Largest official costing first.",
   how: [
-    "Our figures are static: no one changes their behaviour. Where the Commission's costing includes behavioural responses, part of the gap is those responses.",
+    "Our figures are static: no one changes their behaviour. We compare them with the Commission's static costing where it publishes one (its tax measures). Its figure after behavioural responses, the one in its headline tables, shows beside it when you point at a policy, in the policy's panel and in the table; it is not differenced. For social security the Commission publishes one figure.",
     "Our estimate as % of the official costing: each official costing is 100%. A policy whose official costing is under £5m has no %.",
     "Difference is ours minus the official figure.",
   ],
   definitions: [
     { term: "Static costing", meaning: "The direct effect, with no change in behaviour." },
     {
-      term: "Post-behavioural costing",
-      meaning: "The static costing plus expected responses, such as changes in the hours people work.",
+      term: "After behaviour",
+      meaning:
+        "The Commission's static costing plus the responses it expects, such as changes in the hours people work or the income they declare: the figure in its headline tables.",
     },
     { ref: "withheld" },
   ],

@@ -339,8 +339,22 @@ def choose_costings(official, receipt) -> Path | None:
     return None
 
 
+def _bn(row: dict, key: str) -> float | None:
+    """A £bn cell of the costings file, or None when blank or absent."""
+    value = (row.get(key) or "").strip()
+    return float(value) if value else None
+
+
 def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
-    """The official costings, once filled in on the day (G3)."""
+    """The official costings, once filled in on the day (G3).
+
+    ``official_value_bn`` is the figure the page compares ours with: the
+    Commission's static costing where it publishes one (each tax measure),
+    else its single figure (social security). The figure after behaviour,
+    the one in its headline tables, is ``official_post_behavioural_bn``:
+    shown beside the comparison, never differenced; None where the file
+    has none.
+    """
     if not Path(path).exists():
         return []
     from scottish_budget.reconcile import read_official
@@ -349,9 +363,10 @@ def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
         {
             "measure_id": row["measure_id"],
             "year": int(row["year"]),
-            "official_value_bn": float(row["official_value_bn"])
-            if row.get("official_value_bn")
-            else None,
+            "official_value_bn": _bn(row, "official_value_bn"),
+            "official_post_behavioural_bn": _bn(
+                row, "official_post_behavioural_bn"
+            ),
             "source": row.get("official_source", ""),
             "basis": row.get("basis", ""),
         }

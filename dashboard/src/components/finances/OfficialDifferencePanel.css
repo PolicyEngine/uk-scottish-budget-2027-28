@@ -203,6 +203,18 @@
   grid-column: 1 / -1;
 }
 
+/* The Commission's figure after behaviour, where it gives one: across the
+   panel under the three, quieter, since it is beside the comparison and
+   not part of it */
+.obr-panel-figures > .is-after {
+  grid-column: 1 / -1;
+}
+
+.obr-panel-figures > .is-after dd {
+  font-weight: 600;
+  color: var(--pe-gray-700);
+}
+
 /* What each side counts, as two labelled lines */
 .obr-panel-basis {
   display: flex;

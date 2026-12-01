@@ -496,6 +496,34 @@ def test_combine_reads_the_costings_file_it_is_given(day, tmp_path):
         }
 
 
+def test_the_costings_carry_the_figure_after_behaviour(tmp_path):
+    """The static figure is the one compared; the figure after behaviour
+    rides beside it, None where the file has none or no such column.
+    Synthetic figures, not published costings."""
+    header = (
+        "measure_id,year,official_value_bn,official_post_behavioural_bn,"
+        "official_source,basis\n"
+    )
+    path = tmp_path / "costings.csv"
+    path.write_text(
+        header
+        + "starter_basic_thresholds,2027,-0.10,-0.09,SFC,static\n"
+        + "starter_basic_thresholds,2028,-0.11,,SFC,static\n"
+    )
+    rows = pipeline.official_costings(path)
+    assert [
+        (r["official_value_bn"], r["official_post_behavioural_bn"])
+        for r in rows
+    ] == [(-0.10, -0.09), (-0.11, None)]
+    old = tmp_path / "old.csv"
+    old.write_text(
+        "measure_id,year,official_value_bn,official_source,basis\n"
+        "starter_basic_thresholds,2027,-0.10,SFC,\n"
+    )
+    [row] = pipeline.official_costings(old)
+    assert row["official_post_behavioural_bn"] is None
+
+
 def test_a_named_costings_file_must_exist(day, tmp_path):
     """A misspelt --official is an error, never a page with no costings."""
     missing = tmp_path / "costings-corected.csv"

@@ -145,6 +145,38 @@ describe("official costings comparison", () => {
     expect(comparisonSentence(rows)).toContain("1 of ours is withheld");
   });
 
+  it("shows the Commission's figure after behaviour beside the comparison, never differenced", () => {
+    // Synthetic figures, not published costings
+    const withAfter = [
+      { measure_id: "a", year: 2027, official_value_bn: -0.3, official_post_behavioural_bn: -0.25, source: "Synthetic source", basis: "static" },
+      { measure_id: "b", year: 2027, official_value_bn: -0.05, official_post_behavioural_bn: null, source: "Synthetic source", basis: "static" },
+    ];
+    const rows = comparisonRows(withAfter, charted, 2027);
+    expect(rows.map((row) => row.afterBehaviour)).toEqual([-0.25, null]);
+    const csv = comparisonCsv(rows, { title: "T" }).split("\r\n");
+    // After Policy, Ours, the Commission's compared figure and the difference
+    expect(csv.find((l) => l.startsWith("Policy,"))).toMatch(
+      /Difference, ours minus official \(£bn\)",Scottish Fiscal Commission after behaviour \(£bn\),/,
+    );
+    expect(csv.find((l) => l.startsWith("Measure A")).split(",")[4]).toBe("-0.25");
+
+    render(withCatalogue(<OfficialCostingsCard costings={withAfter} measures={charted} year={YEARS[0]} />));
+    expect(within(screen.getByTestId("official-panel")).getByText("Official, after behaviour")).toBeTruthy();
+    expect(screen.getByTestId("official-chart").querySelector("svg").getAttribute("aria-label")).toMatch(/after behaviour/);
+    fireEvent.click(screen.getByRole("radio", { name: "Show as table" }));
+    const table = screen.getByTestId("official-table");
+    expect(within(table).getByRole("columnheader", { name: "After behaviour" })).toBeTruthy();
+    const rowB = within(table).getByText("Measure B").closest("tr");
+    expect(rowB.lastElementChild.textContent).toBe("—");
+  });
+
+  it("adds no after-behaviour column when no costing has one", () => {
+    render(withCatalogue(<OfficialCostingsCard costings={costings} measures={charted} year={YEARS[0]} />));
+    fireEvent.click(screen.getByRole("radio", { name: "Show as table" }));
+    expect(within(screen.getByTestId("official-table")).queryByRole("columnheader", { name: "After behaviour" })).toBeNull();
+    expect(screen.queryByText("Official, after behaviour")).toBeNull();
+  });
+
   it("renders the rows once costings exist, with withheld in the table", () => {
     render(withCatalogue(<OfficialCostingsCard costings={costings} measures={charted} year={YEARS[0]} />));
     expect(screen.getByTestId("official-chart")).toBeTruthy();

@@ -3,6 +3,8 @@ import Disclosure from "../Disclosure";
 import { yearLabel } from "../../utils/displayYears";
 import { formatBn } from "../../utils/format";
 
+const isValue = (value) => typeof value === "number" && Number.isFinite(value);
+
 export const OFFICIAL_COSTING = "Official costing";
 export const COSTING_CAPTION = "Scottish Fiscal Commission, £bn a year (+ is more revenue)";
 export const COSTING_PENDING = "Filled from the Scottish Fiscal Commission's costings when they are published.";
@@ -45,6 +47,9 @@ export default function OfficialCosting({ measure, costings }) {
   const rows = costingRows(costings, measure.id);
   const sources = [...new Set(rows.map((row) => row.source).filter(Boolean))];
   const bases = [...new Set(rows.map((row) => row.basis).filter(Boolean))];
+  // The Commission's figure after behaviour, where the file gives one: a
+  // second line under the static figure
+  const afterShown = rows.some((row) => isValue(row.official_post_behavioural_bn));
   return (
     <div className="policy-card-modelling">
       <Disclosure
@@ -78,13 +83,21 @@ export default function OfficialCosting({ measure, costings }) {
                   </thead>
                   <tbody>
                     <tr>
-                      <th scope="row" className="is-hidden">
-                        {measure.name}
+                      <th scope="row" className={afterShown ? undefined : "is-hidden"}>
+                        {afterShown ? "Static" : measure.name}
                       </th>
                       {rows.map((row) => (
                         <td key={row.year}>{formatBn(row.official_value_bn)}</td>
                       ))}
                     </tr>
+                    {afterShown && (
+                      <tr>
+                        <th scope="row">After behaviour</th>
+                        {rows.map((row) => (
+                          <td key={row.year}>{isValue(row.official_post_behavioural_bn) ? formatBn(row.official_post_behavioural_bn) : "—"}</td>
+                        ))}
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
