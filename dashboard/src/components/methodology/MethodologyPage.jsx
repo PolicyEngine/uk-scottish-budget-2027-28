@@ -384,7 +384,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Checks",
-                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the same cases, in every pull request and at G4. They refuse record identifiers, weights, area codes, an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
+                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the same cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
                 ],
               ]}
             />

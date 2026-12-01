@@ -67,8 +67,9 @@ describe("a withheld item", () => {
 
 describe("the guard's other checks", () => {
   it("refuses a survey record's identifier under any prefix", () => {
-    const path = file({ rows: [{ source_household_id: 1 }] }, "x.json");
-    expect(identifierKeyProblems(path)).toEqual([expect.stringContaining("source_household_id: identifier")]);
+    // source_household_id is in the guards' own list since #33; another prefix is caught here
+    const path = file({ rows: [{ donor_person_id: 1 }] }, "x.json");
+    expect(identifierKeyProblems(path)).toEqual([expect.stringContaining("donor_person_id: identifier")]);
     expect(identifierKeyProblems(file({ rows: [{ council_code: "x" }] }, "y.json"))).toEqual([]);
   });
 

@@ -15,6 +15,14 @@ writes a receipt beside it.
 - ``combine()`` (G4): only measures signed off (``publish=True``) get
   figures, with status ``published``; computed but unsigned measures are
   listed as ``provisional`` with no figures.
+
+Council results run apart, one measure at a time, on the local-area file
+(``scottish-budget generate --councils --reforms ID``), into
+``partials/councils/``. ``combine`` adds every scored measure's council cells
+to ``council_impact``. With no council partial it writes no council table, so
+the national figures never wait for the council runs; once there is one,
+every scored measure needs its own. The package is not published by council
+(``council_tables``).
 """
 
 import datetime as dt
@@ -23,7 +31,7 @@ import json
 from pathlib import Path
 
 from scottish_budget import __version__
-from scottish_budget.data_build import DATA_BUILD, LABEL
+from scottish_budget.data_build import DATA_BUILD, LABEL, LOCAL_AREA
 from scottish_budget.data_limits import blocking_limits
 from scottish_budget.engine import (
     check_engine,
@@ -41,17 +49,22 @@ from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
 from scottish_budget.publication import (
     BAND_30_PLUS,
+    COUNCILS,
     DISCLOSURE_FLOOR,
     HEADLINE_FLOOR,
+    VALUE_KEYS,
     apply_floor,
     manifest,
     validate_results,
+    withhold,
 )
 from scottish_budget.reforms import MEASURES, Measure, measure
 from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
 
 ROOT = Path(__file__).resolve().parents[2]
 PARTIAL_DIR = ROOT / "data_outputs" / "partials"
+# Council partials go in this folder under the partials folder.
+COUNCIL_FOLDER = "councils"
 
 # The pinned bundle (``data_build.DATA_BUILD``), for the placeholder file
 # only. A model run records what is installed (``installed_versions``) and
@@ -62,6 +75,7 @@ LOCKED_ENGINE = {
     "policyengine_uk": DATA_BUILD.engine,
     "dataset": DATA_BUILD.id,
     "engine_label": LABEL,
+    "local_area_dataset": LOCAL_AREA.id,
 }
 
 ROUTE_LABELS = {
@@ -166,6 +180,49 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
     return apply_floor(cells)
 
 
+def _placeholder_council_cells(rows: list[dict]) -> list[dict]:
+    """Illustrative council cells for every placeholder measure, so the map
+    can be built before the day, withheld as real ones are: some under the
+    floor, and a partner for them (``national.remainder_partners``)."""
+    from scottish_budget.national import PARTNER, remainder_partners
+
+    cells = []
+    for row in rows:
+        if row["status"] != "placeholder":
+            continue
+        sign = measure(row["id"]).placeholder_sign or 1
+        for year in POLICY_YEARS:
+            year_cells, movers = [], []
+            for code, name in COUNCILS:
+                seed = _seed(row["id"], year, code)
+                # A household's gain is the government's cost.
+                gain = -sign * (seed % 200 + 1) / 4
+                # Illustrative: some councils rest on too few survey
+                # households, the same two in each, so together they are
+                # still too few and a partner is withheld with them.
+                thin = seed % 13 == 0
+                n = 2 if thin else 10 + seed % 140
+                movers.append(
+                    {"a", "b"} if thin else {(code, i) for i in range(n)}
+                )
+                year_cells.append(
+                    {
+                        "measure_id": row["id"],
+                        "year": year,
+                        "council_code": code,
+                        "council_name": name,
+                        "avg_change_gbp": round(gain, 2),
+                        "pct_change": round(gain / 400, 3),
+                        "n_survey_households": n,
+                    }
+                )
+            counts = [c["n_survey_households"] for c in year_cells]
+            for i in remainder_partners(counts, movers, DISCLOSURE_FLOOR):
+                year_cells[i] = withhold(year_cells[i], VALUE_KEYS, PARTNER)
+            cells += year_cells
+    return apply_floor(cells)
+
+
 def _placeholder_households() -> list[dict]:
     """Preset labels only: every value is null until the model runs."""
     return [
@@ -205,6 +262,7 @@ def placeholder_results() -> dict:
             "generated_by": f"scottish_budget {__version__}",
             **LOCKED_ENGINE,
             "dataset_sha256": None,
+            "local_area_dataset_sha256": None,
             "forecast": _forecast_meta(),
             "basis": BASIS,
             "years": _years_meta(),
@@ -217,6 +275,7 @@ def placeholder_results() -> dict:
         "poverty": [],
         "council_tax_bands": [],
         "scotland_vs_rest_of_uk": [],
+        "council_impact": _placeholder_council_cells(rows),
         "official_costings": [],
         "households": _placeholder_households(),
         "income_tax_curve": [],
@@ -245,7 +304,8 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
     partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{measure_id}.json"
-    path.write_text(json.dumps(partial, indent=2) + "\n")
+    # allow_nan=False: a NaN figure stops here, never reaches a file.
+    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
     return path
 
 
@@ -279,8 +339,35 @@ def run_package(
     partial["fingerprint"] = fingerprint
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{PACKAGE_ID}.json"
-    path.write_text(json.dumps(partial, indent=2) + "\n")
+    # allow_nan=False: a NaN figure stops here, never reaches a file.
+    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
     return path
+
+
+def _write_council_partial(partial: dict, out_dir) -> Path:
+    folder = Path(out_dir) / COUNCIL_FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{partial['measure_id']}.json"
+    # allow_nan=False: a NaN figure stops here, never reaches a file.
+    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
+    return path
+
+
+def run_councils(measure_id: str, out_dir=PARTIAL_DIR) -> Path:
+    """One measure by council, on the local-area file (one process)."""
+    from scottish_budget.councils import run_council_measure
+
+    m = measure(measure_id)
+    if m.placeholder:
+        raise CombineError(
+            f"{measure_id} is still a placeholder: set its values from the "
+            "statement and placeholder=False first (G1)."
+        )
+    fingerprint = partial_fingerprint(m)
+    partial = run_council_measure(m)
+    partial["versions"] = installed_versions()
+    partial["fingerprint"] = fingerprint
+    return _write_council_partial(partial, out_dir)
 
 
 def last_costings(receipt) -> str | None:
@@ -478,6 +565,123 @@ def _engine_meta(partials: dict[str, dict]) -> dict:
     }
 
 
+def _council_pair(partials: dict[str, dict]) -> str:
+    """The local-area file's SHA-256 if every council partial ran on
+    DATA_BUILD's engine and LOCAL_AREA's file; otherwise refuse."""
+    wrong = []
+    for measure_id, p in sorted(partials.items()):
+        versions = p.get("versions") or {}
+        provenance = p.get("provenance") or {}
+        expected = {
+            "local-area file": (
+                provenance.get("runtime_dataset"),
+                LOCAL_AREA.id,
+            ),
+            "its SHA-256": (
+                provenance.get("runtime_dataset_sha256"),
+                LOCAL_AREA.sha256,
+            ),
+            "its revision": (
+                provenance.get("runtime_dataset_revision"),
+                LOCAL_AREA.revision,
+            ),
+            "policyengine": (
+                versions.get("policyengine"),
+                DATA_BUILD.policyengine,
+            ),
+            "policyengine-uk": (
+                versions.get("policyengine-uk"),
+                DATA_BUILD.engine,
+            ),
+            "policyengine-core": (
+                versions.get("policyengine-core"),
+                DATA_BUILD.core,
+            ),
+        }
+        wrong += [
+            f"{measure_id}: {what} {got} (wants {want})"
+            for what, (got, want) in expected.items()
+            if got != want
+        ]
+    if wrong:
+        raise CombineError(
+            f"Council partials not on local-area build {LOCAL_AREA.id} with "
+            f"policyengine-uk {DATA_BUILD.engine}: {'; '.join(wrong)}. Delete "
+            "them and re-run each one (`make councils`)."
+        )
+    return LOCAL_AREA.sha256
+
+
+def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
+    """The scored measures' council cells, from the council partials in
+    ``out_dir/councils/``, and a record of the runs.
+
+    With no council partial there is no council table, so the national
+    figures never wait for the council runs. Once there is one, every
+    scored measure needs its own: the map adds up the selected measures'
+    cells, and a measure with none would add up as nothing. The package is
+    refused: beside the measures' cells, its cell in a council less the
+    other measures' would give back a measure's withheld cell, or one never
+    floored. A partial made from another definition, forecast or code, or a
+    run off the local-area pin, is refused, as for the national partials."""
+    partials = read_partials(Path(out_dir) / COUNCIL_FOLDER)
+    if PACKAGE_ID in partials:
+        raise CombineError(
+            "A council partial for the package (partials/councils/): council "
+            "results are per measure only, since beside the measures' cells "
+            "the package's would give back a withheld one by subtraction. "
+            "Delete it."
+        )
+    unknown = sorted(set(partials) - {m.id for m in MEASURES})
+    if unknown:
+        raise CombineError(
+            f"Council partials for measures not in the registry: {unknown}"
+        )
+    record = {
+        "measures": [],
+        # All the scored measures or none: combine refuses anything between.
+        "without_council_results": [m.id for m in scored],
+        "local_area_dataset": None,
+        "local_area_dataset_sha256": None,
+    }
+    if not partials:
+        return [], record
+    used = {m.id: partials[m.id] for m in scored if m.id in partials}
+    stale = [
+        f"councils/{m.id}"
+        for m in scored
+        if m.id in used
+        and used[m.id].get("fingerprint") != partial_fingerprint(m)
+    ]
+    if stale:
+        raise CombineError(
+            "These council partials were made from another definition of the "
+            "measure, on another forecast or by other code than the registry, "
+            f"the overlay and the pipeline hold now: {', '.join(stale)}. "
+            "Re-run each one, then combine."
+        )
+    sha = _council_pair(used) if used else None
+    missing = [m.id for m in scored if m.id not in used]
+    if missing:
+        raise CombineError(
+            "Council results need a council run for every scored measure, so "
+            "the map never adds up a selection with a part missing. None for: "
+            f"{', '.join(missing)}. Run them (`make councils "
+            f'IDS="{" ".join(missing)}"`), or delete partials/councils/ to '
+            "publish without council results."
+        )
+    if not used:
+        return [], record
+    cells = [c for p in used.values() for c in _public(p["council_impact"])]
+    record = {
+        "measures": list(used),
+        "without_council_results": [],
+        "local_area_dataset": LOCAL_AREA.id,
+        "local_area_dataset_sha256": sha,
+    }
+    return cells, record
+
+
 def household_rows(measures, calculate=None) -> list[dict]:
     """Each preset and its rest-of-UK twin, current law and with the
     measures (``household.calculate``; injectable for tests)."""
@@ -599,6 +803,7 @@ def combine(
     engine = _engine_meta(
         {**partials, **({PACKAGE_ID: package} if package else {})}
     )
+    councils, council_record = council_tables(scored, out_dir)
     if with_households and (calculate is None or curve is None):
         # The household rows and the curve run on the engine installed in
         # this process, so it must be the build's too.
@@ -615,6 +820,10 @@ def combine(
             ),
             "generated_by": f"scottish_budget {__version__}",
             **engine,
+            "local_area_dataset": council_record["local_area_dataset"],
+            "local_area_dataset_sha256": council_record[
+                "local_area_dataset_sha256"
+            ],
             "forecast": _forecast_meta(),
             "basis": BASIS,
             "years": _years_meta(),
@@ -627,6 +836,7 @@ def combine(
         "poverty": poverty,
         "council_tax_bands": bands,
         "scotland_vs_rest_of_uk": versus,
+        "council_impact": councils,
         "official_costings": official_costings(official),
         "households": (
             household_rows(scored, calculate) if with_households else []
@@ -646,6 +856,7 @@ def combine(
         "dataset_sha256": engine["dataset_sha256"],
         "measures_scored": [m.id for m in scored],
         "placeholders_dropped": dropped,
+        "council_runs": council_record,
         "official_costings": {
             "path": repo_path(official),
             "sha256": (
@@ -661,5 +872,8 @@ def combine(
 
 def write(results: dict, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
+    path.write_text(
+        json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False)
+        + "\n"
+    )
     return path

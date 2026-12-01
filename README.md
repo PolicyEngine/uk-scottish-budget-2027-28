@@ -9,6 +9,7 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, planned for 3 December 2
 - **Cost or yield** of each personal tax and benefit measure in 2027-28 and 2028-29, beside the Scottish Fiscal Commission's costing where one exists.
 - **Scottish income tax**: the 2026-27 and 2027-28 band schedules, marginal rates by gross income, and how much more or less an identical taxpayer pays in Scotland than in the rest of the UK.
 - **Who gains and who loses**: average change in net income by income decile and by family type, and the share of households better or worse off.
+- **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.
 - **Poverty**: the change in relative child poverty before and after housing costs.
 - **Social security**: Scottish Child Payment (including the under-one premium), carer payments and other Scottish payments the model covers.
 - **Council tax**: any payment keyed on council tax band, a freeze or cap on bills, and Bands I and J (from April 2028).
@@ -27,6 +28,7 @@ The figures will come from PolicyEngine UK, a static microsimulation model of th
 | policyengine-uk | 2.179.2 (pinned by policyengine.py; the version the build below was made on) |
 | policyengine-core | 3.34.10 (likewise) |
 | Microcosm | build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69` (SHA-256 `ae116bc3cff7…`), certified in policyengine 6.20.3 |
+| Microcosm local-area file | build `uk-local-candidate-f100-s42-20261123T075147Z-7081d968` (SHA-256 `cf1c98acd764…`), certified in the same release; council results only |
 | Forecast | OBR October 2026, applied to every simulation |
 
 Every figure is labelled "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3".
@@ -67,9 +69,10 @@ Every page shows a pre-release banner and is marked noindex until a build sets `
 | `src/scottish_budget/household.py` | Example households and their rest-of-UK twins |
 | `src/scottish_budget/engine.py`, `forecast/` | The engine entry point, provenance and the forecast overlay |
 | `src/scottish_budget/national.py`, `pipeline.py`, `cli.py` | One measure per run, combined into `results.json` |
+| `src/scottish_budget/councils.py`, `council_check.py` | Council results from the local-area file, and their disclosure check council by council |
 | `src/scottish_budget/measures/` | Hand-written modifiers, one per module |
 | `src/scottish_budget/reconcile.py` | G3 reconciliation against official costings |
-| `src/scottish_budget/publication.py`, `scripts/check_public_data.py` | Disclosure floor and public-data checks |
+| `src/scottish_budget/publication.py`, `scripts/check_public_data.py` | Disclosure floor and public-data checks; `dashboard/src/lib/scottishCouncils.json` is the one list of area codes a public file may carry |
 | `docs/` | Method, schema, runbook, drill, candidate reforms, risk register |
 | `data_inputs/` | Expected effects, official figures, drill packet hashes |
 | `dashboard/` | The page |
