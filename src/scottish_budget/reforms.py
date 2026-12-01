@@ -285,9 +285,10 @@ MEASURES: tuple[Measure, ...] = (
         ),
         internal_note=(
             "Weekly amount; rounded to 5p. The baseline's under-one total "
-            "(forecast CURRENT_POLICY: £34.60 in 2027-28, a blend on £29.20) "
-            "does not follow this amount: if the statement raises the "
-            "standard rate, recompute the blend in the overlay, or change "
+            "(forecast UNDER_ONE_WEEKLY: £34.60 in 2027-28, a blend on "
+            "£29.20, then the standard rate plus the uprated premium) does "
+            "not follow this amount: if the statement raises the standard "
+            "rate, recompute every year of it in the overlay, or change "
             "under_one here too and list it in tests/test_forecast.py."
         ),
         placeholder_sign=-1,
@@ -308,14 +309,15 @@ MEASURES: tuple[Measure, ...] = (
         basis_note=(
             "In the baseline for part of 2027-28 on the Scottish Fiscal "
             "Commission's timing, an average of £34.60 a week over the "
-            "year, and £41.35 a week from 2028-29."
+            "year, then the full rate: £41.35 a week in 2028-29, rising "
+            "with inflation to £43.10 in 2030-31."
         ),
         internal_note=(
             "Baseline row: the forecast overlay's CURRENT_POLICY switches "
-            "the release's contributed reform on, under_one £34.60 (2027) "
-            "and £41.35 (2028). If the statement sets the start date or "
-            "another standard rate, recompute the blend there; a higher "
-            "premium is a new measure."
+            "the release's contributed reform on from 2027 to 2030, "
+            "under_one UNDER_ONE_WEEKLY. If the statement sets the start "
+            "date or another standard rate, recompute those there; a "
+            "higher premium is a new measure."
         ),
         in_baseline=True,
         origin="scottish_budget_2026_27",
@@ -432,16 +434,18 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="medium",
         topic="social_security",
         basis_note=(
-            "In the baseline: each capped family gets its cap reduction, no "
-            "more than its rent, and every eligible family is assumed to "
-            "claim. In 2025-26 councils spent £5.4m of a £9.5m budget for "
-            "it."
+            "In the baseline from 2024-25: each capped family on Housing "
+            "Benefit, or on Universal Credit that includes an amount for "
+            "rent, gets its cap reduction, no more than its rent, and every "
+            "eligible family is assumed to claim. In 2025-26 councils spent "
+            "£5.4m of a £9.5m budget for it."
         ),
         internal_note=(
             "Baseline row: no DHP variable, so the forecast overlay's "
             "current_policy_modifiers runs measures/benefit_cap_mitigation.py "
-            "(up to the rent, take-up 1.0, from 2025) in every run. No "
-            "modifier here: it would pay it twice."
+            "(DHP eligibility for each benefit unit, up to the rent, take-up "
+            "1.0, from 2024) in every run. No modifier here: it would pay "
+            "it twice."
         ),
         issues=(6,),
         in_baseline=True,
@@ -532,8 +536,9 @@ MEASURES: tuple[Measure, ...] = (
             id="uk_pension_tax_allowance",
             name="Pension Tax Allowance",
             description=(
-                "Up to £94 off the income tax of people over State Pension "
-                "age on low incomes, from 2027-28 to 2029-30."
+                "Lower income tax for people over State Pension age on low "
+                "incomes, from 2027-28 to 2029-30: up to £94 off in "
+                "2027-28, its first year."
             ),
         ),
         route="ledger",

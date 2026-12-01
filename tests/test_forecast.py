@@ -6,8 +6,10 @@ import pytest
 
 from scottish_budget.forecast import (
     CURRENT_POLICY,
+    CURRENT_POLICY_LAST_YEAR,
     FUEL_DUTY,
     SCP_CONTRIB,
+    UNDER_ONE_WEEKLY,
     current_policy_modifiers,
     forecast_parameter_changes,
     forecast_record,
@@ -21,7 +23,7 @@ from scottish_budget.measures.council_tax_freeze import (
     growth_for_cash_change,
 )
 from scottish_budget.reforms import MEASURES
-from scottish_budget.years import POLICY_YEARS
+from scottish_budget.years import BASE_YEAR, POLICY_YEARS
 
 # Thursday measures that change an overlay path on purpose, by measure id
 # and path, each with its reason; none in the template. A premium above the
@@ -86,25 +88,38 @@ def test_current_policy_is_in_the_overlay_as_the_templates_spell_it():
     as the measure templates key a year, so a Thursday measure on the same
     path replaces the same periods when the scenarios are added."""
     changes = forecast_parameter_changes()
+    # Every year from the Budget's to the last the dashboard shows: past
+    # 2028-29 the release has the premium off, and its own totals are on
+    # the SFC's inflation.
+    years = {
+        str(y) for y in range(min(POLICY_YEARS), CURRENT_POLICY_LAST_YEAR + 1)
+    }
     for item, entry in CURRENT_POLICY.items():
         assert entry["decided"] and entry["sources"], item
         for path, values in entry["parameter_changes"].items():
             assert changes[path] == values, path
-            assert set(values) == {str(y) for y in POLICY_YEARS}, path
+            assert set(values) == years, path
     under_one = f"{SCP_CONTRIB}.under_one"
     thursday = threshold_change(under_one, {"2027": 40.0, "2028": 41.35})
-    assert set(thursday[under_one]) == set(changes[under_one])
+    assert set(thursday[under_one]) <= set(changes[under_one])
     # Part year in 2027-28 on the SFC's timing: the standard £29.20 plus
-    # half the £10.80 premium (£40 in total); the full rate from 2028-29.
-    assert changes[under_one] == {"2027": 34.60, "2028": 41.35}
+    # half the £10.80 premium (£40 in total); then the full rate, uprated
+    # (tests/test_engine.py checks the path against the forecast).
+    assert changes[under_one] == UNDER_ONE_WEEKLY
+    assert UNDER_ONE_WEEKLY == {
+        "2027": 34.60,
+        "2028": 41.35,
+        "2029": 42.15,
+        "2030": 43.10,
+    }
     assert round(29.20 + (40.00 - 29.20) / 2, 2) == 34.60
     in_effect = changes[f"{SCP_CONTRIB}.in_effect"]
-    assert in_effect == {"2027": True, "2028": True}
+    assert in_effect == {year: True for year in years}
 
 
 def test_benefit_cap_mitigation_is_a_current_policy_modifier():
-    """Up to the rent, full take-up, from before the policy years (María,
-    1 December 2026)."""
+    """Up to the rent, full take-up (María, 1 December 2026), from 2024-25,
+    the first year the dashboard shows."""
     from scottish_budget.measures.benefit_cap_mitigation import (
         benefit_cap_mitigation,
     )
@@ -116,7 +131,7 @@ def test_benefit_cap_mitigation_is_a_current_policy_modifier():
     ]
     assert cap.keywords["limit_to_rent"] is True
     assert cap.keywords["take_up"] == 1.0
-    assert cap.keywords["start_year"] < min(POLICY_YEARS)
+    assert cap.keywords["start_year"] <= BASE_YEAR
 
 
 class _Scenario:

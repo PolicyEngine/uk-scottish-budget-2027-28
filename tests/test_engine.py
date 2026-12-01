@@ -120,25 +120,26 @@ def test_young_parent_top_up_pays_the_lone_parent_preset():
     assert gain == pytest.approx(10 * 52)
 
 
-def _capped_family(rent, region="SCOTLAND"):
+def _capped_family(rent, region="SCOTLAND", year=YEAR, tenure=None):
     """A couple with four children and no earnings, on Universal Credit:
-    benefit capped (by about £14,170 a year in 2027-28)."""
-    y = str(YEAR)
+    benefit capped (by about £14,170 a year in 2027-28, renting)."""
+    y = str(year)
     people = {"adult_1": {"age": {y: 35}}, "adult_2": {"age": {y: 33}}}
     for i, age in enumerate((2, 5, 8, 11), start=1):
         people[f"child_{i}"] = {"age": {y: age}}
     members = list(people)
+    household = {
+        "members": members,
+        "region": {y: region},
+        "rent": {y: rent},
+        "council_tax_band": {y: "B"},
+    }
+    if tenure is not None:
+        household["tenure_type"] = {y: tenure}
     return {
         "people": people,
         "benunits": {"benunit": {"members": members}},
-        "households": {
-            "household": {
-                "members": members,
-                "region": {y: region},
-                "rent": {y: rent},
-                "council_tax_band": {y: "B"},
-            }
-        },
+        "households": {"household": household},
     }
 
 
@@ -164,9 +165,11 @@ def test_the_release_still_lacks_what_the_overlay_adds():
     from policyengine_uk import Simulation
     from policyengine_uk.system import system
 
+    from scottish_budget.forecast import UNDER_ONE_WEEKLY
+
     premium = system.parameters.gov.contrib.scotland.scottish_child_payment
-    for year in POLICY_YEARS:
-        assert not premium.in_effect(f"{year}-01-01"), year
+    for year in UNDER_ONE_WEEKLY:
+        assert not premium.in_effect(f"{year}-06-01"), year
     s = presets()["lone_parent_under_one"]["situation"]
     scp = Simulation(situation=s).calculate("scottish_child_payment", YEAR)
     standard = system.parameters.gov.social_security_scotland
@@ -178,23 +181,44 @@ def test_the_release_still_lacks_what_the_overlay_adds():
 
 
 def test_the_baseline_pays_the_under_one_premium_part_year_then_full():
-    """£34.60 a week over 2027-28 (part year on the SFC's timing) and
-    £41.35 from 2028-29, in every run."""
-    for year, weekly in ((2027, 34.60), (2028, 41.35)):
+    """£34.60 a week over 2027-28 (part year on the SFC's timing), then the
+    full rate, uprated, in every year to the last the dashboard shows."""
+    weekly_by_year = (
+        (2027, 34.60),
+        (2028, 41.35),
+        (2029, 42.15),
+        (2030, 43.10),
+    )
+    for year, weekly in weekly_by_year:
         s = presets(year)["lone_parent_under_one"]["situation"]
         scp = _baseline(s, "scottish_child_payment", year)
         baby = list(s["people"]).index("baby")
         assert scp[baby] == pytest.approx(weekly * 52, abs=0.01), year
 
 
-def test_the_premium_blend_rests_on_the_standard_rate_on_the_forecast():
-    """The 2027-28 blend is £29.20 plus half the £10.80 premium: if the
-    standard rate on the forecast moves, recompute it."""
-    from scottish_budget.forecast import forecast_parameters
+def test_the_premium_path_rests_on_the_standard_rate_on_the_forecast():
+    """The premium is £40 less the 2027-28 standard rate (half of it over
+    2027-28), raised each April by September CPI to the nearest 5p, as the
+    standard rate is; the overlay's totals add the two. If the forecast
+    moves either, recompute ``UNDER_ONE_WEEKLY``."""
+    from scottish_budget.forecast import (
+        CURRENT_POLICY_LAST_YEAR,
+        UNDER_ONE_WEEKLY,
+        forecast_parameters,
+    )
 
-    scp = forecast_parameters().gov.social_security_scotland
-    rate = scp.scottish_child_payment.amount(f"{YEAR}-01-01")
-    assert rate == pytest.approx(29.20)
+    params = forecast_parameters()
+    index = params.gov.benefit_uprating_cpi
+    rate = params.gov.social_security_scotland.scottish_child_payment.amount
+    standard = rate(f"{YEAR}-06-01")
+    assert standard == pytest.approx(29.20)
+    premium = 40.00 - standard
+    assert UNDER_ONE_WEEKLY[str(YEAR)] == pytest.approx(standard + premium / 2)
+    for year in range(YEAR + 1, CURRENT_POLICY_LAST_YEAR + 1):
+        rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
+        premium = round(premium * rise / 0.05) * 0.05
+        total = rate(f"{year}-06-01") + premium
+        assert UNDER_ONE_WEEKLY[str(year)] == pytest.approx(total), year
 
 
 def test_the_baseline_mitigates_the_benefit_cap_up_to_the_rent():
@@ -212,6 +236,58 @@ def test_the_baseline_mitigates_the_benefit_cap_up_to_the_rent():
     assert paid == pytest.approx(reduction, abs=0.01)
     england = _capped_family(7_800, region="NORTH_EAST")
     assert sum(_baseline(england, "ebr_council_tax_rebate")) == 0
+
+
+def test_mitigation_runs_from_2024_25():
+    """The first year the dashboard shows: the Scottish Government funded
+    benefit cap mitigation in 2024-25."""
+    s = _capped_family(7_800, year=2024)
+    reduction = sum(_baseline(s, "benefit_cap_reduction", 2024))
+    assert reduction > 0
+    paid = sum(_baseline(s, "ebr_council_tax_rebate", 2024))
+    assert paid == pytest.approx(min(reduction, 7_800), abs=0.01)
+
+
+def test_mitigation_needs_housing_benefit_or_universal_credit_for_rent():
+    """A DHP needs Housing Benefit or Universal Credit that includes an
+    amount for rent, for the capped family itself: a capped family with a
+    mortgage gets none, whatever rent is recorded."""
+    owner = _capped_family(7_800, tenure="OWNED_WITH_MORTGAGE")
+    assert sum(_baseline(owner, "benefit_cap_reduction")) > 0
+    assert sum(_baseline(owner, "uc_housing_costs_element")) == 0
+    assert sum(_baseline(owner, "ebr_council_tax_rebate")) == 0
+
+
+def test_mitigation_is_checked_for_each_family_in_a_household():
+    """A capped family living in another family's rented home has no rent
+    of its own in its Universal Credit, so it gets none, though the tenants
+    qualify (and are not capped)."""
+    y = str(YEAR)
+    people = {"tenant_1": {"age": {y: 50}}, "tenant_2": {"age": {y: 48}}}
+    people["parent"] = {"age": {y: 25}}
+    children = [f"child_{i}" for i in range(1, 5)]
+    for name, age in zip(children, (1, 3, 5, 7)):
+        people[name] = {"age": {y: age}}
+    s = {
+        "people": people,
+        "benunits": {
+            "tenants": {"members": ["tenant_1", "tenant_2"]},
+            "family": {"members": ["parent", *children]},
+        },
+        "households": {
+            "household": {
+                "members": list(people),
+                "region": {y: "SCOTLAND"},
+                "rent": {y: 7_800},
+                "tenure_type": {y: "RENT_PRIVATELY"},
+                "council_tax_band": {y: "B"},
+            }
+        },
+    }
+    tenants, family = _baseline(s, "benefit_cap_reduction")
+    assert tenants == 0 and family > 0
+    assert _baseline(s, "uc_housing_costs_element")[1] == 0
+    assert sum(_baseline(s, "ebr_council_tax_rebate")) == 0
 
 
 def test_household_calculate_carries_the_current_policy():

@@ -76,6 +76,18 @@ PENNY_HUNDREDTH = Decimal("0.0001")
 # is listed in tests/test_forecast.py with its reason. docs/METHOD.md
 # ("Baseline") lists these items and the ones not modelled.
 SCP_CONTRIB = "gov.contrib.scotland.scottish_child_payment"
+# The last year the dashboard shows: 2030-31, the outlook's last year (the
+# year of the child poverty targets). Current policy runs to it.
+CURRENT_POLICY_LAST_YEAR = 2030
+# The under-one total, a week. 2027-28 is a part year on the SFC's timing
+# (María, 1 December): the standard £29.20 plus half the £10.80 premium
+# (£40 less £29.20). From 2028-29 the standard rate plus the premium,
+# which rises each April by September CPI to the nearest 5p, as the
+# standard rate does (the SFC's method, its Figure A.13): £30.20 + £11.15,
+# £30.80 + £11.35, £31.50 + £11.60 on this forecast. The SFC costs it in
+# every year to 2030-31. Recompute if the statement sets the start date or
+# another standard rate (tests/test_engine.py checks the path).
+UNDER_ONE_WEEKLY = {"2027": 34.60, "2028": 41.35, "2029": 42.15, "2030": 43.10}
 CURRENT_POLICY = {
     "scp_under_one_premium": {
         "decided": "Scottish Budget 2026-27 (13 January 2026)",
@@ -83,25 +95,23 @@ CURRENT_POLICY = {
             # The premium: £40 a week in total for a child under one.
             "https://www.gov.scot/publications/scottish-budget-2026-2027/pages/7/",
             # Its timing: £3.5m in 2027-28 against about £7m a year after
-            # (paras A.64 to A.70), so half a year in 2027-28.
+            # (paras A.64 to A.70), so half a year in 2027-28; its rates to
+            # 2030-31 (Figure A.13).
             "https://fiscalcommission.scot/wp-content/uploads/2026/02/Scotlands-Economic-and-Fiscal-Forecasts-January-2026-revised-11-02-2026.pdf",
             # Start date still open: draft regulations sent to SCoSS.
             "https://www.parliament.scot/-/media/files/committees/session-7/social-justice-housing-and-local-government-committee/correspondence/2026/the-scottish-child-payment-amendment-regulations-2027.pdf",
         ),
         # The release has the premium as a contributed reform, off by
         # default, whose ``under_one`` is the total paid for a child under
-        # one. Part year in 2027-28 on the SFC's timing (María, 1 December):
-        # the standard £29.20 plus half the £10.80 premium, £34.60 a week
-        # over the year. The full rate from 2028-29: £40.00 uprated by
-        # about 3.4% and rounded to 5p, £41.35. Recompute the blend if the
-        # statement sets the start date or another standard rate.
+        # one (``UNDER_ONE_WEEKLY``). Its own later values are the SFC's,
+        # on the SFC's inflation, so the overlay sets every year to the
+        # last the dashboard shows.
         "parameter_changes": {
             **switch_change(
-                f"{SCP_CONTRIB}.in_effect", {"2027": True, "2028": True}
+                f"{SCP_CONTRIB}.in_effect",
+                {year: True for year in UNDER_ONE_WEEKLY},
             ),
-            **threshold_change(
-                f"{SCP_CONTRIB}.under_one", {"2027": 34.60, "2028": 41.35}
-            ),
+            **threshold_change(f"{SCP_CONTRIB}.under_one", UNDER_ONE_WEEKLY),
         },
     },
 }
@@ -109,10 +119,13 @@ CURRENT_POLICY = {
 # policy; the Scottish Government mitigates the cap as fully as devolved
 # powers allow, with £8m more in the Scottish Budget 2026-27). The release
 # has no DHP variable, so a modifier pays it (María, 1 December: up to the
-# rent, full take-up). 2025-26 is the first year our sources show a
-# cap-mitigation budget (£9.5m, of which councils spent £5.4m):
+# rent, full take-up), to families that qualify for a DHP. From 2024-25,
+# the first year the dashboard shows, when the Scottish Government funded
+# £7.8m of benefit cap mitigation (£6.2m in the first tranche):
+# https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2024-to-31-march-2025/pages/funding-for-2024-25/
+# In 2025-26 councils spent £5.4m of £9.5m:
 # https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2025-to-31-march-2026/pages/funding-for-2025-26/
-CAP_MITIGATION_START = 2025
+CAP_MITIGATION_START = 2024
 
 
 @lru_cache(maxsize=None)
@@ -218,8 +231,9 @@ def forecast_parameters():
 
 def current_policy_modifiers() -> tuple:
     """The modifiers for current policy the release lacks, in the order
-    they run: benefit cap mitigation, up to the rent, full take-up
-    (``CAP_MITIGATION_START``). Read whole by ``forecast_fingerprint``."""
+    they run: benefit cap mitigation for families that can get a DHP, up
+    to the rent, full take-up, from 2024-25 (``CAP_MITIGATION_START``).
+    Read whole by ``forecast_fingerprint``."""
     return (
         functools.partial(
             benefit_cap_mitigation,

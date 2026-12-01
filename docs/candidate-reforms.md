@@ -32,15 +32,15 @@ In every run (`docs/METHOD.md`, Baseline). Rows in `reforms.py` are ledger rows 
 | Item | Decided (`origin`) | In the baseline | Registry row |
 |---|---|---|---|
 | Higher, advanced and top thresholds frozen at £43,662 / £75,000 / £125,140 to 2028-29 | Scottish Budget 2026-27 (`scottish_budget_2026_27`) | In the release | `upper_thresholds_frozen` |
-| Scottish Child Payment premium for children under one: £40 a week in total, from a date during 2027-28 | Scottish Budget 2026-27 (`scottish_budget_2026_27`) | Overlay (`CURRENT_POLICY`): £34.60 a week over 2027-28 (half a year on the SFC's timing), £41.35 from 2028-29 | `scp_under_one_premium` |
-| Benefit cap mitigation through Discretionary Housing Payments | Existing policy (`existing_policy`) | Overlay modifier (`current_policy_modifiers`): the cap reduction up to the rent, full take-up, from 2025-26 | `benefit_cap_mitigation` |
+| Scottish Child Payment premium for children under one: £40 a week in total, from a date during 2027-28 | Scottish Budget 2026-27 (`scottish_budget_2026_27`) | Overlay (`CURRENT_POLICY`): £34.60 a week over 2027-28 (half a year on the SFC's timing), then £41.35, £42.15 and £43.10 in 2028-29 to 2030-31 | `scp_under_one_premium` |
+| Benefit cap mitigation through Discretionary Housing Payments | Existing policy (`existing_policy`) | Overlay modifier (`current_policy_modifiers`): for families on Housing Benefit or on Universal Credit with an amount for rent, the cap reduction up to the rent, full take-up, from 2024-25 | `benefit_cap_mitigation` |
 | Savings income at 24%, 44% and 49% from April 2027, UK-wide | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `uk_savings_rates` |
 | Pension Tax Allowance, 2027-28 to 2029-30 | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `uk_pension_tax_allowance` |
 | Property income at 24%, 44% and 49% outside Scotland from April 2027 | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `ruk_property_rates` |
 | Two-child limit removed from Universal Credit from April 2026 | UK Budget 2025 (`uk_budget_2025`) | In the release | `uk_two_child_limit_removed` |
 | Scottish benefits uprated by September 2026 CPI (3.5%) | Standing policy | In the release, on the overlay's CPI | – |
 | Scottish council tax rises of 2025-26 and 2026-27 | Councils (outturn) | Overlay growth: average Band D outturn, then the OBR's 3.86% from 2027-28 | – |
-| £100 credit on council tax accounts (Bands A to D, and CTR recipients in E to H) | Announced 30 November 2026, paid in 2026-27 | Not modelled: before the dashboard's years. `measures/energy_payment_scotland.py` is kept in case it falls in 2027-28 (then it joins the overlay, with a CTR route) | – |
+| £100 credit on council tax accounts (Bands A to D, and CTR recipients in E to H) | Announced 30 November 2026, paid in 2026-27 | Not modelled: before the Budget's years (incomes shown for 2026-27, as in the outlook, exclude it). `measures/energy_payment_scotland.py` is kept in case it falls in 2027-28 (then it joins the overlay, with a CTR route) | – |
 | Council tax Bands I and J, from April 2028 | Scottish Budget 2026-27; Bill introduced 18 November 2026 | Not modelled: no Band J, no home over £2m (#5) | – |
 | Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Foods, Young Carer Grant, Job Start Payment, Carer Additional Person Payment | Existing payments | Not modelled: no variables (#6) | – |
 
