@@ -17,6 +17,7 @@ pytest.importorskip("fastapi")
 
 pytestmark = pytest.mark.engine
 
+from calculator_helpers import same_household  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from scottish_budget import api, pipeline, reforms  # noqa: E402
@@ -129,35 +130,28 @@ def test_the_taxes_and_benefits_account_for_the_change(monkeypatch):
     )
 
 
-def test_the_calculator_agrees_with_the_example_households(monkeypatch):
+@pytest.mark.parametrize(
+    "example",
+    [
+        "couple_two_children_uc",
+        "single_45k",
+        "lone_parent_under_one",
+        "pensioner_full_state_pension",
+    ],
+)
+def test_the_calculator_agrees_with_the_example_households(
+    monkeypatch, example
+):
+    # The same answers give the example's five figures. No bill and no
+    # council: the calculator estimates council tax from Scotland's
+    # average Band D, as the examples pay it. (The part-time carer is the
+    # exception: the form cannot fix its Carer Support Payment.)
     measure = scp_measure(45.00)
     install(monkeypatch, measure)
-    preset = presets(YEAR)["couple_two_children_uc"]
-    monkeypatch.setattr(
-        pipeline, "presets", lambda: {"couple_two_children_uc": preset}
-    )
+    preset = presets(YEAR)[example]
+    monkeypatch.setattr(pipeline, "presets", lambda: {example: preset})
     (row,) = pipeline.household_rows([measure])
-    situation = preset["situation"]
-    people = situation["people"]
-    same_household = {
-        "age": people["adult_1"]["age"][str(YEAR)],
-        "employment_income": people["adult_1"]["employment_income"][str(YEAR)],
-        "has_partner": True,
-        "partner_age": people["adult_2"]["age"][str(YEAR)],
-        "children": [
-            {"age": people[c]["age"][str(YEAR)]}
-            for c in ("child_1", "child_2")
-        ],
-        "tenure": "RENT_PRIVATELY",
-        "monthly_rent": situation["households"]["household"]["rent"][str(YEAR)]
-        / 12,
-        "council_tax_band": situation["households"]["household"][
-            "council_tax_band"
-        ][str(YEAR)],
-        # No bill and no council: the calculator estimates it from
-        # Scotland's average Band D, as the example households pay
-    }
-    calculated = answer(same_household)["figures"]
+    calculated = answer(same_household(preset))["figures"]
     assert calculated == {k: row[k] for k in calculated}
 
 
@@ -250,8 +244,11 @@ def test_an_unknown_bill_is_the_councils_band_d_times_the_bands_ratio(
         "bill": pytest.approx(0.75 * band_d, abs=0.01),
         "basis": "council",
         "single_person_discount": 0.25,
+        "exempt": False,
     }
     assert council_tax_row(result)["baseline"] > 0.75 * band_d
+    # A home of under-18s is exempt: from any council, nothing
+    assert council_tax_estimate("FIFE", "H", adults=0) == (0.0, "council")
 
 
 def test_the_single_person_discount_is_the_engines():

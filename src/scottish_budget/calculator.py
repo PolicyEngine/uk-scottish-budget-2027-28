@@ -30,6 +30,7 @@ Nothing here needs the engine except the runs themselves (``run``), so the
 answers, the measure rules and the response shape are tested without it.
 """
 
+import functools
 import json
 import os
 import threading
@@ -37,9 +38,9 @@ import time
 from collections import OrderedDict
 from concurrent.futures import Future, ProcessPoolExecutor, wait
 from multiprocessing import get_context
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from scottish_budget.data_limits import blocking_limits
 from scottish_budget.household import (
@@ -255,7 +256,8 @@ def council_tax_estimate(
     without water and sewerage), or Scotland's average without a council
     (``household.scotland_average_council_tax``, as the example
     households), for its band, less the single person discount where one
-    adult lives there (``household.estimated_council_tax``); and the basis,
+    adult lives there, and nothing where nobody counts as a resident, an
+    exempt home (``household.estimated_council_tax``); and the basis,
     "council" or "scotland". Before Council Tax Reduction, which
     policyengine-uk works out."""
     if local_authority is not None:
@@ -274,9 +276,11 @@ def council_tax_estimate(
 
 
 def resident_adults(answers: "HouseholdAnswers") -> int:
-    """The household's council tax residents: the head and partner aged 18
-    or over, and children aged 18 or over who are not in full-time
-    education (students and school leavers are disregarded)."""
+    """The household's council tax residents who count: the head and
+    partner aged 18 or over, and children aged 18 or over who are not in
+    full-time education (students and school leavers are disregarded).
+    None means everyone is under 18 or a student, a home that is exempt
+    (``household.estimated_council_tax``)."""
     adults = int(answers.age >= RESIDENT_AGE)
     if answers.has_partner:
         adults += int(answers.partner_age >= RESIDENT_AGE)
@@ -388,8 +392,10 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
 # --- The request --------------------------------------------------------
 
 PARTS = ("by_measure",)
-# More than the registry could ever hold
+# More than the registry could ever hold, and longer than any id in it
 MAX_MEASURES = 64
+MAX_MEASURE_ID = 64
+MeasureId = Annotated[str, StringConstraints(max_length=MAX_MEASURE_ID)]
 
 
 class HouseholdImpactRequest(BaseModel):
@@ -402,13 +408,14 @@ class HouseholdImpactRequest(BaseModel):
     household: HouseholdAnswers = Field(default_factory=HouseholdAnswers)
     include: list[Literal[PARTS]] = Field(
         default_factory=list,
+        max_length=len(PARTS),
         description=(
             "by_measure: each measure's own effect (one more run per "
             "measure). Left out: the headline and the taxes and benefits "
             "only (three runs)."
         ),
     )
-    measures: Optional[list[str]] = Field(
+    measures: Optional[list[MeasureId]] = Field(
         default=None,
         max_length=MAX_MEASURES,
         description=(
@@ -513,7 +520,9 @@ class Runner:
     """Runs simulations, in worker processes when ``workers`` > 1, and
     keeps the last ``kept`` answers by job, so the by-measure request
     reuses the headline's runs and a repeated household is answered at
-    once. Two requests asking for the same run at once share it."""
+    once. Two requests asking for the same run at once share it. A run
+    that no request waits for any more is cancelled if it has not started;
+    one that has finishes, and its answer is kept like any other."""
 
     def __init__(self, workers: int = 1, kept: int = 512, run_one=run):
         self.workers = workers
@@ -521,7 +530,11 @@ class Runner:
         self.run_one = run_one
         self._answers: OrderedDict[str, dict] = OrderedDict()
         self._running: dict[str, Future] = {}
-        self._lock = threading.Lock()
+        # How many requests wait for each run in ``_running``
+        self._waiting: dict[str, int] = {}
+        # Re-entrant: a run's end is settled under it, at times by the
+        # thread that holds it (a cancel, or a run that ended already)
+        self._lock = threading.RLock()
         self._pool: Optional[ProcessPoolExecutor] = None
 
     def _executor(self) -> Optional[ProcessPoolExecutor]:
@@ -571,59 +584,92 @@ class Runner:
     def key(job: dict) -> str:
         return json.dumps(job, sort_keys=True)
 
+    def _keep(self, key: str, answer: dict) -> None:
+        with self._lock:
+            self._answers[key] = answer
+            self._answers.move_to_end(key)
+            while len(self._answers) > self.kept:
+                self._answers.popitem(last=False)
+
+    def _settle(self, key: str, future: Future) -> None:
+        """When a run ends, whether or not a request still waits for it:
+        stop tracking it, and keep its answer if it has one."""
+        with self._lock:
+            if self._running.get(key) is future:
+                del self._running[key]
+            if not future.cancelled() and future.exception() is None:
+                self._keep(key, future.result())
+
     def run_many(self, jobs: list[dict], timeout: Optional[float] = None):
         """Each job's answer, in order, within ``timeout`` seconds for them
-        all (TimeoutError after). With one worker the runs are in this
-        process, one after another, and cannot be stopped: the limit then
-        applies only between them."""
+        all (TimeoutError after). A run that has started cannot be
+        stopped. In worker processes, a request stops waiting at the
+        limit, and its runs that have not started are cancelled unless
+        another request waits for them. With one worker the runs are in
+        this process, one after another, and the limit is checked before
+        each."""
         deadline = None if timeout is None else time.monotonic() + timeout
-        futures = []
         pool = self._executor()
-        for job in jobs:
-            key = self.key(job)
-            with self._lock:
-                if key in self._answers:
-                    self._answers.move_to_end(key)
-                    done: Future = Future()
-                    done.set_result(self._answers[key])
-                    futures.append((key, done))
-                    continue
-                if key in self._running:
-                    futures.append((key, self._running[key]))
-                    continue
-                if pool is None:
-                    future = Future()
-                    self._running[key] = future
-                else:
-                    future = pool.submit(self.run_one, job)
-                    self._running[key] = future
-            if pool is None:
-                try:
-                    future.set_result(self.run_one(job))
-                except Exception as error:  # noqa: BLE001 - kept for .result()
-                    future.set_exception(error)
-            futures.append((key, future))
-        answers = []
+        futures: list[tuple[str, Future]] = []
+        waiting: list[str] = []
         try:
-            for key, future in futures:
+            for job in jobs:
+                key = self.key(job)
+                with self._lock:
+                    if key in self._answers:
+                        self._answers.move_to_end(key)
+                        done: Future = Future()
+                        done.set_result(self._answers[key])
+                        futures.append((key, done))
+                        continue
+                    future = self._running.get(key)
+                    new = future is None
+                    if new:
+                        if (
+                            pool is None
+                            and deadline is not None
+                            and time.monotonic() >= deadline
+                        ):
+                            raise TimeoutError
+                        future = (
+                            Future()
+                            if pool is None
+                            else pool.submit(self.run_one, job)
+                        )
+                        self._running[key] = future
+                    self._waiting[key] = self._waiting.get(key, 0) + 1
+                    waiting.append(key)
+                if new:
+                    future.add_done_callback(
+                        functools.partial(self._settle, key)
+                    )
+                    if pool is None:
+                        try:
+                            future.set_result(self.run_one(job))
+                        except Exception as error:  # noqa: BLE001 - kept for .result()
+                            future.set_exception(error)
+                futures.append((key, future))
+            answers = []
+            for _, future in futures:
                 left = (
                     None
                     if deadline is None
                     else max(0.0, deadline - time.monotonic())
                 )
-                answer = future.result(timeout=left)
-                with self._lock:
-                    self._answers[key] = answer
-                    self._answers.move_to_end(key)
-                    while len(self._answers) > self.kept:
-                        self._answers.popitem(last=False)
-                answers.append(answer)
+                answers.append(future.result(timeout=left))
+            return answers
         finally:
             with self._lock:
-                for key, future in futures:
-                    if self._running.get(key) is future and future.done():
-                        del self._running[key]
-        return answers
+                for key in waiting:
+                    count = self._waiting.get(key, 1) - 1
+                    if count > 0:
+                        self._waiting[key] = count
+                        continue
+                    self._waiting.pop(key, None)
+                    future = self._running.get(key)
+                    if future is not None and not future.done():
+                        # No request waits for it: drop it unless started
+                        future.cancel()
 
 
 # --- The answer ---------------------------------------------------------
@@ -745,6 +791,11 @@ def household_impact(
                 and council_tax["estimate"]["adults"] == 1
                 else 0.0
             ),
+            # An estimate for a home where nobody counts as a resident
+            # (everyone under 18, or under 18 or a student) is nothing: the
+            # home is exempt
+            "exempt": basis != "entered"
+            and council_tax["estimate"]["adults"] == 0,
         },
         "by_measure": None,
         "interaction": None,

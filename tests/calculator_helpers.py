@@ -43,3 +43,57 @@ def stand_in(job):
             },
         ]
     return out
+
+
+# What the form asks of the head and of the partner, by input name
+HEAD_INPUTS = {
+    "employment_income",
+    "self_employment_income",
+    "savings_interest_income",
+    "dividend_income",
+    "property_income",
+    "private_pension_income",
+    "state_pension",
+}
+PARTNER_INPUTS = {"employment_income"}
+
+
+def same_household(preset):
+    """The form's answers for an example household: its people, incomes,
+    rent and band, renting privately as policyengine-uk assumes when an
+    example says nothing (``tenure_type``'s default), with no council and
+    no bill. Raises ValueError for an example the answers cannot describe
+    (an input the form does not ask for)."""
+    year = str(preset["year"])
+    situation = preset["situation"]
+    household = situation["households"]["household"]
+    people = list(situation["people"].values())
+    adults = [p for p in people if p["age"][year] >= 18]
+    children = [p for p in people if p["age"][year] < 18]
+
+    def inputs(person, allowed):
+        # Every amount the form asks of this person: the example's, or
+        # nothing where the example sets none (the form's own defaults,
+        # such as the head's pay, are not the engine's)
+        values = {k: v[year] for k, v in person.items() if k != "age"}
+        unknown = set(values) - allowed
+        if unknown:
+            raise ValueError(f"the form does not ask for {sorted(unknown)}")
+        return {name: values.get(name, 0) for name in sorted(allowed)}
+
+    head, *partners = adults
+    answers = {
+        "age": head["age"][year],
+        **inputs(head, HEAD_INPUTS),
+        "children": [{"age": child["age"][year]} for child in children],
+        "tenure": "RENT_PRIVATELY",
+        "monthly_rent": household.get("rent", {}).get(year, 0) / 12,
+        "council_tax_band": household["council_tax_band"][year],
+    }
+    if partners:
+        (partner,) = partners
+        answers["has_partner"] = True
+        answers["partner_age"] = partner["age"][year]
+        for name, value in inputs(partner, PARTNER_INPUTS).items():
+            answers[f"partner_{name}"] = value
+    return answers

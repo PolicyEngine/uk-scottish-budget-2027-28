@@ -16,6 +16,7 @@ from scottish_budget.calculator import (
     MeasuresMismatch,
     Runner,
     calculator_measures,
+    council_tax_spec,
     household_impact,
     household_situation,
 )
@@ -24,7 +25,9 @@ from scottish_budget.household import (
     SCOTTISH_TAX_INPUT,
     SCP_CLAIM_INPUT,
     UC_CLAIM_INPUT,
+    estimated_council_tax,
     household_figures,
+    scotland_average_council_tax,
 )
 from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
 
@@ -390,6 +393,7 @@ def test_every_run_starts_from_the_bill_entered(registry):
         "bill": 1_500,
         "basis": "entered",
         "single_person_discount": 0.0,
+        "exempt": False,
     }
 
 
@@ -440,6 +444,51 @@ def test_council_tax_residents_are_the_adults_not_disregarded():
     # counts
     assert adults(children=[{"age": 18, "in_education": True}]) == 1
     assert adults(children=[{"age": 19, "in_education": False}]) == 2
+
+
+@pytest.mark.parametrize(
+    "household, exempt",
+    [
+        # Everyone under 18: exempt (Exempt Dwellings (Scotland) Order
+        # 1997, Sch. 1 para 18)
+        ({"age": 16}, True),
+        ({"age": 17, "has_partner": True, "partner_age": 16}, True),
+        ({"age": 17, "children": [{"age": 1}]}, True),
+        # Under 18 or a student: exempt too (para 10)
+        ({"age": 17, "children": [{"age": 18, "in_education": True}]}, True),
+        # Someone who counts: a bill
+        ({"age": 17, "children": [{"age": 18, "in_education": False}]}, False),
+        ({"age": 18}, False),
+    ],
+)
+def test_a_home_where_nobody_counts_is_exempt(registry, household, exempt):
+    from scottish_budget.calculator import resolve_council_tax
+
+    request = HouseholdImpactRequest(household=household)
+    spec = council_tax_spec(request.household)
+    assert (resolve_council_tax(spec) == 0) is exempt
+    answer = household_impact(request, "provisional", Runner(run_one=stand_in))
+    assert answer["council_tax"]["exempt"] is exempt
+    # An entered bill is as charged, exempt or not
+    entered = household_impact(
+        request.model_copy(
+            update={
+                "household": request.household.model_copy(
+                    update={"council_tax": 900.0}
+                )
+            }
+        ),
+        "provisional",
+        Runner(run_one=stand_in),
+    )
+    assert entered["council_tax"]["exempt"] is False
+
+
+def test_an_exempt_home_estimates_nothing_from_any_band_d():
+    for band in "ABCDEFGH":
+        assert estimated_council_tax(1_000.0, band, 0) == 0.0
+        assert scotland_average_council_tax(band, 0) == 0.0
+        assert estimated_council_tax(1_000.0, band, 2) > 0
 
 
 def test_an_entered_bill_is_as_charged_with_no_discount_taken(registry):
@@ -528,3 +577,138 @@ def test_the_time_limit_covers_all_of_a_requests_runs():
     # Six runs on two workers take 0.9 s; the limit is for them all
     assert time.monotonic() - started < 0.8
     runner.stop()
+
+
+class TwoThreads(Runner):
+    """Two workers as threads, so the runs can be a local stand-in."""
+
+    def _executor(self):
+        if self._pool is None:
+            from concurrent.futures import ThreadPoolExecutor
+
+            self._pool = ThreadPoolExecutor(max_workers=self.workers)
+        return self._pool
+
+
+def sleeper(seconds, ran):
+    import time
+
+    def slow(job):
+        ran.append(job["n"])
+        time.sleep(seconds)
+        return {"household_net_income": float(job["n"])}
+
+    return slow
+
+
+def test_a_request_past_its_limit_leaves_no_run_behind():
+    import time
+
+    ran = []
+    runner = TwoThreads(workers=2, run_one=sleeper(0.3, ran))
+    with pytest.raises(TimeoutError):
+        runner.run_many([{"n": n} for n in range(6)], timeout=0.1)
+    time.sleep(0.5)  # the two runs that had started finish
+    # The four that had not started were cancelled
+    assert sorted(ran) == [0, 1]
+    # Nothing is left tracked, and the finished runs' answers are kept
+    assert runner._running == {} and runner._waiting == {}
+    assert runner.run_many([{"n": 0}, {"n": 1}]) == [
+        {"household_net_income": 0.0},
+        {"household_net_income": 1.0},
+    ]
+    assert sorted(ran) == [0, 1]
+    runner.stop()
+
+
+def test_a_run_another_request_waits_for_is_not_cancelled():
+    import threading
+    import time
+
+    ran = []
+    runner = TwoThreads(workers=1, run_one=sleeper(0.2, ran))
+    gave_up = threading.Event()
+
+    def impatient():
+        try:
+            runner.run_many([{"n": 0}, {"n": 1}], timeout=0.1)
+        except TimeoutError:
+            gave_up.set()
+
+    first = threading.Thread(target=impatient)
+    first.start()
+    time.sleep(0.03)
+    # Waits for run 1, queued behind run 0 by the first request
+    assert runner.run_many([{"n": 1}]) == [{"household_net_income": 1.0}]
+    first.join()
+    assert gave_up.is_set()
+    assert ran == [0, 1]
+    assert runner._running == {} and runner._waiting == {}
+    runner.stop()
+
+
+def test_with_one_worker_the_limit_is_checked_before_each_run():
+    ran = []
+    runner = Runner(run_one=sleeper(0.2, ran))
+    with pytest.raises(TimeoutError):
+        runner.run_many([{"n": n} for n in range(6)], timeout=0.05)
+    # The first run had started and finished; no other began
+    assert ran == [0]
+    assert runner._running == {} and runner._waiting == {}
+    assert runner.run_many([{"n": 0}]) == [{"household_net_income": 0.0}]
+    assert ran == [0]
+
+
+def test_measure_ids_and_parts_are_bounded():
+    with pytest.raises(ValidationError):
+        HouseholdImpactRequest(measures=["x" * 65])
+    with pytest.raises(ValidationError):
+        HouseholdImpactRequest(include=["by_measure", "by_measure"])
+    longest = max(len(m.id) for m in reforms.MEASURES)
+    assert longest <= calculator.MAX_MEASURE_ID
+
+
+def test_the_form_describes_every_example_but_the_carer():
+    # Every input an example sets, the calculator sets alike from the
+    # example's answers; the part-time carer fixes its Carer Support
+    # Payment, which the form does not ask for
+    from calculator_helpers import same_household
+
+    from scottish_budget.household import presets
+
+    for key, preset in presets().items():
+        if key == "carer_part_time":
+            with pytest.raises(ValueError):
+                same_household(preset)
+            continue
+        answers = HouseholdAnswers(**same_household(preset))
+        built = household_situation(answers, preset["year"])
+        example = preset["situation"]
+        given = example["households"]["household"]
+        ours = built["households"]["household"]
+        for name, value in given.items():
+            if name != "members":
+                assert ours[name] == value, (key, name)
+        people = sorted(
+            example["people"].values(),
+            key=lambda p: -p["age"][str(BUDGET_YEAR)],
+        )
+        mine = sorted(
+            built["people"].values(), key=lambda p: -p["age"][str(BUDGET_YEAR)]
+        )
+        for theirs, person in zip(people, mine, strict=True):
+            for name, value in theirs.items():
+                assert person[name] == value, (key, name)
+            # What the example leaves to the engine, the calculator sets to
+            # the engine's default: no income, no student loan, no care
+            for name, value in person.items():
+                if name not in theirs:
+                    assert value[str(BUDGET_YEAR)] in (0, "NONE"), (key, name)
+        for name, value in ours.items():
+            if name not in given and name != "members":
+                # Renting privately, with no rent and no spending: the
+                # engine's defaults for an example that says nothing
+                assert value[str(BUDGET_YEAR)] in (0, "RENT_PRIVATELY"), (
+                    key,
+                    name,
+                )

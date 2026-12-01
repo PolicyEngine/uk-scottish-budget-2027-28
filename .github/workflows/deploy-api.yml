@@ -26,7 +26,8 @@ name: Deploy the household API
 #
 # A merge that changes the calculator's code (src/scottish_budget/: the
 # measure registry, measures/, household.py, the forecast overlay) or its
-# image redeploys it, so the calculator always applies main's measures.
+# image, the disclosure floors it copies included, redeploys it, so the
+# calculator always applies main's measures.
 # Deploys on push stay off until the repository variable API_DEPLOY_ON_PUSH
 # is "true"; until then, run this workflow by hand. API_MIN_INSTANCES (0
 # when unset) is how many instances stay warm (each costs an always-on
@@ -43,6 +44,7 @@ on:
       - pyproject.toml
       - uv.lock
       - "src/scottish_budget/**"
+      - dashboard/src/lib/disclosureFloors.json
   workflow_dispatch:
     inputs:
       action:

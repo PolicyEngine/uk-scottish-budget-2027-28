@@ -45,6 +45,15 @@ def test_the_household_api_deploys_from_main_when_the_calculator_changes():
         "cloudbuild.yaml",
     ):
         assert path in paths
+    # Every file the image copies from the repository redeploys it, but
+    # the readme and licence, which the service never reads
+    from test_image_files import _pattern, image_files
+
+    globs = [_pattern(path) for path in paths]
+    for source, _ in image_files():
+        if source in ("README.md", "LICENSE"):
+            continue
+        assert any(glob.match(source) for glob in globs), source
     deploy = workflow["jobs"]["deploy"]
     assert "vars.API_DEPLOY_ON_PUSH == 'true'" in deploy["if"]
     for job in workflow["jobs"].values():

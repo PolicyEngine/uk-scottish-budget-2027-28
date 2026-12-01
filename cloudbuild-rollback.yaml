@@ -168,27 +168,8 @@ steps:
         : > /workspace/checker/src/scottish_budget/__init__.py
         echo "Smoke checker from main at $$(git -C /tmp/history rev-parse main)"
 
-  # A tag only this build uses gives the revision its own URL, with no
-  # traffic, for the smoke test.
-  - id: tag
-    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
-    entrypoint: bash
-    args:
-      - '-c'
-      - |
-        set -euo pipefail
-        tag="rb$$(echo "${BUILD_ID}" | tr -d '-' | cut -c1-19)"
-        echo "$$tag" > /workspace/tag
-        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
-          --update-tags "$$tag=${_REVISION}"
-        gcloud run services describe ${_SERVICE} --region ${_REGION} \
-          --format=json | python3 -c 'import json, sys
-        tag = sys.argv[1]
-        traffic = json.load(sys.stdin)["status"]["traffic"]
-        print(next(t["url"] for t in traffic if t.get("tag") == tag))' \
-          "$$tag" > /workspace/tagged_url
-
-  # What the revision's image says it should serve, as data.
+  # What the revision's image says it should serve, as data. Before the
+  # tag, so an image that cannot say leaves nothing behind.
   - id: expectations
     name: 'gcr.io/cloud-builders/docker'
     entrypoint: bash
@@ -200,6 +181,28 @@ steps:
           uv run --no-sync python -m scottish_budget.deploy_smoke --print-expectations \
           > /workspace/expectations.json
 
+  # A tag only this build uses gives the revision its own URL, with no
+  # traffic, for the smoke test. Every step from here takes it away again
+  # if it fails.
+  - id: tag
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        tag="rb$$(echo "${BUILD_ID}" | tr -d '-' | cut -c1-19)"
+        echo "$$tag" > /workspace/tag
+        trap 'if [ $$? -ne 0 ]; then gcloud run services update-traffic ${_SERVICE} --region ${_REGION} --remove-tags "$$tag" || echo "(its tag $$tag may still be there)" >&2; fi' EXIT
+        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+          --update-tags "$$tag=${_REVISION}"
+        gcloud run services describe ${_SERVICE} --region ${_REGION} \
+          --format=json | python3 -c 'import json, sys
+        tag = sys.argv[1]
+        traffic = json.load(sys.stdin)["status"]["traffic"]
+        print(next(t["url"] for t in traffic if t.get("tag") == tag))' \
+          "$$tag" > /workspace/tagged_url
+
   # Main's checker, on plain Python: the revision's own code decides
   # nothing.
   - id: smoke
@@ -208,12 +211,18 @@ steps:
     args:
       - '-c'
       - |
-        set -euo pipefail
+        set -uo pipefail
+        tag=$$(cat /workspace/tag)
         cd /workspace/checker/src
-        python3 -s -m scottish_budget.deploy_smoke \
+        if ! python3 -s -m scottish_budget.deploy_smoke \
           --base-url "$$(cat /workspace/tagged_url)" \
           --expect-git-sha "$$(cat /workspace/commit)" \
-          --expectations /workspace/expectations.json
+          --expectations /workspace/expectations.json; then
+          echo "${_REVISION} failed the smoke test; taking away its tag $$tag" >&2
+          gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+            --remove-tags "$$tag" || echo "(its tag $$tag is still there)" >&2
+          exit 1
+        fi
 
   # Move traffic only if no other deploy or rollback is running and
   # traffic is still what this build recorded, then drop the tag.
@@ -224,12 +233,19 @@ steps:
       - '-c'
       - |
         set -euo pipefail
+        tag=$$(cat /workspace/tag)
+        # Not moving traffic: the tag goes all the same
+        refuse() {
+          echo "$$1; not moving traffic" >&2
+          gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+            --remove-tags "$$tag" || echo "(its tag $$tag is still there)" >&2
+          exit 1
+        }
         others=$$(gcloud builds list --ongoing --region ${_REGION} \
           --filter="tags='scottish-budget-api-2027-deploy' AND id!='${BUILD_ID}'" \
           --format='value(id)')
         if [ -n "$$others" ]; then
-          echo "Another deploy or rollback is running ($$others); not moving traffic" >&2
-          exit 1
+          refuse "Another deploy or rollback is running ($$others)"
         fi
         now=$$(gcloud run services describe ${_SERVICE} --region ${_REGION} \
           --format=json | python3 -c 'import json, sys
@@ -239,14 +255,13 @@ steps:
         print(json.dumps(live))')
         before=$$(cat /workspace/previous_traffic)
         if [ "$$now" != "$$before" ]; then
-          echo "Traffic changed during this rollback ($$before -> $$now); not moving traffic" >&2
-          exit 1
+          refuse "Traffic changed during this rollback ($$before -> $$now)"
         fi
         gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
           --to-revisions "${_REVISION}=100"
         gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
-          --remove-tags "$$(cat /workspace/tag)" \
-          || echo "Traffic moved, but the tag $$(cat /workspace/tag) was not removed" >&2
+          --remove-tags "$$tag" \
+          || echo "Traffic moved, but the tag $$tag was not removed" >&2
         restore=$$(python3 -c 'import json, sys
         print(",".join(f"{r}={p}" for r, p in json.loads(sys.argv[1])))' "$$before")
         echo "Rolled back to ${_REVISION} replacing $$before"
