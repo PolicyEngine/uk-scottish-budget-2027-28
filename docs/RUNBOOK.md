@@ -44,8 +44,6 @@ On 26 November (policyengine 6.20.3, build b891aa69, cached data) a measure took
 5. G4: `generate --package final`, `combine --official data_inputs/official/sfc_costings_2027_28.csv` (writes `results.json` and `receipt.json`; always name the costings file, so the record shows which costings `combine` read), `uv run python scripts/check_public_data.py dashboard/public/data`, then under the lock `cd dashboard && bun run build && bun run start`, and from the repository root in a second shell `scripts/smoke-built-site.sh`. Kill the server and release the lock.
 6. Release only when every published measure has passed G3, and only with the go-ahead to publish: build with `NEXT_PUBLIC_RELEASE=1` (`src/lib/release.mjs`), which drops the banner, the noindex meta, the `X-Robots-Tag` header and the pre-release title together, and refuses placeholder or provisional results. Check the served build with `scripts/smoke-built-site.sh <url> RELEASE`.
 
-Forecast changes, once the Scottish Fiscal Commission's forecasts are out: download its Economy chapter figures workbook ("Chapter 3 – Economy – Figures" in January 2026) and run `uv run python scripts/sfc_forecasts.py WORKBOOK.xlsx --url PAGE`, where PAGE is the publication's web page. It finds the headline economy forecasts table by its title and writes `dashboard/public/data/sfc_forecasts.json` with the new forecast beside January 2026's. Check the diff against the Commission's table, commit it, and build as at G4. It loads no survey data, so it needs no lock, and nothing else reads the file: our figures stay on the OBR forecast.
-
 ## Corrections (G5)
 
 1. Record the correction (time received, what it changes) as a PR comment.
@@ -80,3 +78,7 @@ State gross or net, cash or accrued, fiscal or calendar year, and static or beha
 - Take-up or caseload is a reason only where the official costing has no behaviour in it. On that check this applied to two lines only: the Scottish Child Payment under-one premium and the young parent top-up. Record it with cause `data_calibration` and name take-up or caseload in the reason.
 - Before writing take-up or caseload, check what the build is calibrated to. Build `…-b891aa69` meets its 2025 targets for Scottish Child Payment spending, Scottish Universal Credit households with a child under one, and babies under one. Nothing targets young parents, so a young parent top-up gap can be caseload; an under-one premium gap on this build is less likely to be.
 - Household examples are not take-up evidence: hand-built households claim everything they are eligible for unless marked not claiming (`household.not_claiming`). Population runs use the stored take-up draws.
+
+## Forecast changes
+
+Once the Scottish Fiscal Commission's forecasts are out (the checklist's row after the costings), download its Economy chapter figures workbook ("Chapter 3 – Economy – Figures" in January 2026) and run `uv run python scripts/sfc_forecasts.py WORKBOOK.xlsx --url PAGE`, where PAGE is the publication's web page. It finds the headline economy forecasts table by its title and writes `dashboard/public/data/sfc_forecasts.json` with the new forecast beside January 2026's. Check the diff against the Commission's table, commit it, and build as at G4. It loads no survey data, so it needs no lock, and nothing else reads the file: our figures stay on the OBR forecast.
