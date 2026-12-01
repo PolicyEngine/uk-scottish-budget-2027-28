@@ -135,11 +135,13 @@ export function revenueCsv(data, measures, { placeholder = false } = {}) {
         measures.map((measure) => [measure.seriesKey, point.withheld.includes(measure.seriesKey) ? WITHHELD : point[measure.seriesKey]]),
       ),
       fiscal_year: point.label,
-      netImpact: point.netImpact === null ? WITHHELD : point.netImpact,
+      // Withheld where a figure is; blank where no selected policy has one
+      netImpact: point.netImpact === null ? (point.withheld.length ? WITHHELD : undefined) : point.netImpact,
     })),
     notes: [
       data.some((point) => point.withheld.length) &&
         "withheld: the figure rests on too few survey households to publish; the net change leaves it out",
+      data.some((point) => point.netImpact === null && !point.withheld.length) && "blank: no selected policy has a figure for the year",
       placeholder && "Placeholder figures: not a costing of the Scottish Budget 2027-28",
     ].filter(Boolean),
   });

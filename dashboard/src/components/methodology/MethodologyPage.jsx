@@ -351,7 +351,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Checks",
-                  "The page reads one file of aggregates. Each figure resting on too few survey households is withheld when that file is written. Before every build, two checks (one in Python, one in JavaScript, on the same cases) refuse record identifiers, weights, area codes other than council areas', an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
+                  "The page reads one file of aggregates. Each figure resting on too few survey households is withheld when that file is written. Before every build, two checks (one in Python, one in JavaScript, on the same cases) refuse record identifiers, weights, area codes, an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
                 ],
               ]}
             />

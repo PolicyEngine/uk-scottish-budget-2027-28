@@ -88,6 +88,10 @@ describe("Policies view", () => {
     expect(cardPills({ in_baseline: true, origin: "scottish_budget_2026_27" })).toEqual(["Scottish Budget 2026-27"]);
     expect(cardPills({ in_baseline: true, origin: "A label as written" })).toEqual(["A label as written"]);
     expect(cardPills({ in_baseline: true })).toEqual([]);
+    // A modelled figure not final yet says why under its status
+    const status = cardFacts({ status: "provisional", reason: "Awaiting sign-off after reconciliation." }, 2027).find((f) => f.key === "status");
+    expect(status).toMatchObject({ value: STATUS_LABEL.provisional, detail: "Awaiting sign-off after reconciliation." });
+    expect(cardFacts({ status: "ledger", reason: "Recorded." }, 2027).find((f) => f.key === "status").detail).toBeNull();
     expect(cardPills({})).toEqual([]);
   });
 
@@ -184,7 +188,8 @@ describe("Policies view", () => {
     fireEvent.click(screen.getByRole("button", { name: UNMODELLED_TITLE }));
     fireEvent.click(within(cardOf(m.id)).getByRole("button", { name: /Official costing/ }));
     const table = within(cardOf(m.id)).getByTestId("official-costing");
-    expect(table.textContent).toContain("+£1.23bn");
+    // The comparison's money style: one decimal at £1bn and over, a plus on revenue
+    expect(table.textContent).toContain("+£1.2bn");
     expect(table.textContent).toContain(yearLabel(budgetYear));
     expect(cardOf(m.id).textContent).toContain("Source: Test source");
     expect(cardOf(m.id).textContent).toContain("Basis: Test basis");
@@ -202,7 +207,7 @@ describe("Policies view", () => {
     fireEvent.click(screen.getByRole("button", { name: UNMODELLED_TITLE }));
     fireEvent.click(within(cardOf(m.id)).getByRole("button", { name: /Official costing/ }));
     const table = within(cardOf(m.id)).getByTestId("official-costing");
-    expect(within(table).getByRole("rowheader", { name: "Static" }).closest("tr").textContent).toContain("+£1.23bn");
-    expect(within(table).getByRole("rowheader", { name: "After behaviour" }).closest("tr").textContent).toContain("+£1.11bn");
+    expect(within(table).getByRole("rowheader", { name: "Static" }).closest("tr").textContent).toContain("+£1.2bn");
+    expect(within(table).getByRole("rowheader", { name: "After behaviour" }).closest("tr").textContent).toContain("+£1.1bn");
   });
 });

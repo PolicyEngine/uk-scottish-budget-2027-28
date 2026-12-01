@@ -49,6 +49,8 @@ for tab in "${TABS[@]}"; do
     if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
     continue
   fi
+  # "ok" only when this page raised no failure
+  before=$failures
   if ! printf '%s' "$meta" | grep -q noindex || ! printf '%s' "$meta" | grep -q nofollow; then
     echo "FAIL $url: robots meta is not noindex, nofollow ($meta)"
     failures=$((failures + 1))
@@ -64,7 +66,7 @@ for tab in "${TABS[@]}"; do
     echo "FAIL $url: the banner does not start with $BANNER_PREFIX"
     failures=$((failures + 1))
   fi
-  echo "ok   $url"
+  if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
 done
 
 code=$(fetch "$SITE/data/results.json")

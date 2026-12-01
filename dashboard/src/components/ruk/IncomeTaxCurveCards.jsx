@@ -57,7 +57,7 @@ function earningsTicks(rows) {
 function CurveChart({ data, series, shown, hovered, yFormat, unit, step = false, signed = false }) {
   const narrow = useNarrowViewport();
   const values = data.flatMap((row) => series.filter((s) => shown.includes(s.key)).map((s) => row[s.key])).filter(Number.isFinite);
-  const yTicksFormat = (value) => (signed && value < 0 ? `-${yFormat(value)}` : yFormat(value));
+  const yTicksFormat = (value) => (signed && value < 0 ? `−${yFormat(value)}` : yFormat(value));
   const ticks = earningsTicks(data);
   return (
     <ResponsiveContainer width="100%" height={340} initialDimension={{ width: 600, height: 340 }}>

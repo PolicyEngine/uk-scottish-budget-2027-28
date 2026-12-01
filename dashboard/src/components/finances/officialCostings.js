@@ -11,7 +11,7 @@
 import { buildChartCsv, CSV_SOURCE } from "../../utils/chartCsv";
 import { shortNameOf } from "../../utils/policyDetails";
 import { figureIn, WITHHELD } from "./revenueData";
-import { formatBnOrM, formatSignedBnOrM, shownBn } from "./moneyFormat";
+import { formatBnOrM, formatSignedBnOrM } from "./moneyFormat";
 
 const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 
@@ -39,10 +39,15 @@ export function rowDecimals(pe, official) {
   return formatBn(pe) === formatBn(official) && formatBn(pe, 2) !== formatBn(official, 2) ? 2 : 1;
 }
 
-/** Ours minus official, each rounded to the shown precision first; null without both. */
-export function shownDifference(pe, official, decimals = 1) {
+/**
+ * Ours minus official, each rounded to the nearest £1m first, at any size
+ * (rounded to £0.1bn, £1.04bn against £1.06bn would read £100m apart);
+ * null without both.
+ */
+export function shownDifference(pe, official) {
   if (!isValue(pe) || !isValue(official)) return null;
-  return Math.round((shownBn(pe, decimals) - shownBn(official, decimals)) * 1000) / 1000;
+  const millions = (value) => Math.round(value * 1000) / 1000;
+  return Math.round((millions(pe) - millions(official)) * 1000) / 1000;
 }
 
 /** Ours as a % of the official costing, or null. */
@@ -53,15 +58,17 @@ export function pctOfOfficial(pe, official) {
 
 /**
  * The official basis in the legend's words: static, post-behavioural, or
- * as written. The costings file's `basis` says which figure
- * `official_value_bn` is ("static" for a tax measure, "post-behavioural"
- * where the Commission gives one figure); "static" is tested first, so
- * "static; figure after behaviour beside" still reads static.
+ * as written. The costings file's `basis` cell says which figure
+ * `official_value_bn` is, in its first word: "static" for a tax measure's
+ * static costing, "post-behavioural" where the Commission gives one figure
+ * (data_inputs/official/README.md). Anything after the first word is a
+ * note, so "post-behavioural; static not published" reads post-behavioural.
  */
 export function basisKind(basis) {
   const text = String(basis ?? "").trim();
-  if (/static/i.test(text)) return "static";
-  if (/behav/i.test(text)) return "post-behavioural";
+  const first = text.toLowerCase().split(/[\s;,(]/)[0];
+  if (first === "static") return "static";
+  if (/^post-?behaviou?ral$/.test(first)) return "post-behavioural";
   return text || null;
 }
 
@@ -132,8 +139,8 @@ export function comparisonSentence(rows) {
     const [row] = paired;
     return `For ${row.name}, our static estimate is ${keep(formatBn(row.pe))} and ${costing} is ${keep(formatBn(row.official))}${heldText}.`;
   }
-  // Ranked and counted on the figures themselves, not their rounding
-  const gap = (row) => Math.abs(row.pe - row.official);
+  // Ranked and counted on the difference the chart and table show
+  const gap = (row) => Math.abs(shownDifference(row.pe, row.official));
   const close = paired.filter((row) => gap(row) <= CLOSE_BN + 1e-9).length;
   const largest = paired.reduce((best, row) => (gap(row) > gap(best) ? row : best));
   const all = paired.length;

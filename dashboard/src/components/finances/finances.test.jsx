@@ -4,7 +4,7 @@ import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/mea
 import HeadlineTiles, { revenueTile } from "./HeadlineTiles";
 import OfficialCostingsCard from "./OfficialCostingsCard";
 import RevenueImpactCard from "./RevenueImpactCard";
-import { comparisonCsv, comparisonRows, comparisonSentence } from "./officialCostings";
+import { basisKind, comparisonCsv, comparisonRows, comparisonSentence, shownDifference } from "./officialCostings";
 import { laterRevenueNote, revenueChartData, revenueCsv, revenueSentence, withheldFigures } from "./revenueData";
 
 afterEach(cleanup);
@@ -205,5 +205,47 @@ describe("official costings comparison", () => {
     const row = within(table).getByText("Measure B").closest("tr");
     expect(within(row).getAllByText("withheld")).toHaveLength(2);
     expect(within(table).getAllByRole("row")).toHaveLength(3);
+  });
+});
+
+describe("the comparison's arithmetic", () => {
+  // Synthetic figures in £bn
+  it("takes differences from figures to the nearest £1m, at any size", () => {
+    expect(shownDifference(1.04, 1.06)).toBe(-0.02);
+    expect(shownDifference(0.9994, 1.04)).toBe(-0.041);
+    expect(shownDifference(-0.017, -0.014)).toBe(-0.003);
+    expect(shownDifference(null, 1)).toBeNull();
+  });
+
+  it("names the largest gap as the chart and table show it", () => {
+    const rows = [
+      { name: "First", pe: 0.0174, official: 0.014 },
+      { name: "Second", pe: 0.0165, official: 0.0132 },
+      { name: "Third", pe: 0.5, official: 0.5 },
+    ].map((r) => ({ ...r, peWithheld: false }));
+    // +£3m and +£4m as shown, so the second is the largest gap
+    expect(comparisonSentence(rows)).toContain("the largest gap is Second");
+  });
+
+  it("reads the basis cell's first word", () => {
+    expect(basisKind("static")).toBe("static");
+    expect(basisKind("Static; figure after behaviour beside")).toBe("static");
+    expect(basisKind("post-behavioural; static not published")).toBe("post-behavioural");
+    expect(basisKind("post-behavioral")).toBe("post-behavioural");
+    expect(basisKind("as costed")).toBe("as costed");
+    expect(basisKind("")).toBeNull();
+  });
+});
+
+describe("the revenue CSV's net", () => {
+  it("is blank where no selected policy has a figure, and withheld only where one is", () => {
+    const none = [{ id: "n", name: "No figure", description: "N", topic: "other", budgetary_impact: [{ year: 2027, value_bn: null, survey_households: null }] }];
+    const cat = buildMeasureCatalogue(none);
+    const data = revenueChartData(cat.displayable.length ? cat.displayable : cat.measures, YEARS);
+    expect(data[0].netImpact).toBeNull();
+    const csv = revenueCsv(data, []).replace(/^\ufeff/, "").split("\r\n");
+    expect(csv[3]).toBe("2027-28,");
+    expect(csv.some((line) => line.includes("blank: no selected policy has a figure"))).toBe(true);
+    expect(csv.some((line) => line.startsWith("withheld") || line.includes(",withheld"))).toBe(false);
   });
 });

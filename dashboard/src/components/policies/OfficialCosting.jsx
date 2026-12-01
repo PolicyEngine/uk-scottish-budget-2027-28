@@ -1,12 +1,17 @@
 import { Landmark } from "lucide-react";
 import Disclosure from "../Disclosure";
 import { yearLabel } from "../../utils/displayYears";
-import { formatSignedBnOrM } from "../finances/moneyFormat";
+import { formatBnOrM } from "../finances/moneyFormat";
 
-// The Commission's figures in the comparison's money style (moneyFormat):
-// £m to the nearest £1m under £1bn, £bn to two decimals above, signed as
-// the caption's "+ is more revenue" reads; "–" without one
-const formatBn = (value) => (value === null || value === undefined ? "–" : formatSignedBnOrM(value, 2));
+// The Commission's figures as the comparison shows them (moneyFormat): £m
+// to the nearest £1m under £1bn ("under £1m" below that), £bn to one
+// decimal above; a plus on revenue, as the caption's "+ is more revenue"
+// reads; "–" without one
+function formatBn(value) {
+  if (value === null || value === undefined) return "–";
+  const text = formatBnOrM(value);
+  return value > 0 && !text.startsWith("under") && text !== "£0" ? `+${text}` : text;
+}
 
 const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 

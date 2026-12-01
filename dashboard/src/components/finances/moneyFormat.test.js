@@ -17,9 +17,12 @@ describe("money in £m and £bn", () => {
     expect(formatBnOrM(0)).toBe("£0");
   });
 
-  it("shows £1bn and over in £bn", () => {
+  it("shows £1bn and over in £bn, switching at £1bn", () => {
     expect(formatBnOrM(1.234)).toBe("£1.2bn");
     expect(formatBnOrM(-1.234, 2)).toBe("−£1.23bn");
+    expect(formatBnOrM(0.9994)).toBe("£999m");
+    expect(formatBnOrM(0.9996)).toBe("£1.0bn");
+    expect(formatBnOrM(1)).toBe("£1.0bn");
   });
 
   it("signs a difference, and gives a rounded zero no sign", () => {

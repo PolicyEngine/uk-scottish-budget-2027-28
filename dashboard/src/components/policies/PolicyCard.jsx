@@ -32,7 +32,8 @@ export function cardFacts(measure, budgetYear) {
   const status = measure.in_baseline ? "Current law" : statusLabel(measure);
   const facts = [
     { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) },
-    { key: "status", label: "Status", value: status },
+    // Why a modelled figure is not final yet (one awaiting sign-off), under its status
+    { key: "status", label: "Status", value: status, detail: isModelled(measure) && !measure.in_baseline ? measure.reason ?? null : null },
   ];
   if (measure.route_label && measure.route_label !== status) {
     facts.push({ key: "route", label: "In the model", value: measure.route_label });
@@ -70,7 +71,7 @@ const BASELINE_LINE = "Decided before the Budget, so it is in current law for ev
 export function modellingInfo(measure) {
   return {
     how: [routeSentence(measure)],
-    caveats: [isModelled(measure) ? measure.reason : null, measure.basis_note],
+    caveats: [measure.basis_note],
   };
 }
 
@@ -144,7 +145,7 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
       <div className="policy-card-when">
         <p className="policy-card-glance-title policy-sr-only">At a glance</p>
         <dl className="policy-card-dates">
-          {cardFacts(measure, budgetYear).map(({ key, label, value }) => {
+          {cardFacts(measure, budgetYear).map(({ key, label, value, detail }) => {
             const Icon = FACT_ICONS[key];
             return (
               <div key={key} className={key === "route" ? "policy-card-affects" : undefined} data-fact={key}>
@@ -152,7 +153,10 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
                   <Icon size={13} aria-hidden="true" />
                   {label}
                 </dt>
-                <dd>{value}</dd>
+                <dd>
+                  {value}
+                  {detail && <span className="policy-card-fact-detail">{detail}</span>}
+                </dd>
               </div>
             );
           })}

@@ -255,7 +255,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
         image: onMap,
         exportOptions: {
           title,
-          description: COUNCIL_INFO.shows,
+          description: [COUNCIL_INFO.shows, leftOut].filter(Boolean).join(" "),
           legendItems: [
             { color: CHART_COLOURS.mapGain, label: "Gain" },
             { color: CHART_COLOURS.grid, label: "Little or no change" },

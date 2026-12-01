@@ -56,3 +56,10 @@ def test_a_figure_after_behaviour_must_be_a_plain_number(tmp_path, text):
     )
     with pytest.raises(ReconcileError, match="is not a number"):
         read_official(path)
+
+
+@pytest.mark.parametrize("text", ["\u22120.2", "1,200", "nan", "inf"])
+def test_the_figure_compared_must_be_a_plain_number(tmp_path, text):
+    path = _write(tmp_path, official_value_bn=text)
+    with pytest.raises(ReconcileError, match="line 2: official_value_bn"):
+        read_official(path)

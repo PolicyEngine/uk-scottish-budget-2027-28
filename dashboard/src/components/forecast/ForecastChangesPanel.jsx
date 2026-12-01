@@ -5,7 +5,7 @@ import ChartTooltip, { TOOLTIP_PROPS } from "../ChartTooltip";
 import NotAvailable from "../NotAvailable";
 import SectionHeading from "../SectionHeading";
 import SeriesToggle from "../SeriesToggle";
-import ForecastLink from "../ForecastLink";
+import ForecastLink, { forecastLabel } from "../ForecastLink";
 import ViewToggle from "../ViewToggle";
 import UnitLabel from "../households/UnitLabel";
 import { METHOD_ANCHORS } from "../methodology/anchors";
@@ -138,7 +138,7 @@ function ForecastTable({ rows, lines }) {
 }
 
 /** One series: the forecast before and the new one, as a chart or a table. */
-function ForecastCard({ data, series, yearLabel, view, onViewChange }) {
+function ForecastCard({ data, series, yearLabel, view, onViewChange, meta }) {
   const chartRef = useRef(null);
   const [hovered, setHovered] = useState(null);
   const { earlier, latest, pending } = forecastPair(data);
@@ -186,7 +186,7 @@ function ForecastCard({ data, series, yearLabel, view, onViewChange }) {
           caveats: [
             ...outturnNotes(data),
             info.caveat,
-            "Our figures use the OBR's forecast, not these.",
+            `Our figures use the ${forecastLabel(meta?.forecast)}, not these.`,
           ].filter(Boolean),
           sources: (data.forecasts ?? []).map((f) => ({ label: `Scottish Fiscal Commission, Scotland's Economic and Fiscal Forecasts – ${f.label}`, href: f.url ?? undefined })),
           method: { anchor: METHOD_ANCHORS.forecastFeed, label: "The forecast behind our figures" },
@@ -265,7 +265,7 @@ export default function ForecastChangesPanel({ forecasts, meta, yearLabel }) {
         pairs.map((pair) => (
           <section key={pair.map((s) => s.key).join("-")} className="report-section charts-grid">
             {pair.map((s) => (
-              <ForecastCard key={s.key} data={forecasts} series={s} yearLabel={yearLabel} view={view} onViewChange={setView} />
+              <ForecastCard key={s.key} data={forecasts} series={s} yearLabel={yearLabel} view={view} onViewChange={setView} meta={meta} />
             ))}
           </section>
         ))
