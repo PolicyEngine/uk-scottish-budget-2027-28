@@ -18,9 +18,10 @@ Scottish household net income.
 
 The disclosure floors count survey households (``survey_households``,
 ``weakest_side``), not Microcosm rows: several rows share one survey
-household (#22). Decile and band cells need 10, and the Scotland-wide
-figures (each measure's cost, winners and losers, child poverty, Scotland
-against the rest of the UK) need 3.
+household (#22). Every floor is 3, CD171's absolute floor, read from
+``dashboard/src/lib/disclosureFloors.json``: decile and band cells, and the
+Scotland-wide figures (each measure's cost, winners and losers, child
+poverty, Scotland against the rest of the UK).
 """
 
 import gc
@@ -50,7 +51,9 @@ HOUSEHOLD_VARIABLES = (
 PERSON_VARIABLES = ("is_child", "income_tax")
 PACKAGE_ID = "package"
 BANDS = ("A", "B", "C", "D", "E", "F", "G", "H")
-POVERTY_VARIABLES = ("in_poverty_bhc", "in_poverty_ahc")
+# Relative poverty, as the page says: below 60% of the year's median. In
+# policyengine-uk, in_poverty_bhc and in_poverty_ahc are the absolute line.
+POVERTY_VARIABLES = ("in_relative_poverty_bhc", "in_relative_poverty_ahc")
 # A household gains or loses if its net income moves by more than this.
 CHANGE_THRESHOLD_GBP = 1.0
 
@@ -260,8 +263,8 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
         pw = b["person_weight"]
         child_source = b["person_survey_household"][child]
         for basis, name in (
-            ("bhc", "in_poverty_bhc"),
-            ("ahc", "in_poverty_ahc"),
+            ("bhc", "in_relative_poverty_bhc"),
+            ("ahc", "in_relative_poverty_ahc"),
         ):
             before = float((b[name][child] * pw[child]).sum())
             after = float((r[name][child] * pw[child]).sum())

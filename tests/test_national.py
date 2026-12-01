@@ -38,8 +38,8 @@ def _frame(n, change=0.0, poverty=0, rows_per_survey_household=1):
         "equiv_household_net_income": 20_000 + 100 * rng,
         "household_count_people": np.full(n, 2.0),
         "is_child": np.tile([False, True], n),
-        "in_poverty_bhc": np.full(2 * n, poverty),
-        "in_poverty_ahc": np.full(2 * n, poverty),
+        "in_relative_poverty_bhc": np.full(2 * n, poverty),
+        "in_relative_poverty_ahc": np.full(2 * n, poverty),
     }
 
 
@@ -238,16 +238,16 @@ def test_poverty_rests_on_the_children_whose_status_changes():
     poor = [4 * k + 1 for k in range(100)]
     for frames in (base, reform):
         for frame in frames.values():
-            for name in ("in_poverty_bhc", "in_poverty_ahc"):
+            for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
                 frame[name][poor] = 1
     for frame in reform.values():
-        for name in ("in_poverty_bhc", "in_poverty_ahc"):
+        for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][[1, 5]] = 0
     for row in summarise("m", base, reform)["poverty"]:
         assert row["change_count"] is None and "withheld" in row
     # Ten change status: shown.
     for frame in reform.values():
-        for name in ("in_poverty_bhc", "in_poverty_ahc"):
+        for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][[4 * k + 1 for k in range(10)]] = 0
     row = summarise("m", base, reform)["poverty"][0]
     assert row["change_count"] == -10 * 100
@@ -314,7 +314,7 @@ def test_child_poverty_on_two_survey_households_is_withheld():
     reform = {y: _frame(400, poverty=1) for y in POLICY_YEARS}
     for frame in reform.values():
         # The children of Scottish households 0 and 2 leave poverty.
-        for name in ("in_poverty_bhc", "in_poverty_ahc"):
+        for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][[1, 5]] = 0
     for row in summarise("m", base, reform)["poverty"]:
         assert row["change_count"] is None and row["reform_rate"] is None
@@ -322,7 +322,7 @@ def test_child_poverty_on_two_survey_households_is_withheld():
     # Nobody moves, but only one survey household's child is not poor.
     base = {y: _frame(400, poverty=1) for y in POLICY_YEARS}
     for frame in base.values():
-        for name in ("in_poverty_bhc", "in_poverty_ahc"):
+        for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][1] = 0
     row = summarise("m", base, base)["poverty"][0]
     assert row["baseline_rate"] is None and "withheld" in row
