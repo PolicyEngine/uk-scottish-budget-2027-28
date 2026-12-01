@@ -13,7 +13,7 @@ import { useOutlook } from "../components/outlook/outlookData";
  * (livingStandards/LivingStandardsTab.jsx). Three sub-tabs: Living
  * standards, Poverty and Forecast changes. The first two read the
  * current-law outlook, public/data/outlook.json (docs/RESULTS_SCHEMA.md, The current-law outlook), made once
- * before the day; until it exists they say they are not available for this
+ * on the final baseline; until it exists they say they are not available for this
  * analysis yet. Forecast changes draws the
  * Scottish Fiscal Commission's headline economy forecasts, its new one
  * beside the one before (public/data/sfc_forecasts.json); every run of

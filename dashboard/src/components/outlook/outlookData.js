@@ -3,8 +3,10 @@
 // public/data/outlook.json (written by `scottish-budget outlook`; its format
 // is in docs/RESULTS_SCHEMA.md, The current-law outlook). Six tables, each cell {year, basis or
 // measure, group or decile, value, survey_households}, a withheld cell's
-// value null with a `withheld` reason. The file is made once, before the
-// day, and may not exist yet: the page then keeps its placeholders.
+// value null with a `withheld` reason. The file is made once on the final
+// baseline (before the day on the OBR forecast, or on 3 December if the runs
+// move to the Commission's) and may not exist yet: the page then keeps its
+// placeholders.
 
 import { useEffect, useState } from "react";
 import { basePath } from "../../lib/basePath.json";

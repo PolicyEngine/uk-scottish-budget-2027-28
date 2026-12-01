@@ -602,7 +602,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           title="Pre-measures forecast"
           summary={`The forecast behind our figures, and the Scottish Fiscal Commission's economy forecasts beside its last ones. ${
             outlook
-              ? "Incomes and poverty under current law come from one run of the baseline, made before the day."
+              ? "Incomes and poverty under current law come from one run of the baseline."
               : "Incomes and poverty under current law are not available for this analysis yet."
           }`}
         >

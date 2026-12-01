@@ -47,7 +47,7 @@ Forecast changes reads a second file, `dashboard/public/data/sfc_forecasts.json`
 
 ## The current-law outlook
 
-Living standards and Poverty on the Pre-measures forecast tab read a third file, `dashboard/public/data/outlook.json`, made once before the day by `scottish-budget outlook` (`make outlook`) on the final baseline; `docs/OUTLOOK.md` lands with that code. The page fetches it when it opens and keeps its placeholders while it is missing. What the page reads:
+Living standards and Poverty on the Pre-measures forecast tab read a third file, `dashboard/public/data/outlook.json`, written by `scottish-budget outlook` (`make outlook`) and made once on the final baseline, before the day while the runs stay on the OBR forecast, or on 3 December after the Commission publishes if they move to its forecast (`docs/OUTLOOK.md`). `docs/OUTLOOK.md` lands with that code. The page fetches it when it opens and keeps its placeholders while it is missing. What the page reads:
 
 - `meta`: `years` (`{year, label}`), `price_base`, `forecast` (`{vintage, source_url}`), `floors`, `label`; `status` and `placeholder` for the release check.
 - Six tables, each cell with its keys, `value` and `survey_households` (a band):
