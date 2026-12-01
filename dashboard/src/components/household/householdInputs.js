@@ -151,7 +151,7 @@ export const FORM_GROUPS = [
       money("council_tax", "Council tax this year", "a year", {
         max: 100_000,
         optional: true,
-        hint: "Your 2026-27 bill before any Council Tax Reduction, without water and sewerage charges. Leave it empty and we estimate it from your council and band.",
+        hint: "Your 2026-27 bill as charged, after any single person discount, before any Council Tax Reduction and without water and sewerage charges. Leave it empty and we estimate it from your council, band and household.",
       }),
     ],
   },

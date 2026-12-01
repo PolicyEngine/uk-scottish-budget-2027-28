@@ -201,7 +201,8 @@ export function councilTaxLine(answer, inputs, yearLabel) {
     council.basis === "council"
       ? `${COUNCIL_NAMES.get(inputs?.local_authority) ?? "your council"}'s Band D`
       : "Scotland's average Band D (choose your council for its own)";
-  return `Council tax: estimated at ${bill} for ${council.year_label} from ${from} and band ${inputs?.council_tax_band ?? ""}, ${grown}. Enter your bill in the form if it differs.`;
+  const discount = council.single_person_discount > 0 ? `, less the ${Math.round(council.single_person_discount * 100)}% single person discount` : "";
+  return `Council tax: estimated at ${bill} for ${council.year_label} from ${from} and band ${inputs?.council_tax_band ?? ""}${discount}, ${grown}. Enter your bill in the form if it differs.`;
 }
 
 function TaxesAndBenefits({ answer, pending, yearLabel, inputs }) {

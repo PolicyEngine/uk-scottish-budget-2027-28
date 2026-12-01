@@ -397,6 +397,18 @@ describe("Household calculator, with the calculator's service", () => {
     expect(bodies[1].household.council_tax).toBe(1600);
   });
 
+  it("says when an estimated bill has the single person discount taken off", async () => {
+    stubService(() =>
+      reply(200, answer({ council_tax: { year_label: "2026-27", bill: 1240, basis: "scotland", single_person_discount: 0.25 } })),
+    );
+    calculate(openForm());
+    const result = await screen.findByTestId("your-result");
+    await waitFor(() => expect(result.querySelector(".household-council-tax-note")).toBeTruthy());
+    expect(result.querySelector(".household-council-tax-note").textContent).toContain(
+      "from Scotland's average Band D (choose your council for its own) and band D, less the 25% single person discount, grown to 2027-28",
+    );
+  });
+
   it("asks about a partner, each child and rent only when the answers call for them", () => {
     stubService(() => reply(200, answer()));
     const form = openForm();
