@@ -8,8 +8,8 @@ policyengine.py release certifies (``engine.scottish_rows``, build
 a weight calibrated to that council's population, households, tenure,
 council tax bands, HMRC income and Universal Credit households. A council's
 figures reweight the Scottish sample: about 1,500 survey households, each
-reused in several councils. The fit is in
-``repos/uk-scottish-budget-2027-28-local-area-fit-2026-12-01.md``.
+reused in several councils. Its fit, checked on 1 December 2026, is in
+docs/METHOD.md (Geography; issue #8).
 
 Each council run builds two small simulations (baseline, then reform), one
 at a time, under the heavy-run lock: one measure per process
