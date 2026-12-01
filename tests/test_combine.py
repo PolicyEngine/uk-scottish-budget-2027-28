@@ -103,7 +103,7 @@ def day(monkeypatch, tmp_path, template):
     return tmp_path
 
 
-def fake_calculate(situation, year, reforms=()):
+def fake_calculate(situation, year, reforms=(), council_tax_bill=None):
     scottish = not any(
         p.get("pays_scottish_income_tax") == {str(year): False}
         for p in situation["people"].values()

@@ -90,7 +90,7 @@ def test_household_rows_honour_a_does_not_claim_preset(monkeypatch):
     )
     seen = {}
 
-    def fake(situation, year, reforms=()):
+    def fake(situation, year, reforms=(), council_tax_bill=None):
         unit = situation["benunits"]["benunit"]
         claims = unit.get(UC_CLAIM_INPUT, {}).get(str(year), True)
         seen.setdefault(claims, 0)
@@ -172,3 +172,43 @@ def test_unknown_take_up_values_are_refused():
         not_claiming(preset["situation"], 2027, benefits=["pension_credit"])
     assert not_claimed({**preset, "claims": False}) == ("uc", "scp")
     assert not_claimed(preset) == ()
+
+
+def test_every_preset_pays_scotlands_average_council_tax_for_its_band():
+    from scottish_budget.household import (
+        SCOTLAND_BAND_D_2026,
+        SCOTTISH_BAND_RATIOS,
+        SINGLE_PERSON_DISCOUNT,
+        resident_adults,
+    )
+
+    for key, preset in presets(2027).items():
+        situation = preset["situation"]
+        household = situation["households"]["household"]
+        band = household["council_tax_band"]["2027"]
+        share = SCOTLAND_BAND_D_2026 * SCOTTISH_BAND_RATIOS[band]
+        # One adult pays three quarters: the single person discount
+        if resident_adults(situation, 2027) == 1:
+            share *= 1 - SINGLE_PERSON_DISCOUNT
+        assert preset["council_tax"] == round(share, 2), key
+        # The bill is not an input of the situation: each run grows it
+        assert "council_tax" not in household, key
+    ratios = SCOTTISH_BAND_RATIOS
+    assert ratios["D"] == 1 and ratios["A"] < ratios["B"] < ratios["H"]
+    couple = presets(2027)["couple_two_children_uc"]
+    assert resident_adults(couple["situation"], 2027) == 2
+
+
+def test_household_rows_give_every_run_the_presets_bill(monkeypatch):
+    from scottish_budget import pipeline
+
+    preset = presets(2027)["single_25k"]
+    monkeypatch.setattr(pipeline, "presets", lambda: {"one": preset})
+    bills = []
+
+    def fake(situation, year, reforms=(), council_tax_bill=None):
+        bills.append(council_tax_bill)
+        return {"household_net_income": 20_000.0}
+
+    pipeline.household_rows([], calculate=fake)
+    assert bills == [preset["council_tax"]] * 3

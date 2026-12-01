@@ -1,7 +1,14 @@
 """Household calculator presets and the rest-of-UK twin.
 
-The calculator runs locally (``uv run --extra model``) or in the page from
-presets computed by the pipeline. Nothing here calls a hosted API.
+The example households (presets) are computed by the pipeline into
+results.json; a household's own answers are computed by the calculator's
+web service (``scottish_budget.api``). Both take their five figures from
+``household_figures`` (the runs in ``figure_jobs``, the arithmetic in
+``figures``), with the registry's measures, so an example and the same
+household entered in the calculator get the same answer, where the
+calculator's questions can describe the example: every example but the
+part-time carer, whose Carer Support Payment the example fixes while the
+calculator works it out from the hours of care.
 
 Each preset is a PolicyEngine UK situation for one year. Its rest-of-UK
 twin is the same household with ``pays_scottish_income_tax`` set to False
@@ -153,12 +160,20 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
     }
     # Every preset claims what it is eligible for. A preset that does not
     # claim sets "claims": False; situation_for() then applies not_claiming.
+    # Each pays council tax: its 2026-27 bill from Scotland's average Band D
+    # and its band, less the single person discount for one adult
+    # (scotland_average_council_tax), grown to the year as the calculator
+    # grows a household's bill (calculate, council_tax_bill).
     return {
         key: {
             "label": label,
             "year": year,
             "situation": situation,
             "claims": True,
+            "council_tax": scotland_average_council_tax(
+                situation["households"]["household"]["council_tax_band"][y],
+                resident_adults(situation, year),
+            ),
         }
         for key, (label, situation) in {**single, **others}.items()
     }
@@ -253,17 +268,163 @@ def combined_scenario(reforms=()):
     return scenario
 
 
+PROGRAMME_KINDS = ("tax", "benefit")
+
+# Council tax is an input in policyengine-uk: each survey household carries
+# its bill (before Council Tax Reduction), which the engine grows each year
+# to the year modelled (``uprate_council_tax``) by Scotland's council tax
+# receipts growth net of household weight growth. A hand-built household
+# has none unless given. ``calculate(council_tax_bill=...)`` takes a
+# household's bill for 2026-27, the one it knows, and grows it to the year
+# by that same rule, read from each side's own parameters: a measure that
+# changes the growth (a freeze, a cap) moves the household's bill as it
+# moves the population's.
+COUNCIL_TAX_BASE_YEAR = 2026
+# Scotland's average Band D council tax for 2026-27, £ a year: Scottish
+# Government, Council Tax datasets, "Band D Council Tax 1996-97 to
+# 2026-27", excluding water and sewerage, as the UK Autumn Budget 2026
+# dashboard uses it. https://www.gov.scot/publications/council-tax-datasets/
+SCOTLAND_BAND_D_2026 = 1_653.44
+# Each band's council tax as a share of Band D in Scotland since April
+# 2017: Local Government Finance Act 1992 s.74(1), as substituted by the
+# Council Tax (Substitution of Proportion) (Scotland) Order 2016 (SSI
+# 2016/368). policyengine-uk holds the same ratios
+# (gov.local_authorities.council_tax.band_ratios.scotland);
+# tests/test_calculator_engine.py checks they agree.
+SCOTTISH_BAND_RATIOS = {
+    "A": 240 / 360,
+    "B": 280 / 360,
+    "C": 320 / 360,
+    "D": 360 / 360,
+    "E": 473 / 360,
+    "F": 585 / 360,
+    "G": 705 / 360,
+    "H": 882 / 360,
+}
+
+
+# The single person discount: 25% off where one resident, an adult aged 18
+# or over, lives in the home (Local Government Finance Act 1992 s.79(1) and
+# (3)). policyengine-uk holds it
+# (gov.local_authorities.council_tax.discounts.appropriate_percentage.
+# scotland; checked by tests/test_calculator_engine.py) but does not take
+# it off a household's council tax, so an estimate here does.
+#
+# A home where nobody counts as a resident pays none. One where everyone is
+# under 18 is exempt (Council Tax (Exempt Dwellings) (Scotland) Order 1997,
+# Sch. 1 para 18), and so is one where everyone is under 18 or a student
+# (para 10), which takes in an 18- or 19-year-old at school or college (a
+# student under the Council Tax (Discounts) (Scotland) Consolidation and
+# Amendment Order 2003, art. 6(1)(b)). Those are the only homes the
+# calculator's questions can describe with nobody counting. Residents all
+# disregarded for other reasons would get 50% off (s.79(2)(b)); the
+# questions do not ask about those.
+SINGLE_PERSON_DISCOUNT = 0.25
+RESIDENT_AGE = 18
+
+
+def estimated_council_tax(band_d: float, band: str, adults: int) -> float:
+    """A household's council tax for 2026-27, £ a year, from a Band D: its
+    band's share of it, less the single person discount where ``adults``
+    (residents aged 18 or over who are not disregarded) is one, and
+    nothing where it is none (an exempt home). Before Council Tax
+    Reduction."""
+    if adults == 0:
+        return 0.0
+    discount = SINGLE_PERSON_DISCOUNT if adults == 1 else 0.0
+    return round(band_d * SCOTTISH_BAND_RATIOS[band] * (1 - discount), 2)
+
+
+def scotland_average_council_tax(band: str, adults: int) -> float:
+    """A household's council tax for 2026-27 when its council is not known:
+    Scotland's average Band D for its band (``estimated_council_tax``)."""
+    return estimated_council_tax(SCOTLAND_BAND_D_2026, band, adults)
+
+
+def resident_adults(situation: dict, year: int) -> int:
+    """The people aged 18 or over in a situation: council tax residents
+    (s.79 and s.99(1)). Disregarded residents are not modelled here, as in
+    policyengine-uk."""
+    return sum(
+        1
+        for person in situation["people"].values()
+        if person["age"][str(year)] >= RESIDENT_AGE
+    )
+
+
+COUNCIL_TAX_GROWTH = (
+    "gov.economic_assumptions.yoy_growth.obr.council_tax.scotland"
+)
+
+
+def council_tax_growth(parameters, year: int) -> float:
+    """How a Scottish household's council tax grows from 2026-27 to
+    ``year`` under ``parameters`` (one side's): the product of each year's
+    (1 + g) / (1 + w), as ``uprate_council_tax`` grows a survey household's
+    bill (g, Scotland's council tax receipts growth; w, household weight
+    growth)."""
+    from policyengine_uk.data.economic_assumptions import (
+        household_weight_growth_path,
+    )
+
+    growth = parameters.get_child(COUNCIL_TAX_GROWTH)
+    weights = parameters.get_child(household_weight_growth_path())
+    factor = 1.0
+    for y in range(COUNCIL_TAX_BASE_YEAR + 1, year + 1):
+        factor *= (1 + float(growth(f"{y}-01-01"))) / (
+            1 + float(weights(f"{y}-01-01"))
+        )
+    return factor
+
+
+def programme_rows(sim, year: int) -> list[dict]:
+    """Each tax and benefit the engine counts in household net income
+    this year (policyengine-uk's programs.yaml, in its budget order:
+    taxes, then benefits), summed over the household, with the engine's
+    label. Rows the household has none of are kept: the caller drops
+    those that are none on both sides."""
+    from policyengine_uk.programs import budget_variables_in_effect
+
+    parameters = sim.tax_benefit_system.get_parameters_at_instant(
+        f"{year}-01-01"
+    )
+    variables = sim.tax_benefit_system.variables
+    rows = []
+    for kind in PROGRAMME_KINDS:
+        for name in budget_variables_in_effect(kind, parameters):
+            label = str(variables[name].label or name)
+            rows.append(
+                {
+                    "id": name,
+                    "label": label[:1].upper() + label[1:],
+                    "kind": kind,
+                    "value": float(sim.calculate(name, year).sum()),
+                }
+            )
+    return rows
+
+
 def calculate(
-    situation: dict, year: int, reforms=(), claims: bool = True, not_claimed=()
-) -> dict[str, float]:
+    situation: dict,
+    year: int,
+    reforms=(),
+    claims: bool = True,
+    not_claimed=(),
+    programmes: bool = False,
+    council_tax_bill=None,
+) -> dict:
     """Net income and income tax for one situation (needs the model extra).
 
     ``reforms`` is a list of registry Reforms applied together, on the
     forecast overlay. ``claims=False`` marks a household that does not
     claim: UC and SCP take-up are set false on every benefit unit
     (``not_claiming``). ``not_claimed=("scp",)`` turns off one benefit only
-    (here, claims UC but not SCP). Check one preset by hand per coded
-    measure at G2.
+    (here, claims UC but not SCP). ``programmes=True`` adds the
+    household's taxes and benefits (``programme_rows``), for the
+    calculator. ``council_tax_bill`` is the household's council tax for
+    2026-27, grown to ``year`` by this side's own growth
+    (``council_tax_growth``); left out, the household has none, as the
+    example households. Check one preset by hand per coded measure at G2.
     """
     from policyengine_uk import Simulation
 
@@ -278,12 +439,83 @@ def calculate(
         situation=situation,
         scenario=with_forecast(combined_scenario(reforms)),
     )
-    return {
+    if council_tax_bill is not None:
+        import numpy as np
+
+        # Nothing has read council tax yet: building the simulation does
+        # not, so the input is set before any figure depends on it
+        grown = council_tax_bill * council_tax_growth(
+            sim.tax_benefit_system.parameters, year
+        )
+        sim.set_input("council_tax", year, np.array([grown], dtype=float))
+    out = {
         "household_net_income": float(
             sim.calculate("household_net_income", year).sum()
         ),
         "income_tax": float(sim.calculate("income_tax", year).sum()),
     }
+    if programmes:
+        out["programmes"] = programme_rows(sim, year)
+    return out
+
+
+# The five figures of a household, in the order results.json's
+# households[] rows hold them (docs/RESULTS_SCHEMA.md).
+FIGURES = (
+    "baseline_net_income",
+    "reform_net_income",
+    "change",
+    "rest_of_uk_net_income",
+    "scotland_minus_rest_of_uk",
+)
+
+
+def figure_jobs(situation: dict, year: int, reforms=()) -> list[tuple]:
+    """The three runs a household's figures need, as ``(situation,
+    reforms)``: current law, with the measures, and the rest-of-UK twin
+    with the measures. ``reforms`` may be Reforms or anything a runner
+    maps to them (the calculator's service passes measure ids)."""
+    reforms = tuple(reforms)
+    return [
+        (situation, ()),
+        (situation, reforms),
+        (rest_of_uk_twin(situation, year), reforms),
+    ]
+
+
+def figures(base: float, new: float, twin_new: float) -> dict[str, float]:
+    """The five figures from the three runs' net incomes (``figure_jobs``'
+    order), in £ a year to the penny."""
+    return {
+        "baseline_net_income": round(base, 2),
+        "reform_net_income": round(new, 2),
+        "change": round(new - base, 2),
+        "rest_of_uk_net_income": round(twin_new, 2),
+        "scotland_minus_rest_of_uk": round(new - twin_new, 2),
+    }
+
+
+def household_figures(
+    situation: dict,
+    year: int,
+    reforms=(),
+    calculate=calculate,
+    council_tax_bill=None,
+) -> dict[str, float]:
+    """A household's five figures with ``reforms`` in force, one run at a
+    time (``calculate`` is injectable for tests). ``council_tax_bill`` is
+    its council tax for 2026-27, the same in every run, grown to the year
+    by each run's own growth."""
+    extra = (
+        {}
+        if council_tax_bill is None
+        else {"council_tax_bill": council_tax_bill}
+    )
+    base, new, twin_new = (
+        calculate(people, year, applied, **extra)["household_net_income"]
+        for people, applied in figure_jobs(situation, year, reforms)
+    )
+    return figures(base, new, twin_new)
 
 
 CURVE_MAX = 150_000

@@ -58,7 +58,14 @@ bun run test
 bun run dev
 ```
 
-Every page shows a pre-release banner and is marked noindex. Nothing deploys from this repository.
+Household calculator service, for the household form ([`docs/HOUSEHOLD_API.md`](docs/HOUSEHOLD_API.md)):
+
+```
+uv sync --locked --extra dev --extra model --extra api
+HOUSEHOLD_WORKERS=4 PORT=8010 uv run --extra model --extra api scottish-budget-api
+```
+
+Every page shows a pre-release banner and is marked noindex. The page is to be deployed on Vercel (`docs/RUNBOOK.md`, Production setup); the household calculator's service deploys to Cloud Run through the "Deploy the household API" workflow (`.github/workflows/deploy-api.yml`, `cloudbuild.yaml`), from main only, as the UK Autumn Budget 2026 dashboard's does.
 
 ## Layout
 
@@ -66,7 +73,9 @@ Every page shows a pre-release banner and is marked noindex. Nothing deploys fro
 |---|---|
 | `src/scottish_budget/reforms.py` | Measure registry: every candidate measure, its route and limits (all placeholders) |
 | `src/scottish_budget/data_limits.py`, `model_limits.py` | What the data and the model cannot show yet |
-| `src/scottish_budget/household.py` | Example households and their rest-of-UK twins |
+| `src/scottish_budget/household.py` | Example households and their rest-of-UK twins; the five figures of any household |
+| `src/scottish_budget/calculator.py`, `api.py`, `deploy_smoke.py` | The household calculator's service: the registry's measures for one household's answers, its web routes, and the deploy's smoke test |
+| `Dockerfile`, `cloudbuild.yaml`, `cloudbuild-rollback.yaml` | The service's image, its deploy to Cloud Run and its rollback |
 | `src/scottish_budget/engine.py`, `forecast/` | The engine entry point, provenance and the forecast overlay |
 | `src/scottish_budget/national.py`, `pipeline.py`, `cli.py` | One measure per run, combined into `results.json` |
 | `src/scottish_budget/councils.py`, `council_check.py` | Council results from the local-area file, and their disclosure check council by council |
