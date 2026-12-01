@@ -8,6 +8,15 @@ const BASIS_LABELS = {
 /** Method and data: the basis is stated here once; other tabs link here. */
 export default function MethodologyTab({ meta, measures, repoUrl, onOpenPolicy }) {
   const notComputable = measures.filter((m) => m.status === "not-computable");
+  // Each data-limit caveat once, with the measures it applies to.
+  const caveats = [];
+  for (const m of measures) {
+    for (const text of m.caveats ?? []) {
+      const found = caveats.find((c) => c.text === text);
+      if (found) found.names.push(m.name);
+      else caveats.push({ text, names: [m.name] });
+    }
+  }
   return (
     <div className="space-y-6">
       <section className="panel" id="basis" aria-labelledby="basis-heading">
@@ -67,10 +76,11 @@ export default function MethodologyTab({ meta, measures, repoUrl, onOpenPolicy }
             payments to households.
           </li>
           <li>Geography: Scotland as a whole. Council results come from the local-area file in the same bundle, which reweights the Scottish sample to each council: differences between councils come out narrower than in official figures, and a council figure resting on fewer than 3 survey households is withheld.</li>
-          <li>
-            Adult Disability Payment and Carer Support Payment: the data are not calibrated to Social Security
-            Scotland&apos;s caseloads for these payments, so costs of changes to them may differ from official estimates.
-          </li>
+          {caveats.map((c) => (
+            <li key={c.text}>
+              {c.text} ({c.names.join(", ")})
+            </li>
+          ))}
           {notComputable.length > 0 && (
             <li>
               Not computable, with the reason on each card:{" "}

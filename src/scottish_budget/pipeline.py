@@ -32,7 +32,7 @@ from pathlib import Path
 
 from scottish_budget import __version__
 from scottish_budget.data_build import DATA_BUILD, LABEL, LOCAL_AREA
-from scottish_budget.data_limits import blocking_limits
+from scottish_budget.data_limits import blocking_limits, data_limit
 from scottish_budget.engine import (
     check_engine,
     git_identity,
@@ -55,10 +55,16 @@ from scottish_budget.publication import (
     VALUE_KEYS,
     apply_floor,
     manifest,
+    results_text,
     validate_results,
     withhold,
 )
-from scottish_budget.reforms import MEASURES, Measure, measure
+from scottish_budget.reforms import (
+    MEASURES,
+    Measure,
+    measure,
+    not_computable_reason,
+)
 from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -113,6 +119,16 @@ def _status(m: Measure) -> tuple[str, str | None]:
         return "pending", "The model cannot represent this measure yet."
     if m.placeholder:
         return "placeholder", None
+    if not_computable_reason(m) is not None:
+        # Out of placeholder but nothing to run (G1 not finished, or only a
+        # baseline change): no partial is expected and no figure is shown,
+        # never a £0 cost.
+        if (
+            m.reform.baseline_parameter_changes
+            or m.reform.baseline_simulation_modifier is not None
+        ):
+            return "pending", "Not run: the measure changes only its baseline."
+        return "pending", "Not run yet: no parameter values or modifier."
     return "provisional", None
 
 
@@ -146,6 +162,13 @@ def _measure_row(m: Measure) -> dict:
         "status": status,
         "reason": reason,
         "basis_note": note,
+        # The data limits that leave the measure computable: the Method tab
+        # states them (a blocking limit's reason is the measure's reason).
+        "caveats": [
+            data_limit(i).reason
+            for i in m.data_limits
+            if not data_limit(i).blocks
+        ],
         "first_year": m.first_year,
         "placeholder": m.placeholder,
         "publish": m.publish,
@@ -297,6 +320,9 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
             f"{measure_id} is still a placeholder: set its values from the "
             "statement and placeholder=False first (G1)."
         )
+    reason = not_computable_reason(m)
+    if reason is not None:
+        raise CombineError(f"{measure_id} cannot be run: {reason}.")
     # Read before the run, so it is what the run was made from.
     fingerprint = partial_fingerprint(m)
     partial = run_measure(m, dataset_path)
@@ -307,6 +333,15 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
     # allow_nan=False: a NaN figure stops here, never reaches a file.
     path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
     return path
+
+
+def changes_nobody(partial: dict) -> bool:
+    """True when the run moves no Scottish household's net income by more
+    than £1 in any policy year. That is most often values left at current
+    law at G1 (such a measure belongs in the ledger as a trap row), so it is
+    flagged by ``generate`` and in the receipt; it is not refused, since a
+    real measure that small still has figures."""
+    return "any_change" in partial and not any(partial["any_change"].values())
 
 
 PACKAGE_ID = "package"
@@ -363,6 +398,10 @@ def run_councils(measure_id: str, out_dir=PARTIAL_DIR) -> Path:
             f"{measure_id} is still a placeholder: set its values from the "
             "statement and placeholder=False first (G1)."
         )
+    # The one rule for what runs, as for a national run (run_one).
+    reason = not_computable_reason(m)
+    if reason is not None:
+        raise CombineError(f"{measure_id} cannot be run: {reason}.")
     fingerprint = partial_fingerprint(m)
     partial = run_council_measure(m)
     partial["versions"] = installed_versions()
@@ -460,19 +499,24 @@ def package_fingerprint(measures) -> dict:
     }
 
 
-def stale_partials(partials: dict, package, scored) -> list[str]:
+def stale_partials(
+    partials: dict, package, scored, packaged=None
+) -> list[str]:
     """The partials made from another definition of their measure, on
     another forecast, or by other code than the registry, the overlay and
     the pipeline hold now: a figure from before a correction (G5), a
     forecast change or a change to how figures are floored. A partial with
-    no fingerprint, or an older kind of one, is stale too."""
+    no fingerprint, or an older kind of one, is stale too. ``packaged``
+    are the package run's measures (``scored`` unless some have not run
+    yet)."""
+    packaged = scored if packaged is None else packaged
     stale = [
         m.id
         for m in scored
         if partials[m.id].get("fingerprint") != partial_fingerprint(m)
     ]
     if package is not None and (
-        package.get("fingerprint") != package_fingerprint(scored)
+        package.get("fingerprint") != package_fingerprint(packaged)
     ):
         stale.append(PACKAGE_ID)
     return stale
@@ -733,7 +777,7 @@ def combine(
     partials = read_partials(out_dir)
     if not partials:
         raise CombineError(
-            f"No partial files in {out_dir}: run "
+            f"No partial files in {repo_path(out_dir)}: run "
             "`scottish-budget generate --reforms ID` for each measure first."
         )
     package = partials.pop(PACKAGE_ID, None)
@@ -745,10 +789,20 @@ def combine(
     dropped = [m.id for m in MEASURES if m.placeholder]
     kept = [m for m in MEASURES if not m.placeholder]
     rows, cells, winners, poverty, scored = [], [], [], [], []
+    not_yet_run = []
     for m in kept:
         row = _measure_row(m)
         partial = partials.get(m.id)
         if row["status"] == "provisional":
+            if partial is None and provisional:
+                # A partial G2: this measure's run has not finished. It is
+                # listed as not yet run, with no figure, and combine runs
+                # again once it has.
+                row["status"] = "pending"
+                row["reason"] = "Not run yet."
+                not_yet_run.append(m)
+                rows.append(row)
+                continue
             if partial is None:
                 raise CombineError(
                     f"{m.id} is computable but has no partial: run it first."
@@ -763,9 +817,20 @@ def combine(
             else:
                 row["reason"] = "Awaiting sign-off after reconciliation."
         rows.append(row)
+    if package is None and scored and not provisional:
+        raise CombineError(
+            "The final file needs the package run (winners and losers, "
+            "child poverty, council tax bands, Scotland against the rest "
+            "of the UK): run `make package MODE=final`, then combine."
+        )
+    # The package run covers every measure the file would score, including
+    # those whose own run has not finished at a partial G2.
+    packaged = scored + not_yet_run
     bands, versus = [], []
     if package is not None:
-        if sorted(package.get("measures", [])) != sorted(m.id for m in scored):
+        if sorted(package.get("measures", [])) != sorted(
+            m.id for m in packaged
+        ):
             raise CombineError(
                 "The package run covers other measures than this file: "
                 "re-run the package in this file's mode (`make package "
@@ -777,13 +842,14 @@ def combine(
         poverty = _public(package["poverty"])
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
-    stale = stale_partials(partials, package, scored)
+    stale = stale_partials(partials, package, scored, packaged)
     if stale:
         raise CombineError(
             "These partials were made from another definition of the "
             "measure or on another forecast than the registry and the "
             f"overlay hold now: {', '.join(stale)}. Re-run each one (the "
-            "package with `make package`), then combine."
+            "package with `make package MODE=provisional` for G2, "
+            "`MODE=final` for the final file), then combine."
         )
     engine = _engine_meta(
         {**partials, **({PACKAGE_ID: package} if package else {})}
@@ -840,6 +906,10 @@ def combine(
         "dataset": engine["dataset"],
         "dataset_sha256": engine["dataset_sha256"],
         "measures_scored": [m.id for m in scored],
+        "not_yet_run": [m.id for m in not_yet_run],
+        "changes_nobody": [
+            m.id for m in scored if changes_nobody(partials[m.id])
+        ],
         "placeholders_dropped": dropped,
         "council_runs": council_record,
         "official_costings": {
@@ -857,8 +927,5 @@ def combine(
 
 def write(results: dict, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False)
-        + "\n"
-    )
+    path.write_text(results_text(results), encoding="utf-8")
     return path
