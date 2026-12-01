@@ -484,7 +484,13 @@ def household_rows(measures, calculate=None) -> list[dict]:
                 "id": key,
                 "label": preset["label"],
                 "year": year,
-                **household_figures(situation, year, reforms, calculate),
+                **household_figures(
+                    situation,
+                    year,
+                    reforms,
+                    calculate,
+                    council_tax_bill=preset.get("council_tax"),
+                ),
             }
         )
     return rows

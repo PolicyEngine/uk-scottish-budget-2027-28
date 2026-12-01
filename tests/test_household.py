@@ -90,7 +90,7 @@ def test_household_rows_honour_a_does_not_claim_preset(monkeypatch):
     )
     seen = {}
 
-    def fake(situation, year, reforms=()):
+    def fake(situation, year, reforms=(), council_tax_bill=None):
         unit = situation["benunits"]["benunit"]
         claims = unit.get(UC_CLAIM_INPUT, {}).get(str(year), True)
         seen.setdefault(claims, 0)
@@ -172,3 +172,36 @@ def test_unknown_take_up_values_are_refused():
         not_claiming(preset["situation"], 2027, benefits=["pension_credit"])
     assert not_claimed({**preset, "claims": False}) == ("uc", "scp")
     assert not_claimed(preset) == ()
+
+
+def test_every_preset_pays_scotlands_average_council_tax_for_its_band():
+    from scottish_budget.household import (
+        SCOTLAND_BAND_D_2026,
+        SCOTTISH_BAND_RATIOS,
+    )
+
+    for key, preset in presets(2027).items():
+        household = preset["situation"]["households"]["household"]
+        band = household["council_tax_band"]["2027"]
+        assert preset["council_tax"] == round(
+            SCOTLAND_BAND_D_2026 * SCOTTISH_BAND_RATIOS[band], 2
+        ), key
+        # The bill is not an input of the situation: each run grows it
+        assert "council_tax" not in household, key
+    ratios = SCOTTISH_BAND_RATIOS
+    assert ratios["D"] == 1 and ratios["A"] < ratios["B"] < ratios["H"]
+
+
+def test_household_rows_give_every_run_the_presets_bill(monkeypatch):
+    from scottish_budget import pipeline
+
+    preset = presets(2027)["single_25k"]
+    monkeypatch.setattr(pipeline, "presets", lambda: {"one": preset})
+    bills = []
+
+    def fake(situation, year, reforms=(), council_tax_bill=None):
+        bills.append(council_tax_bill)
+        return {"household_net_income": 20_000.0}
+
+    pipeline.household_rows([], calculate=fake)
+    assert bills == [preset["council_tax"]] * 3

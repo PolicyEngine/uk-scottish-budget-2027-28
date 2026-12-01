@@ -154,8 +154,8 @@ def test_the_calculator_agrees_with_the_example_households(monkeypatch):
         "council_tax_band": situation["households"]["household"][
             "council_tax_band"
         ][str(YEAR)],
-        # The example households carry no council tax bill
-        "council_tax": 0,
+        # No bill and no council: the calculator estimates it from
+        # Scotland's average Band D, as the example households pay
     }
     calculated = answer(same_household)["figures"]
     assert calculated == {k: row[k] for k in calculated}
@@ -248,6 +248,20 @@ def test_an_unknown_bill_is_the_councils_band_d_times_the_bands_ratio(
         "basis": "council",
     }
     assert council_tax_row(result)["baseline"] > band_d
+
+
+def test_the_band_ratios_are_the_engines():
+    from policyengine_uk.system import system
+
+    from scottish_budget.household import SCOTTISH_BAND_RATIOS
+
+    ratios = system.parameters(
+        "2026-01-01"
+    ).gov.local_authorities.council_tax.band_ratios.scotland
+    for band, ratio in SCOTTISH_BAND_RATIOS.items():
+        assert float(getattr(ratios, band)) == pytest.approx(
+            ratio, rel=1e-6
+        ), band
 
 
 def test_a_young_person_counts_only_in_full_time_education(template):

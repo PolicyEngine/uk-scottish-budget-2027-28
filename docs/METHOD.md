@@ -46,6 +46,8 @@ Each example household has a twin with `pays_scottish_income_tax` set to False, 
 
 Example households claim every benefit they are eligible for: in a hand-built household `would_claim_uc` and `would_claim_scp` default to true. A household marked not claiming has both set to false (UC on its benefit unit, SCP on its members), so it gets neither. Population figures use the take-up draws stored in Microcosm instead. Gaps to official costings that include behaviour are basis gaps, not take-up (`docs/RUNBOOK.md`, Gap reasons at G3).
 
+Example households pay council tax. policyengine-uk holds council tax as an input that survey households carry and grows each year, so each example starts from a 2026-27 bill, Scotland's average Band D (Scottish Government, £1,653.44 without water and sewerage) times its band's statutory ratio, and grows it to the year by Scotland's council tax receipts growth net of household growth, the rule the engine applies to survey households' bills, read from each side: current law grows it, a freeze would keep it flat, a cap would grow it at the capped rate. Council Tax Reduction follows from the bill. The household calculator does the same with the household's own bill or its council's Band D (`docs/HOUSEHOLD_API.md`).
+
 ## Not modelled
 
 Air Departure Tax, non-domestic rates, behaviour in Land and Buildings Transaction Tax purchases, and spending other than cash payments to households. These are recorded with the official costing.

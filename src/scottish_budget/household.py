@@ -157,12 +157,18 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
     }
     # Every preset claims what it is eligible for. A preset that does not
     # claim sets "claims": False; situation_for() then applies not_claiming.
+    # Each pays council tax: its 2026-27 bill from Scotland's average Band D
+    # and its band (scotland_average_council_tax), grown to the year as the
+    # calculator grows a household's bill (calculate, council_tax_bill).
     return {
         key: {
             "label": label,
             "year": year,
             "situation": situation,
             "claims": True,
+            "council_tax": scotland_average_council_tax(
+                situation["households"]["household"]["council_tax_band"][y]
+            ),
         }
         for key, (label, situation) in {**single, **others}.items()
     }
@@ -269,6 +275,36 @@ PROGRAMME_KINDS = ("tax", "benefit")
 # changes the growth (a freeze, a cap) moves the household's bill as it
 # moves the population's.
 COUNCIL_TAX_BASE_YEAR = 2026
+# Scotland's average Band D council tax for 2026-27, £ a year: Scottish
+# Government, Council Tax datasets, "Band D Council Tax 1996-97 to
+# 2026-27", excluding water and sewerage, as the UK Autumn Budget 2026
+# dashboard uses it. https://www.gov.scot/publications/council-tax-datasets/
+SCOTLAND_BAND_D_2026 = 1_653.44
+# Each band's council tax as a share of Band D in Scotland since April
+# 2017: Local Government Finance Act 1992 s.74(1), as substituted by the
+# Council Tax (Substitution of Proportion) (Scotland) Order 2016 (SSI
+# 2016/368). policyengine-uk holds the same ratios
+# (gov.local_authorities.council_tax.band_ratios.scotland);
+# tests/test_calculator_engine.py checks they agree.
+SCOTTISH_BAND_RATIOS = {
+    "A": 240 / 360,
+    "B": 280 / 360,
+    "C": 320 / 360,
+    "D": 360 / 360,
+    "E": 473 / 360,
+    "F": 585 / 360,
+    "G": 705 / 360,
+    "H": 882 / 360,
+}
+
+
+def scotland_average_council_tax(band: str) -> float:
+    """A household's council tax for 2026-27, £ a year, when its council is
+    not known: Scotland's average Band D times its band's ratio. Before any
+    discount or Council Tax Reduction."""
+    return round(SCOTLAND_BAND_D_2026 * SCOTTISH_BAND_RATIOS[band], 2)
+
+
 COUNCIL_TAX_GROWTH = (
     "gov.economic_assumptions.yoy_growth.obr.council_tax.scotland"
 )
@@ -413,12 +449,23 @@ def figures(base: float, new: float, twin_new: float) -> dict[str, float]:
 
 
 def household_figures(
-    situation: dict, year: int, reforms=(), calculate=calculate
+    situation: dict,
+    year: int,
+    reforms=(),
+    calculate=calculate,
+    council_tax_bill=None,
 ) -> dict[str, float]:
     """A household's five figures with ``reforms`` in force, one run at a
-    time (``calculate`` is injectable for tests)."""
+    time (``calculate`` is injectable for tests). ``council_tax_bill`` is
+    its council tax for 2026-27, the same in every run, grown to the year
+    by each run's own growth."""
+    extra = (
+        {}
+        if council_tax_bill is None
+        else {"council_tax_bill": council_tax_bill}
+    )
     base, new, twin_new = (
-        calculate(people, year, applied)["household_net_income"]
+        calculate(people, year, applied, **extra)["household_net_income"]
         for people, applied in figure_jobs(situation, year, reforms)
     )
     return figures(base, new, twin_new)
