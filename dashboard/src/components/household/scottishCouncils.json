@@ -1,0 +1,130 @@
+[
+  {
+    "id": "ABERDEEN_CITY",
+    "name": "Aberdeen City"
+  },
+  {
+    "id": "ABERDEENSHIRE",
+    "name": "Aberdeenshire"
+  },
+  {
+    "id": "ANGUS",
+    "name": "Angus"
+  },
+  {
+    "id": "ARGYLL_AND_BUTE",
+    "name": "Argyll and Bute"
+  },
+  {
+    "id": "CITY_OF_EDINBURGH",
+    "name": "City of Edinburgh"
+  },
+  {
+    "id": "CLACKMANNANSHIRE",
+    "name": "Clackmannanshire"
+  },
+  {
+    "id": "DUMFRIES_AND_GALLOWAY",
+    "name": "Dumfries and Galloway"
+  },
+  {
+    "id": "DUNDEE_CITY",
+    "name": "Dundee City"
+  },
+  {
+    "id": "EAST_AYRSHIRE",
+    "name": "East Ayrshire"
+  },
+  {
+    "id": "EAST_DUNBARTONSHIRE",
+    "name": "East Dunbartonshire"
+  },
+  {
+    "id": "EAST_LOTHIAN",
+    "name": "East Lothian"
+  },
+  {
+    "id": "EAST_RENFREWSHIRE",
+    "name": "East Renfrewshire"
+  },
+  {
+    "id": "FALKIRK",
+    "name": "Falkirk"
+  },
+  {
+    "id": "FIFE",
+    "name": "Fife"
+  },
+  {
+    "id": "GLASGOW_CITY",
+    "name": "Glasgow City"
+  },
+  {
+    "id": "HIGHLAND",
+    "name": "Highland"
+  },
+  {
+    "id": "INVERCLYDE",
+    "name": "Inverclyde"
+  },
+  {
+    "id": "MIDLOTHIAN",
+    "name": "Midlothian"
+  },
+  {
+    "id": "MORAY",
+    "name": "Moray"
+  },
+  {
+    "id": "NA_H_EILEANAN_SIAR",
+    "name": "Na h-Eileanan Siar"
+  },
+  {
+    "id": "NORTH_AYRSHIRE",
+    "name": "North Ayrshire"
+  },
+  {
+    "id": "NORTH_LANARKSHIRE",
+    "name": "North Lanarkshire"
+  },
+  {
+    "id": "ORKNEY_ISLANDS",
+    "name": "Orkney Islands"
+  },
+  {
+    "id": "PERTH_AND_KINROSS",
+    "name": "Perth and Kinross"
+  },
+  {
+    "id": "RENFREWSHIRE",
+    "name": "Renfrewshire"
+  },
+  {
+    "id": "SCOTTISH_BORDERS",
+    "name": "Scottish Borders"
+  },
+  {
+    "id": "SHETLAND_ISLANDS",
+    "name": "Shetland Islands"
+  },
+  {
+    "id": "SOUTH_AYRSHIRE",
+    "name": "South Ayrshire"
+  },
+  {
+    "id": "SOUTH_LANARKSHIRE",
+    "name": "South Lanarkshire"
+  },
+  {
+    "id": "STIRLING",
+    "name": "Stirling"
+  },
+  {
+    "id": "WEST_DUNBARTONSHIRE",
+    "name": "West Dunbartonshire"
+  },
+  {
+    "id": "WEST_LOTHIAN",
+    "name": "West Lothian"
+  }
+]

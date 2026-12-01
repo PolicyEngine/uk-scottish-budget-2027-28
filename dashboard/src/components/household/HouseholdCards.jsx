@@ -39,10 +39,10 @@ function CardFigure({ household, placeholder, yearLabel }) {
 /**
  * "Enter your own household", above the examples, the width of the grid,
  * as AB's YourHouseholdCard: pressing it opens the form below, pressing it
- * again closes it. The calculator is not available for this analysis, so
- * the form is a preview and the banner says so.
+ * again closes it. With no calculator in the build (`live` false) the form
+ * is a preview and the banner says so.
  */
-function YourHouseholdCard({ formOpen, formId, onClick }) {
+function YourHouseholdCard({ formOpen, formId, onClick, live, yearLabel }) {
   return (
     <button
       type="button"
@@ -59,12 +59,14 @@ function YourHouseholdCard({ formOpen, formId, onClick }) {
         <span className="household-card-name visually-hidden">Your household</span>
         <span className="household-yours-title">Enter your own household</span>
         <span className="household-yours-lead">
-          Not available for this analysis yet. The example households below are computed for this analysis.
+          {live
+            ? `Answer a few questions to see how the measures change your household's net income in ${yearLabel}.`
+            : "Not available for this analysis yet. The example households below are computed for this analysis."}
         </span>
       </span>
       <span className="household-yours-side">
         <span className="household-yours-action">
-          {formOpen ? "Hide the questions" : "See the questions"}
+          {formOpen ? "Hide the questions" : live ? "Enter your answers" : "See the questions"}
           {formOpen ? (
             <ChevronDown className="household-card-chevron" size={16} strokeWidth={2.2} aria-hidden="true" />
           ) : (
@@ -95,13 +97,13 @@ function YourHouseholdCard({ formOpen, formId, onClick }) {
  * @param {() => void} props.onYours - Open or close the form
  * @param {string} props.yearLabel
  */
-export default function HouseholdCards({ households, placeholder, value, onChoose, formOpen, formId, onYours, yearLabel }) {
+export default function HouseholdCards({ households, placeholder, value, onChoose, formOpen, formId, onYours, yearLabel, live = false }) {
   return (
     <section className="household-cards" aria-label="Choose a household">
       <div className="household-cards-head">
         <SectionHeading icon="users" title="Choose a household" subtitle="Enter your own household, or start from an example below." />
       </div>
-      <YourHouseholdCard formOpen={formOpen} formId={formId} onClick={onYours} />
+      <YourHouseholdCard formOpen={formOpen} formId={formId} onClick={onYours} live={live} yearLabel={yearLabel} />
       <div className="household-cards-grid" id="household-cards-grid" role="group" aria-label="Example households">
         {households.map((household, index) => {
           const Icon = householdIcon(household.id);

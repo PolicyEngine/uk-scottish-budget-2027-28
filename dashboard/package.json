@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "bun scripts/check-public-files.mjs && next build",
+    "build": "bun scripts/check-public-files.mjs && bun scripts/household-api-env.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",

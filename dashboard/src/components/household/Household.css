@@ -1942,3 +1942,199 @@
 .household-table th[scope="row"] {
   min-width: 14rem;
 }
+
+/* ---------- Your household's result (the live calculator) ---------- */
+/* The Autumn Budget 2026 dashboard's personal/SingleYear.css and
+   HouseholdCalculator.css: the processing panel, the error box, the
+   answers-changed line and the Try again pill. */
+
+.processing-card {
+  padding: 32px 16px;
+}
+
+.processing-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  animation: single-year-fade-in 0.3s ease-out both;
+}
+
+.processing-panel p {
+  margin: 0;
+}
+
+.processing-title {
+  font-size: var(--fs-body-lg);
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.processing-time {
+  margin-top: 4px !important;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-500);
+}
+
+.processing-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  color: var(--pe-teal-700);
+}
+
+.processing-icon .processing-spinner {
+  position: absolute;
+  inset: 0;
+}
+
+.processing-spinner {
+  border: 3px solid var(--pe-teal-100);
+  border-top-color: var(--pe-teal-500);
+  border-radius: 50%;
+  animation: calculate-spin 0.9s linear infinite;
+}
+
+@keyframes single-year-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.household-results .household-error {
+  margin: 8px 0 16px;
+  padding: 16px;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-700);
+  background: var(--pe-gray-50);
+  border: 1px solid var(--card-border);
+  border-left: 3px solid var(--pe-gray-400);
+  border-radius: var(--pe-radius-md);
+}
+
+.household-error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.household-error .household-error-title {
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.single-year-error ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+
+.single-year-error .light-pill-button {
+  margin-top: 8px;
+}
+
+.light-pill-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--pe-gray-700);
+  background: var(--pe-surface);
+  border: 1px solid var(--pe-gray-300);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.light-pill-button:hover {
+  border-color: var(--pe-teal-500);
+  color: var(--pe-teal-700);
+}
+
+.household-results-stale {
+  margin: 16px 0 0;
+  color: var(--pe-gray-700);
+  font-size: var(--fs-small);
+}
+
+.household-form-problems {
+  margin: 0 0 12px;
+  font-size: var(--fs-small);
+  color: var(--c-loss-text);
+}
+
+/* Placeholder measures (a local preview) and current law only (the
+   pre-release page): one quiet line above the tiles */
+.household-preview-badge,
+.household-pending-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--pe-gray-700);
+  background: var(--pe-gray-50);
+  border: 1px solid var(--card-border);
+  border-radius: var(--pe-radius-md);
+}
+
+.household-preview-badge {
+  border-left: 3px solid var(--c-loss-text);
+}
+
+/* The measure-by-measure and taxes-and-benefits tables */
+.household-by-measure-table td,
+.household-programmes-table td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.household-by-measure-table td.is-gain,
+.household-programmes-table td.is-gain {
+  color: var(--c-gain-text);
+}
+
+.household-by-measure-table td.is-loss,
+.household-programmes-table td.is-loss {
+  color: var(--c-loss-text);
+}
+
+.household-by-measure-table tr.is-interaction th {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--pe-gray-500);
+}
+
+.household-by-measure-table tfoot th,
+.household-by-measure-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--pe-gray-300);
+}
+
+.household-programme-kind {
+  margin-left: 8px;
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  color: var(--pe-gray-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .processing-panel {
+    animation: none;
+  }
+
+  .processing-spinner {
+    animation-duration: 2.4s;
+  }
+}
