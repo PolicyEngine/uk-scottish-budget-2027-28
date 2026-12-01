@@ -48,7 +48,9 @@ HOUSEHOLD_VARIABLES = (
     "equiv_household_net_income",
     "household_count_people",
 )
-PERSON_VARIABLES = ("is_child", "income_tax")
+# Children as HBAI and the Scottish Government count them: dependent
+# children. In policyengine-uk, is_child is everyone under 18.
+PERSON_VARIABLES = ("is_hbai_dependent_child", "income_tax")
 PACKAGE_ID = "package"
 BANDS = ("A", "B", "C", "D", "E", "F", "G", "H")
 # Relative poverty, as the page says: below 60% of the year's median. In
@@ -259,7 +261,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
             }
         )
         pscot = b["person_in_scotland"]
-        child = pscot & b["is_child"].astype(bool)
+        child = pscot & b["is_hbai_dependent_child"].astype(bool)
         pw = b["person_weight"]
         child_source = b["person_survey_household"][child]
         for basis, name in (

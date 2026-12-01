@@ -37,7 +37,7 @@ def _frame(n, change=0.0, poverty=0, rows_per_survey_household=1):
         "household_net_income": 20_000 + 100 * rng + change,
         "equiv_household_net_income": 20_000 + 100 * rng,
         "household_count_people": np.full(n, 2.0),
-        "is_child": np.tile([False, True], n),
+        "is_hbai_dependent_child": np.tile([False, True], n),
         "in_relative_poverty_bhc": np.full(2 * n, poverty),
         "in_relative_poverty_ahc": np.full(2 * n, poverty),
     }
