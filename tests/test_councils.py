@@ -214,6 +214,17 @@ def test_validation_wants_every_year_and_every_measure_with_figures(
         _valid(good + later)
     with pytest.raises(Exception, match=f"no rows for {first}"):
         _valid([c for c in good if c["measure_id"] != first])
+    # Rows for a listed measure with no figures (a ledger measure, say).
+    bare = next(
+        m["id"]
+        for m in placeholder_results()["measures"]
+        if m["budgetary_impact"] is None
+    )
+    extra = [
+        {**c, "measure_id": bare} for c in good if c["measure_id"] == first
+    ]
+    with pytest.raises(Exception, match=f"rows for {bare}, which has no"):
+        _valid(good + extra)
     # No council table at all is allowed: the map then shows nothing.
     _valid([])
 
@@ -249,9 +260,17 @@ def test_the_package_is_never_published_by_council():
     assert (
         cell(package)["avg_change_gbp"] - cell(shown)["avg_change_gbp"] == 70
     )
-    problems = council_problems({"council_impact": lone + shown + package})
+    measures = [{"id": i, "budgetary_impact": []} for i in ("lone", "all")]
+    problems = council_problems(
+        {"council_impact": lone + shown + package, "measures": measures}
+    )
     assert any("rows for the package" in p for p in problems)
-    assert council_problems({"council_impact": lone + shown}) == []
+    assert (
+        council_problems(
+            {"council_impact": lone + shown, "measures": measures}
+        )
+        == []
+    )
 
 
 def test_the_placeholder_has_a_council_table_to_build_against(template):

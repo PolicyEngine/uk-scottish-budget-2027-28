@@ -193,8 +193,9 @@ def council_problems(results: dict) -> list[str]:
     measure without one row for each of the 32 councils in each policy year
     and no other (a council missing from the map is never silent); rows for
     the package, which beside the measures' rows would give back a withheld
-    cell by subtraction; and a council table without a measure that has
-    figures, which the map would add up as nothing."""
+    cell by subtraction; rows for a measure with no figures; and a council
+    table without a measure that has figures, which the map would add up
+    as nothing."""
     cells = results.get("council_impact", [])
     problems, seen = [], {}
     if any(cell.get("measure_id") == "package" for cell in cells):
@@ -233,12 +234,22 @@ def council_problems(results: dict) -> list[str]:
                 f"council_impact {measure_id}: years "
                 f"{sorted(got, key=str)}, not {list(POLICY_YEARS)}"
             )
+    with_figures = {
+        m.get("id")
+        for m in results.get("measures", [])
+        if m.get("budgetary_impact") is not None
+    }
+    without = sorted(set(years) - with_figures - {"package"}, key=str)
+    if without:
+        problems.append(
+            f"council_impact: rows for {', '.join(map(str, without))}, which "
+            "has no figures"
+        )
     if cells:
         left_out = [
             m.get("id")
             for m in results.get("measures", [])
-            if m.get("budgetary_impact") is not None
-            and m.get("id") not in years
+            if m.get("id") in with_figures and m.get("id") not in years
         ]
         if left_out:
             problems.append(
