@@ -9,7 +9,7 @@
 export const BOOT_TABS = Object.freeze(["dashboard", "household", "outlook", "policies", "methodology"]);
 export const BOOT_SUBS = Object.freeze({
   dashboard: Object.freeze(["finances", "all", "ruk", "age", "living", "poverty"]),
-  outlook: Object.freeze(["living", "poverty"]),
+  outlook: Object.freeze(["living", "poverty", "forecast"]),
 });
 
 export function bootView({ search, hash }) {

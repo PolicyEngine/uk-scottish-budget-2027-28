@@ -544,9 +544,9 @@ export default function MethodologyPage({ meta, measures }) {
         <MethodSection
           id={METHOD_SECTIONS.living}
           title="Pre-measures forecast"
-          summary="Incomes and poverty under current law, without the measures: not available for this analysis yet."
+          summary="The forecast behind our figures, and the Scottish Fiscal Commission's economy forecasts beside its last ones. Incomes and poverty under current law are not available for this analysis yet."
         >
-          <Topic id={METHOD_ANCHORS.forecastFeed} title="The forecast behind every figure" preview="Forecast · Current-law outlook">
+          <Topic id={METHOD_ANCHORS.forecastFeed} title="The forecast behind every figure" preview="Forecast · Forecast changes · Current-law outlook">
             <FactList
               items={[
                 [
@@ -554,6 +554,14 @@ export default function MethodologyPage({ meta, measures }) {
                   <>
                     Every simulation, with and without the measures, runs on the{" "}
                     <SourceLink id="obr_efo_current">{forecast}</SourceLink> forecast, applied before the data load.
+                  </>,
+                ],
+                [
+                  "Forecast changes",
+                  <>
+                    The <SourceLink id="sfc_costings">Scottish Fiscal Commission&apos;s</SourceLink> headline economy
+                    forecasts as it publishes them with the Budget, by financial year: its December 2026 forecast beside
+                    its January 2026 one. They are shown for comparison and do not feed our figures.
                   </>,
                 ],
                 [

@@ -126,7 +126,7 @@ describe("Dashboard", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Pre-measures forecast" }));
     // The hidden Population impact panel's sub-tabs are out of the
     // accessibility tree, so these are the forecast's own
-    expect(screen.queryByRole("tab", { name: "Forecast changes" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Forecast changes" })).toBeTruthy();
     for (const label of ["Living standards", "Poverty"]) {
       const tab = screen.getByRole("tab", { name: label });
       fireEvent.click(tab);

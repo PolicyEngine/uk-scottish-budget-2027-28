@@ -7,7 +7,8 @@
 // the landing page at the bare address, the About drawer on the window's
 // edge, and the views, each kept mounted once opened. The Autumn Budget's
 // publication machinery (manifest, artifacts, re-checks) is not here: this
-// page reads one file, results.json, built with the page.
+// page reads results.json, built with the page, and the Scottish Fiscal
+// Commission's economy forecasts for Forecast changes (sfc_forecasts.json).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ViewTabs from "./ViewTabs";
@@ -82,7 +83,7 @@ function dropSubTab(sub) {
 const requestedPolicies = (requested) =>
   requested === null ? [] : [...new Set(requested.split(",").map((id) => id.trim()).filter(Boolean))];
 
-export default function Dashboard({ data }) {
+export default function Dashboard({ data, forecasts = null }) {
   const { meta } = data;
   const catalogue = useMemo(() => buildMeasureCatalogue(data.measures), [data.measures]);
   const POLICIES = catalogue.displayable;
@@ -283,6 +284,7 @@ export default function Dashboard({ data }) {
 
   const viewProps = {
     data,
+    forecasts,
     catalogue,
     selected,
     selectedIds,
