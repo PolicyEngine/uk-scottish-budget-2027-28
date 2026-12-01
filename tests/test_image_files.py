@@ -24,9 +24,10 @@ pytest.importorskip("fastapi")
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def image_paths() -> list[tuple[Path, Path]]:
-    """``(source, destination)`` for each path the Dockerfile copies from
-    the repository (not from another image), relative to /app."""
+def image_paths() -> list[tuple[str, str]]:
+    """``(source, destination)`` as the Dockerfile writes each copy from
+    the repository (not from another image), relative to /app: a file, a
+    folder, or a wildcard."""
     pairs = []
     for line in (ROOT / "Dockerfile").read_text().splitlines():
         if not line.startswith("COPY "):
@@ -36,13 +37,7 @@ def image_paths() -> list[tuple[Path, Path]]:
             continue
         *sources, destination = words[1:]
         for source in sources:
-            path = ROOT / source.rstrip("/")
-            target = Path(destination.removeprefix("./"))
-            # A directory's contents go into the destination; a file goes
-            # into it by name when the destination ends with a slash
-            if not path.is_dir() and destination.endswith("/"):
-                target = target / path.name
-            pairs.append((path, target))
+            pairs.append((source.rstrip("/"), destination))
     return pairs
 
 
@@ -90,8 +85,10 @@ def ignored(path: str, rules) -> bool:
 
 def image_files() -> list[tuple[str, Path]]:
     """``(source, destination)`` for each file the image holds from the
-    repository: tracked, under a COPY source, and not left out by
-    .dockerignore."""
+    repository: tracked, copied by the Dockerfile, and not left out by
+    .dockerignore. A folder's files keep their place under the
+    destination; a file, or each file a wildcard matches, goes into the
+    destination by name when it ends with a slash."""
     tracked = subprocess.run(
         ["git", "ls-files", "-z"],
         cwd=ROOT,
@@ -101,15 +98,21 @@ def image_files() -> list[tuple[str, Path]]:
     ).stdout.split("\0")
     rules = dockerignore_rules()
     files = []
-    for source, target in image_paths():
-        prefix = source.relative_to(ROOT).as_posix()
+    for source, destination in image_paths():
+        target = Path(destination.removeprefix("./"))
+        folder = (ROOT / source).is_dir()
+        wildcard = (
+            _pattern(source) if any(c in source for c in "*?[") else None
+        )
         for path in tracked:
             if not path or ignored(path, rules):
                 continue
-            if path == prefix:
-                files.append((path, target))
-            elif source.is_dir() and path.startswith(prefix + "/"):
-                files.append((path, target / path[len(prefix) + 1 :]))
+            if folder and path.startswith(source + "/"):
+                files.append((path, target / path[len(source) + 1 :]))
+            elif path == source or (wildcard and wildcard.match(path)):
+                name = Path(path).name
+                into = destination.endswith("/") or wildcard is not None
+                files.append((path, target / name if into else target))
     return files
 
 
@@ -144,8 +147,10 @@ def test_the_image_copies_the_package_and_what_it_reads():
     assert {"pyproject.toml", "uv.lock"} <= copied
     assert "src/scottish_budget/api.py" in copied
     assert "src/scottish_budget/years.json" in copied
-    # Left out by dashboard/ in .dockerignore, and let back in by name
+    # Left out by dashboard/ in .dockerignore, and let back in: the shared
+    # JSON the pipeline reads when it is imported (publication.py)
     assert "dashboard/src/lib/disclosureFloors.json" in copied
+    assert "dashboard/src/lib/scottishCouncils.json" in copied
     assert not any(
         path.startswith("dashboard/src/components") for path in copied
     )

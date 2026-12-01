@@ -23,7 +23,8 @@
 # not changed since the build began. The log ends with the allocation it
 # replaced and the command that restores it. Creating the service, which
 # takes traffic at once, needs _ALLOW_CREATE=true as well, and a build that
-# created it deletes it again if its checks or its smoke test fail.
+# created it deletes it again if the deploy itself, its checks or its smoke
+# test fail.
 #
 # A build that fails takes its candidate's tag away; one that is cancelled
 # or runs out of time cannot, and leaves the tag for removal by hand
@@ -212,7 +213,7 @@ steps:
         # If anything below fails, take away what this build left: the
         # service itself if this build created it, or else its tag
         undo() {
-          if [ -f /workspace/created ]; then
+          if [ -f /workspace/created ] || { [ -f /workspace/creating ] && ours; }; then
             echo "Deleting ${_SERVICE}, which this build created" >&2
             gcloud run services delete ${_SERVICE} --region ${_REGION} --quiet \
               || echo "(${_SERVICE} could not be deleted: delete it by hand)" >&2
@@ -220,6 +221,19 @@ steps:
             gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
               --remove-tags "$$tag" || echo "(its tag $$tag may still be there)" >&2
           fi
+        }
+        # Whether the service carries this build's id (--labels). Asked only
+        # when the lookup found no service and the deploy creating it
+        # failed (its first revision failed to start, say): a service there
+        # now with this build's id is the one that deploy made.
+        ours() {
+          gcloud run services describe ${_SERVICE} --region ${_REGION} \
+            --format=json 2>/dev/null | python3 -c 'import json, sys
+        try:
+            labels = json.load(sys.stdin).get("metadata", {}).get("labels", {})
+        except ValueError:
+            sys.exit(1)
+        sys.exit(0 if labels.get("gcb-build-id") == sys.argv[1] else 1)' "${BUILD_ID}"
         }
         # A failed lookup stops the build; only a confirmed absence creates.
         found=$$(gcloud run services list --region ${_REGION} \
@@ -236,10 +250,11 @@ steps:
         elif [ -z "$$found" ] && [ "${_ALLOW_CREATE}" = "true" ]; then
           echo "[]" > /workspace/previous_traffic
           # Created with traffic (Cloud Run cannot create a service
-          # without): if a check below or the smoke test fails, the build
-          # deletes the service again, so a broken first revision does not
-          # stay live
+          # without): if the deploy itself, a check below or the smoke test
+          # fails, the build deletes the service again (only one with this
+          # build's id), so a broken first revision does not stay live
           echo "Creating ${_SERVICE}: its first revision takes traffic at once"
+          touch /workspace/creating
           trap 'if [ $$? -ne 0 ]; then undo; fi' EXIT
           gcloud run deploy ${_SERVICE} $$common
           touch /workspace/created
