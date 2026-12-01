@@ -842,31 +842,7 @@
   break-inside: avoid;
 }
 
-/* ---------- Scottish Budget 2027-28 additions ----------
-   The report card before the report exists: the button in place, greyed
-   and disabled, with the line saying why; the explainers' list is the
-   page's "not available" panel (NotAvailable.jsx). */
-.method-card .method-report-button:disabled {
-  color: var(--pe-gray-600);
-  background: var(--pe-gray-100);
-  border: 1px solid var(--pe-gray-200);
-  cursor: not-allowed;
-}
-
-.method-card .method-report-button:disabled:hover {
-  color: var(--pe-gray-600);
-  background: var(--pe-gray-100);
-}
-
-.method-card button.method-report-button {
-  font-family: inherit;
-  border: 0;
-  cursor: pointer;
-}
-
-.method-card .method-explainers-pending {
-  margin-top: 10px;
-}
+/* ---------- Scottish Budget 2027-28 additions ---------- */
 
 /* A rule the page states with its numbers from results.json (Disclosure) */
 .method-card .method-rule {

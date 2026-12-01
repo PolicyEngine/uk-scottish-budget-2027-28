@@ -2,22 +2,20 @@ import { useState } from "react";
 import SectionHeading from "../components/SectionHeading";
 import SubTabs, { SubTabPanel, useSubTabParam } from "../components/SubTabs";
 import { PlaceholderCard } from "../components/ChartCard";
-import SourceLink from "../components/SourceLink";
 import TwinLink from "../components/TwinLink";
 
 /**
- * The Pre-measures forecast: incomes and poverty under current law, and the
- * OBR forecast behind them, as on the Autumn Budget 2026 dashboard
- * (livingStandards/LivingStandardsTab.jsx). Three sub-tabs: Living
- * standards, Poverty and Forecast changes (how the forecast the baseline
- * is projected on moved between vintages). results.json holds the Budget
- * year's results only, not the current-law outlook, so every card says it
- * is not available for this analysis yet.
+ * The Pre-measures forecast: incomes and poverty under current law, as on
+ * the Autumn Budget 2026 dashboard (livingStandards/LivingStandardsTab.jsx).
+ * Two sub-tabs, Living standards and Poverty. The Autumn Budget's third,
+ * Forecast changes, is left out: this dashboard publishes no change of
+ * forecast (every run uses one OBR vintage, results.json meta.forecast).
+ * results.json holds the Budget year's results only, not the current-law
+ * outlook, so every card says it is not available for this analysis yet.
  */
 export const OUTLOOK_SUB_TABS = [
   { value: "living", label: "Living standards", icon: "coins" },
   { value: "poverty", label: "Poverty", icon: "percent" },
-  { value: "forecast", label: "Forecast changes", icon: "trend" },
 ];
 
 const SUB_TAB_VALUES = OUTLOOK_SUB_TABS.map((tab) => tab.value);
@@ -83,45 +81,7 @@ function PovertyPanel({ onOpenTab }) {
   );
 }
 
-function ForecastPanel() {
-  return (
-    <div className="results-container">
-      <SectionHeading
-        id="outlook-forecast"
-        icon="trend"
-        title="The economic forecast behind the figures"
-        subtitle={
-          <>
-            Every simulation is projected on the <SourceLink source="obr_efo_current" />; this sub-tab would show how
-            that forecast moved from the one before.
-          </>
-        }
-      />
-      <section className="report-section charts-grid">
-        <PlaceholderCard
-          icon="tag"
-          title="Prices: what your money buys"
-          description="Consumer and retail price inflation in the two forecasts."
-        />
-        <PlaceholderCard
-          icon="briefcase"
-          title="Pay and other income"
-          description="Average earnings and other income in the two forecasts."
-        />
-      </section>
-      <section className="report-section charts-grid">
-        <PlaceholderCard
-          icon="sliders"
-          title="Frozen thresholds against pay"
-          description="The value of frozen Scottish income tax thresholds relative to average earnings."
-        />
-        <PlaceholderCard icon="house" title="Housing costs" description="Rents, house prices and mortgage interest in the two forecasts." />
-      </section>
-    </div>
-  );
-}
-
-const PANELS = { living: LivingPanel, poverty: PovertyPanel, forecast: ForecastPanel };
+const PANELS = { living: LivingPanel, poverty: PovertyPanel };
 
 export default function OutlookView({ active = true, onOpenTab }) {
   const [sub, setSub] = useSubTabParam(SUB_TAB_VALUES, active);

@@ -16,8 +16,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import SectionHeading from "../SectionHeading";
-import NotAvailable from "../NotAvailable";
 import { REPO } from "../ReplicationLine";
+import { basePath as BASE_PATH } from "../../lib/basePath.json";
 import FactList from "./FactList";
 import MethodGlossary from "./MethodGlossary";
 import MethodContents, { revealAnchor } from "./MethodContents";
@@ -71,14 +71,21 @@ export const BASIS_LABELS = {
 };
 
 /**
- * The report this view will offer. Not written yet: the card shows the
- * button greyed and says why. The title is the Autumn Budget report's,
- * for this Budget; to be confirmed with the report.
+ * Our written report on the Budget. Off until we publish it: with `file`
+ * null the page shows nothing of it, no card and no greyed button. To turn
+ * it on, put the PDF in public/reports/ and set `file` to its path there
+ * ("reports/<name>.pdf"); list any explainers in `explainers`, each as
+ * { slug, title } under policyengine.org/uk/research. The title follows the
+ * Autumn Budget report's; confirm it with the report.
  */
 export const REPORT = {
   title: "Scottish Budget 2027-28 policies explained",
-  pending: "The report is not available yet.",
+  note: "Each measure we model, our estimates beside the official costings, and how we made them.",
+  file: null,
+  explainers: [],
 };
+
+export const RESEARCH_URL = "https://policyengine.org/uk/research";
 
 /**
  * A section of the view, laid out as the other views' sections are: a
@@ -97,33 +104,41 @@ function MethodSection({ id, title, summary, lead, note = null, children }) {
   );
 }
 
-/** Our report and explainers: the card in place, the button disabled until the report exists. */
-function ReportCard() {
+/**
+ * Our report and explainers, as on the Autumn Budget 2026 dashboard: a card
+ * whose button downloads the PDF, then links to our explainers. Nothing at
+ * all until the report's `file` is set (REPORT above).
+ *
+ * @param {Object} [props]
+ * @param {Object} [props.report] - The report to offer; REPORT by default
+ */
+export function ReportCard({ report = REPORT }) {
+  if (!report.file) return null;
   return (
-    <div className="card method-card" id="method-report">
+    <div className="card method-card" id="method-report" data-testid="report-card">
       <div className="method-report">
         <div className="method-report-text">
           <p className="method-report-eyebrow">Our report</p>
-          <p className="method-report-title">{REPORT.title}</p>
-          <p className="method-report-note" id="method-report-note">
-            {REPORT.pending}
-          </p>
+          <p className="method-report-title">{report.title}</p>
+          <p className="method-report-note">{report.note}</p>
         </div>
-        <button
-          type="button"
-          className="method-report-button"
-          disabled
-          aria-describedby="method-report-note"
-          data-testid="report-download"
-        >
+        <a className="method-report-button" href={`${BASE_PATH}/${report.file}`} download>
           <FileDown size={18} aria-hidden="true" />
           Download the PDF
-        </button>
+        </a>
       </div>
-      <p className="method-report-eyebrow method-explainers-title">Our explainers</p>
-      <div className="method-explainers-pending">
-        <NotAvailable height={96} />
-      </div>
+      {report.explainers.length > 0 && (
+        <>
+          <p className="method-report-eyebrow method-explainers-title">Our explainers</p>
+          <ul className="method-explainers">
+            {report.explainers.map(({ slug, title }) => (
+              <li key={slug}>
+                <ExternalLink href={`${RESEARCH_URL}/${slug}`}>{title}</ExternalLink>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -517,7 +532,7 @@ export default function MethodologyPage({ meta, measures }) {
         <MethodSection
           id={METHOD_SECTIONS.living}
           title="Pre-measures forecast"
-          summary="Incomes, poverty and the forecast under current law, without the measures: not available for this analysis yet."
+          summary="Incomes and poverty under current law, without the measures: not available for this analysis yet."
         >
           <Topic id={METHOD_ANCHORS.forecastFeed} title="The forecast behind every figure" preview="Forecast · Current-law outlook">
             <FactList
@@ -531,7 +546,7 @@ export default function MethodologyPage({ meta, measures }) {
                 ],
                 [
                   "Current-law outlook",
-                  "Incomes, poverty and the forecast's changes without the measures: not available for this analysis yet.",
+                  "Incomes and poverty without the measures: not available for this analysis yet.",
                 ],
               ]}
             />

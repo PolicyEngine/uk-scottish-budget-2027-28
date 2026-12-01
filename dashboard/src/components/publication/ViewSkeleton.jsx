@@ -22,7 +22,6 @@ export const SKELETON_SUB_TABS = {
   outlook: [
     { value: "living", label: "Living standards", icon: "coins" },
     { value: "poverty", label: "Poverty", icon: "percent" },
-    { value: "forecast", label: "Forecast changes", icon: "trend" },
   ],
 };
 const SUB_TABS = SKELETON_SUB_TABS;
@@ -59,9 +58,6 @@ const LAYOUTS = {
   ],
   "outlook:poverty": [
     { icon: "percent", title: "Poverty under current law", subtitle: "Current law, before any Budget measure.", cards: [["lines", "wide"], ["lines"], ["lines"]] },
-  ],
-  "outlook:forecast": [
-    { icon: "trend", title: "The economic forecast behind the figures", cards: [["lines"], ["lines"], ["lines"], ["lines"]] },
   ],
   policies: [
     { icon: "fileText", title: "Policies we model", subtitle: "What each policy changes, when, and how we model it.", cards: [["text", "wide"], ["text", "wide"], ["text", "wide"]] },

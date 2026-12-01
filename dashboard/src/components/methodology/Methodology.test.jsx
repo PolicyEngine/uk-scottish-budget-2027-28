@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import results from "../../../public/data/results.json";
 import MethodologyView from "../../views/MethodologyView";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
-import MethodologyPage, { BASIS_LABELS, METHOD_CONTENTS, REPORT } from "./MethodologyPage";
+import MethodologyPage, { BASIS_LABELS, METHOD_CONTENTS, REPORT, ReportCard } from "./MethodologyPage";
 import { GLOSSARY, glossaryAnchor } from "./glossary";
 import { METHOD_ANCHORS } from "./anchors";
 
@@ -69,12 +69,26 @@ describe("Methodology view", () => {
     for (const a of links) expect(a.getAttribute("href")).toMatch(/[?&]tab=policies.*#policy-/);
   });
 
-  it("keeps the report's button in place, disabled, until the report exists", () => {
+  it("shows the report card only once the report is published", () => {
     render(<MethodologyView data={results} catalogue={catalogue} />);
-    const button = screen.getByTestId("report-download");
-    expect(button.disabled).toBe(true);
-    expect(screen.getByText(REPORT.pending)).toBeTruthy();
-    expect(screen.getAllByText("Not available for this analysis yet").length).toBeGreaterThan(0);
+    expect(Boolean(screen.queryByTestId("report-card"))).toBe(Boolean(REPORT.file));
+    if (!REPORT.file) expect(screen.queryByText("Our report")).toBeNull();
+  });
+
+  it("renders nothing for a report with no file", () => {
+    const { container } = render(<ReportCard report={{ ...REPORT, file: null }} />);
+    expect(container.innerHTML).toBe("");
+  });
+
+  it("offers the PDF and the explainers once the report is turned on", () => {
+    const report = { ...REPORT, file: "reports/report.pdf", explainers: [{ slug: "an-explainer", title: "An explainer" }] };
+    render(<ReportCard report={report} />);
+    const download = screen.getByRole("link", { name: "Download the PDF" });
+    expect(download.getAttribute("href")).toMatch(/\/reports\/report\.pdf$/);
+    expect(download.hasAttribute("download")).toBe(true);
+    expect(screen.getByRole("link", { name: /An explainer/ }).getAttribute("href")).toBe(
+      "https://policyengine.org/uk/research/an-explainer",
+    );
   });
 
   it("defines every shared term once, each at its own anchor", () => {
