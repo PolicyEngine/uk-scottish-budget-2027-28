@@ -168,7 +168,69 @@ export function checkFile(file, floors = FLOORS) {
 export function checkFolder(root, floors = FLOORS) {
   return files(root)
     .filter((p) => !p.endsWith(".gitkeep"))
-    .flatMap((p) => [...checkFile(p, floors), ...withheldValueProblems(p), ...releaseForecastProblems(p), ...releaseOutlookProblems(p)]);
+    .flatMap((p) => [
+      ...checkFile(p, floors),
+      ...withheldValueProblems(p),
+      ...identifierKeyProblems(p),
+      ...releaseResultsProblems(p),
+      ...releaseForecastProblems(p),
+      ...releaseOutlookProblems(p),
+    ]);
+}
+
+// A survey record's identifier under any prefix (source_household_id,
+// donor_person_id): FORBIDDEN names the bare keys only
+const ID_KEY = /(^|_)(household|person|benunit)_id$/i;
+
+/** Keys that name a survey record's identifier, in a JSON file's objects or a CSV's header. */
+export function identifierKeyProblems(file) {
+  const problems = [];
+  const check = (key, where) => {
+    if (ID_KEY.test(key) && !FORBIDDEN.has(key.toLowerCase())) problems.push(`${where}.${key}: identifier`);
+  };
+  if (file.endsWith(".json")) {
+    const visit = (obj, where) => {
+      if (Array.isArray(obj)) return obj.forEach((v, i) => visit(v, `${where}[${i}]`));
+      if (!obj || typeof obj !== "object") return;
+      for (const [k, v] of Object.entries(obj)) {
+        check(k, where);
+        visit(v, `${where}.${k}`);
+      }
+    };
+    visit(JSON.parse(readFileSync(file, "utf8")), file);
+  } else if (file.endsWith(".csv")) {
+    const header = readFileSync(file, "utf8").replace(/^\ufeff/, "").split(/\r?\n/).find((line) => line && !line.startsWith("#")) ?? "";
+    for (const key of header.split(",")) check(key.trim().replace(/^"|"$/g, ""), file);
+  }
+  return problems;
+}
+
+/**
+ * On a released build, results.json's rows must be final too, not only its
+ * envelope: no measure still placeholder (flag or status), pending or not
+ * yet run, no provisional measure carrying figures, and the package tables
+ * filled wherever a measure has figures (a final combine run without the
+ * package would publish them empty).
+ */
+export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
+  if (!release || !file.endsWith("results.json")) return [];
+  const data = JSON.parse(readFileSync(file, "utf8"));
+  const problems = [];
+  for (const m of data.measures ?? []) {
+    if (m.placeholder || ["placeholder", "pending", "not_yet_run"].includes(m.status)) {
+      problems.push(`${file}: measure ${m.id} is ${m.status}${m.placeholder ? " (placeholder)" : ""} in a released build`);
+    }
+    if (m.status === "provisional" && Array.isArray(m.budgetary_impact)) {
+      problems.push(`${file}: measure ${m.id} is provisional but carries figures in a released build`);
+    }
+  }
+  const scored = (data.measures ?? []).some((m) => Array.isArray(m.budgetary_impact) && m.status === "published");
+  if (scored) {
+    for (const table of ["winners_losers", "poverty", "council_tax_bands", "scotland_vs_rest_of_uk"]) {
+      if (!(data[table] ?? []).length) problems.push(`${file}: ${table} is empty: run the package before the final combine`);
+    }
+  }
+  return problems;
 }
 
 /**
@@ -236,9 +298,33 @@ export function releaseForecastProblems(file, release = process.env.NEXT_PUBLIC_
   ];
 }
 
+/**
+ * NEXT_PUBLIC_RELEASE as `next build` will see it: the environment first,
+ * else the first of the env files Next loads for a production build that
+ * sets it (.env.production.local, .env.local, .env.production, .env), so
+ * the guard and the build agree however the flag is set.
+ */
+export function releaseFlagFromEnvFiles(dir) {
+  for (const name of [".env.production.local", ".env.local", ".env.production", ".env"]) {
+    let text;
+    try {
+      text = readFileSync(join(dir, name), "utf8");
+    } catch {
+      continue;
+    }
+    const match = text.match(/^\s*(?:export\s+)?NEXT_PUBLIC_RELEASE\s*=\s*["']?([^"'\r\n#]*)["']?/m);
+    if (match) return match[1].trim();
+  }
+  return undefined;
+}
+
 // Run as a script (bun scripts/check-public-files.mjs), not imported by a test.
 const here = import.meta.url.startsWith("file:") ? fileURLToPath(import.meta.url) : null;
 if (here && process.argv[1] && resolve(process.argv[1]) === here) {
+  if (process.env.NEXT_PUBLIC_RELEASE === undefined) {
+    const fromFiles = releaseFlagFromEnvFiles(fileURLToPath(new URL("../", import.meta.url)));
+    if (fromFiles !== undefined) process.env.NEXT_PUBLIC_RELEASE = fromFiles;
+  }
   const problems = checkFolder(fileURLToPath(new URL("../public/data/", import.meta.url)));
   for (const p of problems) console.error(p);
   console.log(`${problems.length} problem(s) in public/data`);

@@ -1,6 +1,7 @@
 import SectionHeading from "../components/SectionHeading";
 import RukSharesCard from "../components/ruk/RukSharesCard";
 import IncomeTaxCurveCards from "../components/ruk/IncomeTaxCurveCards";
+import { PackageDownloads } from "../utils/downloadContext";
 
 /**
  * Scotland and the rest of the UK: the Scottish template's comparison of
@@ -22,7 +23,9 @@ export default function ScotlandRukView({ data, year, years }) {
         subtitle="How income tax for Scottish taxpayers compares with the rest-of-UK schedule, under current law and with every measure."
       />
       <section className="report-section charts-grid">
-        <RukSharesCard rows={data.scotland_vs_rest_of_uk ?? []} year={year} />
+        <PackageDownloads>
+          <RukSharesCard rows={data.scotland_vs_rest_of_uk ?? []} year={year} />
+        </PackageDownloads>
       </section>
       <SectionHeading
         id="income-tax-by-earnings"
@@ -31,7 +34,9 @@ export default function ScotlandRukView({ data, year, years }) {
         subtitle={`A single adult's income tax at each level of earnings in ${years[0].label}, in Scotland and on the rest-of-UK schedule.`}
       />
       <section className="report-section">
-        <IncomeTaxCurveCards rows={data.income_tax_curve ?? []} yearLabel={years[0].label} />
+        <PackageDownloads>
+          <IncomeTaxCurveCards rows={data.income_tax_curve ?? []} yearLabel={years[0].label} />
+        </PackageDownloads>
       </section>
     </div>
   );

@@ -25,8 +25,10 @@ export default function ViewToggle({ value, onChange, name = "this card" }) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
     event.preventDefault();
     const next = value === "chart" ? "table" : "chart";
+    // Read the group now: React clears currentTarget before the frame runs
+    const group = event.currentTarget;
     onChange(next);
-    requestAnimationFrame(() => event.currentTarget?.querySelector(`[data-value="${next}"]`)?.focus());
+    requestAnimationFrame(() => group?.querySelector(`[data-value="${next}"]`)?.focus());
   };
   return (
     <div

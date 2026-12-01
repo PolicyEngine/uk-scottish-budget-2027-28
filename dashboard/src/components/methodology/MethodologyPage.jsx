@@ -165,14 +165,14 @@ function useRevealLinkedAnchor() {
       timer = setTimeout(attempt, 150);
     };
     const hash = window.location.hash.slice(1);
-    if (hash) reveal(decodeURIComponent(hash));
+    if (hash) reveal(safeDecode(hash));
     const onOpenView = (event) => {
       const { tab, anchor } = event.detail || {};
       if (tab === "methodology" && anchor) reveal(anchor);
     };
     const onHashChange = () => {
       const id = window.location.hash.slice(1);
-      if (id) reveal(decodeURIComponent(id));
+      if (id) reveal(safeDecode(id));
     };
     window.addEventListener(OPEN_VIEW_EVENT, onOpenView);
     window.addEventListener("hashchange", onHashChange);
@@ -219,6 +219,15 @@ const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 function currentLawNotModelled(measures) {
   const budget = new Set(measures.filter((m) => !m.in_baseline).map((m) => m.id));
   return CURRENT_LAW_NOT_MODELLED.filter((item) => !item.id || !budget.has(item.id)).map((item) => item.name);
+}
+
+/** A link's fragment, decoded; a malformed one (#%E0%A4) as it is, never a thrown URIError. */
+function safeDecode(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 /** Names in words: "A", "A and B", "A, B and C". */
@@ -375,7 +384,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Checks",
-                  "The page reads one file of aggregates. Each figure resting on too few survey households is withheld when that file is written. Before every build, two checks (one in Python, one in JavaScript, on the same cases) refuse record identifiers, weights, area codes, an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
+                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the same cases, in every pull request and at G4. They refuse record identifiers, weights, area codes, an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor.",
                 ],
               ]}
             />
@@ -462,7 +471,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Budgetary impact",
-                  "Each measure's gross cost or yield to the Scottish Government, £bn a year, before any block grant adjustment. Positive is more revenue, negative a cost.",
+                  "Each measure's gross cost or yield to the Scottish Government, £bn a year, before any block grant adjustment. Positive is more revenue, negative a cost. It is the static change in households' net income with its sign reversed, so where a measure also moves Universal Credit or council tax, part of it falls on the UK Government or councils.",
                 ],
                 [
                   "Net change",

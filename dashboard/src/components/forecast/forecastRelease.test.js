@@ -2,7 +2,14 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { releaseForecastProblems, releaseOutlookProblems, withheldValueProblems } from "../../../scripts/check-public-files.mjs";
+import {
+  identifierKeyProblems,
+  releaseFlagFromEnvFiles,
+  releaseForecastProblems,
+  releaseOutlookProblems,
+  releaseResultsProblems,
+  withheldValueProblems,
+} from "../../../scripts/check-public-files.mjs";
 
 // Synthetic files in the forecasts and outlook files' shapes
 function file(content, name = "sfc_forecasts.json", dir = mkdtempSync(join(tmpdir(), "sfc-"))) {
@@ -55,5 +62,40 @@ describe("a withheld item", () => {
     expect(withheldValueProblems(held)).toEqual([expect.stringContaining("poverty[0].value: withheld, yet it carries a figure")]);
     const clean = file({ poverty: [{ year: 2026, value: null, survey_households: null, withheld: "too few" }] }, "outlook.json");
     expect(withheldValueProblems(clean)).toEqual([]);
+  });
+});
+
+describe("the guard's other checks", () => {
+  it("refuses a survey record's identifier under any prefix", () => {
+    const path = file({ rows: [{ source_household_id: 1 }] }, "x.json");
+    expect(identifierKeyProblems(path)).toEqual([expect.stringContaining("source_household_id: identifier")]);
+    expect(identifierKeyProblems(file({ rows: [{ council_code: "x" }] }, "y.json"))).toEqual([]);
+  });
+
+  it("refuses unfinished rows and empty package tables on a released build", () => {
+    const measures = [
+      { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
+      { id: "b", status: "provisional", budgetary_impact: [{ year: 2027, value_bn: 0.1 }] },
+      { id: "c", status: "placeholder", placeholder: false, budgetary_impact: null },
+    ];
+    const path = file({ meta: { status: "published" }, measures, winners_losers: [], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}] }, "results.json");
+    const problems = releaseResultsProblems(path, true);
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("measure b is provisional but carries figures"),
+        expect.stringContaining("measure c is placeholder"),
+        expect.stringContaining("winners_losers is empty"),
+      ]),
+    );
+    expect(releaseResultsProblems(path, false)).toEqual([]);
+  });
+
+  it("reads the release flag from the env files Next loads, in Next's order", () => {
+    const dir = mkdtempSync(join(tmpdir(), "env-"));
+    expect(releaseFlagFromEnvFiles(dir)).toBeUndefined();
+    writeFileSync(join(dir, ".env.production"), "NEXT_PUBLIC_RELEASE=1\n");
+    expect(releaseFlagFromEnvFiles(dir)).toBe("1");
+    writeFileSync(join(dir, ".env.production.local"), 'NEXT_PUBLIC_RELEASE="0"\n');
+    expect(releaseFlagFromEnvFiles(dir)).toBe("0");
   });
 });

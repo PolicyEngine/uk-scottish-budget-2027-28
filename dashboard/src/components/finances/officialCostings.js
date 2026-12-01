@@ -171,7 +171,8 @@ export function comparisonCsv(rows, { title, placeholder = false } = {}) {
       name: row.name,
       pe: row.peWithheld ? WITHHELD : row.pe ?? undefined,
       official: row.official ?? undefined,
-      difference: row.peWithheld ? WITHHELD : row.pe !== null && row.official !== null ? row.pe - row.official : undefined,
+      // The difference the chart and table show: of the two figures to the nearest £1m
+      difference: row.peWithheld ? WITHHELD : row.pe !== null && row.official !== null ? shownDifference(row.pe, row.official) : undefined,
       afterBehaviour: row.afterBehaviour ?? undefined,
       basis: row.basis ?? undefined,
       source: row.source ?? undefined,

@@ -97,7 +97,15 @@ def _check_after_behaviour(rows: list[dict]) -> None:
     on it.
     """
     problems = []
+    seen = {}
     for i, row in enumerate(rows, start=2):
+        key = (row.get("measure_id"), (row.get("year") or "").strip())
+        if key in seen:
+            problems.append(
+                f"line {i}: {key[0]} {key[1]} appears twice (also line "
+                f"{seen[key]}): one row per measure and year"
+            )
+        seen.setdefault(key, i)
         for column in ("official_value_bn", "official_post_behavioural_bn"):
             text = (row.get(column) or "").strip()
             if not text:

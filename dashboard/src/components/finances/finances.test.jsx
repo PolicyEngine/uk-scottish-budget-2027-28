@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
 import HeadlineTiles, { revenueTile } from "./HeadlineTiles";
 import OfficialCostingsCard from "./OfficialCostingsCard";
+import OfficialDifferencePanel from "./OfficialDifferencePanel";
 import RevenueImpactCard from "./RevenueImpactCard";
 import { basisKind, comparisonCsv, comparisonRows, comparisonSentence, shownDifference } from "./officialCostings";
 import { laterRevenueNote, revenueChartData, revenueCsv, revenueSentence, withheldFigures } from "./revenueData";
@@ -247,5 +248,17 @@ describe("the revenue CSV's net", () => {
     expect(csv[3]).toBe("2027-28,");
     expect(csv.some((line) => line.includes("blank: no selected policy has a figure"))).toBe(true);
     expect(csv.some((line) => line.startsWith("withheld") || line.includes(",withheld"))).toBe(false);
+  });
+});
+
+describe("the comparison's panel", () => {
+  it("shows the official figures when we have no estimate of ours", () => {
+    // Synthetic figures
+    const row = { id: "x", name: "Measure X", pe: null, peWithheld: false, official: 0.025, afterBehaviour: 0.018 };
+    render(<OfficialDifferencePanel row={row} yearLabel="2027-28" kind="static" />);
+    const panel = screen.getByTestId("official-panel");
+    expect(panel.textContent).toContain("None for 2027-28");
+    expect(panel.textContent).toContain("£25m");
+    expect(panel.textContent).toContain("£18m");
   });
 });

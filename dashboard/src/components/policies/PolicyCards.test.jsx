@@ -208,7 +208,7 @@ describe("Policies view", () => {
     expect(table.textContent).toContain(yearLabel(budgetYear));
     expect(cardOf(m.id).textContent).toContain("Source: Test source");
     expect(cardOf(m.id).textContent).toContain("Basis: Test basis");
-    expect(costingPreview(costingRows(costings, m.id))).toBe(`£bn, ${yearLabel(budgetYear)} · Source`);
+    expect(costingPreview(costingRows(costings, m.id))).toBe(`${yearLabel(budgetYear)} · Source`);
     expect(costingPreview([])).toBe("Not published yet");
   });
 

@@ -4,9 +4,14 @@
 const WITH_FIGURES = new Set(["placeholder", "provisional", "published"]);
 
 /** Measures the example households include: in the calculator, with
- * figures, and in force in the Budget year. */
+ * figures in this file, and in force in the Budget year. A measure in the
+ * final file that is not signed off keeps the status "provisional" but has
+ * no figures (budgetary_impact null), and the pipeline leaves it out of
+ * the household rows, so it is left out here too. */
 export function calculatorMeasures(measures) {
-  return measures.filter((m) => m.calculator && WITH_FIGURES.has(m.status) && !m.first_year);
+  return measures.filter(
+    (m) => m.calculator && WITH_FIGURES.has(m.status) && Array.isArray(m.budgetary_impact) && !m.first_year,
+  );
 }
 
 /** Measures that have figures to chart, from the same catalogue. */

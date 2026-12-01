@@ -162,6 +162,44 @@ def check_folder(folder: Path, floors=None) -> list[str]:
         if path.is_file() and path.name != ".gitkeep":
             problems.extend(check_file(path, floors))
             problems.extend(withheld_value_problems(path))
+            problems.extend(identifier_key_problems(path))
+    return problems
+
+
+# A survey record's identifier under any prefix (source_household_id,
+# donor_person_id): FORBIDDEN names the bare keys only
+ID_KEY = re.compile(r"(^|_)(household|person|benunit)_id$", re.I)
+
+
+def identifier_key_problems(path: Path) -> list[str]:
+    """Keys naming a survey record's identifier, in JSON objects or a CSV
+    header. The JavaScript twin (check-public-files.mjs) has the same
+    rule."""
+    problems = []
+
+    def check(key, where):
+        if ID_KEY.search(key) and key.lower() not in FORBIDDEN:
+            problems.append(f"{where}.{key}: identifier")
+
+    if path.suffix == ".json":
+
+        def visit(obj, where):
+            if isinstance(obj, list):
+                for i, value in enumerate(obj):
+                    visit(value, f"{where}[{i}]")
+            elif isinstance(obj, dict):
+                for key, value in obj.items():
+                    check(key, where)
+                    visit(value, f"{where}.{key}")
+
+        visit(json.loads(path.read_text()), str(path))
+    elif path.suffix == ".csv":
+        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        header = next(
+            (ln for ln in lines if ln and not ln.startswith("#")), ""
+        )
+        for key in next(csv.reader([header]), []):
+            check(key.strip(), str(path))
     return problems
 
 

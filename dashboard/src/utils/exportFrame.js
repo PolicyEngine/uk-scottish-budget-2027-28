@@ -77,7 +77,7 @@ export function frameFileName(frame, fallback) {
  * @returns {{title: string, subtitle: string, footer: string, policies: string|null,
  *   selection: string, provisional: string|null, date: string}}
  */
-export function downloadFrame({ title, period, policies = null, selection = "", provisional = null, now } = {}) {
+export function downloadFrame({ title, period, policies = null, selection = "", provisional = null, notes = [], now } = {}) {
   const date = exportDate(now);
   return {
     title: titleWithPeriod(title, period),
@@ -86,6 +86,8 @@ export function downloadFrame({ title, period, policies = null, selection = "", 
     policies,
     selection: selection || "",
     provisional,
+    // The card's notes an image must keep (a withheld figure, a policy left out)
+    notes: (notes ?? []).filter(Boolean),
     date,
   };
 }
@@ -323,11 +325,21 @@ export async function frameSvg(built, frame, { logo } = {}) {
   }
   const plotTop = y + 20;
 
+  // Under the plot: the card's notes (what is withheld or left out), so the
+  // image explains a missing bar or point away from the page
+  let notesBottom = plotTop + plotHeight;
+  for (const note of frame.notes ?? []) {
+    const lines = wrapLines(note, inner, SUBTITLE_SIZE);
+    notesBottom += SUBTITLE_SIZE * LINE + 4;
+    parts.push(textBlock(lines, { x: PAD, y: notesBottom, size: SUBTITLE_SIZE, weight: 400, fill: CHART_COLOURS.axisTitle }));
+    notesBottom += (lines.length - 1) * SUBTITLE_SIZE * LINE;
+  }
+
   // Footer: the logo alone, at the bottom right (no text line, no rule)
   const logoHref = logo?.href ? await logoDataUrl(logo.href) : null;
   const logoWidth = logoHref && logo.width ? logo.width * 1.25 : 0;
   const logoHeight = logoHref && logo.height ? logo.height * 1.25 : 0;
-  const footerTop = plotTop + plotHeight + (logoHeight ? 16 : 0);
+  const footerTop = notesBottom + (logoHeight ? 16 : 0);
   const height = Math.ceil(footerTop + logoHeight + PAD);
   if (logoHeight) {
     parts.push(

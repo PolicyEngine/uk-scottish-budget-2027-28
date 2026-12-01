@@ -119,6 +119,12 @@ describe("Methodology view", () => {
     expect(document.body.textContent).toContain("Payments not calibrated");
   });
 
+  it("never throws on a malformed link", () => {
+    window.history.replaceState(null, "", "/?tab=methodology#%E0%A4");
+    expect(() => render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />)).not.toThrow();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("links each not-computable measure to its card on the Policies tab", () => {
     render(<MethodologyView data={results} catalogue={catalogue} />);
     const notComputable = results.measures.filter((m) => m.status === "not-computable");

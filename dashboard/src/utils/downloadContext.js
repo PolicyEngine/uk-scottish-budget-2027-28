@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, createElement, useContext } from "react";
 
 /**
  * What a downloaded chart says it shows beyond its own card: the policies
@@ -10,6 +10,19 @@ import { createContext, useContext } from "react";
 export const DownloadContext = createContext({ policies: null, provisional: null });
 
 export const useDownloadContext = () => useContext(DownloadContext);
+
+/** What a card from the package run shows, whatever the band's selection. */
+export const PACKAGE_POLICIES = "Every measure together (one run of the whole package)";
+
+/**
+ * Around a card that shows the package run (winners and losers, council tax
+ * bands, child poverty, Scotland against the rest of the UK): its downloads
+ * say so, not the policies selected in the band, which it does not follow.
+ */
+export function PackageDownloads({ children }) {
+  const context = useDownloadContext();
+  return createElement(DownloadContext.Provider, { value: { ...context, policies: PACKAGE_POLICIES } }, children);
+}
 
 /** "All 9 policies", one policy's name, or the names joined. */
 export function policiesLabel(selectedIds, policies) {

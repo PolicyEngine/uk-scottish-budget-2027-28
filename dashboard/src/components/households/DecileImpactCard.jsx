@@ -20,7 +20,7 @@ const VIEWS = [
 ];
 
 export const DECILE_INFO = {
-  shows: "The average change in household net income in each tenth of households in Scotland, ranked by income, with the selected policies.",
+  shows: "The average change in household net income in each income decile in Scotland (households ranked by income, each decile holding a tenth of the people), with the selected policies.",
   how: [
     "Each bar stacks the selected policies' own effects; the line marks their total.",
     "As a % of net income: each decile's change over its net income under current law.",

@@ -235,7 +235,12 @@ function OutlookLineCard({ id, icon, title, description, doc, rows, lines, forma
           ? {
               chartRef,
               name: id,
-              exportOptions: { title, logo: CHART_LOGO, legendItems: lines.map((l) => ({ color: l.colour, label: l.label, type: "line" })) },
+              exportOptions: {
+                title,
+                logo: CHART_LOGO,
+                legendItems: lines.map((l) => ({ color: l.colour, label: l.label, type: "line" })),
+                notes: held.length ? [`Withheld: ${held.join("; ")}.`] : [],
+              },
               csv: () => lineCsv(rows, lines, { title, ...csvSpec }),
             }
           : null
@@ -289,7 +294,7 @@ function DecileGrowthCard({ doc, yearLabel }) {
           ? {
               chartRef,
               name: `outlook-decile-growth-${year.label}`,
-              exportOptions: { title, logo: CHART_LOGO, legendItems: [] },
+              exportOptions: { title, logo: CHART_LOGO, legendItems: [], notes: withheld.size ? [`Withheld: income decile ${[...withheld].join(", ")}.`] : [] },
               csv: () => decileCsv(points, { title: `${title}, ${basisWords(basis)}` }),
             }
           : null
@@ -332,11 +337,11 @@ function DecileGrowthCard({ doc, yearLabel }) {
             <CartesianGrid {...GRID_PROPS} />
             <XAxis
               dataKey="decile"
-              tick={<DecileTick withheld={withheld} />}
+              tick={<DecileTick withheld={withheld} narrow={narrow} />}
               axisLine={AXIS_LINE}
               tickLine={false}
               interval={0}
-              height={withheld.size ? 60 : 44}
+              height={withheld.size ? (narrow ? 72 : 60) : 44}
               label={{ value: "Income decile", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
             />
             <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={pctTick} tick={TICK_STYLE} width={axisWidth(axis.ticks, pctTick)} axisLine={false} tickLine={false} />

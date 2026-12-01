@@ -2,6 +2,7 @@ import SectionHeading from "../components/SectionHeading";
 import { PlaceholderCard } from "../components/ChartCard";
 import TwinLink from "../components/TwinLink";
 import ChildPovertyCard from "../components/poverty/ChildPovertyCard";
+import { PackageDownloads } from "../utils/downloadContext";
 
 /**
  * Poverty with the measures, as on the Autumn Budget 2026 dashboard (its
@@ -27,7 +28,9 @@ export default function PovertyView({ data, year, years, onOpenTab }) {
         }
       />
       <section id="poverty" className="report-section charts-grid">
-        <ChildPovertyCard rows={data.poverty ?? []} years={years} year={year} />
+        <PackageDownloads>
+          <ChildPovertyCard rows={data.poverty ?? []} years={years} year={year} />
+        </PackageDownloads>
       </section>
       <SectionHeading
         id="poverty-policies"

@@ -50,3 +50,13 @@ def test_a_withheld_item_without_one_passes(tmp_path):
         check_public_data.withheld_value_problems(folder / "outlook.json")
         == []
     )
+
+
+def test_a_survey_id_under_any_prefix_is_refused(tmp_path):
+    (tmp_path / "x.json").write_text(
+        json.dumps({"rows": [{"source_household_id": 1}]})
+    )
+    (tmp_path / "y.csv").write_text("year,donor_person_id\n2027,1\n")
+    problems = check_public_data.check_folder(tmp_path)
+    assert any("source_household_id: identifier" in p for p in problems)
+    assert any("donor_person_id: identifier" in p for p in problems)

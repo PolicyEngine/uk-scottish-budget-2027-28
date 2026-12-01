@@ -16,7 +16,7 @@ function formatBn(value) {
 const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 
 export const OFFICIAL_COSTING = "Official costing";
-export const COSTING_CAPTION = "Scottish Fiscal Commission, £bn a year (+ is more revenue)";
+export const COSTING_CAPTION = "Scottish Fiscal Commission, a year (+ is more revenue)";
 export const COSTING_PENDING = "Filled from the Scottish Fiscal Commission's costings when they are published.";
 
 /** A measure's official costing rows (results.json official_costings[]), by year. */
@@ -29,7 +29,7 @@ export function costingPreview(rows) {
   if (!rows.length) return "Not published yet";
   const first = yearLabel(rows[0].year);
   const last = yearLabel(rows[rows.length - 1].year);
-  return `£bn, ${first === last ? first : `${first} to ${last}`} · Source`;
+  return `${first === last ? first : `${first} to ${last}`} · Source`;
 }
 
 /** A source as a link where it is an address, else as its words. */
