@@ -64,8 +64,7 @@ Fit, checked on 1 December 2026 (issue #8):
 
 - 951 of the 974 council targets are within 10%.
 - Against figures it was not calibrated to, each council's share of Scotland's income tax is within 10% of HMRC's (2023-24) for 24 councils and within 25% for 31. Children receiving Scottish Child Payment are within 10% of Social Security Scotland's caseload (March 2026) for 23 councils and within 25% for all 32.
-- Differences between councils come out narrower than in official figures, by about 30% for income tax per taxpayer: income tax in richer councils is understated (City of Edinburgh's per taxpayer by 18%) and in some poorer ones overstated (West Dunbartonshire's by 30%). Councils' shares of higher-rate taxpayers fit less well than their shares of all taxpayers.
+- Differences between councils come out narrower than in official figures, by about 30% for income tax per taxpayer: income tax in richer councils is understated and in some poorer ones overstated. Councils' shares of higher-rate taxpayers fit less well than their shares of all taxpayers.
 - Council tax in the file is each survey household's reported bill, not its council's charge, so a council tax measure shown by council follows survey bills, not council rates.
-- Na h-Eileanan Siar, Orkney and Shetland rest on fewer survey households than the build's own support floor.
 
 All 32 councils are shown. A council cell resting on too few survey households is withheld by the disclosure floor, like any other cell.

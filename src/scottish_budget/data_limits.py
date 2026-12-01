@@ -31,9 +31,7 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
             "December 2026, differences between councils come out narrower "
             "than in official figures (by about 30% for income tax per "
             "taxpayer), and council tax follows each survey household's "
-            "reported bill rather than its council's charge. Na h-Eileanan "
-            "Siar, Orkney and Shetland rest on fewer survey households than "
-            "the build's own support floor."
+            "reported bill rather than its council's charge."
         ),
         issue=8,
         blocks=False,
