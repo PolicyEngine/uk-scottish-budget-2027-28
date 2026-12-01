@@ -215,9 +215,9 @@ def _frame(n=400, change=0.0):
         "household_net_income": 20_000 + 100 * rows + change,
         "equiv_household_net_income": 20_000 + 100 * rows,
         "household_count_people": np.full(n, 2.0),
-        "is_child": np.tile([False, True], n),
-        "in_poverty_bhc": np.zeros(2 * n),
-        "in_poverty_ahc": np.zeros(2 * n),
+        "is_hbai_dependent_child": np.tile([False, True], n),
+        "in_relative_poverty_bhc": np.zeros(2 * n),
+        "in_relative_poverty_ahc": np.zeros(2 * n),
     }
 
 

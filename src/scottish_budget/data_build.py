@@ -79,3 +79,37 @@ DATA_BUILD = DataBuild(
 )
 
 LABEL = DATA_BUILD.label
+
+
+@dataclass(frozen=True)
+class LocalAreaFile:
+    """The local-area file the same policyengine.py release certifies: one
+    council per household row (``la_code_oa``), with weights calibrated to
+    each council. Council results come from its Scottish rows."""
+
+    dataset: str
+    """The name policyengine.py's manifest gives it."""
+    id: str
+    sha256: str
+    revision: str
+
+    @property
+    def short_id(self) -> str:
+        return self.id.rsplit("-", 1)[-1]
+
+    @property
+    def hf_path(self) -> str:
+        return (
+            f"releases/microcosm-uk-2024-25-dense/{self.id}/{self.dataset}.h5"
+        )
+
+
+# The file policyengine 6.20.3 names microcosm_uk_2024_25_dense and points
+# region_datasets.local_authority at: made on policyengine-uk 2.179.2, the
+# national build's engine (fit checked 1 December 2026).
+LOCAL_AREA = LocalAreaFile(
+    dataset="microcosm_uk_2024_25_dense",
+    id="uk-local-candidate-f100-s42-20261123T075147Z-7081d968",
+    sha256="cf1c98acd76467cd8421df67820e49c9e8bfc4b4f64eb0af27adf88994d63a15",
+    revision="9da099465da06f020d9125f60e49c88180a9e607",
+)

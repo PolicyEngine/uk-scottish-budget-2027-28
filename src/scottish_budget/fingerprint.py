@@ -146,32 +146,40 @@ def measure_fingerprint(measure) -> str:
     )
 
 
-# The code that builds the simulations on the forecast, reads the survey
-# households every floor counts (``engine.survey_household_ids``), turns
-# them into a partial's figures and floors them, the measure types it runs
-# and the policy years.
+# The code that builds the simulations on the forecast, turns them into a
+# partial's figures and floors them, nationally and by council: ``engine``
+# writes the Scottish rows and reads each household's council and survey
+# household (``engine.survey_household_ids``, which every floor counts),
+# ``models`` turns a measure into its scenarios (``Reform.to_scenario``),
+# ``forecast`` lays each one on the forecast (``with_forecast``) and
+# ``years`` sets the policy years.
 PIPELINE_MODULES = (
     "scottish_budget.engine",
-    "scottish_budget.forecast",
     "scottish_budget.models",
+    "scottish_budget.forecast",
     "scottish_budget.national",
     "scottish_budget.publication",
+    "scottish_budget.councils",
     "scottish_budget.years",
 )
 
 
 def pipeline_fingerprint() -> str:
     """A digest of the code that computes and floors a partial's figures,
-    and of the floors, so partials made under other rules are refused."""
-    from scottish_budget.publication import FLOORS_FILE
+    of the floors, of the council list and of the policy years, so
+    partials made under other rules are refused."""
+    from scottish_budget.publication import COUNCILS_FILE, FLOORS_FILE
     from scottish_budget.years import YEARS_FILE
 
     body = {
-        name: Path(importlib.util.find_spec(name).origin).read_text()
+        name: Path(importlib.util.find_spec(name).origin).read_text(
+            encoding="utf-8"
+        )
         for name in PIPELINE_MODULES
     }
-    body["floors"] = FLOORS_FILE.read_text()
-    body["years"] = YEARS_FILE.read_text()
+    body["floors"] = FLOORS_FILE.read_text(encoding="utf-8")
+    body["councils"] = COUNCILS_FILE.read_text(encoding="utf-8")
+    body["years"] = YEARS_FILE.read_text(encoding="utf-8")
     return _digest(body)
 
 

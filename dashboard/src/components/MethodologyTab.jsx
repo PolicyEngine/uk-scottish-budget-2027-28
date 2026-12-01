@@ -75,7 +75,7 @@ export default function MethodologyTab({ meta, measures, repoUrl, onOpenPolicy }
             Not modelled: Air Departure Tax, non-domestic rates, behaviour in property purchases, and spending other than cash
             payments to households.
           </li>
-          <li>Geography: Scotland as a whole. Council results are not shown until the local data fit is checked.</li>
+          <li>Geography: Scotland as a whole. Council results come from the local-area file in the same bundle, which reweights the Scottish sample to each council: differences between councils come out narrower than in official figures, and a council figure resting on fewer than 3 survey households is withheld.</li>
           {caveats.map((c) => (
             <li key={c.text}>
               {c.text} ({c.names.join(", ")})

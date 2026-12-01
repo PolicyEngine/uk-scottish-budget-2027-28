@@ -27,3 +27,73 @@ def test_ci_installs_from_the_lock_and_times_out():
     assert "uv sync --locked" in text
     for job in _load("ci.yml")["jobs"].values():
         assert job.get("timeout-minutes"), job.get("name")
+
+
+def test_the_household_api_deploys_from_main_when_the_calculator_changes():
+    workflow = _load("deploy-api.yml")
+    triggers = _triggers(workflow)
+    assert set(triggers) == {"push", "workflow_dispatch"}
+    assert triggers["push"]["branches"] == ["main"]
+    paths = triggers["push"]["paths"]
+    # The measures, their modifiers, the forecast and the household code
+    # all live in the package: a change to any of them redeploys
+    for path in (
+        "src/scottish_budget/**",
+        "pyproject.toml",
+        "uv.lock",
+        "Dockerfile",
+        "cloudbuild.yaml",
+    ):
+        assert path in paths
+    # Every file the image copies from the repository redeploys it, but
+    # the readme and licence, which the service never reads
+    from test_image_files import _pattern, image_files
+
+    globs = [_pattern(path) for path in paths]
+    for source, _ in image_files():
+        if source in ("README.md", "LICENSE"):
+            continue
+        assert any(glob.match(source) for glob in globs), source
+    deploy = workflow["jobs"]["deploy"]
+    assert "vars.API_DEPLOY_ON_PUSH == 'true'" in deploy["if"]
+    for job in workflow["jobs"].values():
+        assert job.get("timeout-minutes"), job.get("name")
+        assert job["permissions"]["id-token"] == "write"
+        # Main-only in settings a branch cannot edit (docs/HOUSEHOLD_API.md)
+        assert job["environment"] == "household-api", job.get("name")
+    text = (WORKFLOWS / "deploy-api.yml").read_text()
+    assert "secrets." not in text  # Workload Identity Federation only
+    assert "refs/heads/main" in text
+
+
+def test_the_household_api_takes_traffic_only_after_its_smoke_test():
+    root = WORKFLOWS.parents[1]
+    build = yaml.safe_load((root / "cloudbuild.yaml").read_text())
+    steps = [step["id"] for step in build["steps"]]
+    for before, after in (
+        ("verify-source", "build"),
+        ("on-main", "build"),
+        ("deploy-candidate", "smoke"),
+        ("smoke", "promote"),
+    ):
+        assert steps.index(before) < steps.index(after)
+    deploy = next(s for s in build["steps"] if s["id"] == "deploy-candidate")
+    script = deploy["args"][-1]
+    assert "--no-traffic" in script
+    assert "CALCULATOR_MEASURES=published" in script
+    rollback = yaml.safe_load((root / "cloudbuild-rollback.yaml").read_text())
+    ids = [step["id"] for step in rollback["steps"]]
+    assert ids.index("smoke") < ids.index("promote")
+    assert build["tags"] == rollback["tags"]  # one lock for both
+
+
+def test_the_household_api_image_reads_no_secret_and_no_placeholder():
+    root = WORKFLOWS.parents[1]
+    dockerfile = (root / "Dockerfile").read_text()
+    assert "uv sync --locked --extra model --extra api" in dockerfile
+    assert "CALCULATOR_MEASURES=published" in dockerfile
+    assert "scottish_budget.api:app" in dockerfile
+    for text in (dockerfile, (root / "cloudbuild.yaml").read_text()):
+        assert "HUGGING_FACE_TOKEN" not in text
+        assert "HF_TOKEN" not in text
+        assert "secretEnv" not in text

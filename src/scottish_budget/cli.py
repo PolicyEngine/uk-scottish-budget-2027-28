@@ -5,11 +5,17 @@
   (heavy: take the lock, one measure per process), written as a partial.
 ``scottish-budget generate --package provisional|final``: the scored
   measures together, for the figures that do not add across measures.
+``scottish-budget generate --councils --reforms ID``: one measure by
+  council, on the local-area file (heavy: take the lock). The package is not
+  run by council: its council cells would give back a measure's withheld
+  ones by subtraction.
 ``scottish-budget combine [--provisional] [--official CSV]``: partials into
   results.json and receipt.json.
 ``scottish-budget freeze [--dataset PATH]``: the G0 record (fetches the
   certified file as runs do).
 ``scottish-budget reconcile --official CSV``: G3 gaps.
+``scottish-budget council-check``: the council table's disclosure check,
+  council by council, into data_outputs/ (bands and reasons, no counts).
 """
 
 import argparse
@@ -25,6 +31,7 @@ from scottish_budget.publication import manifest
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / "dashboard" / "public" / "data" / "results.json"
 DEFAULT_RECONCILIATION = ROOT / "data_outputs" / "reconciliation.csv"
+DEFAULT_COUNCIL_CHECK = ROOT / "data_outputs" / "council_check.md"
 
 
 def _generate(args) -> int:
@@ -35,6 +42,8 @@ def _generate(args) -> int:
         write,
     )
 
+    if args.councils:
+        return _generate_councils(args)
     if args.dataset_sha256 and not args.dataset:
         print("--dataset-sha256 needs --dataset", file=sys.stderr)
         return 2
@@ -48,12 +57,8 @@ def _generate(args) -> int:
         path = write(results, args.out)
         print(json.dumps({"written": repo_path(path), **manifest(results)}))
         return 0
-    if args.reforms:
-        from scottish_budget.reforms import MEASURES
-
-        if args.reforms not in {m.id for m in MEASURES}:
-            print(f"error: no measure {args.reforms!r}", file=sys.stderr)
-            return 2
+    if args.reforms and not _known_measure(args.reforms):
+        return 2
     if args.package and args.reforms:
         print(
             "error: give --reforms ID or --package MODE, not both: the "
@@ -90,6 +95,40 @@ def _generate(args) -> int:
             "a trap row (in_baseline=True).",
             file=sys.stderr,
         )
+    return 0
+
+
+def _known_measure(measure_id) -> bool:
+    from scottish_budget.reforms import MEASURES
+
+    if measure_id in {m.id for m in MEASURES}:
+        return True
+    print(f"error: no measure {measure_id!r}", file=sys.stderr)
+    return False
+
+
+def _generate_councils(args) -> int:
+    """One measure by council on the local-area file."""
+    from scottish_budget.pipeline import PARTIAL_DIR, run_councils
+
+    if (
+        args.dataset
+        or args.dataset_sha256
+        or args.placeholder
+        or args.package
+        or not args.reforms
+    ):
+        print(
+            "--councils runs one measure on the pinned local-area file: give "
+            "--reforms ID, without --dataset or --placeholder. The package is "
+            "not run by council.",
+            file=sys.stderr,
+        )
+        return 2
+    if not _known_measure(args.reforms):
+        return 2
+    path = run_councils(args.reforms, args.partial_dir or PARTIAL_DIR)
+    print(json.dumps({"partial": repo_path(path)}))
     return 0
 
 
@@ -162,6 +201,17 @@ def _freeze(args) -> int:
     return 0 if record["engine_matches_build"] else 1
 
 
+def _council_check(args) -> int:
+    from scottish_budget.council_check import council_check
+
+    results = json.loads(Path(args.results).read_text())
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(council_check(results))
+    print(json.dumps({"written": repo_path(out)}))
+    return 0
+
+
 def _reconcile(args) -> int:
     from scottish_budget.reconcile import (
         read_official,
@@ -203,6 +253,11 @@ def main(argv=None) -> int:
         choices=("provisional", "final"),
         help="All scored measures together (winners, poverty, bands)",
     )
+    gen.add_argument(
+        "--councils",
+        action="store_true",
+        help="One measure by council, on the local-area file (with --reforms)",
+    )
     gen.add_argument("--dataset", type=Path, help="Explicit dataset path")
     gen.add_argument("--dataset-sha256", help="Refuse a different file")
     gen.add_argument("--partial-dir", type=Path)
@@ -228,6 +283,14 @@ def main(argv=None) -> int:
     frz.add_argument("--dataset", type=Path)
     frz.add_argument("--dataset-sha256", help="Must be DATA_BUILD's")
     frz.set_defaults(func=_freeze)
+
+    chk = sub.add_parser(
+        "council-check",
+        help="The council table's disclosure check, council by council",
+    )
+    chk.add_argument("--results", type=Path, default=DEFAULT_OUT)
+    chk.add_argument("--out", type=Path, default=DEFAULT_COUNCIL_CHECK)
+    chk.set_defaults(func=_council_check)
 
     rec = sub.add_parser("reconcile", help="G3 gaps against official costings")
     rec.add_argument("--official", type=Path, required=True)

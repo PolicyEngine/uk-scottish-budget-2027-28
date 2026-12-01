@@ -48,10 +48,14 @@ HOUSEHOLD_VARIABLES = (
     "equiv_household_net_income",
     "household_count_people",
 )
-PERSON_VARIABLES = ("is_child", "income_tax")
+# Children as HBAI and the Scottish Government count them: dependent
+# children. In policyengine-uk, is_child is everyone under 18.
+PERSON_VARIABLES = ("is_hbai_dependent_child", "income_tax")
 PACKAGE_ID = "package"
 BANDS = ("A", "B", "C", "D", "E", "F", "G", "H")
-POVERTY_VARIABLES = ("in_poverty_bhc", "in_poverty_ahc")
+# Relative poverty, as the page says: below 60% of the year's median. In
+# policyengine-uk, in_poverty_bhc and in_poverty_ahc are the absolute line.
+POVERTY_VARIABLES = ("in_relative_poverty_bhc", "in_relative_poverty_ahc")
 # A household gains or loses if its net income moves by more than this.
 CHANGE_THRESHOLD_GBP = 1.0
 
@@ -262,12 +266,12 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
             }
         )
         pscot = b["person_in_scotland"]
-        child = pscot & b["is_child"].astype(bool)
+        child = pscot & b["is_hbai_dependent_child"].astype(bool)
         pw = b["person_weight"]
         child_source = b["person_survey_household"][child]
         for basis, name in (
-            ("bhc", "in_poverty_bhc"),
-            ("ahc", "in_poverty_ahc"),
+            ("bhc", "in_relative_poverty_bhc"),
+            ("ahc", "in_relative_poverty_ahc"),
         ):
             before = float((b[name][child] * pw[child]).sum())
             after = float((r[name][child] * pw[child]).sum())
