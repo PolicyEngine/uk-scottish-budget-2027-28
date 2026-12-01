@@ -226,6 +226,10 @@ export default function MethodologyPage({ meta, measures }) {
   const calculator = calculatorMeasures(measures);
   const engineLabel = meta.engine_label ?? `build ${meta.dataset}, policyengine-uk ${meta.policyengine_uk}`;
   const forecast = meta.forecast?.vintage ?? "OBR forecast";
+  // Council results come with the local-area file's build in meta; until
+  // results.json carries them, the By area lines say they are not available
+  const localArea = meta.local_area_dataset ?? null;
+  const councilFloor = `A council figure resting on fewer than ${meta.disclosure_floor} survey households is withheld, as is one that would give a withheld figure back.`;
 
   return (
     <div className="methodology-tab" data-testid="methodology">
@@ -298,7 +302,9 @@ export default function MethodologyPage({ meta, measures }) {
                 ],
                 [
                   "Geography",
-                  "Scotland as a whole. The national file has no geography below region, and council results are not shown until the local data's fit is checked.",
+                  localArea
+                    ? `Scotland as a whole for most figures, from the national file. Council results come from the local-area file in the same release (${localArea}), which reweights the Scottish sample to each council's population, households, tenure, council tax bands, HMRC income and Universal Credit households. Differences between councils come out narrower than in official figures, notably for income tax per taxpayer, and council tax follows each survey household's reported bill rather than its council's charge. ${councilFloor}`
+                    : "Scotland as a whole. The national file has no geography below region, and council results are not shown until the local data's fit is checked.",
                 ],
                 [
                   "Small groups",
@@ -483,12 +489,18 @@ export default function MethodologyPage({ meta, measures }) {
               ]}
             />
           </Topic>
-          <Topic id={METHOD_ANCHORS.area} title="By area, by age and living standards" preview="Not available for this analysis yet">
+          <Topic
+            id={METHOD_ANCHORS.area}
+            title="By area, by age and living standards"
+            preview={localArea ? "By area on the map · the rest not available yet" : "Not available for this analysis yet"}
+          >
             <FactList
               items={[
                 [
                   "By area",
-                  "Not available for this analysis yet. Council results wait for a check of the local data's fit to income tax by council.",
+                  localArea
+                    ? `The average change in household income in each of Scotland's 32 council areas is on the map. ${councilFloor}`
+                    : "Not available for this analysis yet. Council results wait for a check of the local data's fit to income tax by council.",
                   MapIcon,
                 ],
                 ["By age", "Not available for this analysis yet."],
