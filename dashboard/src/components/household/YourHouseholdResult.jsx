@@ -197,6 +197,11 @@ export function councilTaxLine(answer, inputs, yearLabel) {
   const bill = formatGbp(council.bill);
   const grown = `grown to ${yearLabel} under current law and with the measures`;
   if (council.basis === "entered") return `Council tax: your ${council.year_label} bill of ${bill}, ${grown}.`;
+  // Nobody counts as a resident: everyone is under 18, or under 18 or a
+  // student, and such a home is exempt (calculator.council_tax_estimate)
+  if (council.exempt) {
+    return "Council tax: none, as a home where everyone is under 18, or under 18 or a student, is exempt. Enter your bill in the form if you pay one.";
+  }
   const from =
     council.basis === "council"
       ? `${COUNCIL_NAMES.get(inputs?.local_authority) ?? "your council"}'s Band D`

@@ -409,6 +409,21 @@ describe("Household calculator, with the calculator's service", () => {
     );
   });
 
+  it("says when an estimate finds the home exempt", async () => {
+    stubService(() =>
+      reply(
+        200,
+        answer({ council_tax: { year_label: "2026-27", bill: 0, basis: "scotland", single_person_discount: 0, exempt: true } }),
+      ),
+    );
+    calculate(openForm());
+    const result = await screen.findByTestId("your-result");
+    await waitFor(() => expect(result.querySelector(".household-council-tax-note")).toBeTruthy());
+    expect(result.querySelector(".household-council-tax-note").textContent).toBe(
+      "Council tax: none, as a home where everyone is under 18, or under 18 or a student, is exempt. Enter your bill in the form if you pay one.",
+    );
+  });
+
   it("asks about a partner, each child and rent only when the answers call for them", () => {
     stubService(() => reply(200, answer()));
     const form = openForm();
