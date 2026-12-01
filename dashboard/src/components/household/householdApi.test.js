@@ -4,12 +4,14 @@ import {
   buildHouseholdRequest,
   checkAnswer,
   expectedMeasureIds,
+  householdApiUrl,
+  isBusy,
   isStartingUp,
   postHouseholdImpact,
   postHouseholdImpactRetrying,
   requestKey,
 } from "./householdApi";
-import { DEFAULT_INPUTS, inputProblems, parseAmount, withChildren } from "./householdInputs";
+import { COUNCIL_OPTIONS, DEFAULT_INPUTS, inputProblems, parseAmount, withChildren } from "./householdInputs";
 import councils from "./scottishCouncils.json";
 
 const URL = "http://api.test/api/household-impact";
@@ -109,6 +111,19 @@ describe("the request", () => {
     // A hidden answer is not checked
     expect(inputProblems({ ...DEFAULT_INPUTS, partner_age: "x" })).toEqual({});
     expect(parseAmount("£35,000")).toBe(35000);
+    expect(parseAmount(" 35000.50 ")).toBe(35000.5);
+    expect(parseAmount("\u2212500")).toBe(-500);
+    // Not read as some other number
+    for (const typed of ["1.200,50", "12,34", "0x10", "1e3", "Infinity", "", "abc"]) {
+      expect(parseAmount(typed), typed).toBeNaN();
+    }
+  });
+
+  it("lists the councils in order, Edinburgh under E", () => {
+    const labels = COUNCIL_OPTIONS.map((option) => option.label);
+    expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b, "en-GB")));
+    expect(labels).toContain("Edinburgh, City of");
+    expect(COUNCIL_OPTIONS.find((option) => option.label === "Edinburgh, City of").value).toBe("CITY_OF_EDINBURGH");
   });
 
   it("offers the 32 Scottish councils", () => {
@@ -171,6 +186,55 @@ describe("the answer", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("reads an answer it cannot use as unreadable, not as a service starting up", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", URL);
+    for (const body of [
+      { nothing: true },
+      { ...ANSWER, measures: [null] },
+      { ...ANSWER, programmes: undefined },
+    ]) {
+      const error = await postHouseholdImpact({}, { fetchImpl: async () => reply(200, body) }).catch((e) => e);
+      expect(error.kind).toBe("server");
+      expect(error.message).toContain("cannot read");
+      expect(isStartingUp(error)).toBe(false);
+    }
+  });
+
+  it("says a busy service in its own words, after asking again", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", URL);
+    const fetchImpl = vi.fn(async () => reply(429, { detail: "busy" }));
+    const error = await postHouseholdImpactRetrying({}, { fetchImpl, retry: { delayMs: 1, minAttemptMs: 0, maxRetries: 2 } }).catch((e) => e);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(isBusy(error)).toBe(true);
+    expect(isStartingUp(error)).toBe(false);
+  });
+
+  it("says when the browser is offline, and when the answers are too large", async () => {
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", URL);
+    vi.stubGlobal("navigator", { onLine: false });
+    const offline = await postHouseholdImpact(
+      {},
+      {
+        fetchImpl: async () => {
+          throw new TypeError("Failed to fetch");
+        },
+      },
+    ).catch((e) => e);
+    vi.unstubAllGlobals();
+    expect(offline.kind).toBe("offline");
+    expect(isStartingUp(offline)).toBe(false);
+    const large = await postHouseholdImpact({}, { fetchImpl: async () => reply(413, null) }).catch((e) => e);
+    expect(large.kind).toBe("invalid");
+    expect(isStartingUp(large)).toBe(false);
+  });
+
+  it("reads a blank address as no address", () => {
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", "   ");
+    expect(householdApiUrl()).toBeNull();
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", ` ${URL} `);
+    expect(householdApiUrl()).toBe(URL);
+  });
+
   it("does not ask again after a refusal", async () => {
     vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", URL);
     const fetchImpl = vi.fn(async () => reply(422, { detail: [] }));
@@ -196,22 +260,29 @@ describe("checking an answer against the page", () => {
 
   it("takes an answer with the page's measures and engine", () => {
     expect(checkAnswer(ANSWER, { meta, expected: ["alpha"] })).toBe(ANSWER);
-    expect(checkAnswer(ANSWER, { meta, expected: null })).toBe(ANSWER);
+    // The pre-release page: current law, or placeholder measures (a local preview)
+    const none = { ...ANSWER, measures: [] };
+    expect(checkAnswer(none, { meta, expected: null })).toBe(none);
+    const preview = { ...ANSWER, placeholder: true, measures: [{ id: "alpha", name: "Alpha", placeholder: true }] };
+    expect(checkAnswer(preview, { meta, expected: null })).toBe(preview);
   });
 
   it("refuses other measures, placeholders on a model file, and another engine", () => {
     expect(() => checkAnswer(ANSWER, { meta, expected: ["beta"] })).toThrow(/being updated/);
     expect(() => checkAnswer({ ...ANSWER, placeholder: true }, { meta, expected: ["alpha"] })).toThrow(/being updated/);
+    // A real measure on the pre-release page, which shows no measure's figures
+    expect(() => checkAnswer(ANSWER, { meta, expected: null })).toThrow(/once it is published/);
     const engine = { ...ANSWER.engine, policyengine_uk: "9.9.9" };
     const error = (() => {
       try {
-        checkAnswer({ ...ANSWER, engine }, { meta, expected: null });
+        checkAnswer({ ...ANSWER, engine }, { meta, expected: ["alpha"] });
       } catch (e) {
         return e;
       }
       return null;
     })();
     expect(error.kind).toBe("engine");
-    expect(error.message).toContain("policyengine-uk 9.9.9, not 2.0.0");
+    expect(error.message).toMatch(/being updated/);
+    expect(error.differences).toEqual(["policyengine-uk 9.9.9, not 2.0.0"]);
   });
 });

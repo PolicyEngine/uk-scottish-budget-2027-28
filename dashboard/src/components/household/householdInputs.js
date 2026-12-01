@@ -49,7 +49,12 @@ const NO_YES = [
   { value: true, label: "Yes" },
 ];
 
-export const COUNCIL_OPTIONS = councils.map(({ id, name }) => ({ value: id, label: name }));
+// A council as the list shows it: "City of Edinburgh" as "Edinburgh, City
+// of", so it sorts, and typing E finds it, under E
+const listed = (name) => (name.startsWith("City of ") ? `${name.slice("City of ".length)}, City of` : name);
+export const COUNCIL_OPTIONS = councils
+  .map(({ id, name }) => ({ value: id, label: listed(name) }))
+  .sort((a, b) => a.label.localeCompare(b.label, "en-GB"));
 
 /** "Rent", "Mortgage" or "Own outright", from the tenure. */
 export function housingOf(tenure) {
@@ -107,6 +112,8 @@ export const FORM_GROUPS = [
         key: "rent_from",
         label: "Rent from",
         kind: "select",
+        // The landlord is the tenure the service reads: choosing one sets both
+        alsoSets: "tenure",
         options: [
           { value: "RENT_PRIVATELY", label: "Private landlord" },
           { value: "RENT_FROM_COUNCIL", label: "Council" },
@@ -130,7 +137,7 @@ export const FORM_GROUPS = [
     fields: [
       money("savings_interest_income", "Savings interest"),
       money("dividend_income", "Dividends"),
-      money("property_income", "Property income"),
+      money("property_income", "Property income", "a year", { hint: "Rental profit, after allowable expenses and before tax." }),
       money("self_employment_income", "Self-employment income", "a year", { hint: "Profit: receipts less allowable expenses" }),
     ],
   },
@@ -161,7 +168,13 @@ export const FORM_GROUPS = [
     hint: "Yes to Universal Credit counts what your answers entitle you to.",
     fields: [
       { key: "claims_universal_credit", label: "Universal Credit", kind: "choice", options: YES_NO },
-      { key: "is_carer", label: "Carer", kind: "choice", options: NO_YES },
+      {
+        key: "is_carer",
+        label: "You care for someone, unpaid",
+        hint: "At least 35 hours a week, for someone who gets a disability benefit such as Adult Disability Payment. Not paid care work. If your partner is the carer, enter them as You.",
+        kind: "choice",
+        options: NO_YES,
+      },
       { key: "care_hours_per_week", label: "Hours of care a week", kind: "count", min: 0, max: 168, shown: (i) => i.is_carer },
     ],
   },

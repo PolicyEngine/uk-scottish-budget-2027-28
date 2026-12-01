@@ -34,7 +34,8 @@ export const DETAIL_TIMEOUT_MS = 200_000;
 /**
  * Asking again while the service starts up (a cold Cloud Run instance
  * loads the model in each worker): when an answer is a timeout, no
- * connection, an empty answer, a 429, 502, 503 or 504 (`isStartingUp`),
+ * connection, an empty answer, a 502, 503 or 504 (`isStartingUp`), or a
+ * 429 from a busy service (`isBusy`),
  * the request is sent again after `delayMs` (or the service's own
  * Retry-After, up to `maxRetryAfterMs`), at most `maxRetries` times, all
  * within `budgetMs`, and not with less than `minAttemptMs` left.
@@ -58,13 +59,13 @@ export const FIELD_LABELS = {
   partner_age: "Partner's age",
   partner_employment_income: "Partner's salary",
   children: "Children's ages",
-  in_education: "In full-time education",
+  in_education: "At school or college full time",
   tenure: "Housing",
   monthly_rent: "Rent",
   council_tax_band: "Council tax band",
   council_tax: "Council tax this year",
   claims_universal_credit: "Universal Credit",
-  is_carer: "Carer",
+  is_carer: "You care for someone, unpaid",
   care_hours_per_week: "Hours of care a week",
   savings_interest_income: "Savings interest",
   dividend_income: "Dividends",
@@ -88,9 +89,10 @@ export const isRenting = (tenure) => RENTING.has(tenure);
 
 /** The API's URL, or null when the build has none (the form is then a preview). */
 export function householdApiUrl() {
-  // Written out in full so Next.js puts the value in the build
-  const url = process.env.NEXT_PUBLIC_HOUSEHOLD_API_URL;
-  return url ? url.trim() : null;
+  // Written out in full so Next.js puts the value in the build. A blank
+  // value is no address, as the build check reads it
+  const url = (process.env.NEXT_PUBLIC_HOUSEHOLD_API_URL ?? "").trim();
+  return url || null;
 }
 
 /** An error the calculator can explain: `kind` says which. */
@@ -111,14 +113,15 @@ export class HouseholdApiError extends Error {
   }
 }
 
-const STARTING_STATUSES = new Set([429, 502, 503, 504]);
+const STARTING_STATUSES = new Set([502, 503, 504]);
 
 /**
  * Whether an error looks like a service still starting up, so asking again
  * shortly may well succeed: a timeout, no connection (a cold service's
  * gateway may answer without CORS headers, which the browser reports as a
- * network failure), an empty or unreadable answer, or a 429, 502, 503 or
- * 504. Not a refusal (400, 409, 422), a 500 the service explained, a
+ * network failure), an error with no readable body, or a 502, 503 or
+ * 504. Not a refusal (400, 409, 413, 422), a 429 (`isBusy`), a 500 the
+ * service explained, an answer the page cannot read, being offline, a
  * missing URL, or an answer from another engine.
  */
 export function isStartingUp(error) {
@@ -126,6 +129,11 @@ export function isStartingUp(error) {
   if (error.kind === "timeout" || error.kind === "network") return true;
   if (error.kind !== "server") return false;
   return error.empty || error.status === undefined || STARTING_STATUSES.has(error.status);
+}
+
+/** A 429: the service is busy. Asked again as a service starting up is, but said in its own words. */
+export function isBusy(error) {
+  return error instanceof HouseholdApiError && error.status === 429;
 }
 
 function retryAfterOf(response) {
@@ -165,11 +173,18 @@ export function expectedMeasureIds(measures) {
     .map((m) => m.id);
 }
 
-/** A typed amount as a number ("35,000" and "£35000" read as 35000), or NaN. */
+// A typed number: digits, with commas only between thousands, and a point
+// before any decimals. Anything else ("1.200,50", "0x10", "1e3") is not
+// read as some other number
+const TYPED_NUMBER = /^-?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)$/;
+
+/** A typed amount as a number ("35,000" and "£35000" read as 35000; a minus sign typed either way), or NaN. */
 export function parseAmount(value) {
   if (typeof value === "number") return value;
-  const text = String(value ?? "").replace(/[,\s£]/g, "");
-  return text === "" ? Number.NaN : Number(text);
+  const text = String(value ?? "")
+    .replace(/[\s£]/g, "")
+    .replace(/\u2212/g, "-");
+  return TYPED_NUMBER.test(text) ? Number(text.replace(/,/g, "")) : Number.NaN;
 }
 
 // A typed amount as the API takes it: a number, or the text as typed when
@@ -266,9 +281,11 @@ function readJson(response, signal) {
   });
 }
 
-/** Whether an answer has the shape the page reads. */
+/** Whether an answer has the shape the page reads: the figures, each measure by its id, and the taxes and benefits. */
 function readable(payload) {
   if (!payload || typeof payload !== "object" || !payload.figures || !Array.isArray(payload.measures)) return false;
+  if (!payload.measures.every((m) => m && typeof m === "object" && typeof m.id === "string")) return false;
+  if (!Array.isArray(payload.programmes)) return false;
   return HOUSEHOLD_COLUMNS.every(({ key }) => typeof payload.figures[key] === "number");
 }
 
@@ -309,6 +326,9 @@ export async function postHouseholdImpact(body, { signal, timeoutMs = REQUEST_TI
       throw new HouseholdApiError("timeout", `The calculation took longer than ${Math.round(timeoutMs / 1000)} seconds.`);
     }
     if (signal?.aborted) throw err;
+    if (globalThis.navigator?.onLine === false) {
+      throw new HouseholdApiError("offline", "You seem to be offline. Check your connection, then try again.");
+    }
     throw new HouseholdApiError("network", "The calculation service could not be reached.");
   } finally {
     clearTimeout(timer);
@@ -316,10 +336,11 @@ export async function postHouseholdImpact(body, { signal, timeoutMs = REQUEST_TI
   }
 
   if (response.ok) {
+    // An answer the page cannot read is not a service starting up: asking
+    // again would get the same answer
     if (!readable(payload)) {
       throw new HouseholdApiError("server", "The calculation service sent an answer this page cannot read.", {
         status: response.status,
-        empty: true,
       });
     }
     return payload;
@@ -332,6 +353,12 @@ export async function postHouseholdImpact(body, { signal, timeoutMs = REQUEST_TI
       "The calculator is being updated to the measures on this page. Please try again in a few minutes.",
       { status: 409 },
     );
+  }
+  if (response.status === 413) {
+    throw new HouseholdApiError("invalid", "The answers sent were too large for the calculator to read.", { status: 413 });
+  }
+  if (response.status === 429) {
+    throw new HouseholdApiError("server", "The calculator is busy.", { status: 429, retryAfterMs });
   }
   if (response.status === 422 && Array.isArray(detail)) {
     throw new HouseholdApiError("invalid", "Some answers are outside what the calculation accepts.", {
@@ -377,7 +404,7 @@ export async function postHouseholdImpactRetrying(body, { retry = {}, onRetry = 
         timeoutMs: attempt === 0 ? timeoutMs : Math.max(1, Math.min(timeoutMs, left())),
       });
     } catch (error) {
-      if (options.signal?.aborted || !isStartingUp(error) || attempt >= policy.maxRetries) throw error;
+      if (options.signal?.aborted || !(isStartingUp(error) || isBusy(error)) || attempt >= policy.maxRetries) throw error;
       const wait = Math.min(policy.maxRetryAfterMs, Math.max(policy.delayMs, error.retryAfterMs ?? 0));
       if (left() - wait < policy.minAttemptMs) throw error;
       onRetry?.(error, attempt + 1);
@@ -403,9 +430,11 @@ export function engineDifferences(meta, engine) {
 
 /**
  * Check an answer against the page: on a model file it must apply exactly
- * the measures the file gives figures and never placeholders; on any file,
- * the published figures' engine. Throws a HouseholdApiError ("measures" or
- * "engine") when it doesn't.
+ * the measures the file gives figures and never placeholders; on the
+ * pre-release file, no measure but a placeholder (a real one would show
+ * the Budget's effect on a page that says every figure is a placeholder);
+ * on any file, the published figures' engine. Throws a HouseholdApiError
+ * ("measures" or "engine", both read as being updated) when it doesn't.
  *
  * @param {Object} answer
  * @param {{ meta: Object, expected: string[]|null }} page - `expected` null on the pre-release file
@@ -420,13 +449,20 @@ export function checkAnswer(answer, { meta, expected }) {
         "The calculator is being updated to the measures on this page. Please try again in a few minutes.",
       );
     }
+  } else if (answer.measures.some((m) => m.placeholder === false)) {
+    throw new HouseholdApiError(
+      "measures",
+      "The calculator already applies the Budget's measures, which this page shows once it is published. Please try again in a few minutes.",
+    );
   }
   const differences = engineDifferences(meta, answer.engine);
   if (differences.length) {
-    throw new HouseholdApiError(
+    const error = new HouseholdApiError(
       "engine",
-      `The calculator runs another model version than this page's figures (${differences.join("; ")}).`,
+      "The calculator is being updated to the model version of this page's figures. Please try again in a few minutes.",
     );
+    error.differences = differences;
+    throw error;
   }
   return answer;
 }

@@ -332,6 +332,78 @@ describe("Household calculator, with the calculator's service", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("being updated");
   });
 
+  it("sends the landlord chosen as the tenure", async () => {
+    const { bodies } = stubService(() => reply(200, answer()));
+    const form = openForm();
+    const housing = () => form.querySelector('[data-field="housing"]');
+    fireEvent.click(within(housing()).getByLabelText("Rent"));
+    fireEvent.change(within(form).getByLabelText("Rent from"), { target: { value: "RENT_FROM_COUNCIL" } });
+    calculate(form);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].household.tenure).toBe("RENT_FROM_COUNCIL");
+    // A mortgage, then renting again from a private landlord
+    fireEvent.click(within(housing()).getByLabelText("Mortgage"));
+    fireEvent.click(within(housing()).getByLabelText("Rent"));
+    fireEvent.change(within(form).getByLabelText("Rent from"), { target: { value: "RENT_PRIVATELY" } });
+    calculate(form);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].household.tenure).toBe("RENT_PRIVATELY");
+  });
+
+  it("asks about school or college and about unpaid care as the service reads them", () => {
+    stubService(() => reply(200, answer()));
+    const form = openForm();
+    fireEvent.click(within(form.querySelector('[data-field="children"]')).getByLabelText("2"));
+    fireEvent.change(within(form).getByLabelText("Child 2's age"), { target: { value: "17" } });
+    const school = within(form).getByRole("radiogroup", { name: "Child 2: at school or college full time" });
+    expect(school.textContent).toContain("Not university or other higher education");
+    fireEvent.click(form.querySelector('[data-step="benefits"] .household-step-toggle'));
+    const carer = within(form).getByRole("radiogroup", { name: "You care for someone, unpaid" });
+    expect(carer.textContent).toContain("Not paid care work");
+  });
+
+  it("refuses each measure's part from another build than the headline's, then asks for both again", async () => {
+    const { fetch } = stubService((body) =>
+      reply(200, answer(body.include.length ? { ...MEASURED, ...SPLIT, git_sha: "b".repeat(40) } : { ...MEASURED, git_sha: "a".repeat(40) })),
+    );
+    calculate(openForm(MEASURES_FILE));
+    const split = await screen.findByTestId("household-by-measure");
+    await waitFor(() => expect(within(split).getByRole("alert").textContent).toContain("updated while it answered"));
+    fireEvent.click(within(split).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(3));
+    // The headline is asked for again, not taken from the session cache
+    expect(JSON.parse(fetch.mock.calls[2][1].body).include).toEqual([]);
+  });
+
+  it("asks to calculate again once a running calculation ends, if the answers change meanwhile", async () => {
+    let release;
+    stubService(
+      () =>
+        new Promise((resolve) => {
+          release = () => resolve(reply(200, answer()));
+        }),
+    );
+    const form = openForm();
+    calculate(form);
+    fireEvent.change(salaryBox(form), { target: { value: "41000" } });
+    expect(await screen.findByText(/Press Calculate again once this calculation finishes/)).toBeTruthy();
+    release();
+    expect(await screen.findByText(/Press Calculate to see the new result/)).toBeTruthy();
+  });
+
+  it("lets the keyboard reach each scrolling table, and steps an age from its box", async () => {
+    stubService(() => reply(200, answer()));
+    const form = openForm();
+    const ageBox = within(form).getByLabelText("Age");
+    const order = [...form.querySelector('[data-field="age"]').querySelectorAll("input, button")];
+    expect(order.map((el) => el.getAttribute("aria-label") ?? "box")).toEqual(["box", "Age: less", "Age: more"]);
+    expect(order[0]).toBe(ageBox);
+    calculate(form);
+    const programmes = await screen.findByTestId("household-programmes");
+    const region = within(programmes).getByRole("region");
+    expect(region.getAttribute("tabindex")).toBe("0");
+  });
+
   it("lists the answers the service refuses", async () => {
     stubService(() => reply(422, { detail: [{ loc: ["body", "household", "monthly_rent"], msg: "Input should be less than or equal to 100000" }] }));
     calculate(openForm());
@@ -420,7 +492,7 @@ describe("Household calculator, with the calculator's service", () => {
     const result = await screen.findByTestId("your-result");
     await waitFor(() => expect(result.querySelector(".household-council-tax-note")).toBeTruthy());
     expect(result.querySelector(".household-council-tax-note").textContent).toBe(
-      "Council tax: none, as a home where everyone is under 18, or under 18 or a student, is exempt. Enter your bill in the form if you pay one.",
+      "Council tax: none, as a home where everyone is under 18, or 18 or 19 and at school or college, is exempt. Enter your bill in the form if you pay one.",
     );
   });
 
@@ -434,7 +506,7 @@ describe("Household calculator, with the calculator's service", () => {
     expect(within(form).getByLabelText("Child 1's age")).toBeTruthy();
     expect(within(form).getByLabelText("Child 2's age")).toBeTruthy();
     fireEvent.change(within(form).getByLabelText("Child 2's age"), { target: { value: "17" } });
-    expect(within(form).getByText("In full-time education")).toBeTruthy();
+    expect(within(form).getByText("At school or college full time")).toBeTruthy();
     expect(form.querySelector('[data-field="monthly_rent"]')).toBeNull();
     fireEvent.click(within(form.querySelector('[data-field="housing"]')).getByLabelText("Rent"));
     expect(within(form.querySelector('[data-field="monthly_rent"]')).getByLabelText("Rent")).toBeTruthy();

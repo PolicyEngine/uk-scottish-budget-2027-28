@@ -40,9 +40,15 @@ describe("Methodology view", () => {
     vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", "http://localhost:8010/api/household-impact");
     try {
       render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />);
-      expect(document.body.textContent).toContain("and your own household, computed when you ask with the same measures.");
+      // The pre-release file: the calculator gives current law until the day
+      expect(document.body.textContent).toContain("and your own household, computed when you ask, under current law until the measures are set on the day.");
       expect(document.body.textContent).not.toContain("Entering your own household is not available");
-      expect(yours().textContent).toContain("A home where everyone is under 18, or under 18 or a student, is exempt.");
+      expect(yours().textContent).toContain("None until the measures are set on the day");
+      expect(yours().textContent).toContain("A home where everyone is under 18, or 18 or 19 and at school or college, is exempt.");
+      cleanup();
+      render(<MethodologyPage meta={{ ...results.meta, placeholder: false }} measures={catalogue.measures} />);
+      expect(document.body.textContent).toContain("and your own household, computed when you ask with the same measures.");
+      expect(yours().textContent).toContain("Every measure the examples apply.");
     } finally {
       vi.unstubAllEnvs();
     }

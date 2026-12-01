@@ -27,4 +27,18 @@ describe("the build's household calculator address", () => {
       expect(householdApiEnvProblems({ NEXT_PUBLIC_HOUSEHOLD_API_URL: wrong })).not.toEqual([]);
     }
   });
+
+  it("refuses, in production, an address visitors could not reach or the page should not publish", () => {
+    for (const local of [
+      "http://localhost:8010/api/household-impact",
+      "http://127.0.0.1:8010/api/household-impact",
+      "https://localhost/api/household-impact",
+    ]) {
+      expect(householdApiEnvProblems({ VERCEL_ENV: "production", NEXT_PUBLIC_HOUSEHOLD_API_URL: local }), local).not.toEqual([]);
+    }
+    const withPassword = URL.replace("https://", "https://user:secret@");
+    expect(householdApiEnvProblems({ NEXT_PUBLIC_HOUSEHOLD_API_URL: withPassword })).not.toEqual([]);
+    // Off means no form: an address alongside it is a mistake
+    expect(householdApiEnvProblems({ VERCEL_ENV: "production", HOUSEHOLD_CALCULATOR: "off", NEXT_PUBLIC_HOUSEHOLD_API_URL: URL })).not.toEqual([]);
+  });
 });

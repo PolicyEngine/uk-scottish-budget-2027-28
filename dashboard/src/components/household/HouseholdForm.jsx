@@ -29,15 +29,29 @@ export { FORM_GROUPS } from "./householdInputs";
 export const NOT_AVAILABLE_NOTICE = "The household calculator is not available for this analysis yet";
 
 /** A choice as AB's ChoiceTiles: joined tiles, one chosen. */
-function ChoiceField({ label, options, value, onChange, disabled, layout = "segmented", name }) {
+function ChoiceField({ label, options, value, onChange, disabled, layout = "segmented", name, hint, groupLabel }) {
   const uid = useId();
+  // groupLabel names the group for a screen reader where the visible label
+  // repeats (each child's education question carries the child's number)
+  const named = groupLabel ? { "aria-label": groupLabel } : { "aria-labelledby": `${uid}-label` };
   return (
-    <div className={`choice-field choice-${layout}`} role="radiogroup" aria-labelledby={`${uid}-label`} data-field={name}>
+    <div
+      className={`choice-field choice-${layout}`}
+      role="radiogroup"
+      {...named}
+      aria-describedby={hint ? `${uid}-hint` : undefined}
+      data-field={name}
+    >
       <div className="label-with-info">
         <span id={`${uid}-label`} className="field-label">
           {label}
         </span>
       </div>
+      {hint && (
+        <p className="field-hint" id={`${uid}-hint`}>
+          {hint}
+        </p>
+      )}
       <div className="choice-tiles" style={{ "--choice-count": options.length }}>
         {options.map((option) => {
           const checked = option.value === value;
@@ -79,11 +93,6 @@ function NumberField({ label, value, onChange, disabled, money, suffix, min, max
         {label}
       </label>
       <div className={`number-stepper ${stepper ? "" : "no-steppers"}`.trim()}>
-        {stepper && (
-          <button type="button" className="stepper-button" aria-label={`${label}: less`} disabled={disabled} onClick={() => step(-1)}>
-            −
-          </button>
-        )}
         <div className={`number-box ${money ? "is-money" : ""}`.trim()}>
           {money && (
             <span className="number-prefix" aria-hidden="true">
@@ -102,12 +111,17 @@ function NumberField({ label, value, onChange, disabled, money, suffix, min, max
             onChange={(event) => onChange(event.target.value)}
           />
         </div>
+        {suffix && <span className="number-suffix">{suffix}</span>}
+        {stepper && (
+          <button type="button" className="stepper-button" aria-label={`${label}: less`} disabled={disabled} onClick={() => step(-1)}>
+            −
+          </button>
+        )}
         {stepper && (
           <button type="button" className="stepper-button" aria-label={`${label}: more`} disabled={disabled} onClick={() => step(1)}>
             +
           </button>
         )}
-        {suffix && <span className="number-suffix">{suffix}</span>}
       </div>
       {hint && (
         <p className="field-hint" id={`${fieldId}-hint`}>
@@ -162,10 +176,21 @@ function SelectField({ label, options, value, onChange, disabled, empty, name })
 
 /** One field of a step, bound to the answers. */
 function Field({ field, inputs, update, disabled, problems }) {
-  const set = (value) => update({ [field.key]: value });
+  const set = (value) => update(field.alsoSets ? { [field.key]: value, [field.alsoSets]: value } : { [field.key]: value });
   let control;
   if (field.kind === "choice") {
-    control = <ChoiceField name={field.key} label={field.label} options={field.options} value={inputs[field.key]} onChange={set} disabled={disabled} layout={field.layout} />;
+    control = (
+      <ChoiceField
+        name={field.key}
+        label={field.label}
+        hint={field.hint}
+        options={field.options}
+        value={inputs[field.key]}
+        onChange={set}
+        disabled={disabled}
+        layout={field.layout}
+      />
+    );
   } else if (field.kind === "select") {
     control = <SelectField name={field.key} label={field.label} options={field.options} value={inputs[field.key]} onChange={set} disabled={disabled} empty={field.empty} />;
   } else if (field.kind === "housing") {
@@ -235,7 +260,9 @@ function ChildFields({ inputs, update, disabled, problems }) {
           {education && (
             <ChoiceField
               name={`child-${index + 1}-education`}
-              label="In full-time education"
+              label="At school or college full time"
+              hint="Not university or other higher education"
+              groupLabel={`Child ${index + 1}: at school or college full time`}
               options={YES_NO}
               value={child.in_education !== false}
               onChange={(in_education) => change(index, { in_education })}
@@ -359,7 +386,7 @@ export default function HouseholdForm({ id, open, yearLabel, live = false, input
               </h2>
               <p>
                 {live
-                  ? `Every answer starts at a typical value. Change any of them, then press Calculate. Amounts are for ${yearLabel}.`
+                  ? `Every answer starts at a typical value. Change any of them, then press Calculate. Amounts are for ${yearLabel}, except your council tax bill, which is this year's.`
                   : "The questions the calculator would ask. Nothing you could enter here is sent anywhere."}
               </p>
             </div>

@@ -49,7 +49,8 @@ export default function HouseholdTable({ households, measures, placeholder, year
       chartRef={tableRef}
       testId="household-table-card"
     >
-      <div className="household-table-scroll">
+      <p className="household-table-hint">Scroll sideways to see every column.</p>
+      <div className="household-table-scroll" role="region" aria-label={title} tabIndex={0}>
         <table className="data-table compact household-table" data-testid="household-table">
           <thead>
             <tr>

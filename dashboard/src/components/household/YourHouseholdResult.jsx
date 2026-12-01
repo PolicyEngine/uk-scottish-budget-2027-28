@@ -4,7 +4,7 @@ import SectionHeading from "../SectionHeading";
 import TitleIcon from "../TitleIcon";
 import { buildChartCsv } from "../../utils/chartCsv";
 import { formatChangeGbp, formatGbp } from "../../utils/format";
-import { isStartingUp } from "./householdApi";
+import { isBusy, isStartingUp } from "./householdApi";
 import { HOUSEHOLD_COLUMNS, PLACEHOLDER, figureText, toneOf } from "./householdFigures";
 import councils from "./scottishCouncils.json";
 
@@ -14,11 +14,16 @@ const COUNCIL_NAMES = new Map(councils.map(({ id, name }) => [id, name]));
 // answered with nothing, a 5xx or not in time, and is being asked again),
 // and once it has asked again and still had no answer: the Autumn Budget's
 export const STARTING_UP_TITLE = "The calculator is starting up";
-export const STARTING_UP_TEXT = "This can take up to a minute. Your result will appear here.";
+export const STARTING_UP_TEXT = "This can take a couple of minutes. Your result will appear here.";
 export const STILL_STARTING_TITLE = "The calculator is still starting up.";
-export const STILL_STARTING_TEXT = "This can take up to a minute after a quiet spell. Please try again shortly.";
+export const STILL_STARTING_TEXT = "This can take a couple of minutes after a quiet spell. Please try again shortly.";
+// A 429 that asking again did not clear
+export const BUSY_TITLE = "The calculator is busy.";
+export const BUSY_TEXT = "Many people are using it right now. Please try again in a minute.";
 export const ERROR_TITLE = "Results are not available here.";
 export const STALE_TEXT = "Your answers have changed. Press Calculate to see the new result.";
+// The answers changed while Calculate is busy with the earlier ones
+export const STALE_RUNNING_TEXT = "Your answers have changed. Press Calculate again once this calculation finishes.";
 export const PREVIEW_TEXT =
   "Placeholder measures: these figures use the measures' pre-release values, not the Budget's. Every measure is set from the statement on the day.";
 export const PENDING_MEASURES_TEXT =
@@ -57,12 +62,14 @@ function ProcessingPanel({ startingUp, title = "Calculating your household", tex
 /** What went wrong, in words, with the answers to check when it names them, and Try again when asking again may help. */
 export function HouseholdError({ error, onRetry, title = ERROR_TITLE }) {
   const fields = error?.fields ?? [];
-  const canRetry = ["timeout", "network", "server", "measures"].includes(error?.kind);
+  const canRetry = ["timeout", "network", "offline", "server", "measures", "engine"].includes(error?.kind);
   const starting = isStartingUp(error);
+  const busy = isBusy(error);
+  const ownTitle = title === ERROR_TITLE;
   return (
     <div className="household-error single-year-error" role="alert" data-kind={error?.kind}>
-      <p className="household-error-title">{starting && title === ERROR_TITLE ? STILL_STARTING_TITLE : title}</p>
-      <p>{starting ? STILL_STARTING_TEXT : (error?.message ?? "Something stopped the calculation.")}</p>
+      <p className="household-error-title">{busy && ownTitle ? BUSY_TITLE : starting && ownTitle ? STILL_STARTING_TITLE : title}</p>
+      <p>{busy ? BUSY_TEXT : starting ? STILL_STARTING_TEXT : (error?.message ?? "Something stopped the calculation.")}</p>
       {fields.length > 0 && (
         <>
           <p>Check these answers:</p>
@@ -94,7 +101,7 @@ const waitsForMeasures = (answer, placeholder) => placeholder && answer.measures
 /** The five tiles, as an example's (HouseholdResult), for this answer. */
 function ResultTiles({ answer, pending }) {
   return (
-    <section className={`card result-card household-result-card ${pending ? "" : toneOf(answer.figures.change)}`.trim()} aria-label="Your household's result">
+    <section className={`card result-card household-result-card ${pending ? "" : toneOf(answer.figures.change)}`.trim()} aria-label="Your household's figures">
       <dl className="household-result-tiles">
         {HOUSEHOLD_COLUMNS.map((column) => {
           const word = pending && column.key !== "baseline_net_income";
@@ -158,7 +165,8 @@ function MeasureByMeasure({ answer, detail, yearLabel, onRetry }) {
   };
   return (
     <ChartCard icon="bars" title={title} description={description} download={download} chartRef={tableRef} testId="household-by-measure">
-      <div className="household-table-scroll">
+      <p className="household-table-hint">Scroll sideways to see every column.</p>
+      <div className="household-table-scroll" role="region" aria-label={title} tabIndex={0}>
         <table className="data-table compact household-table household-by-measure-table">
           <thead>
             <tr>
@@ -197,10 +205,11 @@ export function councilTaxLine(answer, inputs, yearLabel) {
   const bill = formatGbp(council.bill);
   const grown = `grown to ${yearLabel} under current law and with the measures`;
   if (council.basis === "entered") return `Council tax: your ${council.year_label} bill of ${bill}, ${grown}.`;
-  // Nobody counts as a resident: everyone is under 18, or under 18 or a
-  // student, and such a home is exempt (calculator.council_tax_estimate)
+  // Nobody counts as a resident: everyone is under 18, or 18 or 19 and at
+  // school or college (a student), and such a home is exempt
+  // (calculator.council_tax_estimate)
   if (council.exempt) {
-    return "Council tax: none, as a home where everyone is under 18, or under 18 or a student, is exempt. Enter your bill in the form if you pay one.";
+    return "Council tax: none, as a home where everyone is under 18, or 18 or 19 and at school or college, is exempt. Enter your bill in the form if you pay one.";
   }
   const from =
     council.basis === "council"
@@ -246,7 +255,8 @@ function TaxesAndBenefits({ answer, pending, yearLabel, inputs }) {
       chartRef={tableRef}
       testId="household-programmes"
     >
-      <div className="household-table-scroll">
+      <p className="household-table-hint">Scroll sideways to see every column.</p>
+      <div className="household-table-scroll" role="region" aria-label={title} tabIndex={0}>
         <table className="data-table compact household-table household-programmes-table">
           <thead>
             <tr>
@@ -303,7 +313,7 @@ export default function YourHouseholdResult({ result, placeholder, changed, year
   if (changed) {
     return (
       <p className="household-results-stale" role="status">
-        {STALE_TEXT}
+        {running ? STALE_RUNNING_TEXT : STALE_TEXT}
       </p>
     );
   }

@@ -38,6 +38,20 @@ function withMeasureSplit(answer) {
 }
 
 /**
+ * The split must come from the build that gave the headline: across a
+ * redeploy, the two could apply different values under the same ids and
+ * not add up. On a mismatch the headline is forgotten too (`forget`), so
+ * Try again asks for both from the new build.
+ */
+function sameBuild(headline, split, forget) {
+  if (headline.git_sha && split.git_sha && headline.git_sha !== split.git_sha) {
+    forget();
+    throw new HouseholdApiError("measures", "The calculator was updated while it answered. Please try again to see your household on the new version.");
+  }
+  return split;
+}
+
+/**
  * One household's answer from the calculator, as the Autumn Budget 2026
  * dashboard's useHouseholdImpact: the headline first (the five figures and
  * the taxes and benefits), then each measure's own effect, shown as it
@@ -103,12 +117,16 @@ export default function useHouseholdImpact({ year, meta, measures }) {
         }
       };
 
+      const headlineKey = requestKey(body);
       const answer = await ask(body, setHeadline);
       // Each measure's own effect: one more run per measure, so only when
       // there is more than one (one measure's effect is the change itself)
       if (!answer || signal.aborted) return;
       if (answer.measures.length > 1) {
-        await ask({ ...body, include: ["by_measure"] }, setDetail, { timeoutMs: DETAIL_TIMEOUT_MS, check: withMeasureSplit });
+        await ask({ ...body, include: ["by_measure"] }, setDetail, {
+          timeoutMs: DETAIL_TIMEOUT_MS,
+          check: (split) => sameBuild(answer, withMeasureSplit(split), () => cache.delete(headlineKey)),
+        });
       }
     },
     [year, meta, measures],
