@@ -70,6 +70,7 @@ HEADLINE_TABLES = ("winners_losers", "poverty", "scotland_vs_rest_of_uk")
 FORBIDDEN_KEYS = frozenset(
     {
         "household_id",
+        "source_household_id",
         "person_id",
         "benunit_id",
         "household_weight",
@@ -176,7 +177,8 @@ def _floor_problem(where, item, floor, keys):
         return f"{where}: an exact survey-household count (publish a band)"
     band = item.get("survey_households")
     if band is not None and band not in BAND_MOST:
-        return f"{where}: {band!r} is not a survey-household band"
+        # Not echoed: a malformed band may be an exact count.
+        return f"{where}: survey_households is not a survey-household band"
     if any(item.get(key) is not None for key in keys):
         if band is None:
             return (
@@ -193,11 +195,23 @@ def council_problems(results: dict) -> list[str]:
     measure without one row for each of the 32 councils in each policy year
     and no other (a council missing from the map is never silent); rows for
     the package, which beside the measures' rows would give back a withheld
-    cell by subtraction; rows for a measure with no figures; and a council
+    cell by subtraction; rows for a measure with no figures; a council
     table without a measure that has figures, which the map would add up
-    as nothing."""
+    as nothing; a row neither shown in full nor withheld with a reason; and
+    council rows without the local-area file they come from."""
     cells = results.get("council_impact", [])
+    meta = results.get("meta", {})
     problems, seen = [], {}
+    if cells and not meta.get("local_area_dataset"):
+        problems.append("meta.local_area_dataset missing beside council rows")
+    if (
+        cells
+        and not meta.get("placeholder")
+        and not meta.get("local_area_dataset_sha256")
+    ):
+        problems.append(
+            "meta.local_area_dataset_sha256 missing beside council rows"
+        )
     if any(cell.get("measure_id") == "package" for cell in cells):
         problems.append(
             "council_impact: rows for the package (beside the measures' "
@@ -217,6 +231,14 @@ def council_problems(results: dict) -> list[str]:
             problems.append(
                 f"{where}: named {cell.get('council_name')!r}, not "
                 f"{COUNCIL_NAMES[code]!r}"
+            )
+        shown = [k for k in VALUE_KEYS if cell.get(k) is not None]
+        if cell.get("withheld"):
+            if shown:
+                problems.append(f"{where}: withheld but shows {shown[0]}")
+        elif sorted(shown) != sorted(("avg_change_gbp", "pct_change")):
+            problems.append(
+                f"{where}: neither shown in full nor withheld with a reason"
             )
         key = (cell.get("measure_id"), cell.get("year"))
         seen.setdefault(key, []).append(code)

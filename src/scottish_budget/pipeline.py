@@ -563,6 +563,10 @@ def _council_pair(partials: dict[str, dict]) -> str:
                 provenance.get("runtime_dataset_sha256"),
                 LOCAL_AREA.sha256,
             ),
+            "its revision": (
+                provenance.get("runtime_dataset_revision"),
+                LOCAL_AREA.revision,
+            ),
             "policyengine": (
                 versions.get("policyengine"),
                 DATA_BUILD.policyengine,
@@ -617,6 +621,8 @@ def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
         )
     record = {
         "measures": [],
+        # All the scored measures or none: combine refuses anything between.
+        "without_council_results": [m.id for m in scored],
         "local_area_dataset": None,
         "local_area_dataset_sha256": None,
     }
@@ -651,6 +657,7 @@ def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
     cells = [c for p in used.values() for c in _public(p["council_impact"])]
     record = {
         "measures": list(used),
+        "without_council_results": [],
         "local_area_dataset": LOCAL_AREA.id,
         "local_area_dataset_sha256": sha,
     }

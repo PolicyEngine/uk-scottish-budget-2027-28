@@ -368,7 +368,10 @@ def test_scotland_wide_figures_carry_a_band_never_a_count(day):
     package["council_tax_bands"] = []
     package["poverty"][0]["survey_households"] = "3"
     (day / "package.json").write_text(json.dumps(package))
-    with pytest.raises(PublicationError, match="poverty 2027 ahc: '3' is not"):
+    # Not repeated in the error: a malformed band may be an exact count.
+    with pytest.raises(
+        PublicationError, match="poverty 2027 ahc: survey_households is not"
+    ):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
     package["poverty"][0]["survey_households"] = "<10"
     (day / "package.json").write_text(json.dumps(package))
@@ -706,6 +709,10 @@ def test_without_council_runs_the_council_table_is_empty(day):
     assert results["council_impact"] == []
     assert results["meta"]["local_area_dataset"] is None
     assert receipt["council_runs"]["measures"] == []
+    assert receipt["council_runs"]["without_council_results"] == [
+        "starter_basic_thresholds",
+        "scp_increase",
+    ]
 
 
 def test_council_cells_join_the_file(day):
@@ -731,6 +738,7 @@ def test_council_cells_join_the_file(day):
         "starter_basic_thresholds",
         "scp_increase",
     ]
+    assert receipt["council_runs"]["without_council_results"] == []
 
 
 def test_council_results_need_every_scored_measure(day):
@@ -786,6 +794,12 @@ def test_a_council_partial_off_the_local_area_pin_is_refused(day):
     other["versions"]["policyengine-uk"] = "2.177.7"
     _write_council(day, other)
     with pytest.raises(pipeline.CombineError, match="2.177.7"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    # A run recorded under another revision of the pin is refused too.
+    other = _council_partial("scp_increase")
+    other["provenance"]["runtime_dataset_revision"] = "0" * 40
+    _write_council(day, other)
+    with pytest.raises(pipeline.CombineError, match="its revision"):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 

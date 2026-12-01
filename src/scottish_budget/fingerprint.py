@@ -125,10 +125,14 @@ def measure_fingerprint(measure) -> str:
 
 
 # The code that builds the simulations, turns them into a partial's figures
-# and floors them, nationally and by council (``engine`` writes the Scottish
-# rows and reads each household's council and survey household).
+# and floors them, nationally and by council: ``engine`` writes the Scottish
+# rows and reads each household's council and survey household, ``models``
+# turns a measure into its scenarios (``Reform.to_scenario``) and
+# ``forecast`` lays each one on the forecast (``with_forecast``).
 PIPELINE_MODULES = (
     "scottish_budget.engine",
+    "scottish_budget.models",
+    "scottish_budget.forecast",
     "scottish_budget.national",
     "scottish_budget.publication",
     "scottish_budget.councils",

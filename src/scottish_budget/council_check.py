@@ -4,7 +4,7 @@ council, for the integrator to read before release
 code every partial's fingerprint reads, so a change here re-runs nothing."""
 
 from scottish_budget.national import PARTNER
-from scottish_budget.publication import COUNCILS
+from scottish_budget.publication import BAND_MOST, COUNCILS
 
 # A council's mark when it is not shown.
 HIDDEN = ("withheld (under the floor)", "withheld (partner)", "missing")
@@ -36,7 +36,9 @@ def council_check(results: dict) -> str:
             return "withheld (partner)"
         if cell.get("withheld"):
             return "withheld (under the floor)"
-        return cell.get("survey_households") or "no band"
+        band = cell.get("survey_households")
+        # Only a published band, never what a malformed file holds there.
+        return band if band in BAND_MOST else "not a band"
 
     lines = [
         "# Council results: disclosure check",
@@ -46,7 +48,9 @@ def council_check(results: dict) -> str:
         f"- Floor: {meta.get('disclosure_floor')} survey households whose "
         "net income changes by more than £1, in every council cell. A "
         "withheld council's partner is withheld with it, so the councils "
-        "cannot be subtracted from Scotland's figure.",
+        "cannot be subtracted from Scotland's figure. Differences between "
+        "measures or between years are not checked: at G1 no measure "
+        "contains another's changes.",
         "- Council results are per measure. The package is not published by "
         "council: beside the measures' cells, its cell less the other "
         "measures' would give back a withheld one.",

@@ -225,6 +225,34 @@ def test_validation_wants_every_year_and_every_measure_with_figures(
     ]
     with pytest.raises(Exception, match=f"rows for {bare}, which has no"):
         _valid(good + extra)
+
+
+def test_validation_wants_each_council_row_shown_or_withheld(template):
+    good = placeholder_results()["council_impact"]
+    shown = next(i for i, c in enumerate(good) if not c.get("withheld"))
+    held = next(i for i, c in enumerate(good) if c.get("withheld"))
+    bare = [dict(c) for c in good]
+    bare[shown].update(avg_change_gbp=None, pct_change=None)
+    with pytest.raises(Exception, match="neither shown in full nor withheld"):
+        _valid(bare)
+    leaky = [dict(c) for c in good]
+    leaky[held]["avg_change_gbp"] = 12.0
+    with pytest.raises(Exception, match="withheld but shows avg_change_gbp"):
+        _valid(leaky)
+    results = placeholder_results()
+    del results["meta"]["local_area_dataset"]
+    with pytest.raises(Exception, match="meta.local_area_dataset missing"):
+        validate_results(results)
+    results = placeholder_results()
+    results["council_impact"][shown]["source_household_id"] = 123
+    with pytest.raises(Exception, match="record identifier"):
+        validate_results(results)
+    # A band that is not one is refused without repeating it.
+    results = placeholder_results()
+    results["council_impact"][shown]["survey_households"] = "2"
+    with pytest.raises(Exception, match="not a survey-household band") as e:
+        validate_results(results)
+    assert "'2'" not in str(e.value)
     # No council table at all is allowed: the map then shows nothing.
     _valid([])
 
@@ -261,16 +289,17 @@ def test_the_package_is_never_published_by_council():
         cell(package)["avg_change_gbp"] - cell(shown)["avg_change_gbp"] == 70
     )
     measures = [{"id": i, "budgetary_impact": []} for i in ("lone", "all")]
+    meta = {"local_area_dataset": "x", "local_area_dataset_sha256": "y"}
     problems = council_problems(
-        {"council_impact": lone + shown + package, "measures": measures}
+        {
+            "council_impact": lone + shown + package,
+            "measures": measures,
+            "meta": meta,
+        }
     )
     assert any("rows for the package" in p for p in problems)
-    assert (
-        council_problems(
-            {"council_impact": lone + shown, "measures": measures}
-        )
-        == []
-    )
+    table = {"council_impact": lone + shown, "measures": measures}
+    assert council_problems({**table, "meta": meta}) == []
 
 
 def test_the_placeholder_has_a_council_table_to_build_against(template):
@@ -294,8 +323,9 @@ def test_council_code_and_list_are_read_with_the_pipeline(
 
     assert "scottish_budget.councils" in fingerprint.PIPELINE_MODULES
     # engine.py writes the Scottish rows and reads councils and survey
-    # households.
-    assert "scottish_budget.engine" in fingerprint.PIPELINE_MODULES
+    # households; models.py and the forecast build every scenario.
+    for module in ("engine", "models", "forecast"):
+        assert f"scottish_budget.{module}" in fingerprint.PIPELINE_MODULES
     before = fingerprint.pipeline_fingerprint()
     other = tmp_path / "scottishCouncils.json"
     body = json.loads(publication.COUNCILS_FILE.read_text())
@@ -408,3 +438,18 @@ def test_the_council_check_shows_bands_and_reasons_never_counts(template):
     )
     assert missing == 1
     assert shown + under + partners + missing == 32
+    # A malformed band is never copied into the check.
+    odd = [dict(c) for c in cells]
+    at = next(i for i, c in enumerate(odd) if not c.get("withheld"))
+    odd[at]["survey_households"] = "2"
+    text = council_check({**results, "council_impact": odd})
+    columns = sorted({(c["measure_id"], c["year"]) for c in odd})
+    column = columns.index((odd[at]["measure_id"], odd[at]["year"]))
+    row = next(
+        line
+        for line in text.splitlines()
+        if line.startswith(f"| {odd[at]['council_name']} | ")
+    )
+    assert [x.strip() for x in row.strip(" |").split("|")][2:][
+        column
+    ] == "not a band"
