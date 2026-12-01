@@ -84,7 +84,7 @@ function YourHouseholdCard({ formOpen, formId, onClick, live, yearLabel }) {
  * households[], as AB's personal/HouseholdCards.jsx draws its examples:
  * an icon, the name, the change a year, the place in the income
  * distribution (empty: this analysis does not publish it) and one line,
- * here the household against the same household in the rest of the UK.
+ * here the household against the rest-of-UK income tax schedule.
  * Pressing a card shows its result below (HouseholdResult).
  *
  * @param {Object} props

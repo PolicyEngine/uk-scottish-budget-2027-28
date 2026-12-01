@@ -12,8 +12,11 @@ export const HOUSEHOLD_COLUMNS = [
   { key: "baseline_net_income", label: "Current law", change: false },
   { key: "reform_net_income", label: "With the measures", change: false },
   { key: "change", label: "Change", change: true },
-  { key: "rest_of_uk_net_income", label: "Same household, rest of UK", change: false },
-  { key: "scotland_minus_rest_of_uk", label: "Scotland minus rest of UK", change: true },
+  // The twin changes only the income tax schedule: it keeps every Scottish
+  // payment and runs with the measures (household.rest_of_uk_twin), so the
+  // labels say so until a fuller comparison exists (plan part C)
+  { key: "rest_of_uk_net_income", label: "Same household on the rest-of-UK income tax schedule", change: false },
+  { key: "scotland_minus_rest_of_uk", label: "Scotland minus rest of UK: income tax only", change: true },
 ];
 
 /** "is-gain", "is-loss" or "is-none" for a change in £ (rounded to the pound). */
@@ -38,15 +41,15 @@ export const isWord = (value, placeholder) => placeholder || value === null || v
 
 /**
  * The card's one line against the rest of the UK, from
- * scotland_minus_rest_of_uk (net income in Scotland less the same
- * household's in the rest of the UK).
+ * scotland_minus_rest_of_uk: net income in Scotland less the same
+ * household's on the rest-of-UK income tax schedule (income tax only).
  */
 export function restOfUkLine(household, placeholder) {
   const gap = household.scotland_minus_rest_of_uk;
-  if (isWord(gap, placeholder)) return `Against the same household in the rest of the UK: ${figureText(gap, { placeholder })}`;
+  if (isWord(gap, placeholder)) return `Against the rest-of-UK income tax schedule: ${figureText(gap, { placeholder })}`;
   const pounds = Math.round(gap);
-  if (pounds === 0) return "The same net income as the same household in the rest of the UK";
-  return `${formatGbp(Math.abs(gap))} a year ${pounds > 0 ? "more" : "less"} than the same household in the rest of the UK`;
+  if (pounds === 0) return "The same net income as on the rest-of-UK income tax schedule";
+  return `${formatGbp(Math.abs(gap))} a year ${pounds > 0 ? "more" : "less"} than on the rest-of-UK income tax schedule`;
 }
 
 /** The CSV rows of the table: words stay words ("Placeholder", "withheld"). */

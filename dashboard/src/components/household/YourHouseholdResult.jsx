@@ -327,7 +327,7 @@ export default function YourHouseholdResult({ result, placeholder, changed, year
           icon="wallet"
           id="your-household-result"
           title={`Your household's result, ${label}`}
-          subtitle="Net income under current law and with the measures, and the same household in the rest of the UK."
+          subtitle="Net income under current law and with the measures, and the same household on the rest-of-UK income tax schedule."
         />
         {answer.placeholder && (
           <p className="household-preview-badge" role="note">
