@@ -121,6 +121,300 @@
       "file": "a.csv",
       "content": "household_id,value\n1,2\n",
       "problems": ["column household_id", "row 0.value: value with no survey-household band"]
+    },
+    {
+      "name": "council cells on listed council codes",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}, {"measure_id": "scp_increase", "year": 2027, "council_code": "S12000023", "council_name": "Orkney Islands", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
+      "problems": []
+    },
+    {
+      "name": "a council cell with no band",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031}]},
+      "problems": ["avg_change_gbp: value with no survey-household band"]
+    },
+    {
+      "name": "a council row that is not a figure",
+      "file": "a.json",
+      "content": {"rows": [{"measure_id": "scp_increase", "council_code": "S12000036", "mean_income": 40000}]},
+      "problems": ["council row that is not a figure", "rows[0].mean_income: not a council row field"]
+    },
+    {
+      "name": "an S12 code not in the council list",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000001", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["area codes present (S12000001)", "council_code: not one of the 32 council codes"]
+    },
+    {
+      "name": "a Scottish Parliament constituency code beside a council",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}], "note": "S16000100"},
+      "problems": ["area codes present (S16000100)"]
+    },
+    {
+      "name": "a CSV of council rows that are not figures",
+      "file": "a.csv",
+      "content": "measure_id,council_code,mean_income\nscp_increase,S12000036,40000\n",
+      "problems": ["row 0: council row that is not a figure", "column mean_income: not a council row field"]
+    },
+    {
+      "name": "a council code under another key",
+      "file": "a.json",
+      "content": {"rows": [{"code": "S12000023", "mean_income": 40000}]},
+      "problems": ["rows[0].code: a council code outside council_code"]
+    },
+    {
+      "name": "a council code as a key",
+      "file": "a.json",
+      "content": {"by_council": {"S12000036": {"mean_income": 40000}}},
+      "problems": ["by_council.S12000036: a council code outside council_code"]
+    },
+    {
+      "name": "a council code in a council figure's other field",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+", "note": "as S12000023"}]},
+      "problems": ["council_impact[0].note: a council code outside council_code", "council_impact[0].note: not a council row field"]
+    },
+    {
+      "name": "a CSV with a council code in another column",
+      "file": "a.csv",
+      "content": "area,avg_change_gbp,survey_households\nS12000036,12.5,30+\n",
+      "problems": ["row 0.area: a council code outside council_code"]
+    },
+    {
+      "name": "an English unitary authority code",
+      "file": "a.json",
+      "content": {"note": "E06000001"},
+      "problems": ["area codes present (E06000001)"]
+    },
+    {
+      "name": "a Welsh local authority code",
+      "file": "a.json",
+      "content": {"note": "W06000001"},
+      "problems": ["area codes present (W06000001)"]
+    },
+    {
+      "name": "a Scottish ward code",
+      "file": "a.json",
+      "content": {"note": "S13002516"},
+      "problems": ["area codes present (S13002516)"]
+    },
+    {
+      "name": "a Scottish intermediate zone code",
+      "file": "a.json",
+      "content": {"note": "S02001234"},
+      "problems": ["area codes present (S02001234)"]
+    },
+    {
+      "name": "a Northern Ireland district code",
+      "file": "a.csv",
+      "content": "area,mean_income\nN09000001,40000\n",
+      "problems": ["area codes present (N09000001)"]
+    },
+    {
+      "name": "an area code joined to a word by an underscore",
+      "file": "a.json",
+      "content": {"note": "S13002516_x"},
+      "problems": ["area codes present (S13002516)"]
+    },
+    {
+      "name": "a lower-case area code",
+      "file": "a.json",
+      "content": {"note": "s13002516"},
+      "problems": ["area codes present (s13002516)"]
+    },
+    {
+      "name": "an area code after an accented letter",
+      "file": "a.json",
+      "content": {"note": "\u00e9S13002516"},
+      "problems": ["area codes present (S13002516)"]
+    },
+    {
+      "name": "an area code spelled with JSON escapes",
+      "file": "a.json",
+      "content": "{\"note\": \"\\u0053\\u0031\\u0033\\u0030\\u0030\\u0032\\u0035\\u0031\\u0036\"}",
+      "problems": ["area codes present (S13002516)"]
+    },
+    {
+      "name": "a council code joined to a key",
+      "file": "a.json",
+      "content": {"S12000047_mean": {"note": "x"}},
+      "problems": ["S12000047_mean: a council code outside council_code"]
+    },
+    {
+      "name": "hex strings that only look like area codes",
+      "file": "a.json",
+      "content": {"sha": "e12345678abcdef0", "id": "E12345678ABCDEF", "build": "f100-s42-20261123T075147Z"},
+      "problems": []
+    },
+    {
+      "name": "a council row for the package",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "package", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["council_impact[0]: a council row for the package"]
+    },
+    {
+      "name": "CSV council rows for the package",
+      "file": "a.csv",
+      "content": "measure_id,council_code,avg_change_gbp,survey_households\nscp_increase,S12000036,12.5,30+\npackage,S12000036,12.5,30+\n",
+      "problems": ["row 1: a council row for the package"]
+    },
+    {
+      "name": "a CSV row with more cells than columns",
+      "file": "a.csv",
+      "content": "area,mean_income\nx,40000,S12000036\n",
+      "problems": ["row 0: more cells than columns"]
+    },
+    {
+      "name": "an escaped data zone code as a council_code",
+      "file": "a.json",
+      "content": "{\"measure_id\": \"scp_increase\", \"council_code\": \"\\u005301006506\", \"avg_change_gbp\": 12, \"pct_change\": 0.03, \"survey_households\": \"10\u201329\"}",
+      "problems": ["area codes present (S01006506)", "council_code: not one of the 32 council codes"]
+    },
+    {
+      "name": "an escaped area code as a key",
+      "file": "a.json",
+      "content": "{\"\\u0045\\u0030\\u0036000001\": 1}",
+      "problems": ["area codes present (E06000001)"]
+    },
+    {
+      "name": "a council row with only a row count",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "council_code": "S12000036", "n_records": 1}]},
+      "problems": ["council_impact[0]: council row that is not a figure", "council_impact[0].n_records: not a council row field"]
+    },
+    {
+      "name": "an unbanded council value beside a null Scotland-wide one",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "council_code": "S12000036", "value_bn": null, "avg_change_gbp": 12}]},
+      "problems": ["council_impact[0].avg_change_gbp: value with no survey-household band", "council_impact[0].value_bn: not a council row field"]
+    },
+    {
+      "name": "a withheld council row with a value",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "council_code": "S12000036", "avg_change_gbp": 12, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
+      "problems": ["value with no survey-household band", "a value on a withheld council row"]
+    },
+    {
+      "name": "a survey household id",
+      "file": "a.json",
+      "content": {"rows": [{"source_household_id": 123}]},
+      "problems": ["source_household_id: identifier or weight"]
+    },
+    {
+      "name": "survey household ids under the key the runs use",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+", "survey_household": [101, 202, 303]}]},
+      "problems": ["council_impact[0].survey_household: identifier or weight", "council_impact[0].survey_household: not a council row field"]
+    },
+    {
+      "name": "NaN in a JSON file",
+      "file": "a.json",
+      "content": "{\"rows\": [{\"decile\": 1, \"avg_change_gbp\": NaN, \"survey_households\": \"30+\"}]}",
+      "problems": ["not valid JSON"]
+    },
+    {
+      "name": "package rows by council name, with no council code",
+      "file": "a.json",
+      "content": {"council_package": [{"measure_id": "package", "year": 2027, "council_name": "City of Edinburgh", "avg_change_gbp": 90.0, "pct_change": 0.3, "survey_households": "30+"}]},
+      "problems": ["council_package[0].council_code: not one of the 32 council codes", "council_package[0]: a council row for the package"]
+    },
+    {
+      "name": "a padded package id",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "package ", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["council_impact[0]: a council row for the package"]
+    },
+    {
+      "name": "a withheld council row with its value under another key",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": "fewer than 3 survey households", "change_gbp": 70.0}]},
+      "problems": ["council_impact[0].change_gbp: not a council row field"]
+    },
+    {
+      "name": "a withheld council row with its value nested",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": "fewer than 3 survey households", "detail": {"avg": 70.0}}]},
+      "problems": ["council_impact[0].detail: not a council row field"]
+    },
+    {
+      "name": "a council row without a measure",
+      "file": "a.json",
+      "content": {"council_impact": [{"year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["council_impact[0]: council row without a measure_id"]
+    },
+    {
+      "name": "a council name that is not its code's",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "Fife", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["council_impact[0].council_name: not the name of its code"]
+    },
+    {
+      "name": "a council name under another key",
+      "file": "a.json",
+      "content": {"rows": [{"area": "City of Edinburgh", "avg_change_gbp": 12.5, "survey_households": "30+"}]},
+      "problems": ["rows[0].area: a council name outside council_name"]
+    },
+    {
+      "name": "a council name as a key",
+      "file": "a.json",
+      "content": {"by_council": {"Fife": {"mean_income": 40000}}},
+      "problems": ["by_council.Fife: a council name outside council_name"]
+    },
+    {
+      "name": "a CSV with a council name in another column",
+      "file": "a.csv",
+      "content": "area,avg_change_gbp,survey_households\nFife,12.5,30+\n",
+      "problems": ["row 0.area: a council name outside council_name"]
+    },
+    {
+      "name": "a repeated key hiding an area code",
+      "file": "a.json",
+      "content": "{\"note\": \"S13002516\", \"note\": \"x\"}",
+      "problems": ["a repeated JSON key"]
+    },
+    {
+      "name": "a repeated key hiding a value under a withheld row",
+      "file": "a.json",
+      "content": "{\"council_impact\": [{\"measure_id\": \"scp_increase\", \"year\": 2027, \"council_code\": \"S12000036\", \"council_name\": \"City of Edinburgh\", \"avg_change_gbp\": 70.0, \"avg_change_gbp\": null, \"pct_change\": null, \"survey_households\": null, \"withheld\": \"fewer than 3 survey households\"}]}",
+      "problems": ["a repeated JSON key"]
+    },
+    {
+      "name": "a withheld council row with an empty reason",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": ""}]},
+      "problems": ["council_impact[0].withheld: not a reason"]
+    },
+    {
+      "name": "a withheld council row whose reason is false",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": false}]},
+      "problems": ["council_impact[0].withheld: not a reason"]
+    },
+    {
+      "name": "a withheld council row with a band",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": "30+", "withheld": "fewer than 3 survey households"}]},
+      "problems": ["council_impact[0].survey_households: a band on a withheld council row"]
+    },
+    {
+      "name": "a council_code that is a list",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": ["S12000036"], "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["council_impact[0].council_code: not one of the 32 council codes", "council_impact[0].council_code[0]: a council code outside council_code"]
+    },
+    {
+      "name": "a CSV line break that is not one",
+      "file": "a.csv",
+      "content": "a,b\nx,y\u2028z,w\n",
+      "problems": ["row 0: more cells than columns"]
+    },
+    {
+      "name": "a local path with escaped slashes",
+      "file": "a.json",
+      "content": "{\"path\": \"\\/Users\\/someone\\/x.h5\"}",
+      "problems": ["a local directory path"]
     }
   ]
 }

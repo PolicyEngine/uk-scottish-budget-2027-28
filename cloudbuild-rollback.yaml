@@ -1,0 +1,270 @@
+# Roll the household API, scottish-budget-api-2027, back to an earlier
+# revision, as the Autumn Budget 2026 dashboard's cloudbuild-rollback.yaml.
+#
+# Moves all traffic to _REVISION, but only a revision a successful deploy
+# by cloudbuild.yaml built from a commit on main (its own build record must
+# name that commit and the image the revision runs), and only after it
+# passes main's current smoke test against a tag only this build uses. The
+# checker is main's, run on plain Python; the revision's image supplies only
+# what it should serve. Submit from a checkout of main, with this
+# checkout's config:
+#
+#   gcloud builds submit --no-source --project policyengine-apps \
+#     --region europe-west1 --config cloudbuild-rollback.yaml \
+#     --substitutions _REVISION=scottish-budget-api-2027-00002-abc
+#
+# It shares cloudbuild.yaml's lock: a rollback and a deploy never run at
+# once. Traffic moves only if it has not changed since this build began, and
+# the log ends with the allocation it replaced and the command that
+# restores it.
+
+substitutions:
+  _REVISION: ''
+  _REPOSITORY: PolicyEngine/uk-scottish-budget-2027-28
+  _SERVICE: scottish-budget-api-2027
+  _REGION: europe-west1
+
+# The same tag as a deploy, so deploys and rollbacks see each other.
+tags: ['scottish-budget-api-2027-deploy']
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # One deploy or rollback at a time, in _REGION only (as cloudbuild.yaml).
+  - id: exclusive
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        if [ "${LOCATION}" != "${_REGION}" ]; then
+          echo "Submit rollbacks with --region ${_REGION}; this build runs in ${LOCATION}" >&2
+          exit 1
+        fi
+        others=$$(gcloud builds list --ongoing --region ${_REGION} \
+          --filter="tags='scottish-budget-api-2027-deploy' AND id!='${BUILD_ID}'" \
+          --format='value(id)')
+        if [ -n "$$others" ]; then
+          echo "Another deploy or rollback is running ($$others); stopping" >&2
+          exit 1
+        fi
+
+  # The revision must be this service's, ready, and built by the deploy
+  # pipeline (its labels name the commit and the build). It records the
+  # image, the commit and the traffic it replaces.
+  - id: check-revision
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        if ! echo "${_REVISION}" | grep -Eq '^${_SERVICE}-[0-9]{5}-[a-z0-9]{3}$$'; then
+          echo "_REVISION must name a revision of ${_SERVICE}" >&2
+          exit 1
+        fi
+        gcloud run revisions describe "${_REVISION}" --region ${_REGION} \
+          --format=json > /workspace/revision.json
+        python3 - "${_SERVICE}" "${_REVISION}" <<'EOF'
+        import json, re, sys
+        service, name = sys.argv[1], sys.argv[2]
+        revision = json.load(open("/workspace/revision.json"))
+        labels = revision["metadata"].get("labels", {})
+        if labels.get("serving.knative.dev/service") != service:
+            sys.exit(f"{name} is not a revision of {service}")
+        ready = [c for c in revision["status"].get("conditions", [])
+                 if c.get("type") == "Ready"]
+        if not ready or ready[0].get("status") != "True":
+            sys.exit(f"{name} is not ready")
+        commit = labels.get("commit-sha", "")
+        if not re.fullmatch(r"[0-9a-f]{40}", commit):
+            sys.exit(f"{name} names no commit: it was not built by the deploy pipeline")
+        build = labels.get("gcb-build-id", "")
+        if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", build):
+            sys.exit(f"{name} names no build: it was not built by the deploy pipeline")
+        containers = revision.get("spec", {}).get("containers") or [{}]
+        image = containers[0].get("image", "")
+        if "@sha256:" not in image:
+            sys.exit(f"{name} records no image digest")
+        resolved = revision["status"].get("imageDigest", "")
+        if not resolved or resolved.split("@")[-1] != image.split("@")[-1]:
+            sys.exit(f"{name} runs {resolved or 'no resolved image'}, not the {image} it names")
+        open("/workspace/commit", "w").write(commit)
+        open("/workspace/image_ref", "w").write(image)
+        open("/workspace/build_id", "w").write(build)
+        EOF
+        gcloud run services describe ${_SERVICE} --region ${_REGION} \
+          --format=json | python3 -c 'import json, sys
+        traffic = json.load(sys.stdin)["status"].get("traffic", [])
+        live = sorted((t["revisionName"], t["percent"]) for t in traffic
+                      if t.get("percent"))
+        print(json.dumps(live))' > /workspace/previous_traffic
+        echo "Rolling back to ${_REVISION} (commit $$(cat /workspace/commit)), replacing $$(cat /workspace/previous_traffic)"
+
+  # The revision's build: a deploy that succeeded (so it passed its smoke
+  # test), of the commit the revision's label names, which pushed the very
+  # image the revision runs. Labels alone are only what the revision says
+  # about itself.
+  - id: provenance
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        gcloud builds describe "$$(cat /workspace/build_id)" \
+          --region ${_REGION} --format=json > /workspace/build.json
+        python3 - "${_REVISION}" <<'EOF'
+        import json, sys
+        name = sys.argv[1]
+        build = json.load(open("/workspace/build.json"))
+        commit = open("/workspace/commit").read()
+        image = open("/workspace/image_ref").read()
+        repository, digest = image.split("@")
+        problems = []
+        if build.get("status") != "SUCCESS":
+            problems.append(f"its deploy build ended {build.get('status')}")
+        if "scottish-budget-api-2027-deploy" not in (build.get("tags") or []):
+            problems.append("its build is not a deploy of this service")
+        built = (build.get("substitutions") or {}).get("_GIT_SHA")
+        if built != commit:
+            problems.append(f"its build was of commit {built!r}, not {commit}")
+        pushed = [
+            i for i in (build.get("results") or {}).get("images") or []
+            if i.get("digest") == digest
+            and i.get("name", "").rsplit(":", 1)[0] == repository
+        ]
+        if not pushed:
+            problems.append(f"its build did not push the image it runs ({image})")
+        ran = {s.get("id"): s.get("status") for s in build.get("steps") or []}
+        for step in ("verify-source", "smoke"):
+            if ran.get(step) != "SUCCESS":
+                problems.append(f"its build did not pass a {step} step")
+        if problems:
+            sys.exit(f"{name}: " + "; ".join(problems))
+        EOF
+
+  # On main, and main's current smoke checker (deploy_smoke.py alone, under
+  # an empty package), from a history-only clone of the public repository.
+  - id: on-main
+    name: 'gcr.io/cloud-builders/git'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        commit=$$(cat /workspace/commit)
+        git clone --quiet --filter=blob:none --no-checkout --single-branch \
+          --branch main "https://github.com/${_REPOSITORY}.git" /tmp/history
+        if ! git -C /tmp/history merge-base --is-ancestor "$$commit" main; then
+          echo "${_REVISION}'s commit $$commit is not on main" >&2
+          exit 1
+        fi
+        mkdir -p /workspace/checker
+        git -C /tmp/history archive main src/scottish_budget/deploy_smoke.py \
+          | tar -x -C /workspace/checker
+        : > /workspace/checker/src/scottish_budget/__init__.py
+        echo "Smoke checker from main at $$(git -C /tmp/history rev-parse main)"
+
+  # What the revision's image says it should serve, as data. Before the
+  # tag, so an image that cannot say leaves nothing behind.
+  - id: expectations
+    name: 'gcr.io/cloud-builders/docker'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        docker run --rm "$$(cat /workspace/image_ref)" \
+          uv run --no-sync python -m scottish_budget.deploy_smoke --print-expectations \
+          > /workspace/expectations.json
+
+  # A tag only this build uses gives the revision its own URL, with no
+  # traffic, for the smoke test. Every step from here takes it away again
+  # if it fails.
+  - id: tag
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        tag="rb$$(echo "${BUILD_ID}" | tr -d '-' | cut -c1-19)"
+        echo "$$tag" > /workspace/tag
+        trap 'if [ $$? -ne 0 ]; then gcloud run services update-traffic ${_SERVICE} --region ${_REGION} --remove-tags "$$tag" || echo "(its tag $$tag may still be there)" >&2; fi' EXIT
+        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+          --update-tags "$$tag=${_REVISION}"
+        gcloud run services describe ${_SERVICE} --region ${_REGION} \
+          --format=json | python3 -c 'import json, sys
+        tag = sys.argv[1]
+        traffic = json.load(sys.stdin)["status"]["traffic"]
+        print(next(t["url"] for t in traffic if t.get("tag") == tag))' \
+          "$$tag" > /workspace/tagged_url
+
+  # Main's checker, on plain Python: the revision's own code decides
+  # nothing.
+  - id: smoke
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -uo pipefail
+        tag=$$(cat /workspace/tag)
+        cd /workspace/checker/src
+        if ! python3 -s -m scottish_budget.deploy_smoke \
+          --base-url "$$(cat /workspace/tagged_url)" \
+          --expect-git-sha "$$(cat /workspace/commit)" \
+          --expectations /workspace/expectations.json; then
+          echo "${_REVISION} failed the smoke test; taking away its tag $$tag" >&2
+          gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+            --remove-tags "$$tag" || echo "(its tag $$tag is still there)" >&2
+          exit 1
+        fi
+
+  # Move traffic only if no other deploy or rollback is running and
+  # traffic is still what this build recorded, then drop the tag.
+  - id: promote
+    name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    entrypoint: bash
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        tag=$$(cat /workspace/tag)
+        # Not moving traffic: the tag goes all the same
+        refuse() {
+          echo "$$1; not moving traffic" >&2
+          gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+            --remove-tags "$$tag" || echo "(its tag $$tag is still there)" >&2
+          exit 1
+        }
+        others=$$(gcloud builds list --ongoing --region ${_REGION} \
+          --filter="tags='scottish-budget-api-2027-deploy' AND id!='${BUILD_ID}'" \
+          --format='value(id)')
+        if [ -n "$$others" ]; then
+          refuse "Another deploy or rollback is running ($$others)"
+        fi
+        now=$$(gcloud run services describe ${_SERVICE} --region ${_REGION} \
+          --format=json | python3 -c 'import json, sys
+        traffic = json.load(sys.stdin)["status"].get("traffic", [])
+        live = sorted((t["revisionName"], t["percent"]) for t in traffic
+                      if t.get("percent"))
+        print(json.dumps(live))')
+        before=$$(cat /workspace/previous_traffic)
+        if [ "$$now" != "$$before" ]; then
+          refuse "Traffic changed during this rollback ($$before -> $$now)"
+        fi
+        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+          --to-revisions "${_REVISION}=100"
+        gcloud run services update-traffic ${_SERVICE} --region ${_REGION} \
+          --remove-tags "$$tag" \
+          || echo "Traffic moved, but the tag $$tag was not removed" >&2
+        restore=$$(python3 -c 'import json, sys
+        print(",".join(f"{r}={p}" for r, p in json.loads(sys.argv[1])))' "$$before")
+        echo "Rolled back to ${_REVISION} replacing $$before"
+        if [ -n "$$restore" ]; then
+          echo "Undo with: gcloud run services update-traffic ${_SERVICE} --project ${PROJECT_ID} --region ${_REGION} --to-revisions $$restore"
+        fi

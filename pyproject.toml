@@ -31,15 +31,26 @@ model = [
     "numpy>=1.24.0",
     "h5py>=3.0.0",
 ]
+# The household calculator's web service (src/scottish_budget/api.py),
+# served with the model extra: uv sync --locked --extra model --extra api.
+# It builds one household from the answers and reads no survey data.
+api = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+]
 dev = [
     "pytest>=8.0.0",
     "ruff>=0.6.0",
     "numpy>=1.24.0",
     "pyyaml>=6.0",
+    # The API's tests (shape, refusals) run without the engine
+    "fastapi>=0.115.0",
+    "httpx>=0.27.0",
 ]
 
 [project.scripts]
 scottish-budget = "scottish_budget.cli:main"
+scottish-budget-api = "scottish_budget.api:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

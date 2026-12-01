@@ -3,8 +3,8 @@
 The figures come from UKDS-licensed survey microdata, so public files
 carry no record identifiers or weights, and a figure resting on too few
 survey households is withheld (published as null with a reason, never as
-0): a decile or council tax band cell below ``DISCLOSURE_FLOOR``, and a
-Scotland-wide figure below ``HEADLINE_FLOOR``. Both are 3, CD171's absolute
+0): a decile, council tax band or council cell below ``DISCLOSURE_FLOOR``,
+and a Scotland-wide figure below ``HEADLINE_FLOOR``. Both are 3, CD171's absolute
 floor (María's ruling of 29 October 2026), set in one file,
 ``dashboard/src/lib/disclosureFloors.json``, which the pipeline and both
 public-data guards read. The Scotland-wide figures are each measure's cost and the
@@ -15,20 +15,35 @@ which share a survey household (#22). That count is never published
 exactly, since one count can be subtracted from another: a figure shows
 its band (``survey_households``: ``<10``, ``10–29`` or ``30+``, the bands
 ``policyengine.disclosure`` uses). ``n_records`` counts rows and sets
-nothing.
+nothing. Council cells (``council_impact``) key on the 32 codes in
+``dashboard/src/lib/scottishCouncils.json``, the only area codes a public
+file may carry. They are per measure, never for the package: beside the
+measures' cells, the package's cell in a council less the other measures'
+would give back a withheld one.
 """
 
 import hashlib
 import json
+import math
 from pathlib import Path
 
 from scottish_budget import sign_off
+from scottish_budget.years import POLICY_YEARS
 
 ROOT = Path(__file__).resolve().parents[2]
 FLOORS_FILE = ROOT / "dashboard" / "src" / "lib" / "disclosureFloors.json"
 _FLOORS = json.loads(FLOORS_FILE.read_text())
 DISCLOSURE_FLOOR = _FLOORS["disclosure_floor"]
 HEADLINE_FLOOR = _FLOORS["headline_floor"]
+# Scotland's 32 councils (ONS codes and names): the one list of area codes a
+# public file may carry. The council table keys on it, and both public-data
+# guards read the same file.
+COUNCILS_FILE = ROOT / "dashboard" / "src" / "lib" / "scottishCouncils.json"
+COUNCILS = tuple(
+    (c["code"], c["name"])
+    for c in json.loads(COUNCILS_FILE.read_text())["councils"]
+)
+COUNCIL_NAMES = dict(COUNCILS)
 BAND_UNDER_10, BAND_10_TO_29, BAND_30_PLUS = "<10", "10–29", "30+"
 # The most survey households a figure in each band can rest on: a shown
 # figure's band must reach its floor.
@@ -50,12 +65,26 @@ HEADLINE_KEYS = (
     "share_paying_more",
     "taxpayers",
 )
-FLOORED_TABLES = ("decile_impact", "council_tax_bands")
+FLOORED_TABLES = ("decile_impact", "council_tax_bands", "council_impact")
+# The fields of a council row: nothing else may ride along on one.
+COUNCIL_FIELDS = (
+    "measure_id",
+    "year",
+    "council_code",
+    "council_name",
+    "avg_change_gbp",
+    "pct_change",
+    "survey_households",
+    "withheld",
+)
 HEADLINE_TABLES = ("winners_losers", "poverty", "scotland_vs_rest_of_uk")
 
 FORBIDDEN_KEYS = frozenset(
     {
         "household_id",
+        "source_household_id",
+        "survey_household",
+        "survey_household_id",
         "person_id",
         "benunit_id",
         "household_weight",
@@ -161,8 +190,11 @@ def _floor_problem(where, item, floor, keys):
     if "n_survey_households" in item:
         return f"{where}: an exact survey-household count (publish a band)"
     band = item.get("survey_households")
-    if band is not None and band not in BAND_MOST:
-        return f"{where}: {band!r} is not a survey-household band"
+    if band is not None and (
+        not isinstance(band, str) or band not in BAND_MOST
+    ):
+        # Not echoed: a malformed band may be an exact count.
+        return f"{where}: survey_households is not a survey-household band"
     if any(item.get(key) is not None for key in keys):
         if band is None:
             return (
@@ -172,6 +204,115 @@ def _floor_problem(where, item, floor, keys):
         if BAND_MOST[band] < floor:
             return f"{where}: below the disclosure floor"
     return None
+
+
+def council_problems(results: dict) -> list[str]:
+    """Council rows on a code or name not in ``scottishCouncils.json``; a
+    measure without one row for each of the 32 councils in each policy year
+    and no other (a council missing from the map is never silent); rows for
+    the package, which beside the measures' rows would give back a withheld
+    cell by subtraction; rows for a measure with no figures; a council
+    table without a measure that has figures, which the map would add up
+    as nothing; a row neither shown in full nor withheld with a reason; and
+    council rows without the local-area file they come from."""
+    cells = results.get("council_impact", [])
+    meta = results.get("meta", {})
+    problems, seen = [], {}
+    if cells and not meta.get("local_area_dataset"):
+        problems.append("meta.local_area_dataset missing beside council rows")
+    if (
+        cells
+        and not meta.get("placeholder")
+        and not meta.get("local_area_dataset_sha256")
+    ):
+        problems.append(
+            "meta.local_area_dataset_sha256 missing beside council rows"
+        )
+    if any(
+        str(cell.get("measure_id") or "").strip().lower() == "package"
+        for cell in cells
+    ):
+        problems.append(
+            "council_impact: rows for the package (beside the measures' "
+            "rows, the package's would give back a withheld cell by "
+            "subtraction)"
+        )
+    for cell in cells:
+        code = cell.get("council_code")
+        where = (
+            f"council_impact {cell.get('measure_id')}/{code}/"
+            f"{cell.get('year')}"
+        )
+        extra = sorted(set(cell) - set(COUNCIL_FIELDS))
+        if extra:
+            problems.append(f"{where}: unexpected field {extra[0]}")
+        if not isinstance(cell.get("measure_id"), str) or not isinstance(
+            cell.get("year"), int
+        ):
+            problems.append(f"{where}: measure_id or year of the wrong type")
+            continue
+        if not isinstance(code, str) or code not in COUNCIL_NAMES:
+            problems.append(f"{where}: not a council in scottishCouncils.json")
+            continue
+        if cell.get("council_name") != COUNCIL_NAMES[code]:
+            problems.append(
+                f"{where}: named {cell.get('council_name')!r}, not "
+                f"{COUNCIL_NAMES[code]!r}"
+            )
+        shown = [k for k in VALUE_KEYS if cell.get(k) is not None]
+        reason = cell.get("withheld")
+        if reason is not None and not (
+            isinstance(reason, str) and reason.strip()
+        ):
+            problems.append(f"{where}: withheld without a reason")
+        elif reason is not None:
+            if shown:
+                problems.append(f"{where}: withheld but shows {shown[0]}")
+            if cell.get("survey_households") is not None:
+                problems.append(f"{where}: a band on a withheld row")
+        elif sorted(shown) != sorted(("avg_change_gbp", "pct_change")):
+            problems.append(
+                f"{where}: neither shown in full nor withheld with a reason"
+            )
+        key = (cell.get("measure_id"), cell.get("year"))
+        seen.setdefault(key, []).append(code)
+    years = {}
+    for (measure_id, year), codes in seen.items():
+        years.setdefault(measure_id, set()).add(year)
+        if sorted(codes) != sorted(COUNCIL_NAMES):
+            problems.append(
+                f"council_impact {measure_id}/{year}: {len(codes)} rows, "
+                f"not one for each of the {len(COUNCIL_NAMES)} councils"
+            )
+    for measure_id, got in years.items():
+        if got != set(POLICY_YEARS):
+            problems.append(
+                f"council_impact {measure_id}: years "
+                f"{sorted(got, key=str)}, not {list(POLICY_YEARS)}"
+            )
+    with_figures = {
+        m.get("id")
+        for m in results.get("measures", [])
+        if m.get("budgetary_impact") is not None
+    }
+    without = sorted(set(years) - with_figures - {"package"}, key=str)
+    if without:
+        problems.append(
+            f"council_impact: rows for {', '.join(map(str, without))}, which "
+            "has no figures"
+        )
+    if cells:
+        left_out = [
+            m.get("id")
+            for m in results.get("measures", [])
+            if m.get("id") in with_figures and m.get("id") not in years
+        ]
+        if left_out:
+            problems.append(
+                f"council_impact: no rows for {', '.join(map(str, left_out))}, "
+                "which have figures (the map would add them up as nothing)"
+            )
+    return problems
 
 
 def floor_problems(results: dict) -> list[str]:
@@ -195,7 +336,7 @@ def floor_problems(results: dict) -> list[str]:
             where = "{} cell {}/{}/{}".format(
                 table,
                 cell.get("measure_id"),
-                cell.get("decile", cell.get("band")),
+                cell.get("decile", cell.get("band", cell.get("council_code"))),
                 cell.get("year"),
             )
             checks.append((where, cell, cell_floor, VALUE_KEYS))
@@ -210,6 +351,18 @@ def floor_problems(results: dict) -> list[str]:
             checks.append((where, row, headline_floor, HEADLINE_KEYS))
     problems += [p for p in (_floor_problem(*c) for c in checks) if p]
     return problems
+
+
+def _scalars(obj, path="$"):
+    """Every value that is not a dict or list, with where it is."""
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            yield from _scalars(value, f"{path}.{key}")
+    elif isinstance(obj, list):
+        for i, value in enumerate(obj):
+            yield from _scalars(value, f"{path}[{i}]")
+    else:
+        yield path, obj
 
 
 def _walk_keys(obj, path="$"):
@@ -255,6 +408,19 @@ def validate_results(results: dict) -> None:
     for where, key in _walk_keys(results):
         if key.lower() in FORBIDDEN_KEYS:
             problems.append(f"{where}: record identifier or weight")
+        if key == "n_records":
+            problems.append(f"{where}: a Microcosm row count (not published)")
+    for where, value in _scalars(results):
+        if isinstance(value, float) and not math.isfinite(value):
+            problems.append(f"{where}: not a finite number")
+    for table, rows in results.items():
+        if table == "council_impact":
+            continue
+        for where, key in _walk_keys(rows, f"$.{table}"):
+            if key in ("council_code", "council_name"):
+                problems.append(
+                    f"{where}: a council row outside council_impact"
+                )
     for m in results.get("measures", []):
         for key in REQUIRED_MEASURE:
             if key not in m:
@@ -296,12 +462,15 @@ def validate_results(results: dict) -> None:
         "winners_losers",
         "poverty",
         "council_tax_bands",
+        "council_impact",
     ):
         for cell in results.get(table, []):
-            if cell.get("measure_id") not in ids:
+            measure_id = cell.get("measure_id")
+            if not isinstance(measure_id, str) or measure_id not in ids:
                 problems.append(
                     f"{table}: unknown measure {cell.get('measure_id')!r}"
                 )
+    problems += council_problems(results)
     problems += floor_problems(results)
     if problems:
         raise PublicationError("; ".join(problems))
