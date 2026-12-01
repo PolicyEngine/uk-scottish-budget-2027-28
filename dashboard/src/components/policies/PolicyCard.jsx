@@ -104,9 +104,11 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
   const issues = measure.issues ?? [];
   const canShowEffect = Boolean(onShowEffect && measure.displayable);
   const baseline = Boolean(measure.in_baseline);
-  const why = modelled ? null : baseline ? measure.reason ?? BASELINE_LINE : whyNotModelled(measure);
-  // A not-modelled measure with both: the reason first, the note under it
-  const whyNote = !modelled && measure.reason && measure.basis_note ? measure.basis_note : null;
+  // A baseline decision says how it sits in the figures: its own note
+  // (the registry writes it as basis_note), else its reason, else one line
+  const why = modelled ? null : baseline ? measure.basis_note || measure.reason || BASELINE_LINE : whyNotModelled(measure);
+  // A not-modelled Budget measure with both: the reason first, the note under it
+  const whyNote = !modelled && !baseline && measure.reason && measure.basis_note ? measure.basis_note : null;
   const whyTitle = baseline ? IN_BASELINE : WHY_NOT_MODELLED;
   const WhyIcon = baseline ? CalendarCheck : CircleSlash;
   return (

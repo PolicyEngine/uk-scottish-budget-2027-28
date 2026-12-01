@@ -95,6 +95,18 @@ describe("Policies view", () => {
     expect(cardPills({})).toEqual([]);
   });
 
+  it("says how a baseline decision sits in the figures, from its own note", () => {
+    // A synthetic baseline row, as the registry writes them: an origin and a basis note, no reason
+    const row = { id: "x_decided", name: "A decision", description: "D", topic: "other", status: "ledger", route: "ledger", in_baseline: true, origin: "existing_policy", basis_note: "In the baseline from 2027-28.", budgetary_impact: null };
+    const measures = [...results.measures, row];
+    renderView({ data: { ...results, measures }, catalogue: buildMeasureCatalogue(measures) });
+    const card = cardOf("x_decided");
+    expect(within(card).getByText(IN_BASELINE)).toBeTruthy();
+    expect(within(card).getByText("In the baseline from 2027-28.")).toBeTruthy();
+    expect(within(card).getByText("Existing policy")).toBeTruthy();
+    expect(card.textContent).not.toMatch(/not modelled/i);
+  });
+
   it("puts the decisions made before the Budget in a group of their own, below the Budget's", () => {
     const baseline = results.measures.filter((x) => x.in_baseline);
     expect(baseline.length).toBeGreaterThan(0);
