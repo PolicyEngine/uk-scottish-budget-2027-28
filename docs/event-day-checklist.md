@@ -4,7 +4,6 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 
 | When | Who | Step |
 |---|---|---|
-| before the freeze | Integrator | Current-law outlook, on María's go after the baseline work: `make outlook` under the lock; commit `dashboard/public/data/outlook.json` (RUNBOOK, Current-law outlook) |
 | T−120 | Integrator | `uv sync --locked --extra dev --extra model`; `uv run python -m scottish_budget.certified_data` passes |
 | by T−60 | Integrator | **G0**: `uv run --extra model scottish-budget freeze` (fetches the data file as runs do), pasted into the PR |
 | T+0 | Reconciler | **G1** starts: one ledger line per statement item, route and cause |
