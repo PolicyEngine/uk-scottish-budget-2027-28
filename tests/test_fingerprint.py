@@ -140,10 +140,12 @@ def test_a_helper_called_only_inside_a_nested_function_is_read(monkeypatch):
     """The structural measures call ``formula_tools.call_formula`` only
     inside their nested ``formula``: changing it changes their fingerprint
     (Max's review of #36)."""
-    from scottish_budget.measures import energy_payment_scotland as module
+    from scottish_budget.measures import young_parent_top_up as module
     from scottish_budget.reforms import measure
 
-    m = measure("energy_payment_bands_a_d")
+    # young_parent_top_up is in both this registry and #40's, which drops
+    # the energy payment measure.
+    m = measure("young_parent_top_up")
     before = measure_fingerprint(m)
 
     def call_formula(variable, entity, period, parameters):

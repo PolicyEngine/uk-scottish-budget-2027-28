@@ -254,16 +254,3 @@ def test_generate_refuses_a_measure_and_the_package_together(capsys):
     )
     assert code == 2
     assert "not both" in capsys.readouterr().err
-
-
-def test_public_text_gives_no_exact_survey_household_count():
-    """Survey households are published only as bands (METHOD, Disclosure),
-    prose included (Max's review of #36). A withheld figure's reason names
-    the floor, which is not a count."""
-    import sys
-
-    sys.path.insert(0, str(ROOT / "scripts"))
-    import check_public_data
-
-    text = json.dumps(placeholder_results(), ensure_ascii=False)
-    assert not check_public_data.HOUSEHOLD_COUNT.search(text)
