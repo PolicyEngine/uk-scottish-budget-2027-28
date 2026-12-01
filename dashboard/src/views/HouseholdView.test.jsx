@@ -374,6 +374,29 @@ describe("Household calculator, with the calculator's service", () => {
     expect(result.textContent).toContain("+£150");
   });
 
+  it("sends this year's council tax bill when entered, and says which bill the result started from", async () => {
+    const { bodies } = stubService(() =>
+      reply(200, answer({ council_tax: { year_label: "2026-27", bill: 1450, basis: "council" } })),
+    );
+    const form = openForm();
+    fireEvent.change(within(form).getByLabelText("Council"), { target: { value: "FIFE" } });
+    fireEvent.click(form.querySelector('[data-step="home"] .household-step-toggle'));
+    const bill = within(form.querySelector('[data-field="council_tax"]')).getByLabelText("Council tax this year");
+    expect(bill.value).toBe("");
+    calculate(form);
+    expect(bodies[0].household).not.toHaveProperty("council_tax");
+    expect(bodies[0].household.local_authority).toBe("FIFE");
+    const result = await screen.findByTestId("your-result");
+    await waitFor(() => expect(result.querySelector(".household-council-tax-note")).toBeTruthy());
+    expect(result.querySelector(".household-council-tax-note").textContent).toBe(
+      "Council tax: estimated at £1,450 for 2026-27 from Fife's Band D and band D, grown to 2027-28 under current law and with the measures. Enter your bill in the form if it differs.",
+    );
+    fireEvent.change(bill, { target: { value: "1,600" } });
+    calculate(form);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].household.council_tax).toBe(1600);
+  });
+
   it("asks about a partner, each child and rent only when the answers call for them", () => {
     stubService(() => reply(200, answer()));
     const form = openForm();

@@ -20,6 +20,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   rent_from: "RENT_PRIVATELY",
   monthly_rent: "650",
   council_tax_band: "D",
+  council_tax: "",
   claims_universal_credit: true,
   is_carer: false,
   care_hours_per_week: "35",
@@ -136,7 +137,7 @@ export const FORM_GROUPS = [
   {
     key: "home",
     title: "Council tax",
-    hint: "Your home's band, as on your council tax bill.",
+    hint: "Your home's band and your bill, as on your council tax bill.",
     fields: [
       {
         key: "council_tax_band",
@@ -144,6 +145,14 @@ export const FORM_GROUPS = [
         kind: "choice",
         options: ["A", "B", "C", "D", "E", "F", "G", "H"].map((band) => ({ value: band, label: band })),
       },
+      // This year's bill: the service grows it to the year asked about, so
+      // a freeze or a cap on bills shows. Empty: estimated from the
+      // council's Band D and the band
+      money("council_tax", "Council tax this year", "a year", {
+        max: 100_000,
+        optional: true,
+        hint: "Your 2026-27 bill before any Council Tax Reduction, without water and sewerage charges. Leave it empty and we estimate it from your council and band.",
+      }),
     ],
   },
   {
@@ -213,6 +222,8 @@ export function inputProblems(inputs) {
     for (const field of group.fields) {
       if (field.shown && !field.shown(inputs)) continue;
       if (field.kind !== "money" && field.kind !== "count") continue;
+      // An optional amount may be left empty
+      if (field.optional && String(inputs[field.key] ?? "").trim() === "") continue;
       const problem = rangeProblem(inputs[field.key], { min: field.min, max: field.max, whole: field.kind === "count" });
       if (problem) problems[field.key] = problem;
     }

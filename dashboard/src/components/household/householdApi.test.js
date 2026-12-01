@@ -86,6 +86,18 @@ describe("the request", () => {
     expect(buildHouseholdRequest(inputs, { year: 2027, measures: ["alpha"] }).measures).toEqual(["alpha"]);
   });
 
+  it("sends this year's council tax bill only when it is entered", () => {
+    expect(buildHouseholdRequest(DEFAULT_INPUTS, { year: 2027 }).household).not.toHaveProperty("council_tax");
+    const { household } = buildHouseholdRequest({ ...DEFAULT_INPUTS, council_tax: "£1,450" }, { year: 2027 });
+    expect(household.council_tax).toBe(1450);
+    expect(buildHouseholdRequest({ ...DEFAULT_INPUTS, council_tax: "0" }, { year: 2027 }).household.council_tax).toBe(0);
+  });
+
+  it("lets the council tax bill be left empty, but not be words", () => {
+    expect(inputProblems({ ...DEFAULT_INPUTS, council_tax: "" })).toEqual({});
+    expect(Object.keys(inputProblems({ ...DEFAULT_INPUTS, council_tax: "about a grand" }))).toEqual(["council_tax"]);
+  });
+
   it("keys the same request the same way whatever the order", () => {
     expect(requestKey({ a: 1, b: { c: 2, d: 3 } })).toBe(requestKey({ b: { d: 3, c: 2 }, a: 1 }));
   });

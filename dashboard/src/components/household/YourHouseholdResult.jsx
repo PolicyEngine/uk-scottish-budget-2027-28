@@ -6,6 +6,9 @@ import { buildChartCsv } from "../../utils/chartCsv";
 import { formatChangeGbp, formatGbp } from "../../utils/format";
 import { isStartingUp } from "./householdApi";
 import { HOUSEHOLD_COLUMNS, PLACEHOLDER, figureText, toneOf } from "./householdFigures";
+import councils from "./scottishCouncils.json";
+
+const COUNCIL_NAMES = new Map(councils.map(({ id, name }) => [id, name]));
 
 // What the page says while the calculator is starting up (a cold service
 // answered with nothing, a 5xx or not in time, and is being asked again),
@@ -183,7 +186,25 @@ function MeasureByMeasure({ answer, detail, yearLabel, onRetry }) {
   );
 }
 
-function TaxesAndBenefits({ answer, pending, yearLabel }) {
+/**
+ * Which council tax bill the result started from: the household's own, or
+ * the estimate from its council's Band D (or Scotland's average) and band,
+ * for 2026-27, grown to the year by each side's council tax growth.
+ */
+export function councilTaxLine(answer, inputs, yearLabel) {
+  const council = answer.council_tax;
+  if (!council || council.bill === null || council.bill === undefined) return null;
+  const bill = formatGbp(council.bill);
+  const grown = `grown to ${yearLabel} under current law and with the measures`;
+  if (council.basis === "entered") return `Council tax: your ${council.year_label} bill of ${bill}, ${grown}.`;
+  const from =
+    council.basis === "council"
+      ? `${COUNCIL_NAMES.get(inputs?.local_authority) ?? "your council"}'s Band D`
+      : "Scotland's average Band D (choose your council for its own)";
+  return `Council tax: estimated at ${bill} for ${council.year_label} from ${from} and band ${inputs?.council_tax_band ?? ""}, ${grown}. Enter your bill in the form if it differs.`;
+}
+
+function TaxesAndBenefits({ answer, pending, yearLabel, inputs }) {
   const tableRef = useRef(null);
   const title = `Taxes and benefits, ${yearLabel}`;
   const word = (value, change = false) => (pending ? PLACEHOLDER : change ? formatChangeGbp(value) : formatGbp(value));
@@ -244,6 +265,11 @@ function TaxesAndBenefits({ answer, pending, yearLabel }) {
           </tbody>
         </table>
       </div>
+      {councilTaxLine(answer, inputs, yearLabel) && (
+        <p className="household-council-tax-note" data-basis={answer.council_tax.basis}>
+          {councilTaxLine(answer, inputs, yearLabel)}
+        </p>
+      )}
     </ChartCard>
   );
 }
@@ -334,7 +360,7 @@ export default function YourHouseholdResult({ result, placeholder, changed, year
         )}
       </section>
       <section className="report-section charts-grid">
-        <TaxesAndBenefits answer={answer} pending={pending} yearLabel={label} />
+        <TaxesAndBenefits answer={answer} pending={pending} yearLabel={label} inputs={submitted.inputs} />
         <PlaceholderCard
           icon="usersRound"
           title="Where the household sits"

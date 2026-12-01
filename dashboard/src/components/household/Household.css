@@ -2138,3 +2138,11 @@
     animation-duration: 2.4s;
   }
 }
+
+/* Which council tax bill the household's result started from */
+.household-council-tax-note {
+  margin: 12px 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--pe-gray-600);
+}
