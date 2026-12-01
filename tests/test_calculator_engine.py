@@ -100,6 +100,18 @@ def test_the_result_moves_when_a_registry_measure_changes(monkeypatch):
     )
 
 
+def test_a_young_person_in_the_home_leaves_universal_credit_to_claim(
+    monkeypatch,
+):
+    # A lone parent with a 17-year-old at school, and with a 15-year-old:
+    # both claim Universal Credit (the young person is not the claimant)
+    install(monkeypatch)
+    for age in (15, 17):
+        result = answer({**LONE_PARENT_ON_UC, "children": [{"age": age}]})
+        paid = {row["id"]: row for row in result["programmes"]}
+        assert paid["universal_credit"]["baseline"] > 0, age
+
+
 def test_a_household_that_does_not_claim_gets_no_child_payment(monkeypatch):
     install(monkeypatch, scp_measure(45.00))
     claims = answer(LONE_PARENT_ON_UC)
