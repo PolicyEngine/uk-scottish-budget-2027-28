@@ -3,8 +3,8 @@
 The figures come from UKDS-licensed survey microdata, so public files
 carry no record identifiers or weights, and a figure resting on too few
 survey households is withheld (published as null with a reason, never as
-0): a decile or council tax band cell below ``DISCLOSURE_FLOOR``, and a
-Scotland-wide figure below ``HEADLINE_FLOOR``. Both are 3, CD171's absolute
+0): a decile, council tax band or council cell below ``DISCLOSURE_FLOOR``,
+and a Scotland-wide figure below ``HEADLINE_FLOOR``. Both are 3, CD171's absolute
 floor (María's ruling of 29 October 2026), set in one file,
 ``dashboard/src/lib/disclosureFloors.json``, which the pipeline and both
 public-data guards read. The Scotland-wide figures are each measure's cost and the
@@ -15,7 +15,9 @@ which share a survey household (#22). That count is never published
 exactly, since one count can be subtracted from another: a figure shows
 its band (``survey_households``: ``<10``, ``10–29`` or ``30+``, the bands
 ``policyengine.disclosure`` uses). ``n_records`` counts rows and sets
-nothing.
+nothing. Council cells (``council_impact``) key on the 32 codes in
+``dashboard/src/lib/scottishCouncils.json``, the only area codes a public
+file may carry.
 """
 
 import hashlib
@@ -29,6 +31,15 @@ FLOORS_FILE = ROOT / "dashboard" / "src" / "lib" / "disclosureFloors.json"
 _FLOORS = json.loads(FLOORS_FILE.read_text())
 DISCLOSURE_FLOOR = _FLOORS["disclosure_floor"]
 HEADLINE_FLOOR = _FLOORS["headline_floor"]
+# Scotland's 32 councils (ONS codes and names): the one list of area codes a
+# public file may carry. The council table keys on it, and both public-data
+# guards read the same file.
+COUNCILS_FILE = ROOT / "dashboard" / "src" / "lib" / "scottishCouncils.json"
+COUNCILS = tuple(
+    (c["code"], c["name"])
+    for c in json.loads(COUNCILS_FILE.read_text())["councils"]
+)
+COUNCIL_NAMES = dict(COUNCILS)
 BAND_UNDER_10, BAND_10_TO_29, BAND_30_PLUS = "<10", "10–29", "30+"
 # The most survey households a figure in each band can rest on: a shown
 # figure's band must reach its floor.
@@ -50,7 +61,7 @@ HEADLINE_KEYS = (
     "share_paying_more",
     "taxpayers",
 )
-FLOORED_TABLES = ("decile_impact", "council_tax_bands")
+FLOORED_TABLES = ("decile_impact", "council_tax_bands", "council_impact")
 HEADLINE_TABLES = ("winners_losers", "poverty", "scotland_vs_rest_of_uk")
 
 FORBIDDEN_KEYS = frozenset(
@@ -174,6 +185,36 @@ def _floor_problem(where, item, floor, keys):
     return None
 
 
+def council_problems(results: dict) -> list[str]:
+    """Council rows on a code or name not in ``scottishCouncils.json``, and
+    a measure's year without exactly one row for each of the 32 councils
+    (a council missing from the map is never silent)."""
+    problems, seen = [], {}
+    for cell in results.get("council_impact", []):
+        code = cell.get("council_code")
+        where = (
+            f"council_impact {cell.get('measure_id')}/{code}/"
+            f"{cell.get('year')}"
+        )
+        if code not in COUNCIL_NAMES:
+            problems.append(f"{where}: not a council in scottishCouncils.json")
+            continue
+        if cell.get("council_name") != COUNCIL_NAMES[code]:
+            problems.append(
+                f"{where}: named {cell.get('council_name')!r}, not "
+                f"{COUNCIL_NAMES[code]!r}"
+            )
+        key = (cell.get("measure_id"), cell.get("year"))
+        seen.setdefault(key, []).append(code)
+    for (measure_id, year), codes in seen.items():
+        if sorted(codes) != sorted(COUNCIL_NAMES):
+            problems.append(
+                f"council_impact {measure_id}/{year}: {len(codes)} rows, "
+                f"not one for each of the {len(COUNCIL_NAMES)} councils"
+            )
+    return problems
+
+
 def floor_problems(results: dict) -> list[str]:
     """Figures that break their floor: a value with no survey-household
     band (made before #22) or a band under the floor, an exact count, or
@@ -195,7 +236,7 @@ def floor_problems(results: dict) -> list[str]:
             where = "{} cell {}/{}/{}".format(
                 table,
                 cell.get("measure_id"),
-                cell.get("decile", cell.get("band")),
+                cell.get("decile", cell.get("band", cell.get("council_code"))),
                 cell.get("year"),
             )
             checks.append((where, cell, cell_floor, VALUE_KEYS))
@@ -272,12 +313,14 @@ def validate_results(results: dict) -> None:
         "winners_losers",
         "poverty",
         "council_tax_bands",
+        "council_impact",
     ):
         for cell in results.get(table, []):
             if cell.get("measure_id") not in ids:
                 problems.append(
                     f"{table}: unknown measure {cell.get('measure_id')!r}"
                 )
+    problems += council_problems(results)
     problems += floor_problems(results)
     if problems:
         raise PublicationError("; ".join(problems))

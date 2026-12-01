@@ -7,12 +7,15 @@
 // one for decile and council tax band cells, one for Scotland-wide figures,
 // and checkFile and checkFolder take others; a value with no band; an exact
 // survey-household count; or something that is not a band; #22); area
-// codes; a local directory path; a file other than JSON or CSV; or, in
+// codes other than the 32 councils of the reviewed reference-geography file
+// (src/lib/scottishCouncils.json), or a council row (council_code) that is not
+// a figure; a local directory path; a file other than JSON or CSV; or, in
 // results.json, placeholder measures without the placeholder flag and notice.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
+import COUNCIL_LIST from "../src/lib/scottishCouncils.json" with { type: "json" };
 
 // The floors, from the one file the pipeline and scripts/check_public_data.py
 // read: disclosure_floor for decile and council tax band cells, headline_floor
@@ -26,7 +29,10 @@ const BAND_MOST = new Map([
   ["30+", Infinity],
 ]);
 const FORBIDDEN = new Set(["household_id", "person_id", "benunit_id", "household_weight", "person_weight", "benunit_weight", "weight"]);
-const AREA_CODE = /\b(S12|S14|S16|S01|E14|W07|N06)\d{6}\b/;
+const AREA_CODE = /\b(S12|S14|S16|S01|E14|W07|N06)\d{6}\b/g;
+// The only area codes a public file may carry: Scotland's 32 councils.
+const COUNCIL_CODES = new Set(COUNCIL_LIST.councils.map((c) => c.code));
+const COUNCIL_KEY = "council_code";
 // A local directory where a path starts (as in check_public_data.py).
 const LOCAL_PATH =
   /(?:^|[^\w.\-/])(?:~\/|\/Users\/|\/home\/|\/root\/|\/private\/|\/tmp\/|\/var\/folders\/|\/Volumes\/)|file:\/\/|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]/;
@@ -81,6 +87,7 @@ function walk(obj, where, problems, floors) {
     const keys = Object.keys(obj);
     const k = kind(keys, floors);
     if (k) problems.push(...figure((key) => obj[key] ?? null, keys, where, k));
+    else if (keys.includes(COUNCIL_KEY)) problems.push(`${where}: council row that is not a figure`);
   }
 }
 
@@ -133,7 +140,8 @@ function files(root) {
 export function checkFile(file, floors = FLOORS) {
   const problems = [];
   const text = readFileSync(file, "utf8");
-  if (AREA_CODE.test(text)) problems.push(`${file}: area codes present`);
+  const codes = [...new Set(text.match(AREA_CODE) ?? [])].filter((code) => !COUNCIL_CODES.has(code)).sort();
+  if (codes.length) problems.push(`${file}: area codes present (${codes[0]})`);
   if (LOCAL_PATH.test(text)) problems.push(`${file}: a local directory path`);
   if (file.endsWith(".json")) {
     const data = JSON.parse(text);
@@ -148,6 +156,7 @@ export function checkFile(file, floors = FLOORS) {
     const { fields, rows } = parseCsv(text);
     for (const f of fields) if (FORBIDDEN.has(f.toLowerCase())) problems.push(`${file}: column ${f}`);
     const k = kind(fields, floors);
+    if (!k && fields.includes(COUNCIL_KEY)) problems.push(`${file}: council rows that are not figures`);
     if (k) {
       rows.forEach((row, i) => {
         const get = (key) => (row[key] === undefined || row[key] === "" ? null : row[key]);

@@ -1,0 +1,303 @@
+"""Council results: the arithmetic, the floor and the public table, on
+synthetic arrays (no engine, no data)."""
+
+import json
+import types
+
+import numpy as np
+import pytest
+
+from scottish_budget import engine, fingerprint
+from scottish_budget.councils import CouncilError, council_cells
+from scottish_budget.national import PARTNER
+from scottish_budget.pipeline import placeholder_results
+from scottish_budget.publication import (
+    COUNCIL_NAMES,
+    COUNCILS,
+    validate_results,
+)
+from scottish_budget.years import POLICY_YEARS
+
+CODES = [code for code, _ in COUNCILS]
+FLOOR_REASON = "fewer than 3 survey households"
+
+
+def _frame(per_council=10, change=0.0, sources=None, drop=()):
+    """Households in every council, ``per_council`` each, each its own
+    survey household unless ``sources`` says otherwise. Councils in
+    ``drop`` have none."""
+    council = np.array(
+        [
+            code
+            for code in CODES
+            if code not in drop
+            for _ in range(per_council)
+        ]
+    )
+    n = len(council)
+    return {
+        "household_id": np.arange(n),
+        "household_weight": np.full(n, 100.0),
+        "household_net_income": np.full(n, 30_000.0) + change,
+        "survey_household": np.arange(n) if sources is None else sources,
+        "council": council,
+    }
+
+
+def _years(make):
+    return {year: make() for year in POLICY_YEARS}
+
+
+def _cells(base, reform, year=POLICY_YEARS[0]):
+    cells = council_cells("m", base, reform)
+    return {c["council_code"]: c for c in cells if c["year"] == year}
+
+
+def test_every_council_gets_its_average_and_percent_change():
+    cells = council_cells(
+        "m", _years(_frame), _years(lambda: _frame(change=10.0))
+    )
+    assert len(cells) == len(COUNCILS) * len(POLICY_YEARS) == 64
+    for c in cells:
+        assert c["council_name"] == COUNCIL_NAMES[c["council_code"]]
+        assert c["avg_change_gbp"] == 10.0
+        # £10 on £30,000 of net income.
+        assert c["pct_change"] == round(100 * 10 / 30_000, 3)
+        # Ten survey households: a band, never the count.
+        assert c["survey_households"] == "10–29"
+        assert "n_survey_households" not in c
+
+
+def test_a_council_with_two_movers_is_withheld_with_a_partner():
+    """Councils add up to Scotland's change, so the council with two
+    movers takes the shown council with the fewest movers with it."""
+    base = _years(_frame)
+    reform = _years(lambda: _frame(change=10.0))
+    first, second = CODES[0], CODES[1]
+    for frame in reform.values():
+        frame["household_net_income"][2:10] -= 10.0  # first: two move
+        frame["household_net_income"][13:20] -= 10.0  # second: three move
+    cells = _cells(base, reform)
+    assert cells[first]["withheld"] == FLOOR_REASON
+    assert cells[first]["avg_change_gbp"] is None
+    assert cells[first]["survey_households"] is None
+    assert cells[second]["withheld"] == PARTNER
+    shown = [c for code, c in cells.items() if code not in (first, second)]
+    assert all(c["avg_change_gbp"] == 10.0 for c in shown)
+
+
+def test_a_survey_household_reused_in_two_withheld_councils_counts_once():
+    """Two councils each have two movers. When they are the same two
+    survey households, the withheld councils rest on two together, so a
+    partner goes too; when they are four, no partner is needed."""
+    first, second = CODES[0], CODES[1]
+
+    def frames(shared):
+        base = _years(_frame)
+        reform = _years(lambda: _frame(change=10.0))
+        for year in POLICY_YEARS:
+            # Only rows 0-1 and 10-11 move in the first two councils.
+            reform[year]["household_net_income"][2:10] -= 10.0
+            reform[year]["household_net_income"][12:20] -= 10.0
+            if shared:
+                for frame in (base[year], reform[year]):
+                    frame["survey_household"] = frame[
+                        "survey_household"
+                    ].copy()
+                    frame["survey_household"][[10, 11]] = [0, 1]
+        return base, reform
+
+    cells = _cells(*frames(shared=True))
+    assert cells[first]["withheld"] == FLOOR_REASON
+    assert cells[second]["withheld"] == FLOOR_REASON
+    partners = [c for c in cells.values() if c.get("withheld") == PARTNER]
+    assert len(partners) == 1
+    cells = _cells(*frames(shared=False))
+    assert not [c for c in cells.values() if c.get("withheld") == PARTNER]
+
+
+def test_a_council_with_no_households_is_withheld_never_zero():
+    empty = CODES[5]
+    base = _years(lambda: _frame(drop=(empty,)))
+    reform = _years(lambda: _frame(change=10.0, drop=(empty,)))
+    cells = _cells(base, reform)
+    assert len(cells) == 32
+    assert cells[empty]["withheld"] == FLOOR_REASON
+    assert cells[empty]["avg_change_gbp"] is None
+
+
+def test_changes_of_pennies_are_not_support():
+    """Two survey households gain £500 and the rest of the council £0.004:
+    the council rests on the two and is withheld."""
+    base = _years(_frame)
+    reform = _years(lambda: _frame(change=0.004))
+    for frame in reform.values():
+        frame["household_net_income"][[0, 1]] += 500.0
+    cells = _cells(base, reform)
+    assert cells[CODES[0]]["withheld"] == FLOOR_REASON
+
+
+def test_a_measure_moving_nobody_shows_zero_on_every_household():
+    cells = _cells(_years(_frame), _years(_frame))
+    assert all(c["avg_change_gbp"] == 0.0 for c in cells.values())
+    assert all(c["survey_households"] == "10–29" for c in cells.values())
+
+
+def test_an_unknown_council_or_other_households_are_refused():
+    base = _years(_frame)
+    reform = _years(lambda: _frame(change=1.0))
+    base[POLICY_YEARS[0]]["council"] = np.where(
+        base[POLICY_YEARS[0]]["council"] == CODES[0],
+        "S12000001",
+        base[POLICY_YEARS[0]]["council"],
+    )
+    with pytest.raises(CouncilError, match="S12000001"):
+        council_cells("m", base, reform)
+    base = _years(_frame)
+    reform[POLICY_YEARS[0]]["household_id"] = reform[POLICY_YEARS[0]][
+        "household_id"
+    ][::-1]
+    with pytest.raises(CouncilError, match="other households"):
+        council_cells("m", base, reform)
+
+
+def test_the_council_list_is_scotlands_32():
+    assert len(COUNCILS) == 32 == len(set(CODES))
+    assert all(code.startswith("S12") and len(code) == 9 for code in CODES)
+    assert len(set(COUNCIL_NAMES.values())) == 32
+
+
+def _valid(cells):
+    results = placeholder_results()
+    results["council_impact"] = cells
+    validate_results(results)
+
+
+def test_validation_checks_council_codes_names_and_coverage(template):
+    good = placeholder_results()["council_impact"]
+    _valid(good)
+    wrong = [dict(c) for c in good]
+    wrong[0]["council_code"] = "S16000100"
+    with pytest.raises(Exception, match="not a council in"):
+        _valid(wrong)
+    renamed = [dict(c) for c in good]
+    renamed[0]["council_name"] = "Edinburgh"
+    with pytest.raises(Exception, match="named 'Edinburgh'"):
+        _valid(renamed)
+    with pytest.raises(Exception, match="not one for each of the 32"):
+        _valid(good[1:])
+    counted = [dict(c) for c in good]
+    counted[0]["n_survey_households"] = 40
+    with pytest.raises(Exception, match="exact survey-household count"):
+        _valid(counted)
+
+
+def test_the_placeholder_has_a_council_table_to_build_against(template):
+    cells = placeholder_results()["council_impact"]
+    sets = {(c["measure_id"], c["year"]) for c in cells}
+    assert ("package", POLICY_YEARS[0]) in sets
+    assert len(cells) == 32 * len(sets)
+    assert any(c.get("withheld") for c in cells)
+    assert all("n_records" not in c for c in cells)
+
+
+def test_council_code_and_list_are_read_with_the_pipeline(
+    monkeypatch, tmp_path
+):
+    from scottish_budget import publication
+
+    assert "scottish_budget.councils" in fingerprint.PIPELINE_MODULES
+    before = fingerprint.pipeline_fingerprint()
+    other = tmp_path / "scottishCouncils.json"
+    body = json.loads(publication.COUNCILS_FILE.read_text())
+    body["councils"][0]["name"] = "Somewhere else"
+    other.write_text(json.dumps(body))
+    monkeypatch.setattr(publication, "COUNCILS_FILE", other)
+    assert fingerprint.pipeline_fingerprint() != before
+
+
+def test_council_codes_follow_the_simulation_order(monkeypatch, tmp_path):
+    table = (
+        np.array([10, 11, 12]),
+        np.array(["S12000036", "S12000049", "S12000023"]),
+    )
+    monkeypatch.setattr(engine, "council_table", lambda path: table)
+
+    def sim_with(ids):
+        return types.SimpleNamespace(
+            scottish_budget_dataset_file=tmp_path / "rows.h5",
+            calculate=lambda name, year: types.SimpleNamespace(
+                values=np.array(ids)
+            ),
+        )
+
+    found = engine.council_codes(sim_with([12, 10]), 2027)
+    assert list(found) == ["S12000023", "S12000036"]
+    with pytest.raises(engine.DatasetMismatch, match="missing"):
+        engine.council_codes(sim_with([10, 14]), 2027)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["generate", "--councils"],
+        [
+            "generate",
+            "--councils",
+            "--reforms",
+            "scp_increase",
+            "--package",
+            "final",
+        ],
+        ["generate", "--councils", "--placeholder"],
+        [
+            "generate",
+            "--councils",
+            "--reforms",
+            "scp_increase",
+            "--dataset",
+            "x.h5",
+        ],
+    ],
+)
+def test_council_runs_take_one_measure_or_the_package(argv, capsys):
+    from scottish_budget import cli
+
+    assert cli.main(argv) == 2
+    assert (
+        "--councils runs on the pinned local-area file"
+        in capsys.readouterr().err
+    )
+
+
+def test_an_unknown_measure_by_council_is_one_line(capsys):
+    from scottish_budget import cli
+
+    assert cli.main(["generate", "--councils", "--reforms", "nope"]) == 2
+    assert capsys.readouterr().err == "error: no measure 'nope'\n"
+
+
+def test_the_council_check_shows_bands_and_reasons_never_counts(template):
+    from scottish_budget.council_check import council_check
+
+    results = placeholder_results()
+    cells = results["council_impact"]
+    first = (cells[0]["measure_id"], cells[0]["year"])
+    for i, c in enumerate(cells):
+        if (c["measure_id"], c["year"]) == first and c[
+            "council_code"
+        ] == CODES[1]:
+            cells[i] = {
+                **c,
+                "avg_change_gbp": None,
+                "pct_change": None,
+                "survey_households": None,
+                "withheld": PARTNER,
+            }
+    text = council_check(results)
+    assert all(name in text for name in COUNCIL_NAMES.values())
+    assert "withheld (partner)" in text
+    assert "withheld (under the floor)" in text
+    assert "n_survey_households" not in text and "n_records" not in text
+    empty = council_check({"meta": {}, "council_impact": []})
+    assert "No council cells" in empty

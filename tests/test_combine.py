@@ -658,3 +658,168 @@ def test_an_unknown_measure_is_one_line(capsys):
 
     assert cli.main(["generate", "--reforms", "no_such_measure"]) == 2
     assert capsys.readouterr().err == "error: no measure 'no_such_measure'\n"
+
+
+# --- Council partials (partials/councils/) ---------------------------------
+
+
+def _council_partial(measure_id, measures=None):
+    from scottish_budget.data_build import LOCAL_AREA
+    from scottish_budget.publication import COUNCILS
+
+    if measure_id == "package":
+        fingerprint = pipeline.package_fingerprint(
+            [pipeline.measure(i) for i in measures]
+        )
+    else:
+        fingerprint = _fingerprint(measure_id)
+    partial = {
+        "measure_id": measure_id,
+        "fingerprint": fingerprint,
+        "council_impact": [
+            {
+                "measure_id": measure_id,
+                "year": y,
+                "council_code": code,
+                "council_name": name,
+                "avg_change_gbp": 12.0,
+                "pct_change": 0.03,
+                "n_records": 400,
+                "survey_households": "30+",
+            }
+            for y in POLICY_YEARS
+            for code, name in COUNCILS
+        ],
+        "versions": _partial(measure_id)["versions"],
+        "provenance": {
+            "runtime_dataset": LOCAL_AREA.id,
+            "runtime_dataset_revision": LOCAL_AREA.revision,
+            "runtime_dataset_sha256": LOCAL_AREA.sha256,
+        },
+    }
+    if measures is not None:
+        partial["measures"] = measures
+    return partial
+
+
+def _write_council(day, partial):
+    folder = day / pipeline.COUNCIL_FOLDER
+    folder.mkdir(exist_ok=True)
+    (folder / f"{partial['measure_id']}.json").write_text(json.dumps(partial))
+
+
+def test_without_council_runs_the_council_table_is_empty(day):
+    results, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert results["council_impact"] == []
+    assert results["meta"]["local_area_dataset"] is None
+    assert receipt["council_runs"]["without_council_results"] == [
+        "starter_basic_thresholds",
+        "scp_increase",
+    ]
+
+
+def test_council_cells_join_the_file(day):
+    from scottish_budget.data_build import LOCAL_AREA
+
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        _write_council(day, _council_partial(measure_id))
+    _write_council(
+        day,
+        _council_partial(
+            "package", ["starter_basic_thresholds", "scp_increase"]
+        ),
+    )
+    results, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    validate_results(results)
+    cells = results["council_impact"]
+    assert len(cells) == 3 * 32 * len(POLICY_YEARS)
+    assert {c["measure_id"] for c in cells} == {
+        "starter_basic_thresholds",
+        "scp_increase",
+        "package",
+    }
+    # Row counts stay in the partials.
+    assert all("n_records" not in c for c in cells)
+    assert results["meta"]["local_area_dataset"] == LOCAL_AREA.id
+    assert results["meta"]["local_area_dataset_sha256"] == LOCAL_AREA.sha256
+    assert receipt["council_runs"]["package"] is True
+    assert receipt["council_runs"]["without_council_results"] == []
+
+
+def test_a_measure_without_a_council_run_has_no_council_cells(day):
+    _write_council(day, _council_partial("scp_increase"))
+    results, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert {c["measure_id"] for c in results["council_impact"]} == {
+        "scp_increase"
+    }
+    assert receipt["council_runs"]["without_council_results"] == [
+        "starter_basic_thresholds"
+    ]
+
+
+def test_the_final_file_shows_signed_off_measures_by_council_only(day):
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        _write_council(day, _council_partial(measure_id))
+    results, _ = pipeline.combine(out_dir=day, with_households=False)
+    assert {c["measure_id"] for c in results["council_impact"]} == {
+        "starter_basic_thresholds"
+    }
+
+
+def test_a_council_partial_from_before_a_correction_is_refused(
+    day, monkeypatch
+):
+    _write_council(day, _council_partial("scp_increase"))
+    _correct(monkeypatch, "scp_increase")
+    (day / "scp_increase.json").write_text(
+        json.dumps(_partial("scp_increase"))
+    )
+    with pytest.raises(pipeline.CombineError, match="councils/scp_increase"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_council_partials_under_other_rules_are_refused(day, monkeypatch):
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        _write_council(day, _council_partial(measure_id))
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        partial = _partial(measure_id)
+        partial["fingerprint"] = {**partial["fingerprint"], "pipeline": "x"}
+        (day / f"{measure_id}.json").write_text(json.dumps(partial))
+    monkeypatch.setattr(pipeline, "pipeline_fingerprint", lambda: "x")
+    with pytest.raises(pipeline.CombineError, match="council partials"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_a_council_partial_off_the_local_area_pin_is_refused(day):
+    other = _council_partial("scp_increase")
+    other["provenance"]["runtime_dataset_sha256"] = "0" * 64
+    _write_council(day, other)
+    with pytest.raises(pipeline.CombineError, match="local-area build"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    other = _council_partial("scp_increase")
+    other["versions"]["policyengine-uk"] = "2.177.7"
+    _write_council(day, other)
+    with pytest.raises(pipeline.CombineError, match="2.177.7"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_a_council_package_over_other_measures_is_refused(day):
+    _write_council(
+        day, _council_partial("package", ["starter_basic_thresholds"])
+    )
+    with pytest.raises(pipeline.CombineError, match="council package run"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_council_partials_for_unknown_measures_are_refused(day):
+    partial = _council_partial("scp_increase")
+    partial["measure_id"] = "no_such_measure"
+    _write_council(day, partial)
+    with pytest.raises(pipeline.CombineError, match="no_such_measure"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)

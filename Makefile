@@ -10,7 +10,7 @@ LOCK = until ( set -C; echo "$$$$ scottish-budget-$@" > $(HEAVY_LOCK) ) 2>/dev/n
 	trap '[ "$$(cut -d" " -f1 $(HEAVY_LOCK) 2>/dev/null)" = "$$$$" ] && rm -f $(HEAVY_LOCK)' EXIT; \
 	until [ "$$(vm_stat | awk '/page size of/ {p=$$8} /Pages free/ {f=$$3} /Pages inactive/ {i=$$3} END {print int((f+i)*p/1e9)}')" -ge $(MIN_FREE_GB) ]; do sleep 30; done;
 
-.PHONY: help install test engine-test lint format placeholder fixtures measures package combine build smoke
+.PHONY: help install test engine-test lint format placeholder fixtures measures package councils council-package combine build smoke
 
 help:
 	@echo "install      uv and bun dependencies (with the model extra)"
@@ -22,6 +22,8 @@ help:
 	@echo "fixtures     regenerate data_inputs/household_fixtures/"
 	@echo "measures     IDS=\"a b\": one heavy run per measure, under the lock"
 	@echo "package      MODE=provisional|final: the package run, under the lock"
+	@echo "councils     IDS=\"a b\": each measure by council, one run each, under the lock"
+	@echo "council-package MODE=provisional|final: the package by council, under the lock"
 	@echo "combine      partials into results.json (PROVISIONAL=1 for G2; OFFICIAL=csv after a correction)"
 	@echo "build        production build of the page, under the lock"
 	@echo "smoke        check a served build (start it first)"
@@ -57,6 +59,14 @@ measures:
 
 package:
 	$(LOCK) uv run --extra model scottish-budget generate --package $(or $(MODE),provisional)
+
+councils:
+	@for id in $(IDS); do \
+	  ( $(LOCK) uv run --extra model scottish-budget generate --councils --reforms $$id ) || exit 1; \
+	done
+
+council-package:
+	$(LOCK) uv run --extra model scottish-budget generate --councils --package $(or $(MODE),provisional)
 
 combine:
 	uv run --extra model scottish-budget combine $(if $(PROVISIONAL),--provisional,) $(if $(OFFICIAL),--official $(OFFICIAL),)

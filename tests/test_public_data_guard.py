@@ -21,7 +21,9 @@ def test_guard_catches_ids_a_missing_band_and_area_codes(tmp_path):
                 "rows": [
                     {"person_id": 1},
                     {"avg_change_gbp": 3.0, "n_records": 40},
-                    {"code": "S12000033"},
+                    # A council's code is allowed (scottishCouncils.json);
+                    # a Scottish Parliament constituency's is not.
+                    {"code": "S16000100"},
                 ]
             }
         )

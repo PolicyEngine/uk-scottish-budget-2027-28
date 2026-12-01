@@ -15,8 +15,10 @@ microdata. This fails if any file under dashboard/public/data:
    (``n_records``), several of which share one (#22). Any value key makes
    an item a figure;
 3. carries area codes (Scottish council S12, Scottish Parliament S16,
-   UK constituency S14/E14/W07/N06, data zone S01), which would need a
-   reviewed reference-geography file first;
+   UK constituency S14/E14/W07/N06, data zone S01) other than the 32
+   council codes of the reviewed reference-geography file,
+   ``dashboard/src/lib/scottishCouncils.json``, or a row keyed on a
+   council (``council_code``) that is not a figure with a band;
 4. is not JSON or CSV.
 
 Usage: python scripts/check_public_data.py [folder]
@@ -35,8 +37,21 @@ FLOORS = json.loads(
         / "dashboard/src/lib/disclosureFloors.json"
     ).read_text()
 )
-FLOOR = FLOORS["disclosure_floor"]  # decile and council tax band cells
+FLOOR = FLOORS["disclosure_floor"]  # decile, band and council cells
 HEADLINE_FLOOR = FLOORS["headline_floor"]  # Scotland-wide figures
+# The only area codes a public file may carry: Scotland's 32 councils, from
+# the reviewed reference-geography file the pipeline and the JavaScript twin
+# read.
+COUNCIL_CODES = frozenset(
+    c["code"]
+    for c in json.loads(
+        (
+            Path(__file__).resolve().parents[1]
+            / "dashboard/src/lib/scottishCouncils.json"
+        ).read_text()
+    )["councils"]
+)
+COUNCIL_KEY = "council_code"
 # The bands a figure's survey households are published in (an exact count
 # never is), with the most a figure in each can rest on: a shown figure's
 # band must reach its floor.
@@ -120,6 +135,8 @@ def _walk(obj, where, problems, floors):
         kind = _kind(obj, floors)
         if kind:
             problems += _figure(obj.get, obj, where, kind)
+        elif COUNCIL_KEY in obj:
+            problems.append(f"{where}: council row that is not a figure")
     elif isinstance(obj, list):
         for i, value in enumerate(obj):
             _walk(value, f"{where}[{i}]", problems, floors)
@@ -131,8 +148,9 @@ def check_file(path: Path, floors=None) -> list[str]:
     floors = floors or FLOORS
     problems = []
     text = path.read_text(encoding="utf-8")
-    if AREA_CODE.search(text):
-        problems.append(f"{path}: area codes present")
+    codes = {m.group(0) for m in AREA_CODE.finditer(text)} - COUNCIL_CODES
+    if codes:
+        problems.append(f"{path}: area codes present ({min(codes)})")
     if LOCAL_PATH.search(text):
         problems.append(f"{path}: a local directory path")
     if path.suffix == ".json":
@@ -144,6 +162,8 @@ def check_file(path: Path, floors=None) -> list[str]:
                 problems.append(f"{path}: column {field}")
         fields = reader.fieldnames or []
         kind = _kind(fields, floors)
+        if not kind and COUNCIL_KEY in fields:
+            problems.append(f"{path}: council rows that are not figures")
         for i, row in enumerate(reader if kind else []):
             problems += _figure(
                 lambda key, row=row: row.get(key) or None,

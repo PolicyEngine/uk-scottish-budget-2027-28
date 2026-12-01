@@ -23,14 +23,17 @@ class DataLimit:
 
 DATA_LIMITS: tuple[DataLimit, ...] = (
     DataLimit(
-        id="no_local_geography",
-        inputs=("local_authority", "constituency"),
+        id="council_results_reweight_scotland",
+        inputs=("local_authority", "council_tax"),
         reason=(
-            "Results are for Scotland as a whole. The national Microcosm "
-            "file has no geography below region; the bundle's local-area "
-            "file has all 32 Scottish councils, but its fit to income tax "
-            "by council is not yet checked, so council results are not "
-            "shown."
+            "Council results come from the bundle's local-area file, which "
+            "reweights the Scottish sample to each council. Checked on 1 "
+            "December 2026, differences between councils come out narrower "
+            "than in official figures (by about 30% for income tax per "
+            "taxpayer), and council tax follows each survey household's "
+            "reported bill rather than its council's charge. Na h-Eileanan "
+            "Siar, Orkney and Shetland rest on fewer survey households than "
+            "the build's own support floor."
         ),
         issue=8,
         blocks=False,

@@ -121,6 +121,42 @@
       "file": "a.csv",
       "content": "household_id,value\n1,2\n",
       "problems": ["column household_id", "row 0.value: value with no survey-household band"]
+    },
+    {
+      "name": "council cells on listed council codes",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "package", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}, {"measure_id": "package", "year": 2027, "council_code": "S12000023", "council_name": "Orkney Islands", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
+      "problems": []
+    },
+    {
+      "name": "a council cell with no band",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "package", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031}]},
+      "problems": ["avg_change_gbp: value with no survey-household band"]
+    },
+    {
+      "name": "a council row that is not a figure",
+      "file": "a.json",
+      "content": {"rows": [{"council_code": "S12000036", "mean_income": 40000}]},
+      "problems": ["council row that is not a figure"]
+    },
+    {
+      "name": "an S12 code not in the council list",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "package", "year": 2027, "council_code": "S12000001", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
+      "problems": ["area codes present (S12000001)"]
+    },
+    {
+      "name": "a Scottish Parliament constituency code beside a council",
+      "file": "a.json",
+      "content": {"council_impact": [{"measure_id": "package", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}], "note": "S16000100"},
+      "problems": ["area codes present (S16000100)"]
+    },
+    {
+      "name": "a CSV of council rows that are not figures",
+      "file": "a.csv",
+      "content": "council_code,mean_income\nS12000036,40000\n",
+      "problems": ["council rows that are not figures"]
     }
   ]
 }
