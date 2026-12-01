@@ -339,7 +339,13 @@ def _child(child: Child, year: str) -> dict:
 def household_situation(answers: HouseholdAnswers, year: int) -> dict:
     """The household as a policyengine-uk situation in Scotland for one
     year, with its take-up applied (``household.not_claiming``): one
-    benefit unit, the head, the partner if any, then the children."""
+    benefit unit, the head, the partner if any, then the children.
+
+    The head and the partner are the benefit unit's claimant and partner
+    (``is_claimant_or_partner``), set for them as the engine would infer
+    it. A value set for some people makes the engine take its default,
+    False, for everyone left unset: a 16- to 19-year-old's False alone
+    would leave the unit with no claimant, and no Universal Credit."""
     from scottish_budget.household import not_claiming
 
     y = str(year)
@@ -347,6 +353,7 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
         "head": _person(
             y,
             age=answers.age,
+            is_claimant_or_partner=True,
             employment_income=answers.employment_income,
             self_employment_income=answers.self_employment_income,
             savings_interest_income=answers.savings_interest_income,
@@ -362,6 +369,7 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
         people["partner"] = _person(
             y,
             age=answers.partner_age,
+            is_claimant_or_partner=True,
             employment_income=answers.partner_employment_income,
         )
     for index, child in enumerate(answers.children, start=1):
