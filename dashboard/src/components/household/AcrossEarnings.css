@@ -9,7 +9,7 @@
 }
 
 /* Said above the pair when the answer has no breakdown by tax and benefit */
-.single-year-quiet.across-earnings-no-parts {
+p.single-year-quiet.across-earnings-no-parts {
   margin: 0 0 16px;
   font-size: var(--fs-small);
   line-height: 1.55;

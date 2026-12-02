@@ -195,12 +195,13 @@ export function RowLegend({ items }) {
  * @param {Object} props.sweep - answer.sweep
  * @param {number|null} props.salary - The first adult's salary, in the year
  * @param {string} props.yearLabel - "2027-28"
- * @param {string|null} [props.name] - The household's name, for its downloads (an example's)
+ * @param {string} [props.name] - What its files are named after: an example's id, or "your-household"
+ * @param {{id: string, label: string}|null} [props.example] - A chosen example, which the files' titles name
  * @param {Object} [props.sync] - Shared with the marginal rate card beside
  *   it (AcrossEarnings): { view, setView, hidden (component keys switched
  *   off), setHidden, hover: {income, card} | null, setHover }
  */
-export default function EarningsChart({ sweep, salary, yearLabel, name = null, sync = null }) {
+export default function EarningsChart({ sweep, salary, yearLabel, name = "your-household", example = null, sync = null }) {
   const [ownView, setOwnView] = useState("after");
   const view = sync?.view ?? ownView;
   const setView = sync?.setView ?? setOwnView;
@@ -231,9 +232,9 @@ export default function EarningsChart({ sweep, salary, yearLabel, name = null, s
   const setFocus = sync?.setFocus ?? setOwnFocus;
   const width = measured > 0 ? measured : narrow ? 358 : 560;
   const title = `Household net income, ${yearLabel}`;
-  // The file and image name the view shown, and an example by its name
+  // The file and image name the view shown, and an example
   const viewTitle = isChange ? `Net income change, ${yearLabel}` : title;
-  const fileTitle = name ? `${viewTitle}: ${name}` : viewTitle;
+  const fileTitle = example ? `${viewTitle}: ${example.label}` : viewTitle;
 
   const points = useMemo(() => sweepPoints(sweep), [sweep]);
   const netParts = isBoth ? null : (sweep.netParts ?? null);
@@ -401,7 +402,7 @@ export default function EarningsChart({ sweep, salary, yearLabel, name = null, s
   }));
   const download = {
     chartRef,
-    name: `${isChange ? "net-income-change" : `household-net-income-${view}`}-${yearLabel}`,
+    name: `${name}-${isChange ? "net-income-change" : `net-income-${view}`}-${yearLabel}`,
     exportOptions: {
       title: fileTitle,
       description: isChange

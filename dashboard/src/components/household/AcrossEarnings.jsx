@@ -24,21 +24,20 @@ const RATE_DESCRIPTION = "The share of each extra pound of earnings that taxes a
  * @param {Object|null} props.sweep - answer.sweep
  * @param {number|null} props.salary - answer.salaryUsed
  * @param {string} props.yearLabel - "2027-28"
- * @param {string|null} [props.name] - An example's name, for the downloads
- * @param {boolean} [props.pending] - The pre-release file: an answer with no sweep gets one on the day
+ * @param {string} [props.name] - What its files are named after: an example's id, or "your-household"
+ * @param {{id: string, label: string}|null} [props.example] - A chosen example, which the files' titles name
  */
-export default function AcrossEarnings({ sweep, salary, yearLabel, name = null, pending = false }) {
+export default function AcrossEarnings({ sweep, salary, yearLabel, name = "your-household", example = null }) {
   if (!sweep) {
-    const kind = pending ? "pending" : "not-available";
     return (
       <div className="charts-grid">
-        <PlaceholderCard icon="trend" kind={kind} title={`Household net income, ${yearLabel}`} description={NET_DESCRIPTION} />
-        <PlaceholderCard icon="percent" kind={kind} title={`Marginal tax rate across earnings, ${yearLabel}`} description={RATE_DESCRIPTION} />
+        <PlaceholderCard icon="trend" title={`Household net income, ${yearLabel}`} description={NET_DESCRIPTION} />
+        <PlaceholderCard icon="percent" title={`Marginal tax rate across earnings, ${yearLabel}`} description={RATE_DESCRIPTION} />
       </div>
     );
   }
   // Its own view and chips for each example
-  return <EarningsPair key={name} sweep={sweep} salary={salary ?? sweep.own?.income ?? null} yearLabel={yearLabel} name={name} />;
+  return <EarningsPair key={name} sweep={sweep} salary={salary ?? sweep.own?.income ?? null} yearLabel={yearLabel} name={name} example={example} />;
 }
 
 /**
@@ -49,7 +48,7 @@ export default function AcrossEarnings({ sweep, salary, yearLabel, name = null, 
  * brings it forward on both), and the salary hovered on one marked on the
  * other.
  */
-function EarningsPair({ sweep, salary, yearLabel, name }) {
+function EarningsPair({ sweep, salary, yearLabel, name, example }) {
   const narrow = useNarrowViewport();
   const [view, setView] = useState("after");
   const [hidden, setHidden] = useState([]);
@@ -108,8 +107,8 @@ function EarningsPair({ sweep, salary, yearLabel, name }) {
         </p>
       )}
       <div className="charts-grid single-year-chart-pair" data-testid="across-earnings">
-        <EarningsChart sweep={sweep} salary={salary} yearLabel={yearLabel} name={name} sync={sync} />
-        <MarginalRateChart sweep={sweep} salary={salary} yearLabel={yearLabel} name={name} sync={sync} />
+        <EarningsChart sweep={sweep} salary={salary} yearLabel={yearLabel} name={name} example={example} sync={sync} />
+        <MarginalRateChart sweep={sweep} salary={salary} yearLabel={yearLabel} name={name} example={example} sync={sync} />
       </div>
     </>
   );

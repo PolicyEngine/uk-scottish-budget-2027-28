@@ -177,7 +177,7 @@ describe("EarningsChart", () => {
   it("names an example in its downloads, never in its heading", async () => {
     const blobs = [];
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (blob) => (blobs.push(blob), "blob:x"), revokeObjectURL: () => {} }));
-    render(<EarningsChart sweep={stackedSweep} salary={35000} yearLabel="2027-28" name="Single adult, test" />);
+    render(<EarningsChart sweep={stackedSweep} salary={35000} yearLabel="2027-28" name="single_test" example={{ id: "single_test", label: "Single adult, test" }} />);
     expect(screen.getByRole("heading", { name: "Household net income, 2027-28" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Download chart: Household net income, 2027-28" }));
     fireEvent.click(screen.getByRole("button", { name: /CSV/ }));

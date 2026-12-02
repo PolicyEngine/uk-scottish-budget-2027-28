@@ -164,9 +164,9 @@ export function RateTooltip({ yearLabel, parts, view, focusPart = null, ...props
  * Autumn Budget 2026 dashboard (components/personal/MarginalRateChart.jsx
  * there), on Recharts 3, less its caveat on one UK measure.
  *
- * @param {Object} props - As EarningsChart's: sweep, salary, yearLabel, name, sync
+ * @param {Object} props - As EarningsChart's: sweep, salary, yearLabel, name, example, sync
  */
-export default function MarginalRateChart({ sweep, salary, yearLabel, name = null, sync = null }) {
+export default function MarginalRateChart({ sweep, salary, yearLabel, name = "your-household", example = null, sync = null }) {
   const narrow = useNarrowViewport();
   const chartRef = useRef(null);
   // The view and the components switched off are shared with the net
@@ -238,7 +238,7 @@ export default function MarginalRateChart({ sweep, salary, yearLabel, name = nul
   const [pointer, setPointer] = useState(null);
   const title = `Marginal tax rate across earnings, ${yearLabel}`;
   // The files name an example
-  const fileTitle = name ? `${title}: ${name}` : title;
+  const fileTitle = example ? `${title}: ${example.label}` : title;
   const { domain: xDomain, ticks: xTicks } = sweepAxis(sweep.max);
   // The answer's own rates at your salary, else the step that holds it
   const own = sweep.own;
@@ -348,7 +348,7 @@ export default function MarginalRateChart({ sweep, salary, yearLabel, name = nul
   const csvRows = rates.map((rate, i) => ({ ...rate, ...(breakdown?.after[i] ?? {}) }));
   const download = {
     chartRef,
-    name: `marginal-tax-rate-${yearLabel}`,
+    name: `${name}-marginal-tax-rate-${yearLabel}`,
     exportOptions: {
       title: fileTitle,
       description: rateExportDescription(view, Boolean(parts), yearLabel),

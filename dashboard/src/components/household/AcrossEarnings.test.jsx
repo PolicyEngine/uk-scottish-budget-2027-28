@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { cloneElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AcrossEarnings from "./AcrossEarnings";
-import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
+import { NOT_AVAILABLE } from "../NotAvailable";
 import { bareSweep, chooseOption, familySweep, optionsLabel } from "./acrossEarningsFixture";
 
 // happy-dom lays nothing out, so a ResponsiveContainer measures 0 wide and
@@ -191,9 +191,9 @@ describe("the two Across earnings cards", () => {
   });
 
   it("start again for each example, with its own view and chips", () => {
-    const { container, rerender } = show(familySweep(), { name: "One" });
+    const { container, rerender } = show(familySweep(), { name: "one" });
     chooseOption(cards(container)[0], "Change");
-    rerender(<AcrossEarnings sweep={familySweep(30000)} salary={30000} yearLabel="2027-28" name="Two" />);
+    rerender(<AcrossEarnings sweep={familySweep(30000)} salary={30000} yearLabel="2027-28" name="two" />);
     expect(optionsLabel(cards(container)[0])).toBe("With the policies");
     expect(optionsLabel(cards(container)[1])).toBe("With the policies");
   });
@@ -211,9 +211,5 @@ describe("the two Across earnings cards", () => {
     expect(screen.getByRole("heading", { name: "Marginal tax rate across earnings, 2027-28" })).toBeTruthy();
     for (const panel of screen.getAllByTestId("not-available")) expect(panel.textContent).toBe(NOT_AVAILABLE);
     expect(screen.getAllByTestId("not-available")).toHaveLength(2);
-    cleanup();
-    // On the pre-release file it comes on the day
-    show(null, { pending: true });
-    expect(screen.getAllByTestId("pending-panel").map((panel) => panel.textContent)).toEqual([PENDING, PENDING]);
   });
 });

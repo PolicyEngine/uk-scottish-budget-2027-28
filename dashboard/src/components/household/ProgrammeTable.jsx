@@ -108,9 +108,8 @@ export function breakdownSentence(groups) {
  * @param {"ready"|"loading"|"error"} [props.splitStatus]
  * @param {string} props.yearLabel - "2027-28"
  * @param {{id: string, label: string}|null} [props.example] - A chosen example; null for the visitor's own
- * @param {boolean} [props.pending] - The pre-release file: an answer with no breakdown gets one on the day
  */
-export default function ProgrammeTable({ pending = false, ...props }) {
+export default function ProgrammeTable(props) {
   // Each example opens on its own Summary
   if (props.answer?.programmes) return <Breakdown key={props.example?.id} {...props} />;
   // An answer with no breakdown (an older file): the card, which says so
@@ -118,7 +117,6 @@ export default function ProgrammeTable({ pending = false, ...props }) {
     <div className="charts-grid">
       <PlaceholderCard
         icon="layers"
-        kind={pending ? "pending" : "not-available"}
         title={titleFor(props.yearLabel)}
         description="Market income, taxes and benefits under current law and with the policies."
       />
