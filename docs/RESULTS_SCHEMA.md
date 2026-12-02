@@ -33,7 +33,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `placeholder`, `publish` | bool | A placeholder is never published; `published` needs `publish` |
 | `in_baseline`, `calculator` | bool | Trap row; shown with the example households |
 | `issues` | list of int | Issues in this repository |
-| `budgetary_impact` | list of `{year, label, value_bn, survey_households}` or null | £bn; negative is a cost. Null, never 0, when not computed. Below the headline floor a figure's `value_bn` and `survey_households` are null and `withheld` gives the reason |
+| `budgetary_impact` | list of `{year, label, value_bn, survey_households}` or null | £bn to four decimal places (the nearest £0.1m); negative is a cost. Null, never 0, when not computed. Below the headline floor a figure's `value_bn` and `survey_households` are null and `withheld` gives the reason |
 
 ## Tables
 

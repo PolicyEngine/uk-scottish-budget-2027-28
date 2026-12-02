@@ -58,6 +58,10 @@ BANDS = ("A", "B", "C", "D", "E", "F", "G", "H")
 POVERTY_VARIABLES = ("in_relative_poverty_bhc", "in_relative_poverty_ahc")
 # A household gains or loses if its net income moves by more than this.
 CHANGE_THRESHOLD_GBP = 1.0
+# A cost in £bn is kept to the nearest £0.1m. Scottish measures are small:
+# to the nearest £1m, one under £0.5m would be written as 0, and the page
+# would say it changes no revenue instead of "under £1m".
+COST_DECIMALS = 4
 
 
 def _read(sim, years) -> dict:
@@ -222,7 +226,9 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
             {
                 "year": year,
                 "label": fiscal_year_label(year),
-                "value_bn": round(-float((change * w).sum()) / 1e9, 3),
+                "value_bn": round(
+                    -float((change * w).sum()) / 1e9, COST_DECIMALS
+                ),
                 "n_survey_households": survey_households(source, w, change),
             }
         )

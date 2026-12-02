@@ -48,8 +48,9 @@ def test_summarise_costs_a_gain_and_counts_scotland_only():
     base = {y: _frame(400) for y in POLICY_YEARS}
     reform = {y: _frame(400, change=10.0) for y in POLICY_YEARS}
     out = summarise("m", base, reform)
-    # 200 Scottish households x weight 100 x £10 = £200,000 cost.
-    assert out["budgetary_impact"][0]["value_bn"] == round(-200_000 / 1e9, 3)
+    # 200 Scottish households x weight 100 x £10 = £200,000 cost: kept to
+    # the nearest £0.1m, so a measure under £0.5m is never written as 0.
+    assert out["budgetary_impact"][0]["value_bn"] == -0.0002
     cells = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
     assert len(cells) == 10
     assert all(c["avg_change_gbp"] == 10.0 for c in cells)
