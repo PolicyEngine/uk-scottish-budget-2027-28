@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartCard from "../ChartCard";
 import NotAvailable from "../NotAvailable";
@@ -15,6 +15,7 @@ import {
   barShape,
   chartMargin,
   divergingAxis,
+  shortFiscalYearTick,
   tickDecimals,
   useNarrowViewport,
 } from "../../utils/chartTheme";
@@ -25,24 +26,11 @@ import { formatShare } from "../../utils/format";
 // A change in the number of children, signed with a true minus, as the headline tile has it
 const signedCount = (value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("en-GB")}`;
 import { BASES, basisLabel, formatPoints, povertyCsv, povertyPoints, povertySentence } from "./povertyData";
+import { useBasisParam } from "../../utils/basisParam";
 import "./poverty.css";
 
 // The address keeps the choice when it is not the default (?poverty=bhc)
-const PARAM = "poverty";
-
-function readBasis() {
-  if (typeof window === "undefined") return "ahc";
-  return new URLSearchParams(window.location.search).get(PARAM) === "bhc" ? "bhc" : "ahc";
-}
-
-function writeBasis(value) {
-  if (typeof window === "undefined") return;
-  const params = new URLSearchParams(window.location.search);
-  if (value === "bhc") params.set(PARAM, value);
-  else params.delete(PARAM);
-  const search = params.toString();
-  window.history.replaceState(window.history.state, "", `${window.location.pathname}${search ? `?${search}` : ""}${window.location.hash}`);
-}
+export const POVERTY_BASIS_PARAM = "poverty";
 
 const INFO = {
   shows:
@@ -54,13 +42,26 @@ const INFO = {
   definitions: [{ ref: "relativePoverty" }, { ref: "housingCosts" }, { ref: "points" }, { ref: "withheld" }],
 };
 
-function YearTick({ x, y, payload, withheld }) {
+/**
+ * The short year labels a phone needs when the full ones would touch: with
+ * more than three years, "2027-28" is drawn as "27–28"; null otherwise.
+ */
+export function shortYearLabels(points, narrow) {
+  return narrow && points.length > 3 ? new Map(points.map((p) => [p.label, shortFiscalYearTick(p.year)])) : null;
+}
+
+/**
+ * A year's tick: its label (`short`: a Map of label to a shorter one, for a
+ * phone), and under a withheld year the word "withheld" (with a title
+ * saying why).
+ */
+export function YearTick({ x, y, payload, withheld, short = null }) {
   const isWithheld = withheld.has(payload?.value);
   return (
     <g transform={`translate(${x},${y})`}>
       {isWithheld && <title>{`${payload.value}: withheld, as it rests on too few survey households`}</title>}
       <text dy={12} textAnchor="middle" fontSize={12} fill={CHART_COLOURS.tick}>
-        {payload?.value}
+        {short?.get(payload?.value) ?? payload?.value}
       </text>
       {isWithheld && (
         <text dy={26} textAnchor="middle" fontSize={11} fontStyle="italic" fill={CHART_COLOURS.tick}>
@@ -93,10 +94,13 @@ function PovertyTooltip({ active, payload }) {
  * (current law, with the measures, children). The Scottish template's
  * child poverty table, drawn as a card. Shown once the model has run.
  */
-export default function ChildPovertyCard({ rows = [], years, year }) {
+export default function ChildPovertyCard({ rows = [], years, year, basis: givenBasis, onBasisChange }) {
   const chartRef = useRef(null);
   const narrow = useNarrowViewport();
-  const [basis, setBasis] = useState(readBasis);
+  // The view may hold the choice, so the card under this one follows it (PovertyView); alone, the card holds its own
+  const [ownBasis, setOwnBasis] = useBasisParam(POVERTY_BASIS_PARAM);
+  const basis = givenBasis ?? ownBasis;
+  const setBasis = onBasisChange ?? setOwnBasis;
   const points = povertyPoints(rows, years, basis);
   const published = points.some((p) => !p.missing);
   const current = points.find((p) => p.year === year.year);
@@ -119,10 +123,7 @@ export default function ChildPovertyCard({ rows = [], years, year }) {
         {
           label: "Housing costs",
           value: basis,
-          onChange: (value) => {
-            setBasis(value);
-            writeBasis(value);
-          },
+          onChange: setBasis,
           options: BASES,
         },
       ]}
@@ -164,7 +165,7 @@ export default function ChildPovertyCard({ rows = [], years, year }) {
               <CartesianGrid {...GRID_PROPS} />
               <XAxis
                 dataKey="label"
-                tick={<YearTick withheld={withheld} />}
+                tick={<YearTick withheld={withheld} short={shortYearLabels(plotted, narrow)} />}
                 axisLine={AXIS_LINE}
                 tickLine={false}
                 interval={0}

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import results from "../test/templateResults.json";
 import Dashboard, { POLICIES_INACTIVE, SUBS, VIEWS, YEAR_INACTIVE } from "./Dashboard";
-import { NOT_AVAILABLE } from "./NotAvailable";
+import { NOT_AVAILABLE, PENDING } from "./NotAvailable";
 import { SKELETON_SUB_TABS } from "./publication/ViewSkeleton";
 import { OUTLOOK_SUB_TABS } from "../views/OutlookView";
 import { BOOT_SUBS, bootView } from "../utils/bootView";
@@ -122,7 +122,9 @@ describe("Dashboard", () => {
     open("?tab=dashboard&sub=age");
     expect(screen.getAllByText(NOT_AVAILABLE).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("tab", { name: "Living standards" }));
-    expect(within(screen.getByTestId("living-standards-view")).getAllByText(NOT_AVAILABLE).length).toBe(2);
+    // Its two cards: not available while the file has no table for them, pending once it has empty ones
+    const living = within(screen.getByTestId("living-standards-view"));
+    expect(living.queryAllByText(NOT_AVAILABLE).length + living.queryAllByText(PENDING).length).toBe(2);
     fireEvent.click(screen.getByRole("tab", { name: "Pre-measures forecast" }));
     // The hidden Population impact panel's sub-tabs are out of the
     // accessibility tree, so these are the forecast's own

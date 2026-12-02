@@ -1,7 +1,9 @@
 // Child poverty in Scotland with every measure together (results.json
 // poverty: group "children", basis "bhc" or "ahc"; the package's rows). A
 // row held back by the disclosure rules has its values null and `withheld`
-// set: it reads "withheld" everywhere, never a rate or 0.
+// set: it reads "withheld" everywhere, never a rate or 0. The table also
+// holds one row per scored measure on its own (policyPovertyData.js reads
+// those); everything here reads the package's rows only.
 import { buildChartCsv } from "../../utils/chartCsv";
 
 export const BASES = [
@@ -35,11 +37,15 @@ export function povertyPoints(rows, years, basis) {
   });
 }
 
-/** "−0.4 points" style text for a change in percentage points. */
-export const formatPoints = (value) => {
+/**
+ * "−0.4 points" style text for a change in percentage points, to one
+ * decimal place unless `decimals` asks for more (a single policy's change
+ * can be under a twentieth of a point).
+ */
+export const formatPoints = (value, decimals = 1) => {
   if (value == null) return "withheld";
   // The sign of what is shown: a change of −0.04 reads "0.0 points", never "−0.0 points"
-  const text = Math.abs(value).toFixed(1);
+  const text = Math.abs(value).toFixed(decimals);
   const sign = Number(text) === 0 ? "" : value < 0 ? "−" : "+";
   return `${sign}${text} points`;
 };
