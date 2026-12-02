@@ -60,13 +60,21 @@ class ReconcileError(ValueError):
 
 def read_official(path) -> list[dict]:
     # utf-8-sig: Excel's "CSV UTF-8" starts the file with a byte-order mark
-    with open(path, newline="", encoding="utf-8-sig") as handle:
-        reader = csv.DictReader(handle)
-        rows, lines = [], []
-        for row in reader:
-            rows.append(row)
-            # The file's own line, as DictReader skips blank lines
-            lines.append(reader.line_num)
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as handle:
+            reader = csv.DictReader(handle)
+            rows, lines = [], []
+            for row in reader:
+                rows.append(row)
+                # The file's own line, as DictReader skips blank lines
+                lines.append(reader.line_num)
+    except UnicodeDecodeError as error:
+        # Excel's plain "CSV" writes a £, a dash or a curly quote in the
+        # machine's own encoding
+        raise ReconcileError(
+            f"{path} is not UTF-8 (byte {error.start}): save it as "
+            '"CSV UTF-8", then run this again'
+        ) from error
     known = {m.id for m in MEASURES}
     problems = []
     for i, row in zip(lines, rows):
@@ -170,7 +178,8 @@ def reconcile(results: dict, official: list[dict]) -> list[dict]:
         key = (row["measure_id"], int(row["year"]))
         figure = ours.get(key) or {}
         our = figure.get("value_bn")
-        value = row.get("official_value_bn", "").strip()
+        # A short row leaves its missing cells None
+        value = (row.get("official_value_bn") or "").strip()
         theirs = float(value) if value else None
         gap = gap_pct = None
         flag = ""
@@ -199,9 +208,9 @@ def reconcile(results: dict, official: list[dict]) -> list[dict]:
                 "official_value_bn": theirs,
                 "gap_bn": gap,
                 "gap_pct": gap_pct,
-                "basis": row.get("basis", ""),
-                "reason": row.get("reason", ""),
-                "cause": row.get("cause", ""),
+                "basis": row.get("basis") or "",
+                "reason": row.get("reason") or "",
+                "cause": row.get("cause") or "",
                 "flag": flag,
             }
         )

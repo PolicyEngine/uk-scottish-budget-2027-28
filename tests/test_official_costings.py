@@ -115,3 +115,39 @@ def test_a_short_row_is_refused_by_line_not_with_a_traceback(tmp_path):
     path.write_text(",".join(COLUMNS) + "\nscp_increase\n", encoding="utf-8")
     with pytest.raises(ReconcileError, match="line 2: year None"):
         read_official(path)
+
+
+def test_a_file_that_is_not_utf8_is_named_not_a_traceback(tmp_path):
+    """Excel's plain "CSV" writes a £, a dash or a curly quote in the
+    machine's own encoding (review of 2 December 2026)."""
+    path = _write(tmp_path, official_value_bn="-0.1")
+    text = path.read_text(encoding="utf-8").replace(
+        "scp_increase,2027,-0.1,,", "scp_increase,2027,-0.1,,Scotland’s"
+    )
+    path.write_bytes(text.encode("cp1252"))
+    with pytest.raises(ReconcileError, match='save it as "CSV UTF-8"'):
+        read_official(path)
+
+
+def test_a_row_that_stops_before_its_value_has_no_figure_to_compare(tmp_path):
+    """A hand-typed row for a year the Commission does not cost: the reader
+    takes it, so the comparison must too (the final combine runs it)."""
+    from scottish_budget.reconcile import reconcile, unreasoned
+
+    path = tmp_path / "official.csv"
+    path.write_text(
+        ",".join(COLUMNS) + "\nscp_increase,2027\n", encoding="utf-8"
+    )
+    results = {
+        "measures": [
+            {
+                "id": "scp_increase",
+                "budgetary_impact": [{"year": 2027, "value_bn": -0.014}],
+            }
+        ]
+    }
+    (row,) = reconcile(results, read_official(path))
+    assert row["flag"] == "no figure to compare"
+    assert row["official_value_bn"] is None
+    assert (row["basis"], row["reason"], row["cause"]) == ("", "", "")
+    assert unreasoned([row]) == []
