@@ -9,6 +9,9 @@
   council, on the local-area file (heavy: take the lock). The package is not
   run by council: its council cells would give back a measure's withheld
   ones by subtraction.
+``scottish-budget modal-run --measures ID [ID ...] [--councils [ID ...]]
+  [--package provisional|final]``: the same runs on Modal, one container
+  each, into the same partials (no lock; docs/RUNBOOK.md, Runs on Modal).
 ``scottish-budget combine [--provisional] [--official CSV]``: partials into
   results.json and receipt.json.
 ``scottish-budget freeze [--dataset PATH]``: the G0 record (fetches the
@@ -21,6 +24,7 @@
 """
 
 import argparse
+import functools
 import json
 import sys
 from pathlib import Path
@@ -135,6 +139,43 @@ def _generate_councils(args) -> int:
     return 0
 
 
+def _modal_run(args) -> int:
+    """The runs on Modal: plan, check, send, write (``modal_runner``)."""
+    from scottish_budget import modal_runner
+    from scottish_budget.pipeline import PARTIAL_DIR
+
+    # --councils with no ids: the --measures by council too.
+    councils = args.measures if args.councils == [] else args.councils or []
+    runs_asked = bool(args.measures or councils or args.package)
+    if args.prime == runs_asked or (
+        args.councils is not None and not councils
+    ):
+        print(
+            "Give --measures ID [ID ...] (with --councils for the same ones "
+            "by council), --councils ID [ID ...] or --package MODE; or "
+            "--prime alone, which fills the dataset cache and runs nothing "
+            "(docs/RUNBOOK.md).",
+            file=sys.stderr,
+        )
+        return 2
+    ids = dict.fromkeys([*args.measures, *councils])
+    if not all([_known_measure(measure_id) for measure_id in ids]):
+        return 2
+    runs = modal_runner.plan(args.measures, councils, args.package)
+    out_dir = args.partial_dir or PARTIAL_DIR
+    # Lines as they come, also into a file or a pipe.
+    say = functools.partial(print, flush=True)
+    session = functools.partial(
+        modal_runner.modal_session, modal_output=args.modal_output
+    )
+    if args.dry_run:
+        files = modal_runner.PINNED_FILES if args.prime else None
+        return modal_runner.dry_run(runs, out_dir, say, files=files)
+    if args.prime:
+        return modal_runner.prime(say, session)
+    return modal_runner.modal_run(runs, out_dir, say, session)
+
+
 def _combine(args) -> int:
     from scottish_budget.pipeline import (
         PARTIAL_DIR,
@@ -161,6 +202,7 @@ def _combine(args) -> int:
         out_dir=args.partial_dir or PARTIAL_DIR,
         with_households=not args.no_households,
         official=official,
+        with_councils=not args.no_councils,
     )
     path = write(results, args.out)
     write(receipt, path.with_name("receipt.json"))
@@ -283,9 +325,54 @@ def main(argv=None) -> int:
     gen.add_argument("--out", type=Path, default=DEFAULT_OUT)
     gen.set_defaults(func=_generate)
 
+    mod = sub.add_parser(
+        "modal-run",
+        help="The runs on Modal, one container each, into the same partials",
+    )
+    mod.add_argument(
+        "--measures",
+        nargs="+",
+        default=[],
+        metavar="ID",
+        help="National runs of these measures",
+    )
+    mod.add_argument(
+        "--councils",
+        nargs="*",
+        metavar="ID",
+        help="Council runs too: of the --measures, or of the ids given",
+    )
+    mod.add_argument(
+        "--package",
+        choices=("provisional", "final"),
+        help="The package run, in this mode",
+    )
+    mod.add_argument(
+        "--prime",
+        action="store_true",
+        help="Fill the dataset cache on Modal and run nothing",
+    )
+    mod.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="The plan and the checks, without contacting Modal",
+    )
+    mod.add_argument(
+        "--modal-output",
+        action="store_true",
+        help="Also show Modal's own output (image build, container logs)",
+    )
+    mod.add_argument("--partial-dir", type=Path)
+    mod.set_defaults(func=_modal_run)
+
     com = sub.add_parser("combine", help="Partials into results.json")
     com.add_argument("--provisional", action="store_true", help="G2 figures")
     com.add_argument("--no-households", action="store_true")
+    com.add_argument(
+        "--no-councils",
+        action="store_true",
+        help="Leave the council partials out: a national-only file",
+    )
     com.add_argument(
         "--official",
         type=Path,
@@ -347,7 +434,13 @@ def main(argv=None) -> int:
         )
         return 2
     from scottish_budget.engine import DatasetMismatch, EngineMismatch
+    from scottish_budget.modal_runner import ModalRunError
     from scottish_budget.outlook import OutlookError
+    from scottish_budget.partials import (
+        LaunchRunning,
+        PartialKept,
+        RecoveryPending,
+    )
     from scottish_budget.pipeline import CombineError
     from scottish_budget.publication import PublicationError
     from scottish_budget.reconcile import ReconcileError
@@ -359,8 +452,12 @@ def main(argv=None) -> int:
         DatasetMismatch,
         EngineMismatch,
         FileNotFoundError,
+        LaunchRunning,
+        ModalRunError,
         OutlookError,
+        PartialKept,
         PublicationError,
+        RecoveryPending,
         ReconcileError,
     ) as error:
         # One line, no traceback: output is pasted into PR comments, and a
