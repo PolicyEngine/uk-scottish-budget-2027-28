@@ -16,6 +16,8 @@
 ``scottish-budget reconcile --official CSV``: G3 gaps.
 ``scottish-budget council-check``: the council table's disclosure check,
   council by council, into data_outputs/ (bands and reasons, no counts).
+``scottish-budget outlook [--projections FILE]``: the pre-measures outlook
+  (heavy without ``--projections``: one simulation, under the lock).
 """
 
 import argparse
@@ -59,6 +61,13 @@ def _generate(args) -> int:
         return 0
     if args.reforms and not _known_measure(args.reforms):
         return 2
+    if args.package and args.reforms:
+        print(
+            "error: give --reforms ID or --package MODE, not both: the "
+            "package runs every measure in its mode.",
+            file=sys.stderr,
+        )
+        return 2
     if args.package:
         from scottish_budget.pipeline import run_package
 
@@ -78,6 +87,16 @@ def _generate(args) -> int:
         return 2
     path = run_one(args.reforms, args.dataset, args.partial_dir or PARTIAL_DIR)
     print(json.dumps({"partial": repo_path(path)}))
+    from scottish_budget.pipeline import changes_nobody
+
+    if changes_nobody(json.loads(path.read_text())):
+        print(
+            f"warning: {args.reforms} changes no Scottish household's net "
+            "income by more than £1 in any policy year. Check its values "
+            "(G1): a measure equal to current law belongs in the ledger as "
+            "a trap row (in_baseline=True).",
+            file=sys.stderr,
+        )
     return 0
 
 
@@ -150,6 +169,18 @@ def _combine(args) -> int:
                 "written": repo_path(path),
                 **manifest(results),
                 "official_costings": receipt["official_costings"],
+                # A partial G2: measures whose runs have not finished.
+                **(
+                    {"not_yet_run": receipt["not_yet_run"]}
+                    if receipt.get("not_yet_run")
+                    else {}
+                ),
+                # Runs that move nobody's income by more than £1 (G1 check).
+                **(
+                    {"changes_nobody": receipt["changes_nobody"]}
+                    if receipt.get("changes_nobody")
+                    else {}
+                ),
             }
         )
     )
@@ -212,6 +243,22 @@ def _reconcile(args) -> int:
     return 1 if flagged else 0
 
 
+def _outlook(args) -> int:
+    from scottish_budget import outlook
+
+    if args.projections:
+        projections = json.loads(Path(args.projections).read_text())
+    else:
+        projections = outlook.run_projections(args.dataset)
+        saved = outlook.save_projections(projections)
+        print(json.dumps({"projections": repo_path(saved)}))
+    written = outlook.write_outlook(
+        outlook.build_outlook(projections), args.out
+    )
+    print(json.dumps({"written": repo_path(written)}))
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="scottish-budget")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -269,6 +316,23 @@ def main(argv=None) -> int:
     rec.add_argument("--out", type=Path, default=DEFAULT_RECONCILIATION)
     rec.set_defaults(func=_reconcile)
 
+    out = sub.add_parser(
+        "outlook",
+        help="The pre-measures outlook: the baseline year by year (heavy)",
+    )
+    out.add_argument(
+        "--projections",
+        type=Path,
+        help="Saved projections: build the public file only (no engine)",
+    )
+    out.add_argument("--dataset", type=Path, help="Explicit dataset path")
+    out.add_argument(
+        "--out",
+        type=Path,
+        default=ROOT / "dashboard" / "public" / "data" / "outlook.json",
+    )
+    out.set_defaults(func=_outlook)
+
     args = parser.parse_args(argv)
     if not Path.cwd().resolve().is_relative_to(ROOT):
         # This command runs the code, data and outputs of the checkout it
@@ -282,6 +346,7 @@ def main(argv=None) -> int:
         )
         return 2
     from scottish_budget.engine import DatasetMismatch, EngineMismatch
+    from scottish_budget.outlook import OutlookError
     from scottish_budget.pipeline import CombineError
     from scottish_budget.publication import PublicationError
     from scottish_budget.reconcile import ReconcileError
@@ -293,6 +358,7 @@ def main(argv=None) -> int:
         DatasetMismatch,
         EngineMismatch,
         FileNotFoundError,
+        OutlookError,
         PublicationError,
         ReconcileError,
     ) as error:

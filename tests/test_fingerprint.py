@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from scottish_budget import fingerprint
+from scottish_budget import fingerprint, formula_tools
 from scottish_budget.fingerprint import (
     forecast_fingerprint,
     measure_fingerprint,
@@ -139,6 +139,86 @@ def test_the_pipeline_is_read_with_its_floors(monkeypatch, tmp_path):
     assert fingerprint.pipeline_fingerprint() != before
     monkeypatch.undo()
     assert fingerprint.pipeline_fingerprint() == before
-    more = (*fingerprint.PIPELINE_MODULES, "scottish_budget.years")
+    more = (*fingerprint.PIPELINE_MODULES, "scottish_budget.cli")
     monkeypatch.setattr(fingerprint, "PIPELINE_MODULES", more)
     assert fingerprint.pipeline_fingerprint() != before
+
+
+def test_the_pipeline_fingerprint_reads_the_counting_code():
+    """``engine.survey_household_ids`` reads the survey households every
+    floor counts, so its module is in the fingerprint (review of #28)."""
+    assert {
+        "scottish_budget.engine",
+        "scottish_budget.forecast",
+        "scottish_budget.models",
+        "scottish_budget.national",
+        "scottish_budget.publication",
+        "scottish_budget.years",
+    } <= set(fingerprint.PIPELINE_MODULES)
+
+
+def test_the_policy_years_are_read(monkeypatch, tmp_path):
+    from scottish_budget import years
+
+    before = fingerprint.pipeline_fingerprint()
+    other = tmp_path / "years.json"
+    other.write_text(years.YEARS_FILE.read_text().replace("2028", "2029"))
+    monkeypatch.setattr(years, "YEARS_FILE", other)
+    assert fingerprint.pipeline_fingerprint() != before
+
+
+def test_a_helper_called_only_inside_a_nested_function_is_read(monkeypatch):
+    """The structural measures call ``formula_tools.call_formula`` only
+    inside their nested ``formula``: changing it changes their fingerprint
+    (Max's review of #36)."""
+    from scottish_budget.measures import young_parent_top_up as module
+    from scottish_budget.reforms import measure
+
+    # young_parent_top_up is in both this registry and #40's, which drops
+    # the energy payment measure.
+    m = measure("young_parent_top_up")
+    before = measure_fingerprint(m)
+
+    def call_formula(variable, entity, period, parameters):
+        return 0
+
+    monkeypatch.setattr(module, "call_formula", call_formula)
+    assert measure_fingerprint(m) != before
+
+
+def test_every_closure_is_read():
+    """Two closures from one factory are both read by their captured
+    values, not the second by name only."""
+
+    def factory(value):
+        def modifier(sim):
+            return _payment(sim, amount=value)
+
+        return modifier
+
+    def both(first, second):
+        return _measure(
+            simulation_modifier=factory(first),
+            baseline_simulation_modifier=factory(second),
+        )
+
+    assert measure_fingerprint(both(1, 2)) == measure_fingerprint(both(1, 2))
+    assert measure_fingerprint(both(1, 2)) != measure_fingerprint(both(1, 3))
+
+
+def test_a_helper_called_through_a_package_module_is_read(monkeypatch):
+    """``formula_tools.call_formula(...)`` after importing the module whole
+    is read too (Max's second review of #36). ``formula_tools`` is imported
+    whole at the top of this module, as a measure module would."""
+
+    def modifier(sim):
+        return formula_tools.call_formula("x", None, 2027, None)
+
+    m = _measure(simulation_modifier=modifier)
+    before = measure_fingerprint(m)
+
+    def call_formula(variable, entity, period, parameters):
+        return 0
+
+    monkeypatch.setattr(formula_tools, "call_formula", call_formula)
+    assert measure_fingerprint(m) != before

@@ -4,96 +4,272 @@
     {
       "name": "a cell on under 10 survey households, whose floor is 3",
       "file": "a.json",
-      "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "<10"}]},
+      "content": {
+        "rows": [
+          {
+            "decile": 1,
+            "avg_change_gbp": 3.0,
+            "n_records": 40,
+            "survey_households": "<10"
+          }
+        ]
+      },
       "problems": []
     },
     {
       "name": "a cell on under 10 survey households, at a cell floor of 10",
       "file": "a.json",
-      "floors": {"disclosure_floor": 10, "headline_floor": 3},
-      "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "<10"}]},
-      "problems": ["avg_change_gbp: value on a band under the floor of 10"]
+      "floors": {
+        "disclosure_floor": 10,
+        "headline_floor": 3
+      },
+      "content": {
+        "rows": [
+          {
+            "decile": 1,
+            "avg_change_gbp": 3.0,
+            "n_records": 40,
+            "survey_households": "<10"
+          }
+        ]
+      },
+      "problems": [
+        "avg_change_gbp: value on a band under the floor of 10"
+      ]
     },
     {
       "name": "a cell on 10 to 29",
       "file": "a.json",
-      "content": {"rows": [{"decile": 1, "avg_change_gbp": 3.0, "n_records": 40, "survey_households": "10–29"}]},
+      "content": {
+        "rows": [
+          {
+            "decile": 1,
+            "avg_change_gbp": 3.0,
+            "n_records": 40,
+            "survey_households": "10–29"
+          }
+        ]
+      },
       "problems": []
     },
     {
       "name": "a cell counted in rows only",
       "file": "a.json",
-      "content": {"rows": [{"pct_change": 0.1, "n_records": 40}]},
-      "problems": ["pct_change: value with no survey-household band"]
+      "content": {
+        "rows": [
+          {
+            "pct_change": 0.1,
+            "n_records": 40
+          }
+        ]
+      },
+      "problems": [
+        "pct_change: value with no survey-household band"
+      ]
     },
     {
       "name": "a cell with no count at all",
       "file": "a.json",
-      "content": {"rows": [{"decile": 3, "avg_change_gbp": 3.0}]},
-      "problems": ["avg_change_gbp: value with no survey-household band"]
+      "content": {
+        "rows": [
+          {
+            "decile": 3,
+            "avg_change_gbp": 3.0
+          }
+        ]
+      },
+      "problems": [
+        "avg_change_gbp: value with no survey-household band"
+      ]
     },
     {
       "name": "a withheld cell",
       "file": "a.json",
-      "content": {"rows": [{"avg_change_gbp": null, "pct_change": null, "n_records": 40, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
+      "content": {
+        "rows": [
+          {
+            "avg_change_gbp": null,
+            "pct_change": null,
+            "n_records": 40,
+            "survey_households": null,
+            "withheld": "fewer than 3 survey households"
+          }
+        ]
+      },
       "problems": []
     },
     {
       "name": "an exact count, even on a withheld figure",
       "file": "a.json",
-      "content": {"rows": [{"value_bn": null, "n_survey_households": 2}]},
-      "problems": ["an exact survey-household count"]
+      "content": {
+        "rows": [
+          {
+            "value_bn": null,
+            "n_survey_households": 2
+          }
+        ]
+      },
+      "problems": [
+        "an exact survey-household count"
+      ]
     },
     {
       "name": "an exact count written as a float",
       "file": "a.json",
-      "content": {"rows": [{"value_bn": -0.1, "n_survey_households": 5.5}]},
-      "problems": ["an exact survey-household count"]
+      "content": {
+        "rows": [
+          {
+            "value_bn": -0.1,
+            "n_survey_households": 5.5
+          }
+        ]
+      },
+      "problems": [
+        "an exact survey-household count"
+      ]
     },
     {
       "name": "an exact count written as true",
       "file": "a.json",
-      "content": {"rows": [{"gain_share": null, "n_survey_households": true}]},
-      "problems": ["an exact survey-household count"]
+      "content": {
+        "rows": [
+          {
+            "gain_share": null,
+            "n_survey_households": true
+          }
+        ]
+      },
+      "problems": [
+        "an exact survey-household count"
+      ]
     },
     {
       "name": "bands that are not bands",
       "file": "a.json",
-      "content": {"rows": [{"value_bn": -0.1, "survey_households": "2"}, {"value_bn": -0.1, "survey_households": 30}, {"value_bn": null, "survey_households": ["30+"]}]},
-      "problems": ["[0].survey_households: not a band", "[1].survey_households: not a band", "[2].survey_households: not a band"]
+      "content": {
+        "rows": [
+          {
+            "value_bn": -0.1,
+            "survey_households": "2"
+          },
+          {
+            "value_bn": -0.1,
+            "survey_households": 30
+          },
+          {
+            "value_bn": null,
+            "survey_households": [
+              "30+"
+            ]
+          }
+        ]
+      },
+      "problems": [
+        "[0].survey_households: not a band",
+        "[1].survey_households: not a band",
+        "[2].survey_households: not a band"
+      ]
     },
     {
       "name": "a cost on under 10 survey households, whose floor is 3",
       "file": "a.json",
-      "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1, "survey_households": "<10"}]}]},
+      "content": {
+        "measures": [
+          {
+            "budgetary_impact": [
+              {
+                "year": 2027,
+                "value_bn": -0.1,
+                "survey_households": "<10"
+              }
+            ]
+          }
+        ]
+      },
       "problems": []
     },
     {
       "name": "a cost on under 10 survey households, at a headline floor of 10",
       "file": "a.json",
-      "floors": {"disclosure_floor": 3, "headline_floor": 10},
-      "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1, "survey_households": "<10"}]}]},
-      "problems": ["value_bn: value on a band under the floor of 10"]
+      "floors": {
+        "disclosure_floor": 3,
+        "headline_floor": 10
+      },
+      "content": {
+        "measures": [
+          {
+            "budgetary_impact": [
+              {
+                "year": 2027,
+                "value_bn": -0.1,
+                "survey_households": "<10"
+              }
+            ]
+          }
+        ]
+      },
+      "problems": [
+        "value_bn: value on a band under the floor of 10"
+      ]
     },
     {
       "name": "a cost with no band",
       "file": "a.json",
-      "content": {"measures": [{"budgetary_impact": [{"year": 2027, "value_bn": -0.1}]}]},
-      "problems": ["value_bn: value with no survey-household band"]
+      "content": {
+        "measures": [
+          {
+            "budgetary_impact": [
+              {
+                "year": 2027,
+                "value_bn": -0.1
+              }
+            ]
+          }
+        ]
+      },
+      "problems": [
+        "value_bn: value with no survey-household band"
+      ]
     },
     {
       "name": "a winners row with rows counted, on under 10, whose floor is 3",
       "file": "a.json",
-      "content": {"winners_losers": [{"gain_share": 0.3, "lose_share": 0.0, "n_records": 40, "survey_households": "<10"}]},
+      "content": {
+        "winners_losers": [
+          {
+            "gain_share": 0.3,
+            "lose_share": 0.0,
+            "n_records": 40,
+            "survey_households": "<10"
+          }
+        ]
+      },
       "problems": []
     },
     {
       "name": "figures that are not from the microdata",
       "file": "a.json",
       "content": {
-        "official_costings": [{"measure_id": "m", "year": 2027, "official_value_bn": -0.1}],
-        "households": [{"id": "h", "baseline_net_income": 20000, "change": 10}],
-        "income_tax_curve": [{"gross": 0, "scotland_current_law": 0}]
+        "official_costings": [
+          {
+            "measure_id": "m",
+            "year": 2027,
+            "official_value_bn": -0.1
+          }
+        ],
+        "households": [
+          {
+            "id": "h",
+            "baseline_net_income": 20000,
+            "change": 10
+          }
+        ],
+        "income_tax_curve": [
+          {
+            "gross": 0,
+            "scotland_current_law": 0
+          }
+        ]
       },
       "problems": []
     },
@@ -101,320 +277,756 @@
       "name": "CSV cells",
       "file": "a.csv",
       "content": "avg_change_gbp,n_records,survey_households\n3.0,40,<10\n3.0,40,\n3.0,40,30+\n,3,\n",
-      "problems": ["row 1.avg_change_gbp: value with no survey-household band"]
+      "problems": [
+        "row 1.avg_change_gbp: value with no survey-household band"
+      ]
     },
     {
       "name": "CSV cells at a cell floor of 10",
       "file": "a.csv",
-      "floors": {"disclosure_floor": 10, "headline_floor": 3},
+      "floors": {
+        "disclosure_floor": 10,
+        "headline_floor": 3
+      },
       "content": "avg_change_gbp,n_records,survey_households\n3.0,40,<10\n3.0,40,\n3.0,40,30+\n,3,\n",
-      "problems": ["row 0.avg_change_gbp: value on a band under the floor of 10", "row 1.avg_change_gbp: value with no survey-household band"]
+      "problems": [
+        "row 0.avg_change_gbp: value on a band under the floor of 10",
+        "row 1.avg_change_gbp: value with no survey-household band"
+      ]
     },
     {
       "name": "a CSV with exact counts",
       "file": "a.csv",
       "content": "value_bn,n_survey_households\n-0.1,4\n",
-      "problems": ["row 0.n_survey_households: an exact survey-household count"]
+      "problems": [
+        "row 0.n_survey_households: an exact survey-household count"
+      ]
     },
     {
       "name": "a CSV with an identifier column",
       "file": "a.csv",
       "content": "household_id,value\n1,2\n",
-      "problems": ["column household_id", "row 0.value: value with no survey-household band"]
+      "problems": [
+        "column household_id",
+        "row 0.value: value with no survey-household band"
+      ]
     },
     {
       "name": "council cells on listed council codes",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}, {"measure_id": "scp_increase", "year": 2027, "council_code": "S12000023", "council_name": "Orkney Islands", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          },
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000023",
+            "council_name": "Orkney Islands",
+            "avg_change_gbp": null,
+            "pct_change": null,
+            "survey_households": null,
+            "withheld": "fewer than 3 survey households"
+          }
+        ]
+      },
       "problems": []
     },
     {
       "name": "a council cell with no band",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031}]},
-      "problems": ["avg_change_gbp: value with no survey-household band"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031
+          }
+        ]
+      },
+      "problems": [
+        "avg_change_gbp: value with no survey-household band"
+      ]
     },
     {
       "name": "a council row that is not a figure",
       "file": "a.json",
-      "content": {"rows": [{"measure_id": "scp_increase", "council_code": "S12000036", "mean_income": 40000}]},
-      "problems": ["council row that is not a figure", "rows[0].mean_income: not a council row field"]
+      "content": {
+        "rows": [
+          {
+            "measure_id": "scp_increase",
+            "council_code": "S12000036",
+            "mean_income": 40000
+          }
+        ]
+      },
+      "problems": [
+        "council row that is not a figure",
+        "rows[0].mean_income: not a council row field"
+      ]
     },
     {
       "name": "an S12 code not in the council list",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000001", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
-      "problems": ["area codes present (S12000001)", "council_code: not one of the 32 council codes"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000001",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "area codes present (S12000001)",
+        "council_code: not one of the 32 council codes"
+      ]
     },
     {
       "name": "a Scottish Parliament constituency code beside a council",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}], "note": "S16000100"},
-      "problems": ["area codes present (S16000100)"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          }
+        ],
+        "note": "S16000100"
+      },
+      "problems": [
+        "area codes present (S16000100)"
+      ]
     },
     {
       "name": "a CSV of council rows that are not figures",
       "file": "a.csv",
       "content": "measure_id,council_code,mean_income\nscp_increase,S12000036,40000\n",
-      "problems": ["row 0: council row that is not a figure", "column mean_income: not a council row field"]
+      "problems": [
+        "row 0: council row that is not a figure",
+        "column mean_income: not a council row field"
+      ]
     },
     {
       "name": "a council code under another key",
       "file": "a.json",
-      "content": {"rows": [{"code": "S12000023", "mean_income": 40000}]},
-      "problems": ["rows[0].code: a council code outside council_code"]
+      "content": {
+        "rows": [
+          {
+            "code": "S12000023",
+            "mean_income": 40000
+          }
+        ]
+      },
+      "problems": [
+        "rows[0].code: a council code outside council_code"
+      ]
     },
     {
       "name": "a council code as a key",
       "file": "a.json",
-      "content": {"by_council": {"S12000036": {"mean_income": 40000}}},
-      "problems": ["by_council.S12000036: a council code outside council_code"]
+      "content": {
+        "by_council": {
+          "S12000036": {
+            "mean_income": 40000
+          }
+        }
+      },
+      "problems": [
+        "by_council.S12000036: a council code outside council_code"
+      ]
     },
     {
       "name": "a council code in a council figure's other field",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+", "note": "as S12000023"}]},
-      "problems": ["council_impact[0].note: a council code outside council_code", "council_impact[0].note: not a council row field"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+",
+            "note": "as S12000023"
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].note: a council code outside council_code",
+        "council_impact[0].note: not a council row field"
+      ]
     },
     {
       "name": "a CSV with a council code in another column",
       "file": "a.csv",
       "content": "area,avg_change_gbp,survey_households\nS12000036,12.5,30+\n",
-      "problems": ["row 0.area: a council code outside council_code"]
+      "problems": [
+        "row 0.area: a council code outside council_code"
+      ]
     },
     {
       "name": "an English unitary authority code",
       "file": "a.json",
-      "content": {"note": "E06000001"},
-      "problems": ["area codes present (E06000001)"]
+      "content": {
+        "note": "E06000001"
+      },
+      "problems": [
+        "area codes present (E06000001)"
+      ]
     },
     {
       "name": "a Welsh local authority code",
       "file": "a.json",
-      "content": {"note": "W06000001"},
-      "problems": ["area codes present (W06000001)"]
+      "content": {
+        "note": "W06000001"
+      },
+      "problems": [
+        "area codes present (W06000001)"
+      ]
     },
     {
       "name": "a Scottish ward code",
       "file": "a.json",
-      "content": {"note": "S13002516"},
-      "problems": ["area codes present (S13002516)"]
+      "content": {
+        "note": "S13002516"
+      },
+      "problems": [
+        "area codes present (S13002516)"
+      ]
     },
     {
       "name": "a Scottish intermediate zone code",
       "file": "a.json",
-      "content": {"note": "S02001234"},
-      "problems": ["area codes present (S02001234)"]
+      "content": {
+        "note": "S02001234"
+      },
+      "problems": [
+        "area codes present (S02001234)"
+      ]
     },
     {
       "name": "a Northern Ireland district code",
       "file": "a.csv",
       "content": "area,mean_income\nN09000001,40000\n",
-      "problems": ["area codes present (N09000001)"]
+      "problems": [
+        "area codes present (N09000001)"
+      ]
     },
     {
       "name": "an area code joined to a word by an underscore",
       "file": "a.json",
-      "content": {"note": "S13002516_x"},
-      "problems": ["area codes present (S13002516)"]
+      "content": {
+        "note": "S13002516_x"
+      },
+      "problems": [
+        "area codes present (S13002516)"
+      ]
     },
     {
       "name": "a lower-case area code",
       "file": "a.json",
-      "content": {"note": "s13002516"},
-      "problems": ["area codes present (s13002516)"]
+      "content": {
+        "note": "s13002516"
+      },
+      "problems": [
+        "area codes present (s13002516)"
+      ]
     },
     {
       "name": "an area code after an accented letter",
       "file": "a.json",
-      "content": {"note": "\u00e9S13002516"},
-      "problems": ["area codes present (S13002516)"]
+      "content": {
+        "note": "éS13002516"
+      },
+      "problems": [
+        "area codes present (S13002516)"
+      ]
     },
     {
       "name": "an area code spelled with JSON escapes",
       "file": "a.json",
       "content": "{\"note\": \"\\u0053\\u0031\\u0033\\u0030\\u0030\\u0032\\u0035\\u0031\\u0036\"}",
-      "problems": ["area codes present (S13002516)"]
+      "problems": [
+        "area codes present (S13002516)"
+      ]
     },
     {
       "name": "a council code joined to a key",
       "file": "a.json",
-      "content": {"S12000047_mean": {"note": "x"}},
-      "problems": ["S12000047_mean: a council code outside council_code"]
+      "content": {
+        "S12000047_mean": {
+          "note": "x"
+        }
+      },
+      "problems": [
+        "S12000047_mean: a council code outside council_code"
+      ]
     },
     {
       "name": "hex strings that only look like area codes",
       "file": "a.json",
-      "content": {"sha": "e12345678abcdef0", "id": "E12345678ABCDEF", "build": "f100-s42-20261123T075147Z"},
+      "content": {
+        "sha": "e12345678abcdef0",
+        "id": "E12345678ABCDEF",
+        "build": "f100-s42-20261123T075147Z"
+      },
       "problems": []
     },
     {
       "name": "a council row for the package",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "package", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
-      "problems": ["council_impact[0]: a council row for the package"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "package",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0]: a council row for the package"
+      ]
     },
     {
       "name": "CSV council rows for the package",
       "file": "a.csv",
       "content": "measure_id,council_code,avg_change_gbp,survey_households\nscp_increase,S12000036,12.5,30+\npackage,S12000036,12.5,30+\n",
-      "problems": ["row 1: a council row for the package"]
+      "problems": [
+        "row 1: a council row for the package"
+      ]
     },
     {
       "name": "a CSV row with more cells than columns",
       "file": "a.csv",
       "content": "area,mean_income\nx,40000,S12000036\n",
-      "problems": ["row 0: more cells than columns"]
+      "problems": [
+        "row 0: more cells than columns"
+      ]
     },
     {
       "name": "an escaped data zone code as a council_code",
       "file": "a.json",
-      "content": "{\"measure_id\": \"scp_increase\", \"council_code\": \"\\u005301006506\", \"avg_change_gbp\": 12, \"pct_change\": 0.03, \"survey_households\": \"10\u201329\"}",
-      "problems": ["area codes present (S01006506)", "council_code: not one of the 32 council codes"]
+      "content": "{\"measure_id\": \"scp_increase\", \"council_code\": \"\\u005301006506\", \"avg_change_gbp\": 12, \"pct_change\": 0.03, \"survey_households\": \"10–29\"}",
+      "problems": [
+        "area codes present (S01006506)",
+        "council_code: not one of the 32 council codes"
+      ]
     },
     {
       "name": "an escaped area code as a key",
       "file": "a.json",
       "content": "{\"\\u0045\\u0030\\u0036000001\": 1}",
-      "problems": ["area codes present (E06000001)"]
+      "problems": [
+        "area codes present (E06000001)"
+      ]
     },
     {
       "name": "a council row with only a row count",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "council_code": "S12000036", "n_records": 1}]},
-      "problems": ["council_impact[0]: council row that is not a figure", "council_impact[0].n_records: not a council row field"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "council_code": "S12000036",
+            "n_records": 1
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0]: council row that is not a figure",
+        "council_impact[0].n_records: not a council row field"
+      ]
     },
     {
       "name": "an unbanded council value beside a null Scotland-wide one",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "council_code": "S12000036", "value_bn": null, "avg_change_gbp": 12}]},
-      "problems": ["council_impact[0].avg_change_gbp: value with no survey-household band", "council_impact[0].value_bn: not a council row field"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "council_code": "S12000036",
+            "value_bn": null,
+            "avg_change_gbp": 12
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].avg_change_gbp: value with no survey-household band",
+        "council_impact[0].value_bn: not a council row field"
+      ]
     },
     {
       "name": "a withheld council row with a value",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "council_code": "S12000036", "avg_change_gbp": 12, "survey_households": null, "withheld": "fewer than 3 survey households"}]},
-      "problems": ["value with no survey-household band", "a value on a withheld council row"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "council_code": "S12000036",
+            "avg_change_gbp": 12,
+            "survey_households": null,
+            "withheld": "fewer than 3 survey households"
+          }
+        ]
+      },
+      "problems": [
+        "value with no survey-household band",
+        "a value on a withheld council row"
+      ]
     },
     {
       "name": "a survey household id",
       "file": "a.json",
-      "content": {"rows": [{"source_household_id": 123}]},
-      "problems": ["source_household_id: identifier or weight"]
+      "content": {
+        "rows": [
+          {
+            "source_household_id": 123
+          }
+        ]
+      },
+      "problems": [
+        "source_household_id: identifier or weight"
+      ]
     },
     {
       "name": "survey household ids under the key the runs use",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+", "survey_household": [101, 202, 303]}]},
-      "problems": ["council_impact[0].survey_household: identifier or weight", "council_impact[0].survey_household: not a council row field"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+",
+            "survey_household": [
+              101,
+              202,
+              303
+            ]
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].survey_household: identifier or weight",
+        "council_impact[0].survey_household: not a council row field"
+      ]
     },
     {
       "name": "NaN in a JSON file",
       "file": "a.json",
       "content": "{\"rows\": [{\"decile\": 1, \"avg_change_gbp\": NaN, \"survey_households\": \"30+\"}]}",
-      "problems": ["not valid JSON"]
+      "problems": [
+        "not valid JSON"
+      ]
     },
     {
       "name": "package rows by council name, with no council code",
       "file": "a.json",
-      "content": {"council_package": [{"measure_id": "package", "year": 2027, "council_name": "City of Edinburgh", "avg_change_gbp": 90.0, "pct_change": 0.3, "survey_households": "30+"}]},
-      "problems": ["council_package[0].council_code: not one of the 32 council codes", "council_package[0]: a council row for the package"]
+      "content": {
+        "council_package": [
+          {
+            "measure_id": "package",
+            "year": 2027,
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 90.0,
+            "pct_change": 0.3,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "council_package[0].council_code: not one of the 32 council codes",
+        "council_package[0]: a council row for the package"
+      ]
     },
     {
       "name": "a padded package id",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "package ", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
-      "problems": ["council_impact[0]: a council row for the package"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "package ",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0]: a council row for the package"
+      ]
     },
     {
       "name": "a withheld council row with its value under another key",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": "fewer than 3 survey households", "change_gbp": 70.0}]},
-      "problems": ["council_impact[0].change_gbp: not a council row field"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": null,
+            "pct_change": null,
+            "survey_households": null,
+            "withheld": "fewer than 3 survey households",
+            "change_gbp": 70.0
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].change_gbp: not a council row field"
+      ]
     },
     {
       "name": "a withheld council row with its value nested",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": "fewer than 3 survey households", "detail": {"avg": 70.0}}]},
-      "problems": ["council_impact[0].detail: not a council row field"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": null,
+            "pct_change": null,
+            "survey_households": null,
+            "withheld": "fewer than 3 survey households",
+            "detail": {
+              "avg": 70.0
+            }
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].detail: not a council row field"
+      ]
     },
     {
       "name": "a council row without a measure",
       "file": "a.json",
-      "content": {"council_impact": [{"year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
-      "problems": ["council_impact[0]: council row without a measure_id"]
+      "content": {
+        "council_impact": [
+          {
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0]: council row without a measure_id"
+      ]
     },
     {
       "name": "a council name that is not its code's",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "Fife", "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
-      "problems": ["council_impact[0].council_name: not the name of its code"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "Fife",
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].council_name: not the name of its code"
+      ]
     },
     {
       "name": "a council name under another key",
       "file": "a.json",
-      "content": {"rows": [{"area": "City of Edinburgh", "avg_change_gbp": 12.5, "survey_households": "30+"}]},
-      "problems": ["rows[0].area: a council name outside council_name"]
+      "content": {
+        "rows": [
+          {
+            "area": "City of Edinburgh",
+            "avg_change_gbp": 12.5,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "rows[0].area: a council name outside council_name"
+      ]
     },
     {
       "name": "a council name as a key",
       "file": "a.json",
-      "content": {"by_council": {"Fife": {"mean_income": 40000}}},
-      "problems": ["by_council.Fife: a council name outside council_name"]
+      "content": {
+        "by_council": {
+          "Fife": {
+            "mean_income": 40000
+          }
+        }
+      },
+      "problems": [
+        "by_council.Fife: a council name outside council_name"
+      ]
     },
     {
       "name": "a CSV with a council name in another column",
       "file": "a.csv",
       "content": "area,avg_change_gbp,survey_households\nFife,12.5,30+\n",
-      "problems": ["row 0.area: a council name outside council_name"]
+      "problems": [
+        "row 0.area: a council name outside council_name"
+      ]
     },
     {
       "name": "a repeated key hiding an area code",
       "file": "a.json",
       "content": "{\"note\": \"S13002516\", \"note\": \"x\"}",
-      "problems": ["a repeated JSON key"]
+      "problems": [
+        "a repeated JSON key"
+      ]
     },
     {
       "name": "a repeated key hiding a value under a withheld row",
       "file": "a.json",
       "content": "{\"council_impact\": [{\"measure_id\": \"scp_increase\", \"year\": 2027, \"council_code\": \"S12000036\", \"council_name\": \"City of Edinburgh\", \"avg_change_gbp\": 70.0, \"avg_change_gbp\": null, \"pct_change\": null, \"survey_households\": null, \"withheld\": \"fewer than 3 survey households\"}]}",
-      "problems": ["a repeated JSON key"]
+      "problems": [
+        "a repeated JSON key"
+      ]
     },
     {
       "name": "a withheld council row with an empty reason",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": ""}]},
-      "problems": ["council_impact[0].withheld: not a reason"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": null,
+            "pct_change": null,
+            "survey_households": null,
+            "withheld": ""
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].withheld: not a reason"
+      ]
     },
     {
       "name": "a withheld council row whose reason is false",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": null, "withheld": false}]},
-      "problems": ["council_impact[0].withheld: not a reason"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": null,
+            "pct_change": null,
+            "survey_households": null,
+            "withheld": false
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].withheld: not a reason"
+      ]
     },
     {
       "name": "a withheld council row with a band",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": "S12000036", "council_name": "City of Edinburgh", "avg_change_gbp": null, "pct_change": null, "survey_households": "30+", "withheld": "fewer than 3 survey households"}]},
-      "problems": ["council_impact[0].survey_households: a band on a withheld council row"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": "S12000036",
+            "council_name": "City of Edinburgh",
+            "avg_change_gbp": null,
+            "pct_change": null,
+            "survey_households": "30+",
+            "withheld": "fewer than 3 survey households"
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].survey_households: a band on a withheld council row"
+      ]
     },
     {
       "name": "a council_code that is a list",
       "file": "a.json",
-      "content": {"council_impact": [{"measure_id": "scp_increase", "year": 2027, "council_code": ["S12000036"], "avg_change_gbp": 12.5, "pct_change": 0.031, "survey_households": "30+"}]},
-      "problems": ["council_impact[0].council_code: not one of the 32 council codes", "council_impact[0].council_code[0]: a council code outside council_code"]
+      "content": {
+        "council_impact": [
+          {
+            "measure_id": "scp_increase",
+            "year": 2027,
+            "council_code": [
+              "S12000036"
+            ],
+            "avg_change_gbp": 12.5,
+            "pct_change": 0.031,
+            "survey_households": "30+"
+          }
+        ]
+      },
+      "problems": [
+        "council_impact[0].council_code: not one of the 32 council codes",
+        "council_impact[0].council_code[0]: a council code outside council_code"
+      ]
     },
     {
       "name": "a CSV line break that is not one",
       "file": "a.csv",
-      "content": "a,b\nx,y\u2028z,w\n",
-      "problems": ["row 0: more cells than columns"]
+      "content": "a,b\nx,y z,w\n",
+      "problems": [
+        "row 0: more cells than columns"
+      ]
     },
     {
       "name": "a local path with escaped slashes",
       "file": "a.json",
       "content": "{\"path\": \"\\/Users\\/someone\\/x.h5\"}",
-      "problems": ["a local directory path"]
+      "problems": [
+        "a local directory path"
+      ]
     }
   ]
 }

@@ -1,6 +1,6 @@
 # results.json schema
 
-Written to `dashboard/public/data/results.json` by `scottish-budget generate --placeholder` (before the day) or `scottish-budget combine` (on the day). `publication.validate_results` enforces the rules, among them that every number is finite: a NaN or an infinity is refused, and `write` refuses one too. `combine` also writes `receipt.json` beside it: git SHA and clean-tree flag, installed versions, bundle dataset, dataset SHA-256, the time, the measures scored, the placeholders dropped, the council runs (`council_runs`: the measures with council cells, those without, which are all of the scored measures or none, and the local-area file and its SHA-256), the official costings file read (its path relative to the repository and its SHA-256) and the SHA-256 of `results.json`.
+Written to `dashboard/public/data/results.json` by `scottish-budget generate --placeholder` (before the day) or `scottish-budget combine` (on the day). `publication.validate_results` enforces the rules, among them that every number is finite: a NaN or an infinity is refused, and `write` refuses one too. `combine` also writes `receipt.json` beside it: git SHA and clean-tree flag, installed versions, bundle dataset, dataset SHA-256, the time, the measures scored, the measures not yet run (`not_yet_run`, a partial G2), the runs that move nobody's income by more than £1 (`changes_nobody`), the placeholders dropped, the council runs (`council_runs`: the measures with council cells, those without, which are all of the scored measures or none, and the local-area file and its SHA-256), the official costings file read (its path relative to the repository and its SHA-256) and the SHA-256 of `results.json`.
 
 ## meta
 
@@ -28,6 +28,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `status` | string | `placeholder`, `provisional`, `published`, `not-computable`, `ledger`, `pending` |
 | `reason` | string or null | Required when `status` is `not-computable` |
 | `basis_note` | string or null | Public note; null when it would repeat `reason` |
+| `caveats` | list of strings | The data limits that leave the measure computable (`data_limits.py`, `blocks=False`); the Method tab states each one, with the measures it applies to |
 | `first_year` | int or null | First fiscal year, when after 2027-28 |
 | `placeholder`, `publish` | bool | A placeholder is never published; `published` needs `publish` |
 | `in_baseline` | bool | Decided before the statement, so in the baseline of every figure and never a dropdown policy: a `ledger` row, never a placeholder, with no figure and an `origin`. A statement line that restates it is recorded on it, not costed |

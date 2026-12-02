@@ -26,6 +26,17 @@ describe("utils", () => {
     expect(calculatorMeasures(ms).map((m) => m.id)).toEqual(["a"]);
   });
 
+  it("the example households name only measures whose effects are in them", () => {
+    // Final file: an unsigned measure keeps "provisional" but has no
+    // figures, and the pipeline leaves it out of the household rows.
+    const ms = [
+      { id: "signed", status: "published", calculator: true, budgetary_impact: [] },
+      { id: "unsigned", status: "provisional", calculator: true, budgetary_impact: null },
+      { id: "later", status: "published", calculator: true, budgetary_impact: [], first_year: 2028 },
+    ];
+    expect(calculatorMeasures(ms).map((m) => m.id)).toEqual(["signed"]);
+  });
+
   it("a withheld cell withholds its decile, and years are kept apart", () => {
     const cells = [
       { measure_id: "a", year: 2027, decile: 1, avg_change_gbp: 5 },

@@ -30,6 +30,7 @@ from this registry (via results.json), never from a hard-coded list.
 
 from dataclasses import dataclass, field
 
+from scottish_budget.data_limits import blocking_limits
 from scottish_budget.measure_templates import (
     rate_change,
     threshold_change,
@@ -363,8 +364,8 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="low",
         topic="social_security",
         basis_note=(
-            "The current-law supplement depends on the model release; the "
-            "Methodology tab names it."
+            "The current-law supplement depends on the model release, "
+            "which the Methodology tab names."
         ),
         internal_note=(
             "2.151.0 holds it at £11.70; 2.165.1 and later uprate it to "
@@ -636,12 +637,39 @@ def publishable() -> list[Measure]:
     ]
 
 
+def not_computable_reason(m: Measure) -> str | None:
+    """Why the engine cannot run ``m``, or None when it can.
+
+    The one rule for what is computed: the file's status
+    (``pipeline._status``), the package run (``computable``) and a single
+    run (``pipeline.run_one``) all follow it, so none of them can disagree
+    about a measure."""
+    if m.placeholder:
+        return "it is still a placeholder"
+    if m.route not in ("dashboard-param", "dashboard-structural"):
+        return f"its route is {m.route}"
+    if blocking_limits(m.data_limits):
+        return "a data limit makes it not computable"
+    reform_side = (
+        m.reform.parameter_changes
+        or m.reform.simulation_modifier is not None
+        or m.reform.parameter_changes_factory is not None
+    )
+    if not reform_side:
+        if (
+            m.reform.baseline_parameter_changes
+            or m.reform.baseline_simulation_modifier is not None
+        ):
+            # The package run and the example households score against
+            # current law, so a baseline-only change has nothing to score.
+            return (
+                "it changes only its baseline, and the package run and the "
+                "example households score against current law"
+            )
+        return "it has no parameter values and no modifier yet"
+    return None
+
+
 def computable() -> list[Measure]:
     """Measures with real values that the engine can run (G2 onward)."""
-    return [
-        m
-        for m in MEASURES
-        if not m.placeholder
-        and m.route in ("dashboard-param", "dashboard-structural")
-        and (m.reform.parameter_changes or m.reform.is_structural())
-    ]
+    return [m for m in MEASURES if not_computable_reason(m) is None]
