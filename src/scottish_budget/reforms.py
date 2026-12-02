@@ -80,6 +80,12 @@ SCP = "gov.social_security_scotland.scottish_child_payment"
 SCP_CONTRIB = "gov.contrib.scotland.scottish_child_payment"
 CARER = "gov.social_security_scotland.carer_support_payment"
 LBTT = "gov.revenue_scotland.lbtt.residential"
+# Fraser of Allander Institute, Scotland's Budget report 2027-28 (27
+# November 2026): the source of the options it costs (internal notes).
+FAI_REPORT = (
+    "https://fraserofallander.org/wp-content/uploads/2026/11/"
+    "Scotlands-Budget-Report-2027-28.pdf"
+)
 
 
 def freeze_2027() -> dict:
@@ -308,6 +314,43 @@ MEASURES: tuple[Measure, ...] = (
     ),
     Measure(
         reform=Reform(
+            id="higher_threshold_48k",
+            name="Higher rate threshold raised to £48,000",
+            description=(
+                "The higher rate starts at £48,000 in place of £43,662 from "
+                "2027-28, held to 2030-31; in 2031-32 it rises with the "
+                "personal allowance."
+            ),
+            parameter_changes=threshold_change(
+                f"{SCOT_RATES}[3].threshold", _flat(48_000 - 12_570)
+            ),
+        ),
+        route="dashboard-param",
+        cause="parameter",
+        likelihood="low",
+        topic="income_tax",
+        basis_note=(
+            "Measured against the threshold frozen at £43,662 to 2028-29 "
+            "and uprated by CPI on the October 2026 forecast after that."
+        ),
+        internal_note=(
+            "Option from the Fraser of Allander Institute, Scotland's "
+            "Budget report 2027-28 (27 Nov 2026), p. 20 Table 3 and p. 12: "
+            "about -£670m in 2027-28 after behaviour, leaving a net "
+            "position of about £232m. "
+            f"{FAI_REPORT} . Entered above the personal allowance: 48,000 - "
+            "12,570 = 35,430, flat to 2031-32 like the other threshold "
+            "rows (so the total rises with the allowance in 2031-32; a "
+            "cash £48,000 then needs 48,000 less that year's allowance). "
+            "Baseline 31,092 to 2028, uprated from 2029 (31,745 in "
+            "2029-30). Clashes with upper_thresholds_freeze_extended (same "
+            "path, rates[3].threshold): keep one at G1, never both. It "
+            "leaves the advanced threshold (rates[4]) as it is."
+        ),
+        placeholder_sign=-1,
+    ),
+    Measure(
+        reform=Reform(
             id="new_band_before_higher",
             name="New band before the higher rate",
             description=(
@@ -341,6 +384,38 @@ MEASURES: tuple[Measure, ...] = (
         basis_note=(
             "Static, like the Commission's static costing it is compared "
             "with; its figure after behaviour shows beside it."
+        ),
+        issues=(7,),
+        placeholder_sign=1,
+    ),
+    Measure(
+        reform=Reform(
+            id="starter_rate_20",
+            name="Starter rate up 1p",
+            description=(
+                "Starter rate from 19% to 20% from 2027-28: up to about £41 "
+                "a year more for each taxpayer with income above the "
+                "personal allowance."
+            ),
+            parameter_changes=rate_change(
+                f"{SCOT_RATES}[0].rate", _flat(0.20)
+            ),
+        ),
+        route="dashboard-param",
+        cause="parameter",
+        likelihood="low",
+        topic="income_tax",
+        basis_note=(
+            "Static, like the Commission's static costing it is compared "
+            "with; its figure after behaviour shows beside it."
+        ),
+        internal_note=(
+            "Option from the Fraser of Allander Institute, Scotland's "
+            "Budget report 2027-28 (27 Nov 2026), p. 20 Table 3 and p. 12: "
+            "about +£107m in 2027-28 after behaviour, up to about £40 a "
+            "year each on 2026-27 thresholds (3,967 x 1p); on the 2027-28 "
+            f"baseline band (4,103) it is up to about £41. {FAI_REPORT} . "
+            "Clashes with no other measure's paths."
         ),
         issues=(7,),
         placeholder_sign=1,

@@ -13,10 +13,12 @@ Ranked by likelihood. Every entry in `reforms.py` is a placeholder until the Bud
 | 1 | Starter and basic thresholds raised | High | 0% to 7.4%; central case 3.5% on the full thresholds: £17,116 and £30,559 (encoded 4,546 and 17,989) | dashboard-param | Baselines differ by release (#1) |
 | 1b | Starter and basic thresholds frozen in cash (`starter_basic_thresholds_frozen`) | Low | Held at the 2026-27 £16,537 and £29,526 (encoded 3,967 and 16,956), a yield against CPI uprating to 4,103 and 17,536; the alternative to row 1, never both | dashboard-param (`rates[1].threshold`, `rates[2].threshold`) | Held to 2030-31, rising with the allowance in 2031-32; a one-year freeze needs each later year's value |
 | 1c | Higher and advanced thresholds frozen beyond 2028-29 (`upper_thresholds_freeze_extended`) | Medium | Held at £43,662 and £75,000 (encoded 31,092 and 62,430) to 2030-31, or lowered; the release uprates them from 2029-30 | dashboard-param (`rates[3].threshold`, `rates[4].threshold`), `first_year` 2029 | Extends the baseline row `upper_thresholds_frozen`; the top threshold (`rates[5]`, 125,140) is uprated from 2029-30 too and is added only if frozen |
+| 1d | Higher rate threshold raised to £48,000 (`higher_threshold_48k`) | Low | £48,000 total income from 2027-28 (encoded 35,430 = 48,000 − 12,570), held to 2030-31; FAI: about −£670m in 2027-28 after behaviour | dashboard-param (`rates[3].threshold`) | Clashes with row 1c (same path): keep one at G1, never both. £911 a year less tax at £50,000 in 2027-28 (4,338 × 21p) |
 | 2 | Scottish property income rates | Medium | Central case +4p on each band (the rest of the UK is 4p above its main rates from April 2027); +2p or 0 the alternatives, or deferred | dashboard-structural (`measures/scottish_property_rates.py`, `add_on=0.04`) | Uniform add-on only; thin records (#2) |
 | 3 | Air Departure Tax | Medium | Match UK APD | ledger | Not a household measure |
 | 4 | Non-domestic rates | Medium | Poundage frozen or CPI-linked | ledger | Business tax |
 | 5 | Rate changes | Low | ±1p on intermediate or higher | dashboard-param | Income tax base (#7) |
+| 5a | Starter rate to 20% (`starter_rate_20`) | Low | 19% to 20% from 2027-28; FAI: about +£107m in 2027-28 after behaviour, up to about £40 a year each on 2026-27 thresholds (£41 on the 2027-28 band) | dashboard-param (`rates[0].rate`) | Clashes with nothing |
 | 5b | New band before the 42% rate | Low | – | dashboard-structural | Bracket insert |
 | 6 | Scottish Child Payment raised | Low | £29.20 at 3.5% CPI is in the baseline; a rise above inflation is possible | dashboard-param | The measure sets the under-one total too (a baby is paid it in place of the standard rate); the overlay stays as it is |
 | 7 | Scottish Carer Supplement raised | Low | £12.10 at 3.5% CPI is in the baseline (Scottish benefits are uprated by CPI) | dashboard-param | Supplement not uprated on 2.151.0 (#1) |
@@ -27,8 +29,9 @@ Ranked by likelihood. Every entry in `reforms.py` is a placeholder until the Bud
 
 Spending measures (bus fares, breakfast clubs, childcare, housing, public sector pay) go in the ledger only.
 
-Sources for rows 1b, 1c, 2 and 8 (read on 2 December 2026):
+Sources for rows 1b, 1c, 1d, 2, 5a and 8 (read on 2 December 2026):
 
+- Fraser of Allander Institute, [Scotland's Budget report 2027-28 (PDF)](https://fraserofallander.org/wp-content/uploads/2026/11/Scotlands-Budget-Report-2027-28.pdf) (27 November 2026): rows 1d and 5a are its two illustrative income tax options (p. 20, Table 3; summarised on p. 12), and its Table 5 (p. 23) gives the property income options listed under row 2.
 - Fraser of Allander Institute, [Scotland's Budget report 2027-28](https://fraserofallander.org/scotlands-budget-report-2027-28/) (27 November 2026) and [nine things to watch on 3 December](https://fraserofallander.org/scotlands-budget-nine-things-to-watch-on-3-december/) (1 December 2026): the open income tax question is the starter and basic thresholds (raised with inflation, by more, or frozen); no explicit council tax cap is expected.
 - Scottish Daily Express, [2 December 2026](https://www.scottishdailyexpress.co.uk/news/politics/former-cbi-scotland-boss-says-37937307): a "stealth" threshold change is floated; IFS's David Phillips is reported saying the manifesto's wording leaves open freezing or lowering the higher or advanced threshold.
 - IFS, [outlook for Scottish Government funding](https://ifs.org.uk/articles/scottish-budget-2027-28-outlook-scottish-government-funding): not read (HTTP 403); known from a search summary only, which says the SNP pledged to keep raising the starter and basic thresholds. That reading conflicts with FAI's, which finds no threshold pledge in the manifesto.
