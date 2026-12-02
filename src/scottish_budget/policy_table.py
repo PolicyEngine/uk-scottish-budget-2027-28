@@ -433,15 +433,33 @@ def _from(years, unit, value, start) -> list[dict]:
 
 
 def _property_rates_rows(constants, years) -> list[dict]:
-    add_on = constants.get("add_on")
-    if not _is_number(add_on):
+    from scottish_budget.measures.scottish_property_rates import (
+        BANDS,
+        band_add_ons,
+    )
+
+    add_on, start = constants.get("add_on"), constants.get("start_year")
+    if _is_number(add_on):
+        return [
+            _row(
+                "Extra rate on property income, on top of each Scottish rate",
+                RATE,
+                _from(years, RATE, add_on, start),
+            )
+        ]
+    try:
+        by_band = band_add_ons(add_on)
+    except ValueError:
+        return []
+    if by_band is None:
         return []
     return [
         _row(
-            "Extra rate on property income, on top of each Scottish rate",
+            f"Extra rate on property income in the {band} band",
             RATE,
-            _from(years, RATE, add_on, constants.get("start_year")),
+            _from(years, RATE, rate, start),
         )
+        for band, rate in zip(BANDS, by_band, strict=True)
     ]
 
 

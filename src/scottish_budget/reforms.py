@@ -445,8 +445,15 @@ MEASURES: tuple[Measure, ...] = (
             "Alternatives: +2p (add_on=0.02, the earlier placeholder) or "
             "0 (no change: delete the entry, or record a restatement on "
             "the ledger). Set it with functools.partial in this entry or "
-            "by changing the module default; a band-specific add-on needs "
-            "the modifier extended."
+            "by changing the module default. By band: add_on takes a "
+            "mapping from each band's name (starter, basic, intermediate, "
+            "higher, advanced, top) to its rate, applied to the slice of "
+            "property income in that band (FAI_TABLE_5 in the module). "
+            "FAI Table 5 (p. 23), alternatives: match the UK +4pp "
+            "(23/24/25/46/49/52%, the default, about £45m); 'budget "
+            "neutral' 1 (26/27/28/49/50/50%, about £70m); 'budget "
+            "neutral' 2 (23/25/27/50/52/55%, about £68m). "
+            f"{FAI_REPORT} ."
         ),
         issues=(2,),
         data_limits=("thin_scottish_property_income",),

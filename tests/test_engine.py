@@ -111,6 +111,50 @@ def test_property_add_on_is_two_pence_on_taxable_property_income():
     assert new - base == pytest.approx(0.02 * 10_000, abs=1)
 
 
+def test_property_add_on_of_four_pence_is_the_same_uniform_or_by_band():
+    """The default path is unchanged: 4p on every pound of taxable property
+    income, and a schedule of 4p in every band gives the same."""
+    module = pytest.importorskip(
+        "scottish_budget.measures.scottish_property_rates"
+    )
+    rates = module.scottish_property_rates
+    uniform = _modifier_reform(
+        lambda sim: rates(sim, add_on=0.04, start_year=YEAR)
+    )
+    by_band = _modifier_reform(
+        lambda sim: rates(
+            sim, add_on=dict.fromkeys(module.BANDS, 0.04), start_year=YEAR
+        )
+    )
+    s = _single(employment_income=40_000, property_income=10_000)
+    base = calculate(s, YEAR)["income_tax"]
+    four = calculate(s, YEAR, [uniform])["income_tax"]
+    assert four - base == pytest.approx(0.04 * 10_000, abs=1)
+    assert calculate(s, YEAR, [by_band])["income_tax"] == pytest.approx(four)
+
+
+def test_property_add_ons_by_band_follow_the_slice_in_each_band():
+    """A landlord on £40,000 earnings with £10,000 property profit in
+    2027-28: 27,430 of earnings above the allowance, so the property income
+    runs from 27,430 to 37,430 above it, across the higher rate's start
+    (31,092, frozen): 3,662 at the intermediate rate, 6,338 at the higher.
+    FAI's 'budget neutral' 2 adds 6p and 8p there: 0.06 x 3,662 + 0.08 x
+    6,338 = £726.76."""
+    module = pytest.importorskip(
+        "scottish_budget.measures.scottish_property_rates"
+    )
+    schedule = module.FAI_TABLE_5["budget_neutral_2"]
+    reform = _modifier_reform(
+        lambda sim: module.scottish_property_rates(
+            sim, add_on=schedule, start_year=YEAR
+        )
+    )
+    s = _single(employment_income=40_000, property_income=10_000)
+    base = calculate(s, YEAR)["income_tax"]
+    new = calculate(s, YEAR, [reform])["income_tax"]
+    assert new - base == pytest.approx(0.06 * 3_662 + 0.08 * 6_338, abs=1)
+
+
 def test_young_parent_top_up_pays_the_lone_parent_preset():
     top_up = _measure_code("young_parent_top_up", "young_parent_top_up")
     reform = _modifier_reform(

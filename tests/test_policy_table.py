@@ -302,6 +302,33 @@ def test_a_modifier_is_read_from_its_keyword_defaults():
     assert values(cap["rows"][0], "after") == [0.5, 0.5]
 
 
+def test_property_add_ons_by_band_give_a_row_each():
+    from scottish_budget.measures.scottish_property_rates import FAI_TABLE_5
+
+    modifier = functools.partial(
+        scottish_property_rates, add_on=FAI_TABLE_5["budget_neutral_2"]
+    )
+    rows = what_changes(structural(modifier), None, YEARS)["rows"]
+    assert [row["label"] for row in rows] == [
+        f"Extra rate on property income in the {band} band"
+        for band in (
+            "starter",
+            "basic",
+            "intermediate",
+            "higher",
+            "advanced",
+            "top",
+        )
+    ]
+    # The stub starts in 2028
+    assert [values(row, "after") for row in rows] == [
+        [0.0, rate] for rate in (0.04, 0.05, 0.06, 0.08, 0.07, 0.07)
+    ]
+    # A schedule that misses a band: no chart, not a wrong one
+    broken = functools.partial(scottish_property_rates, add_on={"top": 0.1})
+    assert what_changes(structural(broken), None, YEARS) is None
+
+
 def test_a_partial_gives_its_own_keywords_in_place_of_the_defaults():
     modifier = functools.partial(
         functools.partial(young_parent_top_up, weekly_amount=12.5), max_age=21
