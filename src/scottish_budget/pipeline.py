@@ -313,6 +313,7 @@ def placeholder_results() -> dict:
             "years": _years_meta(),
             "disclosure_floor": DISCLOSURE_FLOOR,
             "headline_floor": HEADLINE_FLOOR,
+            "scatter_bins": _scatter_bins(),
         },
         "measures": rows,
         "decile_impact": _placeholder_cells(rows),

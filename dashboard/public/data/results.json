@@ -32,7 +32,30 @@
       }
     ],
     "disclosure_floor": 3,
-    "headline_floor": 3
+    "headline_floor": 3,
+    "scatter_bins": {
+      "income_width": 10000,
+      "income_max": 100000,
+      "change_edges": [
+        -2000,
+        -1000,
+        -500,
+        -200,
+        -100,
+        -50,
+        -20,
+        -1,
+        1,
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        2000
+      ],
+      "households_rounded_to": 100
+    }
   },
   "measures": [
     {

@@ -535,6 +535,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     together.
                   </>,
                 ],
+                [
+                  "By policy",
+                  `Each policy's own change in child poverty, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld, with a second policy's, so the figure for all the policies cannot give it back.`,
+                ],
               ]}
             />
           </Topic>
@@ -563,7 +567,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.area}
             title="By area, by age and living standards"
-            preview={localArea ? "Council areas on the map · Age groups · Household groups" : "Age groups · Household groups · Council results not available yet"}
+            preview={localArea ? "Council areas on the map · Age groups · Household groups · Inequality and growth" : "Age groups · Household groups · Inequality and growth · Council results not available yet"}
           >
             <FactList
               items={[
@@ -582,7 +586,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "Household scatter",
                   `Households in Scotland in groups: by net income under current law, in bands of £10,000, and by the change in their net income. A dot is one group, and its size is the number of households, to the nearest 100. A group resting on fewer than ${meta.disclosure_floor} survey households is left out. The groups do not add up across policies, so the chart shows one policy on its own, or every policy together from one run.`,
                 ],
-                ["Living standards", "Not available for this analysis yet."],
+                [
+                  "Living standards",
+                  "The change the policies make to the Gini coefficient of household income, and to each income decile's real income growth on the year before. Each figure comes from one run of the model: one policy on its own against current law, or every policy together, so the figures do not add up across policies. Growth under current law is the Pre-measures forecast's, and growth with the policies is that growth with the policies' effect applied to it.",
+                ],
               ]}
             />
           </Topic>
@@ -788,7 +795,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   <>
                     The revenue and decile charts add up <Term id="ownRuns">each measure&apos;s own run</Term>, which
                     leaves out how measures interact. Winners and losers, poverty, council tax bands and the comparison
-                    with the rest of the UK come from one run of every measure together.
+                    with the rest of the UK come from one run of every measure together. The Gini coefficient, growth by
+                    decile and the household scatter show one policy&apos;s own run, or the run of every measure together.
                   </>,
                   Sigma,
                 ],
