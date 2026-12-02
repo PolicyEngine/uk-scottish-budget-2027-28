@@ -90,7 +90,9 @@ def test_household_rows_honour_a_does_not_claim_preset(monkeypatch):
     )
     seen = {}
 
-    def fake(situation, year, reforms=(), council_tax_bill=None):
+    def fake(
+        situation, year, reforms=(), council_tax_bill=None, programmes=False
+    ):
         unit = situation["benunits"]["benunit"]
         claims = unit.get(UC_CLAIM_INPUT, {}).get(str(year), True)
         seen.setdefault(claims, 0)
@@ -100,8 +102,10 @@ def test_household_rows_honour_a_does_not_claim_preset(monkeypatch):
     rows = {r["id"]: r for r in pipeline.household_rows([], calculate=fake)}
     assert rows["claims"]["baseline_net_income"] == 20_000.0
     assert rows["does_not_claim"]["baseline_net_income"] == 15_000.0
-    # Baseline, reform and the rest-of-UK twin all keep the flag.
-    assert seen == {True: 3, False: 3}
+    # Every run keeps the flag: baseline, reform and the rest-of-UK twin,
+    # and any run behind the row's full result (household_examples).
+    assert set(seen) == {True, False}
+    assert seen[True] == seen[False] >= 3
 
 
 def test_fixtures_export_a_does_not_claim_preset_as_not_claiming(monkeypatch):
@@ -206,9 +210,13 @@ def test_household_rows_give_every_run_the_presets_bill(monkeypatch):
     monkeypatch.setattr(pipeline, "presets", lambda: {"one": preset})
     bills = []
 
-    def fake(situation, year, reforms=(), council_tax_bill=None):
+    def fake(
+        situation, year, reforms=(), council_tax_bill=None, programmes=False
+    ):
         bills.append(council_tax_bill)
         return {"household_net_income": 20_000.0}
 
     pipeline.household_rows([], calculate=fake)
-    assert bills == [preset["council_tax"]] * 3
+    # The three runs of the five figures, and any run behind the row's
+    # full result (household_examples)
+    assert len(bills) >= 3 and set(bills) == {preset["council_tax"]}

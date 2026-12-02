@@ -710,6 +710,61 @@ def programme_changes(before: list[dict], after: list[dict]) -> list[dict]:
     return rows
 
 
+def measure_names(applied) -> list[dict]:
+    """The measures an answer applies, in order, as it names them."""
+    return [
+        {"id": m.id, "name": m.reform.name, "placeholder": m.placeholder}
+        for m in applied
+    ]
+
+
+def council_tax_answer(
+    bill: Optional[float], basis: str, adults: Optional[int]
+) -> dict:
+    """The council tax a household started from: its 2026-27 bill,
+    ``basis`` "entered", or estimated from its council's Band D
+    ("council") or Scotland's average ("scotland") and its band, for
+    ``adults`` residents who count (not read for an entered bill). The
+    programmes give it for the year asked about, under current law and
+    with the measures."""
+    estimated = basis != "entered"
+    return {
+        "year_label": fiscal_year_label(COUNCIL_TAX_BASE_YEAR),
+        "bill": None if bill is None else round(bill, 2),
+        "basis": basis,
+        # Taken off an estimate for one adult; an entered bill is as
+        # charged
+        "single_person_discount": (
+            SINGLE_PERSON_DISCOUNT if estimated and adults == 1 else 0.0
+        ),
+        # An estimate for a home where nobody counts as a resident
+        # (everyone under 18, or under 18 or a student) is nothing: the
+        # home is exempt
+        "exempt": estimated and adults == 0,
+    }
+
+
+def measure_split(
+    applied, base: float, change: float, alone: Optional[list[float]] = None
+) -> tuple[list[dict], float]:
+    """Each measure's own change in net income, £ a year, and what the
+    measures do together beyond their sum (``change`` less the sum).
+
+    ``alone`` is the household's net income with each measure in force by
+    itself, in ``applied``'s order, against ``base`` under current law.
+    Left out for one measure (or none): its own effect is the change
+    itself."""
+    if alone is None:
+        singles = [change] * len(applied)
+    else:
+        singles = [round(net - base, 2) for net in alone]
+    rows = [
+        {"id": m.id, "name": m.reform.name, "change": single}
+        for m, single in zip(applied, singles)
+    ]
+    return rows, round(change - sum(singles), 2)
+
+
 def household_impact(
     request: HouseholdImpactRequest,
     mode: str = "published",
@@ -775,51 +830,27 @@ def household_impact(
         "year_label": fiscal_year_label(year),
         "mode": mode,
         "placeholder": any(m.placeholder for m in applied),
-        "measures": [
-            {"id": m.id, "name": m.reform.name, "placeholder": m.placeholder}
-            for m in applied
-        ],
+        "measures": measure_names(applied),
         "figures": figures(base, new, twin_new),
         "programmes": programme_changes(
             answers[0]["programmes"], answers[1]["programmes"]
         ),
-        # The council tax the household started from: its 2026-27 bill,
-        # entered or estimated from its council's Band D (or Scotland's
-        # average) and band. The programmes give it for the year asked
-        # about, under current law and with the measures.
-        "council_tax": {
-            "year_label": fiscal_year_label(COUNCIL_TAX_BASE_YEAR),
-            "bill": None if bill is None else round(bill, 2),
-            "basis": basis,
-            # Taken off an estimate for one adult; an entered bill is as
-            # charged
-            "single_person_discount": (
-                SINGLE_PERSON_DISCOUNT
-                if basis != "entered"
-                and council_tax["estimate"]["adults"] == 1
-                else 0.0
-            ),
-            # An estimate for a home where nobody counts as a resident
-            # (everyone under 18, or under 18 or a student) is nothing: the
-            # home is exempt
-            "exempt": basis != "entered"
-            and council_tax["estimate"]["adults"] == 0,
-        },
+        "council_tax": council_tax_answer(
+            bill,
+            basis,
+            None if basis == "entered" else council_tax["estimate"]["adults"],
+        ),
         "by_measure": None,
         "interaction": None,
     }
     if "by_measure" in request.include:
-        change = result["figures"]["change"]
-        if by_measure_wanted:
-            singles = [
-                round(a["household_net_income"] - base, 2) for a in answers[3:]
-            ]
-        else:
+        result["by_measure"], result["interaction"] = measure_split(
+            applied,
+            base,
+            result["figures"]["change"],
             # One measure (or none): its own effect is the change itself
-            singles = [change] * len(ids)
-        result["by_measure"] = [
-            {"id": m.id, "name": m.reform.name, "change": single}
-            for m, single in zip(applied, singles)
-        ]
-        result["interaction"] = round(change - sum(singles), 2)
+            [a["household_net_income"] for a in answers[3:]]
+            if by_measure_wanted
+            else None,
+        )
     return result
