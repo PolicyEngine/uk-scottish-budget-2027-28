@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import HouseholdCards from "../components/household/HouseholdCards";
 import HouseholdForm from "../components/household/HouseholdForm";
 import HouseholdResult from "../components/household/HouseholdResult";
 import YourHouseholdResult from "../components/household/YourHouseholdResult";
 import { householdApiUrl } from "../components/household/householdApi";
 import { DEFAULT_INPUTS, inputProblems } from "../components/household/householdInputs";
+import { land } from "../components/household/householdScroll";
 import useHouseholdImpact from "../components/household/useHouseholdImpact";
 import "../components/household/Household.css";
 
@@ -46,19 +47,47 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
   const changed = asked && JSON.stringify(result.submitted.inputs) !== JSON.stringify(inputs);
   const example = households.find((h) => h.id === exampleId) ?? null;
 
-  // An example closes the form and shows its result at once
+  // What the last press opened, brought into view once it is laid out: a
+  // new object each press, so the same household lands again
+  const [landing, setLanding] = useState(null);
+  const layoutRef = useRef(null);
+  useEffect(() => {
+    if (!landing) return undefined;
+    let stop = () => {};
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        stop = land(layoutRef.current, landing);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
+  }, [landing]);
+
+  // An example closes the form and shows its result at once; chosen
+  // already, its result comes back into view
   const chooseExample = (id) => {
     setExampleId(id);
     setFormOpen(false);
+    setLanding({ on: "result", focus: true });
   };
   // Your household is chosen as the examples are, and opens the form on
   // your last answers, or the typical ones (AB's starts from the example's
   // answers; these examples are the pipeline's own households, with no
-  // answers to start from). Chosen already, it opens or closes the form
+  // answers to start from). Chosen already, it opens or closes the form:
+  // closing it moves nothing
   const chooseYours = () => {
     setExampleId(null);
     setFormOpen(!formOpen);
+    setLanding(formOpen ? null : { on: "form" });
   };
+  // The form stays open, as AB's does: its result starts under it
+  const calculate = () => {
+    result.calculate(inputs);
+    setLanding({ on: "result" });
+  };
+
   // Your own household's change, on its banner and chip, once calculated
   // and while its answers stand. On the pre-release page the calculator
   // gives current law only, and so no change to show
@@ -85,7 +114,7 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
         yearLabel={yearLabel}
         live={live}
       />
-      <div className="household-layout">
+      <div className="household-layout" ref={layoutRef}>
         <HouseholdForm
           id={FORM_PANEL_ID}
           open={formOpen}
@@ -93,7 +122,7 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
           live={live}
           inputs={inputs}
           onChange={(changes) => setInputs((was) => ({ ...was, ...changes }))}
-          onSubmit={() => result.calculate(inputs)}
+          onSubmit={calculate}
           onReset={() => setInputs(DEFAULT_INPUTS)}
           running={result.headline.status === "loading"}
           problems={problems}
