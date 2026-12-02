@@ -142,8 +142,9 @@ CURRENT_POLICY = {
 # Benefit cap mitigation through Discretionary Housing Payments (existing
 # policy; the Scottish Government mitigates the cap as fully as devolved
 # powers allow). The release has no DHP variable, so a modifier pays it
-# (María, 1 December: up to each family's own rent, full take-up), to
-# families that qualify for a DHP. From 2024-25,
+# (María, 1 December: up to each family's own rent; the share paid is
+# ``CAP_MITIGATION_TAKE_UP``), to families that qualify for a DHP. From
+# 2024-25,
 # the first year the dashboard shows, when the Scottish Government funded
 # £7.8m of benefit cap mitigation (£6.2m in the first tranche):
 # https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2024-to-31-march-2025/pages/funding-for-2024-25/
@@ -152,13 +153,21 @@ CURRENT_POLICY = {
 # The published budget for 2026-27 is £15.5m:
 # https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2026-to-30-september-2026/pages/funding-for-2026-27/
 CAP_MITIGATION_START = 2024
-# Full take-up (María, 1 December). The engine caps about 1.3 times DWP's
-# count (policyengine-uk#1818), so check the modelled 2025-26 and 2026-27
-# cost against outturn on the first data run of the baseline (RUNBOOK):
-# councils spent £5.4m of £9.5m in 2025-26, and the published budget for
-# 2026-27 is £15.5m. If the model is several times higher, scale this to
-# the outturn (Vahid Ahmadi's review of #40).
-CAP_MITIGATION_TAKE_UP = 1.0
+# The share of each eligible family's cap reduction, or of the rent it
+# still has to meet if that is lower, that is paid. Full payment was the
+# starting point (María, 1 December). On the first data run of the baseline
+# (2 December 2026, build b891aa69) the model at full payment paid several
+# times what councils spent in 2025-26 (£5.4m of £9.5m). So the share is
+# that outturn over the modelled 2025-26 cost, to two places (María's rule,
+# 2 December; Vahid Ahmadi's review of #40). Fitted again after the rent
+# limit moved to each family's own rent less the Housing Benefit it is paid
+# (2 December): the modelled cost, and so the share, did not change. The
+# gap has two parts (docs/METHOD.md): the model's cap reductions in Scotland
+# are larger than DWP's statistics show, and councils paid less than the
+# reductions DWP recorded. The share scales every eligible family's payment;
+# it is not a draw. Check it again on a new build, and after a change to
+# what the modifier pays (RUNBOOK).
+CAP_MITIGATION_TAKE_UP = 0.27
 
 
 @lru_cache(maxsize=None)
