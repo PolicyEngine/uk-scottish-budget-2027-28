@@ -2,17 +2,39 @@
 # Check a served build of the dashboard (scaled down from the Autumn Budget
 # repo's script): every tab answers 200 under the base path, the page
 # carries the robots noindex meta and the X-Robots-Tag header, the banner is
-# on the page, and results.json is served.
+# on the page, and results.json is served. A local build's root must lead to
+# the page (elsewhere the root can be another site's, as policyengine.org's).
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
-#   default http://127.0.0.1:3000/uk/scottish-budget-2027-28
-#   banner prefix: text the banner must start with (MOCK for a drill build)
+#   default (or "") http://127.0.0.1:3000 and the base path in
+#   dashboard/src/lib/basePath.json
+#   banner prefix: text the banner must start with (MOCK for a drill build),
+#   or RELEASE for a released build (NEXT_PUBLIC_RELEASE=1): then the page
+#   must be indexable (no noindex meta or header), carry no banner, have the
+#   released title and name its canonical address, and results.json's meta
+#   must be final
+# Needs node, as the build does: it reads the titles from
+# dashboard/src/lib/release.mjs, and the base path and results.json's meta
+# as JSON.
 set -euo pipefail
 
-SITE="${1:-http://127.0.0.1:3000/uk/scottish-budget-2027-28}"
+# The base path, as the Next config reads it
+BASE_PATH_JSON="$(cd "$(dirname "$0")/.." && pwd)/dashboard/src/lib/basePath.json"
+BASE_PATH=$(node -p 'require(process.argv[1]).basePath' "$BASE_PATH_JSON")
+SITE="${1:-http://127.0.0.1:3000$BASE_PATH}"
 SITE="${SITE%/}"
 BANNER_PREFIX="${2:-}"
-TABS=("" "?tab=household" "?tab=policies" "?tab=methodology")
+TABS=("" "?tab=dashboard" "?tab=household" "?tab=outlook" "?tab=policies" "?tab=methodology")
+
+# The page titles, from the release switch itself
+RELEASE_MJS="$(cd "$(dirname "$0")/.." && pwd)/dashboard/src/lib/release.mjs"
+title_of() {
+  node --input-type=module -e 'const m = await import(process.argv[1]); console.log(m[process.argv[2]].title)' "$RELEASE_MJS" "$1"
+}
+RELEASED_TITLE=$(title_of RELEASED_METADATA)
+PRE_RELEASE_TITLE=$(title_of PRE_RELEASE_METADATA)
+# The page's one address, as a released page names it
+CANONICAL=$(node --input-type=module -e 'const m = await import(process.argv[1]); console.log(m.CANONICAL_URL)' "$RELEASE_MJS")
 
 failures=0
 body=$(mktemp)
@@ -33,12 +55,41 @@ for tab in "${TABS[@]}"; do
     continue
   fi
   meta=$(grep -o '<meta name="robots"[^>]*>' "$body" || true)
+  title=$(grep -o '<title>[^<]*</title>' "$body" | head -1 | sed -e 's/^<title>//' -e 's/<\/title>$//' -e 's/&amp;/\&/g' || true)
+  if [ "$BANNER_PREFIX" = RELEASE ]; then
+    # "ok" only when this page raised no failure
+    before=$failures
+    if printf '%s' "$meta" | grep -q noindex || grep -qi '^x-robots-tag:.*noindex' "$headers"; then
+      echo "FAIL $url: released build still carries noindex ($meta)"
+      failures=$((failures + 1))
+    fi
+    if grep -q 'data-testid="pre-release-banner"' "$body" || grep -qi 'pre-release template' "$body"; then
+      echo "FAIL $url: released build still shows the pre-release banner or title"
+      failures=$((failures + 1))
+    fi
+    if [ "$title" != "$RELEASED_TITLE" ]; then
+      echo "FAIL $url: the title is not the released one ($title)"
+      failures=$((failures + 1))
+    fi
+    if ! grep -q "<link rel=\"canonical\" href=\"$CANONICAL\"" "$body"; then
+      echo "FAIL $url: the canonical address is not $CANONICAL"
+      failures=$((failures + 1))
+    fi
+    if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
+    continue
+  fi
+  # "ok" only when this page raised no failure
+  before=$failures
   if ! printf '%s' "$meta" | grep -q noindex || ! printf '%s' "$meta" | grep -q nofollow; then
     echo "FAIL $url: robots meta is not noindex, nofollow ($meta)"
     failures=$((failures + 1))
   fi
   if ! grep -qi '^x-robots-tag:.*noindex' "$headers"; then
     echo "FAIL $url: no X-Robots-Tag noindex header"
+    failures=$((failures + 1))
+  fi
+  if [ "$title" != "$PRE_RELEASE_TITLE" ]; then
+    echo "FAIL $url: the title is not the pre-release one ($title)"
     failures=$((failures + 1))
   fi
   if ! grep -q 'data-testid="pre-release-banner"' "$body"; then
@@ -48,16 +99,38 @@ for tab in "${TABS[@]}"; do
     echo "FAIL $url: the banner does not start with $BANNER_PREFIX"
     failures=$((failures + 1))
   fi
-  echo "ok   $url"
+  if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
 done
 
 code=$(fetch "$SITE/data/results.json")
 if [ "$code" != 200 ] || [ ! -s "$body" ]; then
   echo "FAIL $SITE/data/results.json: HTTP $code"
   failures=$((failures + 1))
+elif [ "$BANNER_PREFIX" = RELEASE ] && ! node -e '
+    let meta;
+    try { meta = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).meta ?? {}; } catch { process.exit(1); }
+    process.exit(meta.status === "published" && meta.placeholder !== true ? 0 : 1);
+  ' "$body"; then
+  # A released site serves the final file only: meta.status published, not a placeholder
+  echo "FAIL $SITE/data/results.json: a released site serves results that are not final (meta)"
+  failures=$((failures + 1))
 else
   echo "ok   $SITE/data/results.json"
 fi
+
+ROOT="${SITE%"$BASE_PATH"}"
+case "$ROOT" in
+  http://127.0.0.1:* | http://localhost:*)
+    code=$(fetch "$ROOT/")
+    location=$(grep -i '^location:' "$headers" | head -1 | tr -d '\r' | sed -e 's/^[^:]*: *//' || true)
+    if [ "$code" != 307 ] || { [ "$location" != "$BASE_PATH" ] && [ "$location" != "$SITE" ]; }; then
+      echo "FAIL $ROOT/: HTTP $code to ${location:-nowhere}, not a redirect to $BASE_PATH"
+      failures=$((failures + 1))
+    else
+      echo "ok   $ROOT/ -> $location"
+    fi
+    ;;
+esac
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed"

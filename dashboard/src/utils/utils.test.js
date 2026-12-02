@@ -1,11 +1,8 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { decileRows } from "../components/DistributionalChart";
-import { curveRows } from "../components/IncomeTaxCurve";
+import { decileRows } from "../components/households/decileData";
+import { curveRows } from "../components/ruk/curveData";
 import { calculatorMeasures, chartedMeasures } from "./calculatorOnlyMeasures";
-import { yearColour } from "./chartTheme";
-import { formatBn, toCsv } from "./format";
+import { formatBn, formatBnTick, formatChangeGbp, toCsv } from "./format";
 import { policyDetail } from "./policyDetails";
 
 describe("utils", () => {
@@ -45,7 +42,9 @@ describe("utils", () => {
     ];
     expect(decileRows(cells, ["a"], 2027)[0].value).toBe(5);
     expect(decileRows(cells, ["a"], 2028)[0].value).toBe(7);
-    expect(decileRows(cells, ["a", "b"], 2027)[0].value).toBeNull();
+    // b's cell is withheld: it is left out of the sum, which says so; b alone leaves nothing to show
+    expect(decileRows(cells, ["a", "b"], 2027)[0]).toMatchObject({ value: 5, partial: true, withheld: false });
+    expect(decileRows(cells, ["b"], 2027)[0]).toMatchObject({ value: null, withheld: true });
   });
 
   it("income tax curve gives the gap and marginal rates", () => {
@@ -62,15 +61,27 @@ describe("utils", () => {
   it("formats and exports", () => {
     expect(formatBn(-0.2)).toBe("−£0.20bn");
     expect(formatBn(null)).toBe("–");
+    expect(formatBn(-0.003)).toBe("−£3m");
+    expect(formatBn(0.004)).toBe("+£4m");
+    expect(formatBn(0.005)).toBe("+£0.01bn");
+    expect(formatBn(0)).toBe("£0.00bn");
+    expect(formatBn(0.1 + 0.2 - 0.3)).toBe("£0.00bn");
+    expect(formatBn(-0.0004)).toBe("£0.00bn");
+    expect(formatBnTick(0.002)).toBe("+£0.002bn");
+    expect(formatBnTick(-0.25)).toBe("−£0.25bn");
+    expect(formatBnTick(0)).toBe("£0.00bn");
     expect(toCsv([{ a: 1, b: "x,y" }])).toBe('a,b\n1,"x,y"');
-    expect(() => yearColour(5)).toThrow();
   });
 
-  it("components take colours from chartTheme, never a hex literal", () => {
-    const dir = resolve(__dirname, "../components");
-    for (const file of readdirSync(dir).filter((f) => f.endsWith(".jsx") && !f.includes(".test."))) {
-      const source = readFileSync(resolve(dir, file), "utf8").replace(/var\([^)]*\)/g, "");
-      expect(source, file).not.toMatch(/#[0-9a-fA-F]{6}\b/);
-    }
+  // Colours: src/colourGuard.test.js checks every file (docs/COLOURS.md)
+});
+
+describe("formatChangeGbp", () => {
+  it("takes the sign from the rounded pounds", () => {
+    expect(formatChangeGbp(0.03)).toBe("£0");
+    expect(formatChangeGbp(-0.4)).toBe("£0");
+    expect(formatChangeGbp(0.6)).toBe("+£1");
+    expect(formatChangeGbp(-1234.5)).toBe("−£1,234");
+    expect(formatChangeGbp(null)).toBe("withheld");
   });
 });

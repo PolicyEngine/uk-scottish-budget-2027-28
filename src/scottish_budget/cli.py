@@ -58,6 +58,15 @@ def _generate(args) -> int:
         from scottish_budget.engine import check_dataset
 
         check_dataset(args.dataset, args.dataset_sha256 or DATA_BUILD.sha256)
+    if args.placeholder and (args.reforms or args.package):
+        # Else it would overwrite results.json with the pre-release file
+        # and exit 0, as if the run had happened
+        print(
+            "error: --placeholder writes the pre-release file and takes "
+            "neither --reforms nor --package: run those without it.",
+            file=sys.stderr,
+        )
+        return 2
     if args.placeholder:
         results = placeholder_results()
         path = write(results, args.out)
@@ -98,7 +107,8 @@ def _generate(args) -> int:
             f"warning: {args.reforms} changes no Scottish household's net "
             "income by more than £1 in any policy year. Check its values "
             "(G1): a measure equal to current law belongs in the ledger as "
-            "a trap row (in_baseline=True).",
+            "a baseline row (in_baseline=True with its origin, route "
+            "'ledger', calculator=False, placeholder=False: docs/RUNBOOK.md).",
             file=sys.stderr,
         )
     return 0

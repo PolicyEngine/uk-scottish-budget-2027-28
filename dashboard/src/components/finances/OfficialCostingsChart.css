@@ -1,0 +1,148 @@
+/* Ported from the Autumn Budget 2026 dashboard (src/components/OBRDumbbellChart.css),
+   unchanged: its obr-* class names are kept, so the two stay comparable. */
+/* PolicyEngine estimates beside the official costings: dumbbell chart */
+
+.obr-dumbbell {
+  margin: 0 0 20px;
+}
+
+.obr-dumbbell-plot {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.obr-dumbbell-plot svg text {
+  font-family: inherit;
+}
+
+/* The hovered or focused row: its band is stronger (drawn in the chart)
+   and its name and difference are in bold, so the row reads across */
+.obr-dumbbell-row.is-active .mrl-svg-name,
+.obr-dumbbell-row.is-selected .mrl-svg-name,
+.obr-dumbbell-row.is-selected .obr-dumbbell-difference,
+.obr-dumbbell-row.is-active .obr-dumbbell-difference {
+  font-weight: 600;
+}
+
+/* Rows that select a policy for the panel: a pointer, and the hover tint */
+.obr-dumbbell-row[role="button"] {
+  cursor: pointer;
+}
+
+.obr-dumbbell-row:focus {
+  outline: none;
+}
+
+.obr-dumbbell-row:focus-visible .obr-dumbbell-hit {
+  stroke: var(--c-gain);
+  stroke-width: 2;
+}
+
+.obr-dumbbell-empty {
+  margin: 0;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--pe-gray-500);
+  background: var(--pe-gray-50);
+  border-radius: var(--pe-radius-md);
+  font-size: var(--fs-body);
+}
+
+.obr-dumbbell-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.obr-dumbbell-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--pe-gray-700);
+}
+
+.obr-dumbbell-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.obr-dumbbell-key-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+/* The OBR's key: a hollow ring, as in the chart */
+.obr-dumbbell-key-ring {
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+
+/* Ours on the official costing's basis: a smaller ring, as in the chart */
+.obr-dumbbell-key-ring.is-basis {
+  width: 10px;
+  height: 10px;
+}
+
+.obr-dumbbell-legend .obr-dumbbell-legend-title {
+  color: var(--pe-gray-600);
+}
+
+.obr-dumbbell-logo {
+  align-self: flex-end;
+  display: block;
+  margin-top: 16px;
+}
+
+@media (max-width: 768px) {
+  .obr-dumbbell-legend {
+    font-size: 12px;
+    gap: 4px 14px;
+  }
+}
+
+/* A year change (or the Play control) slides the dots, the connecting line
+   and the value labels to their new places instead of redrawing them */
+.obr-dumbbell-move {
+  transition: transform 850ms ease-in-out;
+}
+
+.obr-dumbbell-dot-move {
+  transition: cx 850ms ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obr-dumbbell-move,
+  .obr-dumbbell-dot-move {
+    transition: none;
+  }
+}
+
+/* A change of selection: the tints fade and the accent bar slides */
+.obr-dumbbell-band {
+  transition: fill 200ms ease-out;
+}
+
+.obr-dumbbell-accent {
+  transition: transform 200ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obr-dumbbell-band,
+  .obr-dumbbell-accent {
+    transition: none;
+  }
+}

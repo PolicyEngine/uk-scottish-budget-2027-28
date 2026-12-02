@@ -6,11 +6,11 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, planned for 3 December 2
 
 ## What the dashboard will show
 
-- **Cost or yield** of each personal tax and benefit measure in 2027-28 and 2028-29, beside the Scottish Fiscal Commission's costing where one exists.
+- **Cost or yield** of each personal tax and benefit measure in each year from 2027-28 to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
 - **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
 - **Who gains and who loses**: average change in net income by income decile and by council tax band, and the share of people better or worse off.
 - **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.
-- **Poverty**: the change in relative child poverty before and after housing costs.
+- **Poverty**: the change in relative poverty before and after housing costs, for all people and by group (children, working-age adults, pensioners).
 - **Social security**: Scottish Child Payment (including the under-one premium), carer payments and other Scottish payments the model covers.
 - **Council tax**: any payment keyed on council tax band, and a freeze or cap on bills. Bands I and J (from April 2028) are listed as not computable, with the reason.
 - **Household examples**: net income for a set of example households in 2027-28, with the rest-of-UK equivalent.
@@ -47,7 +47,7 @@ uv run scottish-budget generate --placeholder   # writes dashboard/public/data/r
 
 On a fresh checkout, name the extras: a bare `uv run pytest` installs the project without the dev extra and cannot find pytest. Once an environment has the extras, a bare `uv run` keeps them.
 
-Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A placeholder measure refuses to run. `make help` lists the shortcuts.
+Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A final file also needs the package run (`make package MODE=final`), which the winners and losers, poverty, council tax band and rest-of-UK tables come from. A placeholder measure refuses to run. `make help` lists the shortcuts.
 
 Dashboard (Next.js 16, React 19, Recharts, [bun](https://bun.sh)):
 
@@ -65,7 +65,9 @@ uv sync --locked --extra dev --extra model --extra api
 HOUSEHOLD_WORKERS=4 PORT=8010 uv run --extra model --extra api scottish-budget-api
 ```
 
-Every page shows a pre-release banner and is marked noindex. The page is to be deployed on Vercel (`docs/RUNBOOK.md`, Production setup); the household calculator's service deploys to Cloud Run through the "Deploy the household API" workflow (`.github/workflows/deploy-api.yml`, `cloudbuild.yaml`), from main only, as the UK Autumn Budget 2026 dashboard's does.
+and run the page with `NEXT_PUBLIC_HOUSEHOLD_API_URL=http://localhost:8010/api/household-impact`. Without it the form is a disabled preview.
+
+Every page shows a pre-release banner and is marked noindex until a build sets `NEXT_PUBLIC_RELEASE=1` on the day (`dashboard/src/lib/release.mjs`). The page is to be deployed on Vercel (`docs/RUNBOOK.md`, Production setup); the household calculator's service deploys to Cloud Run through the "Deploy the household API" workflow (`.github/workflows/deploy-api.yml`, `cloudbuild.yaml`), from main only, as the UK Autumn Budget 2026 dashboard's does.
 
 ## Layout
 

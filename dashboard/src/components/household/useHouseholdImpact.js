@@ -1,0 +1,139 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  DETAIL_TIMEOUT_MS,
+  buildHouseholdRequest,
+  HouseholdApiError,
+  checkAnswer,
+  expectedMeasureIds,
+  postHouseholdImpactRetrying,
+  requestKey,
+} from "./householdApi";
+
+// Answers already fetched this session, by request: asking for the same
+// household again shows it at once
+const cache = new Map();
+
+// Overrides of RETRY_POLICY for this hook's requests: none outside tests
+let retryPolicy = {};
+
+/** Shorten the waits between retries (for tests). Reset by clearHouseholdImpactCache. */
+export function setHouseholdRetryPolicy(overrides) {
+  retryPolicy = { ...overrides };
+}
+
+/** Empty the session cache (for tests). */
+export function clearHouseholdImpactCache() {
+  cache.clear();
+  retryPolicy = {};
+}
+
+const IDLE = { status: "idle", data: null, error: null, startingUp: false };
+
+/** An answer to the by-measure request must carry each measure's part. */
+function withMeasureSplit(answer) {
+  if (!Array.isArray(answer.by_measure) || typeof answer.interaction !== "number") {
+    throw new HouseholdApiError("server", "The calculation service sent an answer this page cannot read.", { empty: true });
+  }
+  return answer;
+}
+
+/**
+ * The split must come from the build that gave the headline: across a
+ * redeploy, the two could apply different values under the same ids and
+ * not add up. On a mismatch the headline is forgotten too (`forget`), so
+ * Try again asks for both from the new build.
+ */
+function sameBuild(headline, split, forget) {
+  if (headline.git_sha && split.git_sha && headline.git_sha !== split.git_sha) {
+    forget();
+    throw new HouseholdApiError("measures", "The calculator was updated while it answered. Please try again to see your household on the new version.");
+  }
+  return split;
+}
+
+/**
+ * One household's answer from the calculator, as the Autumn Budget 2026
+ * dashboard's useHouseholdImpact: the headline first (the five figures and
+ * the taxes and benefits), then each measure's own effect, shown as it
+ * arrives. While the service starts up it says so and asks again; a newer
+ * calculation, or leaving the view, abandons the one in flight.
+ *
+ * Every answer is checked against the page (`checkAnswer`): on a model
+ * file the calculator must apply exactly the measures the file gives
+ * figures, and every answer must come from the published figures' engine.
+ *
+ * @param {{ year: number, meta: Object, measures: Array<Object> }} page - results.json's
+ * @returns {{ headline, detail, submitted, calculate: (inputs) => void, retry: () => void }}
+ */
+export default function useHouseholdImpact({ year, meta, measures }) {
+  const [headline, setHeadline] = useState(IDLE);
+  const [detail, setDetail] = useState(IDLE);
+  const [submitted, setSubmitted] = useState(null);
+  const controller = useRef(null);
+
+  useEffect(() => () => controller.current?.abort(), []);
+
+  const run = useCallback(
+    async (inputs) => {
+      controller.current?.abort();
+      const own = new AbortController();
+      controller.current = own;
+      const { signal } = own;
+      // The pre-release file gives no measure figures: the page then
+      // takes the calculator's measures as they are, and labels them
+      const expected = meta?.placeholder ? null : expectedMeasureIds(measures);
+      const page = { meta, expected };
+      const body = buildHouseholdRequest(inputs, { year, measures: expected });
+      setSubmitted({ inputs, at: Date.now() });
+      setDetail(IDLE);
+
+      const ask = async (request, setState, { check = (answer) => answer, ...options } = {}) => {
+        const key = requestKey(request);
+        if (cache.has(key)) {
+          setState({ status: "done", data: cache.get(key), error: null, startingUp: false });
+          return cache.get(key);
+        }
+        setState({ status: "loading", data: null, error: null, startingUp: false });
+        try {
+          const answer = check(
+            checkAnswer(
+              await postHouseholdImpactRetrying(request, {
+                signal,
+                retry: retryPolicy,
+                onRetry: () => !signal.aborted && setState((was) => ({ ...was, startingUp: true })),
+                ...options,
+              }),
+              page,
+            ),
+          );
+          if (signal.aborted) return null;
+          cache.set(key, answer);
+          setState({ status: "done", data: answer, error: null, startingUp: false });
+          return answer;
+        } catch (error) {
+          if (signal.aborted) return null;
+          setState({ status: "error", data: null, error, startingUp: false });
+          return null;
+        }
+      };
+
+      const headlineKey = requestKey(body);
+      const answer = await ask(body, setHeadline);
+      // Each measure's own effect: one more run per measure, so only when
+      // there is more than one (one measure's effect is the change itself)
+      if (!answer || signal.aborted) return;
+      if (answer.measures.length > 1) {
+        await ask({ ...body, include: ["by_measure"] }, setDetail, {
+          timeoutMs: DETAIL_TIMEOUT_MS,
+          check: (split) => sameBuild(answer, withMeasureSplit(split), () => cache.delete(headlineKey)),
+        });
+      }
+    },
+    [year, meta, measures],
+  );
+
+  const calculate = useCallback((inputs) => run(inputs), [run]);
+  const retry = useCallback(() => submitted && run(submitted.inputs), [run, submitted]);
+
+  return { headline, detail, submitted, calculate, retry };
+}

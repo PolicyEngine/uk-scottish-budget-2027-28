@@ -1,0 +1,483 @@
+/* The overview drawer (OverviewDrawer.jsx): from the left, full height,
+   380px wide (the full width on a phone), over a dimmed page */
+.overview {
+  --overview-width: min(380px, 100vw);
+  --overview-band-height: var(--title-row-height);
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  visibility: hidden;
+  transition: visibility 0s linear var(--motion-slide);
+}
+
+.overview.is-open {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.overview-backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--pe-gray-900) 32%, transparent);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+  transition: opacity var(--motion-slide) ease;
+}
+
+.overview.is-open .overview-backdrop {
+  opacity: 1;
+}
+
+/* The panel: header, the body, the footer, in flow (it scrolls when
+   they are taller than the window). No
+   border: a light edge would show as a white line beside the band; the
+   shadow and the dimmed page mark its edge. Its own background carries the
+   band's gradient behind the header's height, so a classic scrollbar's
+   (transparent) track beside the sticky header shows the band, not white. */
+.overview-panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--overview-width);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--pe-gray-300) transparent;
+  background:
+    var(--band-gradient) left top / 100vw var(--overview-band-height) no-repeat,
+    var(--c-surface);
+  box-shadow: 6px 0 24px var(--shadow-soft);
+  transform: translateX(-100%);
+  transition: transform var(--motion-slide) ease;
+}
+
+.overview.is-open .overview-panel {
+  transform: none;
+}
+
+/* Sticky at the top of the panel, flush to its edges: a band in the
+   title band's gradient, rule and height (globals.css, --band-gradient,
+   --band-rule, --title-row-height), so its top and bottom edges line up
+   with the band beside it. The gradient is laid across the window's width,
+   as the title band's is, so the drawer shows the same stretch of it as
+   the band under it (the panel's left edge is the window's). A soft shadow
+   appears once the body scrolls under it. */
+.overview-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 40px;
+  align-items: center;
+  gap: 8px;
+  height: var(--overview-band-height);
+  /* The wordmark starts on the body's 20px left edge (less its link's 6px
+     padding), as the title band's mark lines up with its content */
+  padding: 0 12px 0 14px;
+  background: var(--band-gradient);
+  background-size: 100vw 100%;
+  background-position: left top;
+  border-bottom: var(--band-rule);
+  box-sizing: border-box;
+  transition: box-shadow var(--motion-fast) ease;
+}
+
+.overview-header.is-scrolled {
+  box-shadow: 0 1px 0 var(--shadow-soft);
+}
+
+/* No spacer: the wordmark sits at the left, the close button at the right */
+.overview-header-spacer {
+  display: none;
+}
+
+/* PolicyEngine's white wordmark, at the left of the band at the site header's
+   size (24px tall); its link a soft white tint on hover, a white ring on
+   keyboard focus, as the band's mark has (.title-mark-link) */
+.overview-logo-link {
+  display: flex;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 6px;
+  border-radius: 8px;
+  transition: background-color var(--motion-fast) ease;
+}
+
+.overview-logo-link:hover {
+  background: var(--band-ink-hover);
+}
+
+.overview-logo-link:active {
+  background: var(--band-ink-active);
+}
+
+.overview-logo-link:focus-visible {
+  outline: 2px solid var(--band-ink);
+  outline-offset: 2px;
+}
+
+.overview-logo {
+  display: block;
+  width: auto;
+  height: 24px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* "About this dashboard": an eyebrow above the title, small teal
+   semibold words after a short teal accent bar */
+.overview-tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  /* 16px to the title, 24px from the title to the intro, 32px between
+     sections: one rising rhythm from the eyebrow down */
+  margin: 0 0 16px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--c-gain-text);
+}
+
+.overview-tag::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.overview-lead {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A quiet icon button on the band: a 40px square with a 20px white X, no
+   box at rest; the band's faint white tint on hover (as the band's mark
+   link has). Keyboard focus only (:focus-visible, so a drawer opened by a
+   click shows no ring): a subtle 2px light ring just inside its edge. */
+.overview-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  padding: 0;
+  color: var(--band-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--pe-radius-md);
+  outline: none;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+.overview-close:hover {
+  background: var(--band-ink-hover);
+}
+
+.overview-close:active {
+  background: var(--band-ink-active);
+}
+
+.overview-close:focus-visible {
+  outline: 2px solid var(--band-ink-border);
+  outline-offset: -2px;
+}
+
+/* One spacing scale for the whole panel: 32px between sections (the
+   intro, each link group, and the hairline-split 16px + 16px above "Built
+   with"), 12px from a label to its content, and one left edge (20px) for
+   everything, 24px under the header. The panel is a full-height column
+   with "Built with" at its foot: the body grows to fill the height above
+   it, and any spare height is shared equally by the three gaps between
+   the sections (auto margins on the link groups), so it neither opens as
+   a blank block at the bottom nor piles up in one gap. A window too short
+   for them all scrolls, with the 32px gaps kept. */
+.overview-body {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 32px;
+  padding: 24px 20px 16px;
+}
+
+.overview-nav {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.overview-group {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The spare height's three equal shares: above each group, and under
+   the last one (above "Built with") */
+.overview-nav > .overview-group {
+  margin-top: auto;
+}
+
+.overview-nav > .overview-group:last-child {
+  margin-bottom: auto;
+}
+
+/* A section's label ("In this dashboard", "More from PolicyEngine",
+   "Built with"): small semibold muted words, sentence case, 12px above
+   its content */
+.overview-group-label {
+  margin: 0 0 12px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pe-gray-500);
+}
+
+/* The intro, compact for a 380px panel: a 22px title, 15px body at
+   1.65, 24px between them, 16px to the provisional notice */
+.overview-intro .landing-heading {
+  margin: 0 0 24px;
+  font-size: 1.375rem;
+  /* Tight enough that a two-line title reads as one block */
+  line-height: 1.25;
+}
+
+.overview-intro .landing-intro {
+  font-size: var(--fs-body);
+  line-height: 1.65;
+}
+
+/* The provisional notice: a small rounded box (not a pill, as it can
+   wrap to two lines) under the intro */
+.overview-intro .publication-provisional {
+  display: block;
+  margin: 16px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: var(--fs-micro);
+  line-height: 1.5;
+}
+
+/* Both link groups are the same card: a 1px border, 12px corners, the
+   surface. "In this dashboard" holds the three views, rows split by
+   hairlines inside it (none above the first or below the last). */
+.landing-rows,
+.overview-external {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--c-surface);
+  overflow: hidden;
+}
+
+.landing-rows > li + li {
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+/* A row: a 36px icon tile, the title over its line, a chevron in one
+   column at the right; the same height and padding for every row */
+.landing-row,
+.overview-external {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  color: var(--c-text);
+  text-decoration: none;
+  transition: background-color var(--motion-fast) ease;
+}
+
+.landing-row:hover,
+.overview-external:hover {
+  background: var(--pe-teal-50);
+}
+
+.landing-row:focus-visible,
+.overview-external:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.landing-rows > li:first-child .landing-row {
+  border-radius: 11px 11px 0 0;
+}
+
+.landing-rows > li:last-child .landing-row {
+  border-radius: 0 0 11px 11px;
+}
+
+.landing-row-icon,
+.overview-external-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--pe-teal-50);
+  color: var(--c-gain-text);
+}
+
+.landing-row:hover .landing-row-icon {
+  background: var(--c-surface);
+}
+
+.landing-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.landing-row-title {
+  font-size: var(--fs-body);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pe-gray-900);
+}
+
+.landing-row-description {
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--pe-gray-600);
+}
+
+.landing-row-chevron {
+  flex: none;
+  width: 18px;
+  color: var(--pe-gray-400);
+  transition: transform var(--motion-fast) ease, color var(--motion-fast) ease;
+}
+
+.landing-row:hover .landing-row-chevron {
+  color: var(--c-gain-text);
+  transform: translateX(2px);
+}
+
+/* "More from PolicyEngine": the website, one row in the same card, with
+   the PolicyEngine mark and an arrow out */
+.overview-external {
+  list-style: none;
+}
+
+.overview-external-mark {
+  padding: 8px;
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1px var(--card-border);
+  object-fit: contain;
+}
+
+.overview-external:hover .landing-row-chevron {
+  color: var(--c-gain-text);
+  transform: translate(2px, -2px);
+}
+
+/* "Built with": the last section, at the foot of the panel (the body
+   above fills the rest), at least 32px under the groups with a hairline
+   halfway (the body's 16px, then its own); its links as small chips in
+   one row, each with its icon and an arrow out; 20px under them (more on
+   a phone with a home indicator) */
+.overview-footer {
+  flex: none;
+  margin: 0 20px;
+  padding: 16px 0 calc(20px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+.overview-built-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-built-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px 0 8px;
+  box-sizing: border-box;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--pe-gray-700);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--pe-gray-50);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+
+.overview-built-arrow {
+  color: var(--pe-gray-400);
+}
+
+.overview-built-links a:hover {
+  color: var(--c-gain-text);
+  background: var(--pe-teal-50);
+  border-color: var(--pe-teal-100);
+}
+
+.overview-built-links a:hover .overview-built-arrow {
+  color: currentColor;
+}
+
+.overview-built-links a:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* A desktop window up to 960px tall: the intro a size smaller, so the
+   panel fits without scrolling, with or without the provisional notice
+   (the spacing scale stays the same) */
+@media (max-height: 960px) and (min-width: 601px) {
+  .overview-intro .landing-heading {
+    font-size: var(--fs-section);
+  }
+
+  .overview-intro .landing-intro {
+    font-size: var(--fs-small);
+  }
+}
+
+/* On a phone it takes the whole screen */
+@media (max-width: 600px) {
+  /* Nothing beside it: the band takes the site header's height */
+  .overview {
+    --overview-width: 100vw;
+    --overview-band-height: var(--spacing-header, 58px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview,
+  .overview-backdrop,
+  .overview-panel,
+  .overview-header,
+  .overview-logo-link,
+  .overview-close,
+  .landing-row,
+  .overview-external,
+  .overview-built-links a,
+  .landing-row-chevron {
+    transition: none;
+  }
+}

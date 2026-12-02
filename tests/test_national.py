@@ -2,6 +2,7 @@ import numpy as np
 
 from scottish_budget.national import (
     PARTNER,
+    cell_movers,
     remainder_partners,
     scottish_deciles,
     summarise,
@@ -38,6 +39,7 @@ def _frame(n, change=0.0, poverty=0, rows_per_survey_household=1):
         "equiv_household_net_income": 20_000 + 100 * rng,
         "household_count_people": np.full(n, 2.0),
         "is_hbai_dependent_child": np.tile([False, True], n),
+        "hbai_person_type": np.tile(["WORKING_AGE_ADULT", "CHILD"], n),
         "in_relative_poverty_bhc": np.full(2 * n, poverty),
         "in_relative_poverty_ahc": np.full(2 * n, poverty),
     }
@@ -47,8 +49,9 @@ def test_summarise_costs_a_gain_and_counts_scotland_only():
     base = {y: _frame(400) for y in POLICY_YEARS}
     reform = {y: _frame(400, change=10.0) for y in POLICY_YEARS}
     out = summarise("m", base, reform)
-    # 200 Scottish households x weight 100 x £10 = £200,000 cost.
-    assert out["budgetary_impact"][0]["value_bn"] == round(-200_000 / 1e9, 3)
+    # 200 Scottish households x weight 100 x £10 = £200,000 cost: kept to
+    # the nearest £0.1m, so a measure under £0.5m is never written as 0.
+    assert out["budgetary_impact"][0]["value_bn"] == -0.0002
     cells = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
     assert len(cells) == 10
     assert all(c["avg_change_gbp"] == 10.0 for c in cells)
@@ -147,6 +150,57 @@ def test_survey_households_count_sources_with_weight():
     assert survey_households([], [], []) == 0
 
 
+def test_changes_under_a_pound_rest_on_those_they_move():
+    """Max's review of #36 (Codex's case): where nobody moves by more than
+    £1, a value rests on the households whose income changes at all, not on
+    everyone with weight; only where no income changes does it rest on all
+    of them. The movers the partner rule reads are the same households."""
+    source = np.array([1, 1, 2, 3, 3, 4])
+    weight = np.array([1.0, 1.0, 1.0, 0.0, 1.0, 1.0])
+    # One household at 50p, the rest at 0: it rests on that one
+    assert survey_households(source, weight, [0.5, 0, 0, 0, 0, 0]) == 1
+    assert cell_movers(source, weight, [0.5, 0, 0, 0, 0, 0]) == {1}
+    # Everyone at pennies: all of them
+    assert survey_households(source, weight, np.full(6, 0.01)) == 4
+    assert cell_movers(source, weight, np.full(6, 0.01)) == {1, 2, 3, 4}
+    # Nobody changes: every household with weight, and no movers
+    assert survey_households(source, weight, np.zeros(6)) == 4
+    assert cell_movers(source, weight, np.zeros(6)) == set()
+    # Over £1 beside pennies: only those over £1, as before
+    assert cell_movers(source, weight, [5, 5, 0.01, 0, 0.01, 0]) == {1}
+
+
+def test_one_household_at_50p_is_withheld_with_its_cost():
+    """One Scottish household's 50p is the whole change: its decile and the
+    cost rest on one survey household and are withheld, and as no shown
+    decile has movers, every decile is withheld with it."""
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400) for y in POLICY_YEARS}
+    for frame in reform.values():
+        frame["household_net_income"][320] += 0.5  # decile 9
+    out = summarise("m", base, reform)
+    cells = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
+    assert cells[8]["withheld"] == "fewer than 3 survey households"
+    assert all(c["withheld"] == PARTNER for i, c in enumerate(cells) if i != 8)
+    assert out["budgetary_impact"][0]["value_bn"] is None
+
+
+def test_a_cell_of_pennies_needs_a_partner_like_any_other():
+    """Decile 9's only change is one household's 50p and decile 10's ten
+    households gain £5,000: the cost less decile 10 would give decile 9
+    back, so decile 10 is withheld with it. The cost rests on the ten."""
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400) for y in POLICY_YEARS}
+    for frame in reform.values():
+        frame["household_net_income"][320] += 0.5
+        frame["household_net_income"][list(range(360, 380, 2))] += 5_000.0
+    out = summarise("m", base, reform)
+    cells = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
+    assert cells[8]["withheld"] == "fewer than 3 survey households"
+    assert cells[9]["withheld"] == PARTNER
+    assert out["budgetary_impact"][0]["survey_households"] == "10–29"
+
+
 def test_a_withheld_decile_cannot_come_back_from_the_cost():
     """The cost minus the shown deciles is the withheld ones (#30 review):
     two survey households gain in decile 9 and ten in decile 10, so
@@ -243,8 +297,20 @@ def test_poverty_rests_on_the_children_whose_status_changes():
     for frame in reform.values():
         for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][[1, 5]] = 0
-    for row in summarise("m", base, reform)["poverty"]:
-        assert row["change_count"] is None and "withheld" in row
+    rows = summarise("m", base, reform)["poverty"]
+    # Each basis has a row for all people and for each of HBAI's groups.
+    assert [r["group"] for r in rows[:4]] == [
+        "all",
+        "children",
+        "working_age",
+        "pensioners",
+    ]
+    for row in rows:
+        if row["group"] in ("all", "children"):
+            assert row["change_count"] is None and "withheld" in row
+        if row["group"] == "working_age":
+            # No adult is poor or changes: a nil change, shown.
+            assert row["change_count"] == 0 and row["reform_rate"] == 0
     # Ten change status: shown.
     for frame in reform.values():
         for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
@@ -317,6 +383,8 @@ def test_child_poverty_on_two_survey_households_is_withheld():
         for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][[1, 5]] = 0
     for row in summarise("m", base, reform)["poverty"]:
+        if row["group"] not in ("all", "children"):
+            continue
         assert row["change_count"] is None and row["reform_rate"] is None
         assert row["baseline_rate"] is None and "withheld" in row
     # Nobody moves, but only one survey household's child is not poor.
@@ -326,21 +394,32 @@ def test_child_poverty_on_two_survey_households_is_withheld():
             frame[name][1] = 0
     row = summarise("m", base, base)["poverty"][0]
     assert row["baseline_rate"] is None and "withheld" in row
-    # Twenty children leave poverty: shown.
-    row = summarise(
+    # Twenty children leave poverty, with their twenty parents: shown.
+    rows = summarise(
         "m",
         {y: _frame(40, poverty=1) for y in POLICY_YEARS},
         {y: _frame(40, poverty=0) for y in POLICY_YEARS},
-    )["poverty"][0]
-    assert row["change_count"] == -2000
-    assert row["survey_households"] == "10–29"
+    )["poverty"]
+    counts = {r["group"]: r["change_count"] for r in rows[:4]}
+    assert counts == {
+        "all": -4000,
+        "children": -2000,
+        "working_age": -2000,
+        # Nobody is a pensioner: a group with no people is withheld.
+        "pensioners": None,
+    }
+    assert rows[1]["survey_households"] == "10–29"
 
 
 def test_summarise_counts_children_lifted_out_of_poverty():
     base = {y: _frame(40, poverty=1) for y in POLICY_YEARS}
     reform = {y: _frame(40, poverty=0) for y in POLICY_YEARS}
     out = summarise("m", base, reform)
-    row = [p for p in out["poverty"] if p["basis"] == "bhc"][0]
+    row = [
+        p
+        for p in out["poverty"]
+        if p["basis"] == "bhc" and p["group"] == "children"
+    ][0]
     assert row["baseline_rate"] == 1.0 and row["reform_rate"] == 0.0
     assert row["change_count"] == -20 * 100
 
@@ -384,3 +463,159 @@ def test_band_cells_and_scotland_against_rest_of_uk():
     assert now["share_paying_more"] is None and now["taxpayers"] is None
     assert now["withheld"] == "fewer than 3 survey households"
     assert after["share_paying_less"] == 1.0
+
+
+# --- The tables beside summarise's: by age, Gini, growth, scatter ----------
+
+
+def _wide(n=600, change=0.0, movers=None):
+    """Synthetic arrays for ``distribution_tables``: n households of two
+    people (an adult whose age rises with the household, and a child), two
+    rows to each survey household, every one in Scotland."""
+    hh = np.arange(n)
+    income = 12_000 + 150.0 * hh
+    delta = np.zeros(n)
+    if movers is None:
+        delta += change
+    else:
+        delta[list(movers)] = change
+    after = income + delta
+    return {
+        "in_scotland": np.ones(n, dtype=bool),
+        "person_in_scotland": np.ones(2 * n, dtype=bool),
+        "survey_household": hh // 2,
+        "person_survey_household": np.repeat(hh // 2, 2),
+        "household_weight": np.full(n, 100.0),
+        "person_weight": np.full(2 * n, 100.0),
+        "household_net_income": after,
+        "age": np.column_stack([20 + hh % 60, np.full(n, 8)]).ravel(),
+        "person_household_net_income": np.repeat(after, 2),
+        "equiv_hbai_bhc": np.repeat(after / 1.5, 2),
+        "equiv_hbai_ahc": np.repeat(after / 1.5 - 3_000, 2),
+    }
+
+
+def test_by_age_gives_each_person_their_households_change():
+    from scottish_budget.national import AGE_BANDS, distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=50.0) for y in POLICY_YEARS}
+    cells = distribution_tables("m", base, reform)["age_impact"]
+    year = [c for c in cells if c["year"] == POLICY_YEARS[0]]
+    assert [c["age_band"] for c in year] == [b[0] for b in AGE_BANDS] + ["all"]
+    assert all(c["avg_change_gbp"] == 50.0 for c in year)
+    assert all(c["survey_households"] == "30+" for c in year)
+    assert not any("n_survey_households" in c for c in cells)
+
+
+def test_the_gini_falls_and_low_deciles_grow_most_under_a_flat_gain():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=50.0) for y in POLICY_YEARS}
+    out = distribution_tables("m", base, reform)
+    first, second = POLICY_YEARS[0], POLICY_YEARS[1]
+    assert all(r["value"] < 0 for r in out["gini_change"])
+    growth = {
+        (r["year"], r["decile"]): r["value"]
+        for r in out["growth_effect"]
+        if r["basis"] == "bhc" and "decile" in r
+    }
+    # The first year takes the whole lift; a flat £50 is worth most to the
+    # lowest decile.
+    assert growth[(first, 1)] > growth[(first, 10)] > 0
+    # The same lift in the next year changes nothing in that year's growth.
+    assert all(growth[(second, d)] == 0 for d in range(1, 11))
+    # The same by fifth: a row has a tenth or a fifth, never both, and a
+    # fifth's effect lies between its two tenths'.
+    fifths = {
+        (r["year"], r["quintile"]): r["value"]
+        for r in out["growth_effect"]
+        if r["basis"] == "bhc" and "quintile" in r
+    }
+    assert len(fifths) == 5 * len(POLICY_YEARS)
+    assert not any(
+        "decile" in r and "quintile" in r for r in out["growth_effect"]
+    )
+    assert growth[(first, 1)] > fifths[(first, 1)] > growth[(first, 2)]
+    assert fifths[(first, 1)] > fifths[(first, 5)] > 0
+    assert all(fifths[(second, q)] == 0 for q in range(1, 6))
+
+
+def test_a_change_on_two_survey_households_is_withheld_in_every_new_table():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    # Households 0 to 3 are survey households 0 and 1.
+    reform = {y: _wide(change=500.0, movers=range(4)) for y in POLICY_YEARS}
+    out = distribution_tables("m", base, reform)
+    assert all(c["avg_change_gbp"] is None for c in out["age_impact"])
+    assert all("withheld" in c for c in out["age_impact"])
+    assert all(r["value"] is None for r in out["gini_change"])
+    lowest = [r for r in out["growth_effect"] if r.get("decile") == 1]
+    assert lowest and all(r["value"] is None for r in lowest)
+    lowest_fifth = [r for r in out["growth_effect"] if r.get("quintile") == 1]
+    assert lowest_fifth and all(r["value"] is None for r in lowest_fifth)
+    # A decile nobody's change falls in still shows its nil effect.
+    top = [r for r in out["growth_effect"] if r.get("decile") == 10]
+    assert all(r["value"] == 0 for r in top)
+    # The scatter has no cell for the two that move: only "no change" ones.
+    assert out["household_scatter"]
+    assert all(
+        (c["change_band"], c["change_band_upper"]) == (-1, 1)
+        for c in out["household_scatter"]
+    )
+    # Their income band's other cell is left out with them: a run that
+    # changes nobody shows the band's total, and that total less this cell
+    # would give the two back.
+    bands = {c["income_band"] for c in out["household_scatter"]}
+    assert 10_000 not in bands and 20_000 in bands
+    nobody = distribution_tables("m", base, base)["household_scatter"]
+    assert 10_000 in {c["income_band"] for c in nobody}
+
+
+def test_the_scatter_keeps_a_band_whose_left_out_cells_reach_the_floor():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    # Households 0 to 5 are survey households 0, 1 and 2: on the floor.
+    reform = {y: _wide(change=500.0, movers=range(6)) for y in POLICY_YEARS}
+    lowest = [
+        (c["change_band"], c["change_band_upper"])
+        for c in distribution_tables("m", base, reform)["household_scatter"]
+        if c["year"] == POLICY_YEARS[0] and c["income_band"] == 10_000
+    ]
+    assert sorted(lowest) == [(-1, 1), (500, 1000)]
+
+
+def test_the_scatter_counts_households_by_income_and_change_band():
+    from scottish_budget.national import (
+        SCATTER_INCOME_MAX,
+        SCATTER_ROUND,
+        distribution_tables,
+    )
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=-75.0) for y in POLICY_YEARS}
+    cells = [
+        c
+        for c in distribution_tables("m", base, reform)["household_scatter"]
+        if c["year"] == POLICY_YEARS[0]
+    ]
+    # Every household loses £75: one change band, every income band.
+    assert {(c["change_band"], c["change_band_upper"]) for c in cells} == {
+        (-100, -50)
+    }
+    assert max(c["income_band"] for c in cells) == SCATTER_INCOME_MAX
+    assert all(c["households"] % SCATTER_ROUND == 0 for c in cells)
+    assert sum(c["households"] for c in cells) == 600 * 100
+    assert all(
+        c["survey_households"] in ("<10", "10–29", "30+") for c in cells
+    )
+    # A change of exactly £1 either way is no change, as for gains and
+    # losses.
+    pound = {y: _wide(change=1.0) for y in POLICY_YEARS}
+    assert {
+        (c["change_band"], c["change_band_upper"])
+        for c in distribution_tables("m", base, pound)["household_scatter"]
+    } == {(-1, 1)}

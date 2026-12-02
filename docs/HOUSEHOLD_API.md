@@ -7,7 +7,7 @@ The household calculator's service gives one household's net income before and a
 The calculator has no list of measures of its own. It applies the registry's (`src/scottish_budget/reforms.py`, with the modifiers in `measures/` and the forecast overlay in `forecast/`), chosen by the rule the example households in `results.json` follow:
 
 - `calculator.calculator_measures("published")` takes the measures the final package run covers (`pipeline.package_measures`: computable, `placeholder=False`, `publish=True`) that the registry shows in the calculator (`calculator=True`) and that no data limit blocks. These are the measures `combine` scores and `pipeline.household_rows` applies to the examples.
-- Each household is computed by the examples' own code: `household.figure_jobs` (current law, with the measures, and the rest-of-UK twin with the measures), `household.figures` (the five figures) and `household.calculate` (a policyengine-uk household simulation on the forecast overlay).
+- Each household is computed by the examples' own code: `household.figure_jobs` (current law, with the measures, and the rest-of-UK twin with the measures), `household.figures` (the five figures) and `household.calculate` (a policyengine-uk household simulation on the forecast overlay, with benefit cap mitigation paid in full: `household.household_scenario`).
 
 So editing a measure in the registry changes the published figures, the example households and the calculator together, with no second edit. `tests/test_calculator_engine.py` checks that a household's result moves when a registry measure changes, and that the calculator gives an example household the figures `household_rows` gives it: the couple, a single earner, the lone parent and the pensioner. The part-time carer is the one example the form cannot describe exactly: the example fixes its Carer Support Payment, while the calculator works the payment out from the hours of care, so the same answers give that household a different result.
 
@@ -34,11 +34,11 @@ Modes (`CALCULATOR_MEASURES`): `published` (the default, and the only one the de
     "council_tax": 1500
   },
   "include": ["by_measure"],
-  "measures": ["scp_increase", "energy_payment_bands_a_d"]
+  "measures": ["scp_increase", "young_parent_top_up"]
 }
 ```
 
-`year` is 2027 (2027-28, the Budget year, as the example households) or 2028 (2028-29). Every field has a default; unknown fields are refused. The answer has `figures` (the five keys of a `households[]` row in `results.json`), `programmes` (each tax and benefit in household net income under current law and with the measures, from policyengine-uk's own list), `measures` (id and name of each measure applied), `by_measure` and `interaction` (with `include: ["by_measure"]`: each measure's own change, and the change less their sum), `council_tax`, `placeholder`, `mode`, `engine` (policyengine, policyengine-uk and policyengine-core versions) and `git_sha`. `council_tax` is the 2026-27 bill the household started from (`bill`), its `basis` (`entered`, `council` or `scotland`), the `single_person_discount` taken off an estimate (0.25 for one adult, else 0) and whether an estimate found the home `exempt` (see below).
+`year` is a policy year, from 2027 (2027-28, the Budget year, as the example households) to 2031 (2031-32). Every field has a default; unknown fields are refused. The answer has `figures` (the five keys of a `households[]` row in `results.json`), `programmes` (each tax and benefit in household net income under current law and with the measures, from policyengine-uk's own list), `measures` (id and name of each measure applied), `by_measure` and `interaction` (with `include: ["by_measure"]`: each measure's own change, and the change less their sum), `council_tax`, `placeholder`, `mode`, `engine` (policyengine, policyengine-uk and policyengine-core versions) and `git_sha`. `council_tax` is the 2026-27 bill the household started from (`bill`), its `basis` (`entered`, `council` or `scotland`), the `single_person_discount` taken off an estimate (0.25 for one adult, else 0) and whether an estimate found the home `exempt` (see below).
 
 - 422: an answer out of range or of the wrong type, naming the field (`detail[].loc`) and what is wrong (`detail[].msg`), never the value sent.
 - 413: a request body over 64 KiB.
@@ -63,6 +63,12 @@ HOUSEHOLD_WORKERS=4 PORT=8010 uv run --extra model --extra api scottish-budget-a
 ```
 
 The page's household form reads the service's address from `NEXT_PUBLIC_HOUSEHOLD_API_URL`, here `http://localhost:8010/api/household-impact`. Add `CALCULATOR_MEASURES=placeholder` to answer with the placeholder measures before the day. The service loads the model in each worker before it answers (about 15 s on four workers); `HOUSEHOLD_WARM=0` skips that.
+
+## The page
+
+The household view's form calls the service (`dashboard/src/components/household/`: `householdApi.js` holds everything that knows the contract, `useHouseholdImpact.js` makes the two requests, `YourHouseholdResult.jsx` shows the answer). It asks for the headline, then each measure's part. It checks every answer against `results.json`: on a model file the calculator must apply exactly the measures the file gives figures and no placeholder, and every answer must come from the published figures' engine (`meta.policyengine`, `meta.policyengine_uk`); otherwise it says the calculator is being updated. On the pre-release page it shows current law and "Placeholder" for the rest; an answer made with placeholder measures (a local preview) says so. While a cold service starts it says so and asks again (at most three times, within 150 s). The council tax step asks for this year's bill, optional: left empty, the service estimates it, and the result says which bill it started from, or that the home is exempt. Where the household sits and across earnings say they are not available.
+
+Build or run the page with `NEXT_PUBLIC_HOUSEHOLD_API_URL` set, for example `NEXT_PUBLIC_HOUSEHOLD_API_URL=http://localhost:8010/api/household-impact bun run dev --port 3063` in `dashboard/`. Without it the form is a disabled preview. A Vercel production build fails without it (`dashboard/scripts/household-api-env.mjs`, run by `bun run build`), unless `HOUSEHOLD_CALCULATOR=off` says the page ships with the preview on purpose; the build refuses `off` together with an address. To take the form down, unset `NEXT_PUBLIC_HOUSEHOLD_API_URL`, set `HOUSEHOLD_CALCULATOR=off` and redeploy the page. A production build also refuses an address on the building computer (`localhost`) or one carrying a user name or password.
 
 ## Deployment
 

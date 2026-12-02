@@ -1,0 +1,159 @@
+/* Which policies move poverty (PolicyPovertyCard.jsx): one row per
+   policy, in the Autumn Budget dashboard's row style (its
+   MeasuresPovertyCard.css): the policy's name, a track with its bar from
+   zero, and a right-aligned value. All the policies together is the last
+   row, under a rule, its bar taller and darker. Colours are tokens only
+   (docs/COLOURS.md). */
+.pp-wrap {
+  container-type: inline-size;
+}
+
+.pp {
+  position: relative;
+  display: grid;
+  /* The value column is as wide as the longest value ("−0.25 points", "No change", "withheld") */
+  grid-template-columns: minmax(120px, 30%) minmax(0, 1fr) max-content;
+  column-gap: 12px;
+  font-size: var(--fs-caption);
+}
+
+/* Each row a band across the three columns (a subgrid, so the columns
+   line up row to row): .row-band in globals.css */
+.pp-row {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+
+.pp-row > * {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* A name over two or three lines keeps clear of the rows above and below */
+.pp-row > .pp-label {
+  padding-block: 6px;
+  color: var(--pe-gray-700);
+  line-height: 1.25;
+}
+
+.pp-track {
+  position: relative;
+}
+
+.pp-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--c-grid);
+}
+
+.pp-grid.pp-zero {
+  border-left: 1px solid var(--c-zero-line);
+}
+
+.pp-bar {
+  position: absolute;
+  top: 50%;
+  height: 14px;
+  transform: translateY(-50%);
+  border-radius: var(--bar-radius);
+}
+
+.pp-row > .pp-value {
+  justify-content: flex-end;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+/* A withheld row: the word, muted, and no bar */
+.pp-row > .pp-value.withheld {
+  font-weight: 500;
+  color: var(--pe-gray-500);
+}
+
+/* All the policies together: its own row under a rule, a taller bar */
+.pp-row.pp-package {
+  margin-top: 4px;
+  border-top: 1px solid var(--pe-gray-200);
+  border-radius: 0;
+}
+
+.pp-package > * {
+  min-height: 48px;
+}
+
+.pp-row.pp-package > .pp-label {
+  font-weight: 600;
+  color: var(--pe-gray-900);
+}
+
+.pp-package .pp-bar {
+  height: 22px;
+}
+
+.pp-row.pp-axis > *,
+.pp-row.pp-caption > * {
+  min-height: 20px;
+  padding-block: 0;
+}
+
+.pp-tick {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+  white-space: nowrap;
+}
+
+/* The axis's end ticks sit inside the track, so they never run past it */
+.pp-tick.is-start {
+  transform: none;
+}
+
+.pp-tick.is-end {
+  transform: translateX(-100%);
+}
+
+.pp-caption .pp-track {
+  justify-content: center;
+  white-space: nowrap;
+  color: var(--pe-gray-500);
+  font-size: var(--fs-micro);
+}
+
+/* A phone, or a card beside another: the name on a line of its own over
+   its bar and value, so the bar keeps the card's width and no name is cut */
+@container (max-width: 520px) {
+  .pp {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: 8px;
+  }
+
+  .pp-row > .pp-label {
+    grid-column: 1 / -1;
+    min-height: 0;
+    padding-block: 8px 0;
+  }
+
+  .pp-row.pp-policy > .pp-track,
+  .pp-row.pp-policy > .pp-value,
+  .pp-row.pp-package > .pp-track,
+  .pp-row.pp-package > .pp-value {
+    min-height: 30px;
+  }
+
+  /* The axis and its caption have no name: the track starts the row */
+  .pp-row.pp-axis > .pp-label,
+  .pp-row.pp-caption > .pp-label {
+    display: none;
+  }
+}

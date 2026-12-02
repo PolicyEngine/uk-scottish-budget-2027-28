@@ -309,7 +309,10 @@ def check_file(path: Path, floors=None) -> list[str]:
     elif path.suffix == ".csv":
         # Lines end at \n or \r only, as in the JavaScript twin: U+2028
         # and the like stay inside a cell.
-        reader = csv.DictReader(io.StringIO(text, newline=""))
+        # A leading byte-order mark dropped, as in the JavaScript twin
+        reader = csv.DictReader(
+            io.StringIO(text.removeprefix("\ufeff"), newline="")
+        )
         for field in reader.fieldnames or []:
             if field.lower() in FORBIDDEN:
                 problems.append(f"{path}: column {field}")
@@ -364,6 +367,109 @@ def check_folder(folder: Path, floors=None) -> list[str]:
     for path in sorted(folder.rglob("*")):
         if path.is_file() and path.name != ".gitkeep":
             problems.extend(check_file(path, floors))
+            problems.extend(withheld_value_problems(path))
+            problems.extend(identifier_key_problems(path))
+    return problems
+
+
+def _read_json(path: Path):
+    """A public JSON file's contents, or None where check_file already
+    refuses it as invalid."""
+    try:
+        return json.loads(path.read_text())
+    except ValueError:
+        return None
+
+
+# A survey record's identifier under any prefix (source_household_id,
+# donor_person_id): FORBIDDEN names the bare keys only
+ID_KEY = re.compile(r"(^|_)(household|person|benunit)_id$", re.I)
+
+
+def identifier_key_problems(path: Path) -> list[str]:
+    """Keys naming a survey record's identifier, in JSON objects or a CSV
+    header. The JavaScript twin (check-public-files.mjs) has the same
+    rule."""
+    problems = []
+
+    # A name on the guards' own list is check_file's to refuse, unless the
+    # header is not the first row check_file reads (under "#" lines)
+    def check(key, where, everything=False):
+        listed = key.lower() in FORBIDDEN
+        if ID_KEY.search(key) and not listed:
+            problems.append(f"{where}.{key}: identifier")
+        elif everything and listed:
+            problems.append(
+                f'{where}.{key}: identifier or weight under "#" lines'
+            )
+
+    if path.suffix == ".json":
+
+        def visit(obj, where):
+            if isinstance(obj, list):
+                for i, value in enumerate(obj):
+                    visit(value, f"{where}[{i}]")
+            elif isinstance(obj, dict):
+                for key, value in obj.items():
+                    check(key, where)
+                    visit(value, f"{where}.{key}")
+
+        visit(_read_json(path), str(path))
+    elif path.suffix == ".csv":
+        # The header as check_file's reader reads it (lines end at \n or
+        # \r only), under any "#" lines
+        text = path.read_text(encoding="utf-8").removeprefix("\ufeff")
+        rows = [
+            r
+            for r in csv.reader(io.StringIO(text, newline=""))
+            if r and r != [""]
+        ]
+        at = next(
+            (i for i, r in enumerate(rows) if not r[0].startswith("#")),
+            None,
+        )
+        for key in rows[at] if at is not None else []:
+            check(key.strip(), str(path), everything=at > 0)
+    return problems
+
+
+def withheld_value_problems(path: Path) -> list[str]:
+    """A withheld item (a ``withheld`` reason) must carry no figure.
+
+    A page that trusted the reason alone could still draw the value. Every
+    JSON file; the JavaScript twin (check-public-files.mjs) has the same
+    rule.
+    """
+    if path.suffix != ".json":
+        return []
+    keys = (*VALUE_KEYS, *HEADLINE_KEYS)
+    problems = []
+
+    def visit(obj, where):
+        if isinstance(obj, list):
+            for i, value in enumerate(obj):
+                visit(value, f"{where}[{i}]")
+        elif isinstance(obj, dict):
+            # A council row has its own rule in check_file
+            council = "council_code" in obj or "council_name" in obj
+            # A reason present (anything but None, False or ""), as the
+            # JavaScript twin reads it
+            withheld = "withheld" in obj and obj["withheld"] not in (
+                None,
+                False,
+                "",
+            )
+            if withheld and not council:
+                shown = [k for k in keys if obj.get(k) is not None]
+                if shown:
+                    problems.append(
+                        f"{where}.{shown[0]}: withheld, yet it carries a "
+                        "figure"
+                    )
+            for key, value in obj.items():
+                visit(value, f"{where}.{key}")
+
+    visit(_read_json(path), str(path))
     return problems
 
 

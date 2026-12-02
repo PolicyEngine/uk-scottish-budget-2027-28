@@ -28,6 +28,7 @@ import functools
 import hashlib
 import json
 import subprocess
+import sys
 import tempfile
 from importlib import metadata
 from pathlib import Path
@@ -59,6 +60,24 @@ _PINNED_VERSIONS = {
     "policyengine-uk": DATA_BUILD.engine,
     "policyengine-core": DATA_BUILD.core,
 }
+
+
+# Python stops at 1,000 nested calls by default, and the engine's formulas
+# nest close to that: about 720 to 810 calls on a first read of a year's
+# incomes. With the baseline's cap mitigation modifier wrapped round a
+# formula, the outlook's first read of 2025-26 needs about 1,100 and failed
+# with RecursionError (measured on 2 December 2026, policyengine-uk 2.179.2;
+# the same read passes when other variables are read first, so the failure
+# depends on the order of reads). policyengine-core stops a real cycle
+# itself, so this limit only has to cover the depth.
+RECURSION_LIMIT = 3000
+
+
+def deepen_recursion_limit() -> None:
+    """Raise Python's recursion limit to ``RECURSION_LIMIT`` (never lower
+    it). Called by every function that builds a simulation."""
+    if sys.getrecursionlimit() < RECURSION_LIMIT:
+        sys.setrecursionlimit(RECURSION_LIMIT)
 
 
 class DatasetMismatch(RuntimeError):
@@ -416,6 +435,7 @@ def build_microsimulation(dataset_path=None, scenario=None):
     from scottish_budget.forecast import with_forecast
 
     check_engine()
+    deepen_recursion_limit()
     certified_uri = (
         f"hf://{HF_REPO}/{DATA_BUILD.hf_path}@{DATA_BUILD.revision}"
     )
@@ -662,6 +682,7 @@ def build_council_microsimulation(extract, provenance, scenario=None):
 
     from scottish_budget.forecast import with_forecast
 
+    deepen_recursion_limit()
     sim = pe.uk.managed_microsimulation(
         dataset=str(extract),
         allow_unmanaged=True,

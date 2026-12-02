@@ -1,0 +1,111 @@
+/* The current-law outlook's cards (OutlookCards.jsx): the line under a
+   card's key that names its withheld points. Colours are tokens only
+   (docs/COLOURS.md). */
+.chart-withheld-note {
+  margin: 6px 0 0;
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-600);
+  text-align: center;
+}
+
+/* Growth across the distribution: the key of its bars, the income ramp
+   from the lowest tenth to the highest, one swatch per decile */
+.outlook-ramp-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-600);
+  white-space: nowrap;
+}
+
+.outlook-ramp-swatches {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.outlook-ramp-swatches > span {
+  width: 14px;
+  height: 10px;
+}
+
+/* The hovered bar's decile in the year's tooltip */
+.chart-tooltip-row.outlook-growth-hovered {
+  font-weight: 600;
+  color: var(--pe-gray-900);
+}
+
+/* Where the chart scrolls sideways (a phone) a tooltip beside the finger
+   would be cut off by the card's edge: the chosen year's figures are listed
+   under the plot instead, across the card, deciles 1 to 5 beside 6 to 10 */
+.chart-tooltip.outlook-growth-year-panel {
+  max-width: none;
+  margin-top: 8px;
+  box-shadow: none;
+}
+
+.outlook-growth-year-panel .outlook-growth-year-rows {
+  display: grid;
+  grid-template-rows: repeat(5, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  column-gap: 24px;
+}
+
+/* Its table has a column per decile, headed by the decile's number: each as
+   wide as its figures, not the comparison table's fixed figure column. The
+   line above the table says what the numbers are */
+.outlook-growth-table-lead {
+  margin: 0 0 10px;
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  color: var(--pe-gray-600);
+}
+
+.comparison-table.outlook-growth-table .num,
+.comparison-table.outlook-growth-table .value-cell {
+  width: auto;
+}
+
+@media (max-width: 640px) {
+  /* The year stays in view while the deciles scroll sideways */
+  .comparison-table.outlook-growth-table thead th:first-child,
+  .comparison-table.outlook-growth-table tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 0;
+    max-width: none;
+    background: var(--c-surface);
+  }
+
+  .comparison-table.outlook-growth-table tbody tr:hover > th {
+    background: var(--c-hover);
+  }
+
+  .comparison-table.outlook-growth-table thead th.num {
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
+
+/* On a phone six or seven clusters of ten bars do not fit the card: each
+   cluster keeps a readable width (--growth-min-width, set by the card from
+   the number of years) and the chart scrolls sideways inside its card */
+@media (max-width: 768px) {
+  .outlook-growth-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .outlook-growth-plot {
+    min-width: var(--growth-min-width, 0);
+  }
+
+  .outlook-ramp-swatches > span {
+    width: 10px;
+  }
+}

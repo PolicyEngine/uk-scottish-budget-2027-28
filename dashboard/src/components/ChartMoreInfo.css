@@ -1,0 +1,7 @@
+.chart-more-info-legacy > p {
+  margin: 0;
+}
+
+.chart-more-info-legacy > p + p {
+  margin-top: 6px;
+}

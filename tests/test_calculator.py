@@ -558,6 +558,17 @@ def test_a_failed_run_is_not_kept():
     assert len(calls) == 2
 
 
+def test_the_page_offers_the_councils_the_service_takes():
+    import json
+    from pathlib import Path
+
+    page = Path(__file__).resolve().parents[1] / (
+        "dashboard/src/components/household/scottishCouncils.json"
+    )
+    offered = [council["id"] for council in json.loads(page.read_text())]
+    assert sorted(offered) == sorted(calculator.SCOTTISH_COUNCILS)
+
+
 def test_the_time_limit_covers_all_of_a_requests_runs():
     import time
     from concurrent.futures import ThreadPoolExecutor

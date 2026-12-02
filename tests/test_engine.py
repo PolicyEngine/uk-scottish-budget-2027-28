@@ -7,11 +7,13 @@ no microdata.
 They test the engine and the measure machinery, not the day's values: each
 builds its reform with explicit amounts instead of reading the registry,
 which G1 edits (values filled, entries deleted, modifier amounts changed),
-so they pass before and after G1. Only the uprating check reads the live
-registry, and only the placeholders still in it.
+so they pass before and after G1. Only two checks read the live registry:
+the uprating check, on the placeholders still in it, and the check that no
+dropdown measure restates the baseline, which a restating line fails.
 """
 
 import datetime as dt
+import math
 
 import pytest
 
@@ -19,6 +21,9 @@ pytest.importorskip("policyengine_uk")
 
 pytestmark = pytest.mark.engine
 
+from scottish_budget.forecast import (  # noqa: E402
+    CAP_MITIGATION_TAKE_UP as TAKE_UP,
+)
 from scottish_budget.household import (  # noqa: E402
     FULL_NEW_STATE_PENSION_2027,
     calculate,
@@ -118,19 +123,374 @@ def test_young_parent_top_up_pays_the_lone_parent_preset():
     assert gain == pytest.approx(10 * 52)
 
 
-def test_benefit_cap_mitigation_runs():
-    mitigate = _measure_code(
-        "benefit_cap_mitigation", "benefit_cap_mitigation"
+def _capped_family(rent, region="SCOTLAND", year=YEAR, tenure=None):
+    """A couple with four children and no earnings, on Universal Credit:
+    benefit capped (by about £14,170 a year in 2027-28, renting)."""
+    y = str(year)
+    people = {"adult_1": {"age": {y: 35}}, "adult_2": {"age": {y: 33}}}
+    for i, age in enumerate((2, 5, 8, 11), start=1):
+        people[f"child_{i}"] = {"age": {y: age}}
+    members = list(people)
+    household = {
+        "members": members,
+        "region": {y: region},
+        "rent": {y: rent},
+        "council_tax_band": {y: "B"},
+    }
+    if tenure is not None:
+        household["tenure_type"] = {y: tenure}
+    return {
+        "people": people,
+        "benunits": {"benunit": {"members": members}},
+        "households": {"household": household},
+    }
+
+
+def _baseline(situation, variable, year=YEAR, scenario=None):
+    """``variable`` for each entity on the baseline (``with_forecast``)."""
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import with_forecast
+
+    sim = Simulation(situation=situation, scenario=with_forecast(scenario))
+    return [float(x) for x in sim.calculate(variable, year)]
+
+
+def test_the_release_still_lacks_what_the_overlay_adds():
+    """The overlay adds the under-one premium and benefit cap mitigation
+    because policyengine-uk 2.179.2 lacks them. A release that turns the
+    premium on by default, pays it without the switch, or gains a Scottish
+    DHP or cap mitigation variable fails this: take the item out of the
+    overlay (or check the two agree) before moving the pin, so it is not
+    paid twice."""
+    import re
+
+    from policyengine_uk import Simulation
+    from policyengine_uk.system import system
+
+    from scottish_budget.forecast import UNDER_ONE_WEEKLY
+
+    premium = system.parameters.gov.contrib.scotland.scottish_child_payment
+    for year in UNDER_ONE_WEEKLY:
+        assert not premium.in_effect(f"{year}-06-01"), year
+    s = presets()["lone_parent_under_one"]["situation"]
+    scp = Simulation(situation=s).calculate("scottish_child_payment", YEAR)
+    standard = system.parameters.gov.social_security_scotland
+    weekly = standard.scottish_child_payment.amount(f"{YEAR}-01-01")
+    baby = list(s["people"]).index("baby")
+    assert float(scp[baby]) == pytest.approx(weekly * 52, abs=0.01)
+    found = re.compile(r"discretionary_housing|(^|_)dhps?(_|$)|mitigat")
+    assert not [name for name in system.variables if found.search(name)]
+
+
+def test_the_baseline_pays_the_under_one_premium_part_year_then_full():
+    """£34.60 a week over 2027-28 (part year on the SFC's timing), then the
+    full rate, uprated, in every year to the last the dashboard shows."""
+    weekly_by_year = (
+        (2027, 34.60),
+        (2028, 41.35),
+        (2029, 42.15),
+        (2030, 43.10),
+        (2031, 44.00),
     )
+    for year, weekly in weekly_by_year:
+        s = presets(year)["lone_parent_under_one"]["situation"]
+        scp = _baseline(s, "scottish_child_payment", year)
+        baby = list(s["people"]).index("baby")
+        assert scp[baby] == pytest.approx(weekly * 52, abs=0.01), year
+
+
+def test_the_premium_and_standard_rate_rest_on_the_forecast():
+    """Each part of the under-one total, checked apart: the standard rate
+    is the forecast's, and the premium is £40 less the 2027-28 standard
+    rate (half of it over 2027-28), raised each April by September CPI to
+    the nearest 5p, as the standard rate is. If the forecast's CPI moves,
+    this fails on the part that drifted: recompute ``UNDER_ONE_PARTS``. A
+    new start date changes ``UNDER_ONE_SHARE_OF_2027`` only."""
+    from scottish_budget.forecast import (
+        UNDER_ONE_PARTS,
+        UNDER_ONE_SHARE_OF_2027,
+        UNDER_ONE_WEEKLY,
+        forecast_parameters,
+    )
+
+    params = forecast_parameters()
+    index = params.gov.benefit_uprating_cpi
+    rate = params.gov.social_security_scotland.scottish_child_payment.amount
+    full = 40.00 - rate(f"{YEAR}-06-01")
+    for key, (standard, premium) in UNDER_ONE_PARTS.items():
+        year = int(key)
+        if year > YEAR:
+            rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
+            full = round(full * rise / 0.05) * 0.05
+        assert standard == pytest.approx(rate(f"{year}-06-01")), year
+        share = UNDER_ONE_SHARE_OF_2027 if year == YEAR else 1
+        assert premium == pytest.approx(full * share), year
+        assert UNDER_ONE_WEEKLY[key] == pytest.approx(standard + premium)
+
+
+STANDARD_SCP = "gov.social_security_scotland.scottish_child_payment.amount"
+
+
+def test_a_measure_on_the_standard_rate_carries_the_under_one_total():
+    """The engine pays a child under one the under-one total in place of
+    the standard rate, so a measure that raises the rate sets that total
+    too: its rate plus the premium, where the premium is £40 less its
+    2027-28 rate, the share of the year in 2027-28, then raised by
+    September CPI to the nearest 5p. With the statement's rate, recompute
+    every year of ``under_one`` in the measure; the overlay stays."""
+    from scottish_budget.forecast import (
+        SCP_CONTRIB,
+        UNDER_ONE_SHARE_OF_2027,
+        forecast_parameters,
+    )
+
+    index = forecast_parameters().gov.benefit_uprating_cpi
+    for m in MEASURES:
+        changes = m.reform.parameter_changes or {}
+        if STANDARD_SCP not in changes:
+            continue
+        standard = changes[STANDARD_SCP]
+        under_one = changes[f"{SCP_CONTRIB}.under_one"]
+        full = 40.00 - standard[str(YEAR)]
+        for key in sorted(standard):
+            year = int(key)
+            if year > YEAR:
+                rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
+                full = round(full * rise / 0.05) * 0.05
+            share = UNDER_ONE_SHARE_OF_2027 if year == YEAR else 1
+            expected = standard[key] + full * share
+            assert under_one[key] == pytest.approx(expected), (m.id, key)
+
+
+def test_a_higher_standard_rate_reaches_a_baby():
+    """Under the placeholder rise to £30.00 a baby's total goes from the
+    baseline's £34.60 to £35.00 a week in 2027-28: half the 80p rise, as
+    the baby is on the standard rate for half the year."""
+    rows = [m for m in MEASURES if m.id == "scp_increase" and m.placeholder]
+    if not rows:
+        pytest.skip("the placeholder rise is not in the registry")
+    s = presets()["lone_parent_under_one"]["situation"]
+    gain = (
+        calculate(s, YEAR, [rows[0].reform])["household_net_income"]
+        - calculate(s, YEAR)["household_net_income"]
+    )
+    assert gain == pytest.approx((35.00 - 34.60) * 52, abs=0.01)
+
+
+def test_scotlands_two_child_limit_payment_is_nil_once_the_uk_limit_goes():
+    """The UK removed the two-child limit from April 2026 (a baseline row),
+    so Scotland's payment that would have made it up pays nothing from
+    2026-27, even switched on: no child is affected. Under the limit, in
+    2025-26, some of this family's four children are."""
+    from policyengine_uk.utils.scenario import Scenario
+
+    path = "gov.social_security_scotland.two_child_limit_payment.in_effect"
+    affected = "uc_is_child_limit_affected"
+    assert sum(_baseline(_capped_family(7_800, year=2025), affected, 2025)) > 0
+    for year in (2026, 2027, 2028):
+        s = _capped_family(7_800, year=year)
+        assert sum(_baseline(s, affected, year)) == 0, year
+        on = Scenario(parameter_changes={path: {str(year): True}})
+        for scenario in (None, on):
+            paid = _baseline(s, "two_child_limit_payment", year, scenario)
+            assert sum(paid) == 0, (year, scenario)
+
+
+def test_the_baseline_mitigates_the_benefit_cap_up_to_the_rent():
+    """Existing policy in every run: a capped family in Scotland gets the
+    take-up share of its cap reduction, or of its rent if that is lower; a
+    family in England gets none."""
+    low = _capped_family(7_800)
+    reduction = sum(_baseline(low, "benefit_cap_reduction"))
+    assert reduction > 7_800
+    paid = sum(_baseline(low, "ebr_council_tax_rebate"))
+    assert paid == pytest.approx(TAKE_UP * 7_800, abs=0.01)
+    high = _capped_family(30_000)
+    reduction = sum(_baseline(high, "benefit_cap_reduction"))
+    assert 0 < reduction < 30_000
+    paid = sum(_baseline(high, "ebr_council_tax_rebate"))
+    assert paid == pytest.approx(TAKE_UP * reduction, abs=0.01)
+    england = _capped_family(7_800, region="NORTH_EAST")
+    assert sum(_baseline(england, "ebr_council_tax_rebate")) == 0
+
+
+def test_mitigation_runs_from_2024_25():
+    """The first year the dashboard shows: the Scottish Government funded
+    benefit cap mitigation in 2024-25."""
+    s = _capped_family(7_800, year=2024)
+    reduction = sum(_baseline(s, "benefit_cap_reduction", 2024))
+    assert reduction > 0
+    paid = sum(_baseline(s, "ebr_council_tax_rebate", 2024))
+    assert paid == pytest.approx(TAKE_UP * min(reduction, 7_800), abs=0.01)
+
+
+def test_mitigation_needs_housing_benefit_or_universal_credit_for_rent():
+    """A DHP needs Housing Benefit or Universal Credit that includes an
+    amount for rent, for the capped family itself: a capped family with a
+    mortgage gets none, whatever rent is recorded."""
+    owner = _capped_family(7_800, tenure="OWNED_WITH_MORTGAGE")
+    assert sum(_baseline(owner, "benefit_cap_reduction")) > 0
+    assert sum(_baseline(owner, "uc_housing_costs_element")) == 0
+    assert sum(_baseline(owner, "ebr_council_tax_rebate")) == 0
+
+
+def test_mitigation_is_checked_for_each_family_in_a_household():
+    """A capped family living in another family's rented home has no rent
+    of its own in its Universal Credit, so it gets none, though the tenants
+    qualify (and are not capped)."""
+    y = str(YEAR)
+    people = {"tenant_1": {"age": {y: 50}}, "tenant_2": {"age": {y: 48}}}
+    people["parent"] = {"age": {y: 25}}
+    children = [f"child_{i}" for i in range(1, 5)]
+    for name, age in zip(children, (1, 3, 5, 7)):
+        people[name] = {"age": {y: age}}
+    s = {
+        "people": people,
+        "benunits": {
+            "tenants": {"members": ["tenant_1", "tenant_2"]},
+            "family": {"members": ["parent", *children]},
+        },
+        "households": {
+            "household": {
+                "members": list(people),
+                "region": {y: "SCOTLAND"},
+                "rent": {y: 7_800},
+                "tenure_type": {y: "RENT_PRIVATELY"},
+                "council_tax_band": {y: "B"},
+            }
+        },
+    }
+    tenants, family = _baseline(s, "benefit_cap_reduction")
+    assert tenants == 0 and family > 0
+    assert _baseline(s, "uc_housing_costs_element")[1] == 0
+    assert sum(_baseline(s, "ebr_council_tax_rebate")) == 0
+
+
+def _lodging_family(paid):
+    """The capped family of ``_capped_family``, lodging with a homeowner it
+    is not related to: the household has no rent, and the family pays the
+    householder ``paid`` a year."""
+    s = _capped_family(0, tenure="OWNED_OUTRIGHT")
+    y = str(YEAR)
+    family = list(s["people"])
+    s["people"]["owner"] = {"age": {y: 60}}
+    s["people"]["adult_1"]["rent_paid_as_lodger"] = {y: paid}
+    s["benunits"] = {
+        "benunit": {"members": family},
+        "owner": {"members": ["owner"]},
+    }
+    s["households"]["household"]["members"] = [*family, "owner"]
+    return s
+
+
+def test_a_capped_family_that_lodges_is_mitigated_up_to_its_own_rent():
+    """A DHP covers the claimant's housing costs. A capped family that
+    lodges with a homeowner has rent of its own in its Universal Credit,
+    in a household whose rent is nil: its mitigation is limited to what it
+    pays, not to the household's rent (which gave it nothing)."""
+    s = _lodging_family(7_800)
+    family, owner = _baseline(s, "uc_housing_costs_element")
+    assert family == pytest.approx(7_800, abs=0.01) and owner == 0
+    reduction = sum(_baseline(s, "benefit_cap_reduction"))
+    assert reduction > 7_800
+    assert sum(_baseline(s, "ebr_council_tax_rebate")) == pytest.approx(
+        TAKE_UP * 7_800, abs=0.01
+    )
+    # Rent above the cap's reduction: the reduction is the limit.
+    dear = _lodging_family(30_000)
+    reduction = sum(_baseline(dear, "benefit_cap_reduction"))
+    assert 0 < reduction < 30_000
+    assert sum(_baseline(dear, "ebr_council_tax_rebate")) == pytest.approx(
+        TAKE_UP * reduction, abs=0.01
+    )
+
+
+def test_mitigation_does_not_pay_rent_that_housing_benefit_already_meets():
+    """A DHP takes off the Housing Benefit already paid towards the housing
+    costs (Scottish DHP guidance, para 8.3). A family in temporary
+    accommodation has its rent met by Housing Benefit and is capped through
+    its Universal Credit: no rent is left for a DHP to meet (Max Ghenis's
+    review of #40)."""
+    s = _capped_family(15_000)
+    s["benunits"]["benunit"]["in_specified_or_temporary_accommodation"] = {
+        str(YEAR): True
+    }
+    assert sum(_baseline(s, "housing_benefit")) == pytest.approx(15_000, abs=1)
+    assert sum(_baseline(s, "benefit_cap_reduction")) > 0
+    assert sum(_baseline(s, "ebr_council_tax_rebate")) == 0
+
+
+def test_household_calculate_carries_the_current_policy():
+    """The example households and the calculator run on the baseline with
+    its modifiers, not on the forecast alone."""
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import forecast_scenario
+
+    s = _capped_family(7_800)
+    alone = Simulation(situation=s, scenario=forecast_scenario())
+    without = float(alone.calculate("household_net_income", YEAR).sum())
+    with_layer = calculate(s, YEAR)["household_net_income"]
+    assert with_layer - without == pytest.approx(7_800, abs=0.01)
+
+
+def test_a_hand_built_household_gets_the_mitigation_in_full():
+    """``calculate`` pays a capped family its cap reduction or, if lower, its
+    rent, where the population baseline pays the overlay's share of it; a
+    family outside Scotland gets none."""
+    for rent in (7_800, 30_000):
+        s = _capped_family(rent)
+        reduction = sum(_baseline(s, "benefit_cap_reduction"))
+        population = sum(_baseline(s, "ebr_council_tax_rebate"))
+        rows = calculate(s, YEAR, programmes=True)["programmes"]
+        (row,) = [r for r in rows if r["id"] == "energy_bills_rebate"]
+        assert row["value"] == pytest.approx(min(reduction, rent), abs=0.01)
+        assert population == pytest.approx(TAKE_UP * row["value"], abs=0.01)
+    england = _capped_family(7_800, region="NORTH_EAST")
+    rows = calculate(england, YEAR, programmes=True)["programmes"]
+    (row,) = [r for r in rows if r["id"] == "energy_bills_rebate"]
+    assert row["value"] == 0
+
+
+def test_the_calculator_names_the_mitigation_for_what_it_is():
+    """The mitigation is paid through the engine's Energy Bills Rebate
+    variable; a capped family's row must not carry that name."""
+    s = _capped_family(7_800)
+    rows = calculate(s, YEAR, programmes=True)["programmes"]
+    (row,) = [r for r in rows if r["id"] == "energy_bills_rebate"]
+    assert row["value"] > 0
+    assert row["label"].startswith("Benefit cap mitigation")
+    assert "if the council awards" in row["label"]
+
+
+def test_a_measure_on_the_same_variable_adds_to_the_layer():
+    """A measure's modifier runs after the layer's, so the £100 payment
+    (also paid through ebr_council_tax_rebate) leaves the mitigation."""
+    pay = _measure_code("energy_payment_scotland", "energy_payment_scotland")
     reform = _modifier_reform(
-        lambda sim: mitigate(sim, take_up=1.0, start_year=YEAR)
+        lambda sim: pay(sim, amount=100, year=YEAR, bands=("A", "B", "C", "D"))
     )
-    s = presets()["couple_two_children_uc"]["situation"]
+    s = _capped_family(7_800)
     gain = (
         calculate(s, YEAR, [reform])["household_net_income"]
         - calculate(s, YEAR)["household_net_income"]
     )
-    assert gain >= 0
+    assert gain == pytest.approx(100)
+
+
+def test_the_young_parent_top_up_stacks_on_the_premium():
+    top_up = _measure_code("young_parent_top_up", "young_parent_top_up")
+    reform = _modifier_reform(
+        lambda sim: top_up(
+            sim, weekly_amount=10.0, max_age=25, start_year=YEAR
+        )
+    )
+    s = presets()["lone_parent_under_one"]["situation"]
+    scp = _baseline(s, "scottish_child_payment", scenario=reform.to_scenario())
+    people = list(s["people"])
+    assert scp[people.index("baby")] == pytest.approx(34.60 * 52, abs=0.01)
+    assert scp[people.index("parent")] == pytest.approx(10 * 52, abs=0.01)
 
 
 def test_council_tax_freeze_reads_weight_growth_from_the_release():
@@ -208,7 +568,10 @@ def _value(parameters, path, instant):
 
 
 def test_no_placeholder_sits_below_its_baseline_in_any_policy_year():
-    """Uprated amounts: a raise never turns into a cut in 2028-29."""
+    """Uprated amounts: a raise never turns into a cut in a later year.
+    A value held flat is a freeze, not an uprated amount: it is checked in
+    the Budget year only, as the baseline's uprating may pass it later (the
+    basic band's top, held at £30,559, from 2029-30)."""
     from scottish_budget.forecast import forecast_parameters
 
     params = forecast_parameters()
@@ -224,9 +587,41 @@ def test_no_placeholder_sits_below_its_baseline_in_any_policy_year():
         for path, values in m.reform.parameter_changes.items():
             if not isinstance(next(iter(values.values())), float):
                 continue
-            for year in POLICY_YEARS:
+            held = len(set(values.values())) == 1
+            for year in POLICY_YEARS[:1] if held else POLICY_YEARS:
                 base = _value(params, path, f"{year}-06-01")
                 assert values[str(year)] >= base, (m.id, path, year, base)
+
+
+def _same(value, base):
+    if isinstance(value, bool) or isinstance(base, bool):
+        return value == base
+    if isinstance(value, (int, float)) and isinstance(base, (int, float)):
+        return math.isclose(value, base, rel_tol=1e-9, abs_tol=1e-9)
+    return value == base
+
+
+def test_no_dropdown_measure_restates_the_baseline():
+    """A dropdown measure whose every value is the baseline's (the release
+    on the forecast, with its current-policy layer) is current law, so it
+    would show £0. Checked on the statement's values after G1 too."""
+    from scottish_budget.forecast import forecast_parameters
+
+    params = forecast_parameters()
+    for m in MEASURES:
+        changes = m.reform.parameter_changes if m.reform else None
+        if m.in_baseline or not changes:
+            continue
+        pairs = [
+            (values[str(year)], _value(params, path, f"{year}-06-01"))
+            for path, values in changes.items()
+            for year in POLICY_YEARS
+            if str(year) in values
+        ]
+        assert not pairs or not all(_same(v, b) for v, b in pairs), (
+            f"{m.id} only restates the baseline: record the line on a "
+            "baseline row, not as a dropdown measure (RUNBOOK, G1)"
+        )
 
 
 def test_income_tax_curve_compares_scotland_with_the_rest_of_the_uk():
@@ -283,3 +678,25 @@ def test_a_household_that_claims_uc_but_not_scp():
     claiming = calculate(s, YEAR)["household_net_income"]
     no_scp = calculate(s, YEAR, not_claimed=("scp",))["household_net_income"]
     assert claiming - no_scp == pytest.approx(scp, abs=1)
+
+
+def test_the_uprating_rows_state_the_baselines_amounts():
+    """The two uprating rows name the amount a week in the Budget year. It
+    is the engine's on the forecast, so a release or a forecast that moves
+    either fails here until the row's text follows."""
+    from scottish_budget.forecast import forecast_parameters
+    from scottish_budget.reforms import CARER, SCP, measure
+    from scottish_budget.years import BUDGET_YEAR
+
+    params = forecast_parameters()
+    for measure_id, path in (
+        ("scp_uprating", f"{SCP}.amount"),
+        ("carer_supplement_uprating", f"{CARER}.supplement"),
+    ):
+        node = params
+        for part in path.split("."):
+            node = getattr(node, part)
+        amount = f"£{node(f'{BUDGET_YEAR}-06-01'):.2f}"
+        row = measure(measure_id)
+        assert amount in row.reform.description, measure_id
+        assert amount in row.basis_note, measure_id

@@ -1,0 +1,111 @@
+{
+  "source": "Scottish Fiscal Commission, Scotland's Economic and Fiscal Forecasts",
+  "licence": "Open Government Licence v3.0",
+  "table": "Headline economy forecasts, growth rates unless otherwise specified",
+  "sheet": "Figure 3.6",
+  "years": [
+    "2024-25",
+    "2025-26",
+    "2026-27",
+    "2027-28",
+    "2028-29",
+    "2029-30",
+    "2030-31"
+  ],
+  "series": [
+    {
+      "key": "gdp",
+      "label": "GDP",
+      "measure": "growth"
+    },
+    {
+      "key": "cpi_inflation",
+      "label": "CPI inflation",
+      "measure": "growth"
+    },
+    {
+      "key": "nominal_earnings",
+      "label": "Average nominal earnings",
+      "measure": "growth"
+    },
+    {
+      "key": "real_earnings",
+      "label": "Average real earnings",
+      "measure": "growth"
+    },
+    {
+      "key": "employment",
+      "label": "Employment",
+      "measure": "growth"
+    },
+    {
+      "key": "unemployment_rate",
+      "label": "Unemployment rate",
+      "measure": "level"
+    }
+  ],
+  "forecasts": [
+    {
+      "label": "January 2026",
+      "outturn_year": "2024-25",
+      "figures": {
+        "gdp": [
+          1.1612,
+          1.1501,
+          1.2803,
+          1.3575,
+          1.4872,
+          1.5167,
+          1.5107
+        ],
+        "cpi_inflation": [
+          2.3545,
+          3.5422,
+          2.1823,
+          1.9936,
+          2.0957,
+          2.0095,
+          1.9999
+        ],
+        "nominal_earnings": [
+          5.7526,
+          5.1728,
+          2.8657,
+          2.6827,
+          2.7251,
+          2.7558,
+          2.7836
+        ],
+        "real_earnings": [
+          3.0906,
+          1.9067,
+          0.5909,
+          0.6628,
+          0.6578,
+          0.7204,
+          0.7644
+        ],
+        "employment": [
+          0.2375,
+          -0.2853,
+          0.1138,
+          0.3966,
+          0.4656,
+          0.4777,
+          0.5034
+        ],
+        "unemployment_rate": [
+          3.7224,
+          4.0313,
+          4.1874,
+          4.2233,
+          4.1873,
+          4.142,
+          4.1037
+        ]
+      },
+      "url": "https://fiscalcommission.scot/?p=15069"
+    }
+  ],
+  "pending": "December 2026"
+}

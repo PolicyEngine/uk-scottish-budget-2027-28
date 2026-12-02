@@ -1425,7 +1425,10 @@ def test_a_containers_partial_is_a_local_runs_byte_for_byte(
         for folder in (local, modal)
     ]
     assert results[0] == results[1]
-    assert len(results[0]["council_impact"]) == 2 * 2 * len(COUNCIL_LIST)
+    # Two measures, each council in every policy year.
+    assert len(results[0]["council_impact"]) == 2 * len(POLICY_YEARS) * len(
+        COUNCIL_LIST
+    )
     # Each run read its own file, and the cache was filled before any ran.
     assert (
         sorted(pinned_here) == ["local-area file"] * 2 + ["national file"] * 3

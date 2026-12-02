@@ -1,0 +1,869 @@
+/* ------------------------------------------------------------------
+   Methodology view: a sticky contents list at the left (a jump menu on
+   a phone), then the sections, each with its title outside its cards.
+   ------------------------------------------------------------------ */
+
+.methodology-tab {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  column-gap: 40px;
+  align-items: start;
+  padding-top: 8px;
+}
+
+.method-body {
+  min-width: 0;
+}
+
+/* Contents ----------------------------------------------------------- */
+
+.method-contents {
+  position: sticky;
+  top: calc(var(--sticky-offset) + 16px);
+  max-height: calc(100vh - var(--sticky-offset) - 32px);
+  overflow-y: auto;
+}
+
+.method-contents-title {
+  margin: 0 0 8px;
+  padding-left: 14px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pe-gray-500);
+}
+
+.method-contents-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--card-border);
+}
+
+.method-contents-list a {
+  display: block;
+  margin-left: -2px;
+  padding: 6px 12px;
+  border-left: 2px solid transparent;
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--pe-gray-600);
+  text-decoration: none;
+  transition: color var(--pe-transition-fast), border-color var(--pe-transition-fast);
+}
+
+.method-contents-list a:hover {
+  color: var(--pe-gray-900);
+}
+
+.method-contents-list a[aria-current="location"] {
+  border-left-color: var(--band-teal);
+  color: var(--band-teal);
+  font-weight: 600;
+}
+
+.method-contents-list a:focus-visible {
+  outline: 2px solid var(--pe-teal-500);
+  outline-offset: -2px;
+  border-radius: var(--pe-radius-sm);
+}
+
+/* The jump menu, for a phone */
+.method-jump {
+  display: none;
+}
+
+/* Sections ----------------------------------------------------------- */
+
+.methodology-tab .method-section {
+  scroll-margin-top: calc(var(--sticky-offset) + 16px);
+}
+
+.methodology-tab .method-section + .method-section {
+  margin-top: 48px;
+}
+
+/* The section title takes focus from the contents, without a ring on
+   a mouse click */
+.method-section h2:focus {
+  outline: none;
+}
+
+.method-section h2:focus-visible {
+  outline: 2px solid var(--pe-teal-500);
+  outline-offset: 4px;
+  border-radius: var(--pe-radius-sm);
+}
+
+.method-section > .card + .card {
+  margin-top: 16px;
+}
+
+.method-anchor {
+  scroll-margin-top: calc(var(--sticky-offset) + 16px);
+}
+
+.method-card .method-lead {
+  margin: 0 0 16px;
+  color: var(--pe-gray-700);
+}
+
+.method-card .method-more {
+  margin: 16px 0 0;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-600);
+}
+
+/* A list of notes: the Living standards data notes and gaps */
+.method-card .method-list {
+  margin: 16px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--pe-gray-700);
+}
+
+.method-card .method-lead + .method-list {
+  margin-top: 0;
+}
+
+.method-card .method-list li + li {
+  margin-top: 6px;
+}
+
+/* What we're improving (ImprovementsNote.jsx): a title, then each part's
+   lead line and its list */
+.method-card .method-note-title {
+  margin: 0 0 12px;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--pe-gray-900);
+}
+
+.method-card .method-note-part + .method-note-part {
+  margin-top: 16px;
+}
+
+.method-card .method-note-part .method-lead {
+  margin-bottom: 8px;
+}
+
+.method-card code {
+  font-size: 0.85em;
+  padding: 1px 5px;
+  border-radius: var(--pe-radius-sm);
+  background: var(--pe-gray-100);
+  color: var(--pe-gray-800);
+}
+
+/* Fact grids: the term at the left, what it means at the right, with a
+   hairline between rows */
+.method-facts {
+  display: grid;
+  margin: 0;
+}
+
+.method-fact {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  column-gap: 24px;
+  padding: 12px 0;
+}
+
+.method-fact + .method-fact {
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+.method-fact:first-child {
+  padding-top: 0;
+}
+
+.method-fact:last-child {
+  padding-bottom: 0;
+}
+
+.method-facts-wide .method-fact {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.method-fact dt {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 2px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  font-variant-caps: all-small-caps;
+  font-size: 0.95rem;
+  color: var(--pe-gray-500);
+}
+
+.method-fact dd {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--pe-gray-700);
+}
+
+.method-fact-summary {
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+/* A term's icon: a small tinted chip, as the section headers' */
+.method-fact-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: -3px;
+  border-radius: var(--pe-radius-sm);
+  background: var(--pe-teal-50);
+  border: 1px solid var(--pe-teal-100);
+  color: var(--pe-teal-700);
+}
+
+.method-fact-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The area checks: icon first, term in normal case */
+.method-checklist .method-fact dt {
+  font-variant-caps: normal;
+  letter-spacing: 0;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-800);
+}
+
+.method-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+/* Narrower screens ---------------------------------------------------- */
+
+@media (max-width: 899px) {
+  .methodology-tab {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0;
+  }
+
+  .method-contents {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    margin-bottom: 24px;
+  }
+
+  .method-contents-title,
+  .method-contents-list {
+    display: none;
+  }
+
+  .method-jump {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-small);
+    color: var(--pe-gray-600);
+  }
+
+  .method-jump-label {
+    flex: none;
+    font-weight: 600;
+  }
+
+  .method-jump select {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--card-border);
+    border-radius: var(--pe-radius-md);
+    background: var(--pe-surface);
+    font: inherit;
+    color: var(--pe-gray-800);
+  }
+
+  .method-jump select:focus-visible {
+    outline: 2px solid var(--pe-teal-500);
+    outline-offset: 2px;
+  }
+
+  .method-fact,
+  .method-facts-wide .method-fact {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+}
+
+.method-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px !important;
+}
+
+/* Tags */
+.method-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--pe-gray-200);
+  background: var(--pe-gray-50);
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--pe-gray-600);
+}
+
+.method-tag-teal {
+  border-color: var(--pe-teal-100);
+  background: var(--pe-teal-50);
+  color: var(--pe-teal-800);
+  font-variant-numeric: tabular-nums;
+}
+
+.method-tag-muted {
+  color: var(--pe-gray-500);
+}
+
+.method-tag-warning {
+  border-color: var(--c-loss-border);
+  background: var(--c-notice-bg);
+  color: var(--c-notice-text);
+}
+
+.method-tag-link {
+  text-decoration: none;
+}
+
+.method-tag-link:hover {
+  border-color: var(--pe-teal-300);
+}
+
+/* The contents' icons */
+.method-contents-list a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.method-contents-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--pe-gray-400);
+}
+
+.method-contents-list a[aria-current="location"] .method-contents-icon {
+  color: var(--band-teal);
+}
+
+/* Living standards' gaps: a list with a muted marker */
+.method-card .method-list-caveats {
+  padding-left: 0;
+  list-style: none;
+}
+
+.method-card .method-list-caveats li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.method-card .method-list-caveats li::before {
+  content: "";
+  position: absolute;
+  top: 0.6em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-loss);
+}
+
+@media (max-width: 899px) {
+  /* The jump menu sticks under the band and tabs */
+  .method-contents {
+    position: sticky;
+    top: var(--sticky-offset);
+    z-index: 5;
+    margin: 0 -16px 24px;
+    padding: 8px 16px;
+    background: var(--pe-background);
+    border-bottom: 1px solid var(--card-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .method-contents-list a {
+    transition: none;
+  }
+}
+
+/* A measure's official sources, under its note */
+.method-sources {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--fs-caption);
+  color: var(--pe-gray-500);
+}
+
+/* A short lead line, then one bullet per idea */
+.method-fact-lead {
+  margin: 0 0 6px;
+  color: var(--pe-gray-800);
+}
+
+.method-points {
+  margin: 0;
+  padding-left: 18px;
+  list-style: none;
+}
+
+.method-points > li {
+  position: relative;
+  line-height: 1.6;
+}
+
+.method-points > li + li {
+  margin-top: 4px;
+}
+
+.method-points > li::before {
+  content: "";
+  position: absolute;
+  top: 0.68em;
+  left: -13px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--pe-teal-400);
+}
+
+.method-card .method-lead + .method-points-lead {
+  margin: -8px 0 20px;
+  font-size: var(--fs-body);
+  color: var(--pe-gray-700);
+}
+
+/* The scatter's band edges as a row of chips */
+.method-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.method-chips .method-tag {
+  font-variant-numeric: tabular-nums;
+}
+
+.method-row-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  color: var(--pe-gray-400);
+}
+
+/* Living standards: a small heading and icon lists */
+.method-subhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 8px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.method-subhead svg {
+  width: 16px;
+  height: 16px;
+  color: var(--pe-teal-600);
+}
+
+.method-card .method-list-icons {
+  margin-top: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+.method-card .method-list-icons li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 0;
+}
+
+.method-card .method-list-icons li::before {
+  content: none;
+}
+
+.method-card .method-list-icons svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 3px;
+  color: var(--pe-teal-600);
+}
+
+.method-card .method-list-caveats svg {
+  color: var(--c-loss-text);
+}
+
+@media (max-width: 899px) {
+  /* Only the jump menu sticks here: the title band and tabs scroll away */
+  .app:has(.methodology-tab) .title-row,
+  .app:has(.methodology-tab) .view-tabs-bar {
+    position: static;
+  }
+
+  .method-contents {
+    top: 0;
+  }
+
+  .methodology-tab .method-section {
+    scroll-margin-top: 72px;
+  }
+
+  .methodology-tab .method-section + .method-section {
+    margin-top: 32px;
+  }
+
+}
+
+.method-section > .card + .card {
+  margin-top: 16px;
+}
+
+.method-details-title {
+  margin: 24px 0 10px;
+  font-size: var(--fs-body-lg);
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.method-details-title:first-child {
+  margin-top: 0;
+}
+
+/* A term's one-line value, with its detail folded under "Details" */
+.method-fact-value {
+  display: block;
+}
+
+.method-fact-more {
+  margin-top: 4px;
+}
+
+.method-fact-more > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--pe-teal-700);
+  cursor: pointer;
+}
+
+.method-fact-more > summary:focus-visible {
+  outline: 2px solid var(--pe-teal-500);
+  outline-offset: 2px;
+  border-radius: var(--pe-radius-sm);
+}
+
+.method-fact-more[open] > summary {
+  margin-bottom: 4px;
+}
+
+.method-fact-more .method-points {
+  font-size: var(--fs-small);
+  color: var(--pe-gray-600);
+}
+
+@media (max-width: 899px) {
+  .method-fact-more > summary {
+    min-height: 40px;
+  }
+}
+
+/* The pointer to Policies, where each measure's description and modelling live */
+/* Unavailable and not modelled: a name and its reason per line */
+.mm-reasons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mm-reasons li {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+  padding: 6px 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+}
+
+.mm-reasons li + li {
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+.mm-reason-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--pe-gray-800);
+}
+
+.mm-reason-why {
+  color: var(--pe-gray-600);
+}
+
+@media (max-width: 899px) {
+  .mm-reasons li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
+/* Consolidated layout (26 October): each section is a SectionHeading
+   (icon, title, one-line summary) and one card of folded topics, each a
+   shared Disclosure with a one-line preview of what is inside ---------- */
+
+.methodology-tab .section-heading {
+  margin-bottom: 16px;
+}
+
+.methodology-tab .section-heading p a {
+  color: var(--pe-teal-700);
+  text-decoration: underline;
+  text-decoration-color: var(--pe-teal-200);
+  text-underline-offset: 3px;
+}
+
+.methodology-tab .section-heading p a:hover {
+  text-decoration-color: currentColor;
+}
+
+.method-topics.card {
+  padding: 0;
+}
+
+.method-topics > .method-topic {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.method-topics > .method-topic + .method-topic {
+  border-top: 1px solid var(--card-border);
+}
+
+.method-topic > .disclosure-toggle {
+  padding: 14px 0;
+}
+
+.method-topic .disclosure-title {
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.method-topic > .disclosure-toggle:hover .disclosure-title {
+  color: var(--pe-teal-700);
+}
+
+.method-topic .disclosure-content {
+  padding: 0 0 20px;
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  color: var(--pe-gray-700);
+}
+
+.method-topic .disclosure-content > .method-more:first-child,
+.method-topic .disclosure-content > .method-lead:first-child {
+  margin-top: 0;
+}
+
+.method-topic .disclosure-content > .method-more:first-child {
+  margin-bottom: 12px;
+}
+
+.method-topic .disclosure-content a {
+  color: var(--pe-teal-700);
+  text-decoration: underline;
+  text-decoration-color: var(--pe-teal-200);
+  text-underline-offset: 3px;
+}
+
+.method-topic .disclosure-content a:hover {
+  text-decoration-color: currentColor;
+}
+
+.method-topic .method-details-title:first-child {
+  margin-top: 0;
+}
+
+/* Terms used on the charts: term and one line, scannable */
+.method-glossary {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+
+.method-glossary-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.3fr) minmax(0, 1fr);
+  column-gap: 16px;
+  padding: 7px 0;
+}
+
+.method-glossary-row + .method-glossary-row {
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+.method-glossary-row dt {
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.method-glossary-row dd {
+  margin: 0;
+}
+
+/* A term linked to from a chart: briefly marked when it is the address's target */
+.method-glossary-row:target {
+  background: var(--pe-teal-50);
+}
+
+@media (max-width: 599px) {
+  .method-glossary-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
+  }
+}
+
+/* Our PDF report and explainers, above At a glance's topics ---------- */
+
+.method-report {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+}
+
+.method-report-text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.method-report-eyebrow {
+  margin: 0 0 4px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pe-teal-700);
+}
+
+.method-report-title {
+  margin: 0 0 4px;
+  font-size: var(--fs-body-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pe-gray-900);
+}
+
+.method-report-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--pe-gray-700);
+}
+
+.method-card .method-report-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--pe-surface);
+  text-decoration: none;
+  white-space: nowrap;
+  /* Teal 700, as the calculator's button: white on it is 5.5:1 */
+  background: var(--pe-teal-700);
+  border-radius: var(--pe-radius-md);
+  transition: background 0.15s ease;
+}
+
+.method-card .method-report-button:hover {
+  color: var(--pe-surface);
+  background: var(--pe-teal-800);
+}
+
+.method-card .method-report-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--pe-teal-200);
+}
+
+.method-card .method-explainers-title {
+  margin: 24px 0 0;
+  padding-top: 24px;
+  border-top: 1px solid var(--pe-gray-200);
+}
+
+.method-card .method-explainers {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  columns: 2 260px;
+  column-gap: 32px;
+}
+
+.method-card .method-explainers li {
+  margin: 0 0 8px;
+  break-inside: avoid;
+}
+
+/* ---------- Scottish Budget 2027-28 additions ---------- */
+
+/* A rule the page states with its numbers from results.json (Disclosure) */
+.method-card .method-rule {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--pe-gray-800);
+}
+
+.method-card .method-rule + .method-rule {
+  margin-top: 10px;
+}
+
+/* The model and data line (id="engine"), the replication link after it */
+.method-card .method-engine {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--pe-gray-800);
+}
+
+.method-card .method-engine code {
+  font-size: var(--fs-small);
+}

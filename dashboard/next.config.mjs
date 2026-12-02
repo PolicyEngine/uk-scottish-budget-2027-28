@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 // One source for the base path: the components read the same file for plain
-// <img src> URLs. Planned address only: nothing deploys from this repository.
+// <img src> URLs.
 import basePathConfig from "./src/lib/basePath.json" with { type: "json" };
+import { robotsHeaders } from "./src/lib/release.mjs";
 
 const { basePath } = basePathConfig;
 
@@ -9,14 +10,15 @@ const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@policyengine/ui-kit"],
   basePath,
-  // Pre-release template: keep every page out of search indexes.
+  // Until the release switch (src/lib/release.mjs): every page carries
+  // X-Robots-Tag "noindex, nofollow".
   async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
-      },
-    ];
+    return robotsHeaders();
+  },
+  // Nothing else answers at the root of the app's own hosts, and Vercel's
+  // links open it: send it to the page.
+  async redirects() {
+    return [{ source: "/", destination: basePath, basePath: false, permanent: false }];
   },
 };
 
