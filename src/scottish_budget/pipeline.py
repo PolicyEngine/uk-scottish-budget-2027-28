@@ -28,6 +28,7 @@ every scored measure needs its own. The package is not published by council
 import datetime as dt
 import hashlib
 import json
+import time
 from pathlib import Path
 
 from scottish_budget import __version__
@@ -47,6 +48,12 @@ from scottish_budget.fingerprint import (
 )
 from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
+from scottish_budget.partials import (
+    parked,
+    partials_lock,
+    recover_set,
+    save_partial,
+)
 from scottish_budget.publication import (
     BAND_30_PLUS,
     COUNCILS,
@@ -323,16 +330,39 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
     reason = not_computable_reason(m)
     if reason is not None:
         raise CombineError(f"{measure_id} cannot be run: {reason}.")
+    started_at = time.time()
     # Read before the run, so it is what the run was made from.
     fingerprint = partial_fingerprint(m)
     partial = run_measure(m, dataset_path)
     partial["versions"] = installed_versions()
     partial["fingerprint"] = fingerprint
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{measure_id}.json"
+    return _save(
+        Path(out_dir) / f"{measure_id}.json", partial, out_dir, started_at
+    )
+
+
+def _save(path: Path, partial: dict, out_dir, started_at: float) -> Path:
+    """``partial`` at ``path``, whole, unless another run wrote it since this
+    one started (``partials``)."""
     # allow_nan=False: a NaN figure stops here, never reaches a file.
-    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
-    return path
+    text = json.dumps(partial, indent=2, allow_nan=False) + "\n"
+    folder = Path(out_dir) / COUNCIL_FOLDER
+    return save_partial(
+        path,
+        text.encode("utf-8"),
+        out_dir,
+        started_at,
+        recover=folder if path.parent == folder else None,
+    )
+
+
+def recover_councils(out_dir=PARTIAL_DIR) -> None:
+    """Put back a council set that an interrupted swap left aside, before the
+    council partials are read or written."""
+    folder = Path(out_dir) / COUNCIL_FOLDER
+    if parked(folder):
+        with partials_lock(out_dir):
+            recover_set(folder)
 
 
 def changes_nobody(partial: dict) -> bool:
@@ -367,25 +397,27 @@ def run_package(
     measures = package_measures(provisional)
     if not measures:
         raise CombineError("No measure to run as a package.")
+    started_at = time.time()
     fingerprint = package_fingerprint(measures)
     partial = engine_package(measures, dataset_path)
     partial["versions"] = installed_versions()
     partial["provisional"] = provisional
     partial["fingerprint"] = fingerprint
-    out_dir.mkdir(parents=True, exist_ok=True)
-    path = out_dir / f"{PACKAGE_ID}.json"
-    # allow_nan=False: a NaN figure stops here, never reaches a file.
-    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
-    return path
+    return _save(
+        Path(out_dir) / f"{PACKAGE_ID}.json", partial, out_dir, started_at
+    )
 
 
-def _write_council_partial(partial: dict, out_dir) -> Path:
-    folder = Path(out_dir) / COUNCIL_FOLDER
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{partial['measure_id']}.json"
-    # allow_nan=False: a NaN figure stops here, never reaches a file.
-    path.write_text(json.dumps(partial, indent=2, allow_nan=False) + "\n")
-    return path
+def _write_council_partial(
+    partial: dict, out_dir, started_at: float | None = None
+) -> Path:
+    path = Path(out_dir) / COUNCIL_FOLDER / f"{partial['measure_id']}.json"
+    return _save(
+        path,
+        partial,
+        out_dir,
+        time.time() if started_at is None else started_at,
+    )
 
 
 def run_councils(measure_id: str, out_dir=PARTIAL_DIR) -> Path:
@@ -402,11 +434,12 @@ def run_councils(measure_id: str, out_dir=PARTIAL_DIR) -> Path:
     reason = not_computable_reason(m)
     if reason is not None:
         raise CombineError(f"{measure_id} cannot be run: {reason}.")
+    started_at = time.time()
     fingerprint = partial_fingerprint(m)
     partial = run_council_measure(m)
     partial["versions"] = installed_versions()
     partial["fingerprint"] = fingerprint
-    return _write_council_partial(partial, out_dir)
+    return _write_council_partial(partial, out_dir, started_at)
 
 
 def last_costings(receipt) -> str | None:
@@ -641,6 +674,18 @@ def _council_pair(partials: dict[str, dict]) -> str:
     return LOCAL_AREA.sha256
 
 
+def _no_council_record(scored) -> dict:
+    """What a file without council results says of its council runs: none of
+    the scored measures has one."""
+    return {
+        "measures": [],
+        # All the scored measures or none: combine refuses anything between.
+        "without_council_results": [m.id for m in scored],
+        "local_area_dataset": None,
+        "local_area_dataset_sha256": None,
+    }
+
+
 def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
     """The scored measures' council cells, from the council partials in
     ``out_dir/councils/``, and a record of the runs.
@@ -653,7 +698,9 @@ def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
     other measures' would give back a measure's withheld cell, or one never
     floored. A partial made from another definition, forecast or code, or a
     run off the local-area pin, is refused, as for the national partials."""
-    partials = read_partials(Path(out_dir) / COUNCIL_FOLDER)
+    recover_councils(out_dir)
+    with partials_lock(out_dir, shared=True):
+        partials = read_partials(Path(out_dir) / COUNCIL_FOLDER)
     if PACKAGE_ID in partials:
         raise CombineError(
             "A council partial for the package (partials/councils/): council "
@@ -666,13 +713,7 @@ def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
         raise CombineError(
             f"Council partials for measures not in the registry: {unknown}"
         )
-    record = {
-        "measures": [],
-        # All the scored measures or none: combine refuses anything between.
-        "without_council_results": [m.id for m in scored],
-        "local_area_dataset": None,
-        "local_area_dataset_sha256": None,
-    }
+    record = _no_council_record(scored)
     if not partials:
         return [], record
     used = {m.id: partials[m.id] for m in scored if m.id in partials}
@@ -760,8 +801,13 @@ def combine(
     with_households: bool = True,
     curve=None,
     official=None,
+    with_councils: bool = True,
 ) -> tuple[dict, dict]:
     """results.json and its receipt from the partials and the registry.
+
+    ``with_councils=False`` (``combine --no-councils``) leaves the council
+    partials unread: a national-only file, for when council runs are missing
+    and the rest must go out.
 
     ``official`` is the official costings file (default
     ``OFFICIAL_COSTINGS``, absent until G3). After a correction, pass the
@@ -774,7 +820,8 @@ def combine(
         official = Path(official)
         if not official.is_file():
             raise CombineError(f"No costings file at {official}.")
-    partials = read_partials(out_dir)
+    with partials_lock(out_dir, shared=True):
+        partials = read_partials(out_dir)
     if not partials:
         raise CombineError(
             f"No partial files in {repo_path(out_dir)}: run "
@@ -854,7 +901,11 @@ def combine(
     engine = _engine_meta(
         {**partials, **({PACKAGE_ID: package} if package else {})}
     )
-    councils, council_record = council_tables(scored, out_dir)
+    councils, council_record = (
+        council_tables(scored, out_dir)
+        if with_councils
+        else ([], _no_council_record(scored))
+    )
     if with_households and (calculate is None or curve is None):
         # The household rows and the curve run on the engine installed in
         # this process, so it must be the build's too.

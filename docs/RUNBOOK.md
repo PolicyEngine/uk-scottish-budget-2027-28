@@ -24,7 +24,39 @@ uv run --extra model scottish-budget generate --reforms <measure id>
 
 On 26 November (policyengine 6.20.3, build b891aa69, cached data) a measure took about 2.5 minutes and peaked at 15 to 17 GB resident; the package run, which builds three simulations one after another, took about 4 minutes at 16.5 GB, and `combine` 2 minutes at 1.3 GB. `make measures IDS="a b c"` runs that block once per measure, each in its own process.
 
-Council runs (`generate --councils --reforms ID`) load only the Scottish rows of the local-area file: on 1 December a measure by council took 55 seconds and peaked at 3.7 GB (the first one also downloads the file). `make councils IDS="a b c"` runs one per measure under the lock. They write to `data_outputs/partials/councils/`, and `combine` adds their cells to `council_impact`. With no council partial `combine` writes no council table, so the national figures never wait for the council runs. Once there is one, `combine` needs one for every scored measure, since the map adds up the selected measures' cells: run the rest, or delete `data_outputs/partials/councils/` to publish without council results. The package is not run by council: beside the measures' cells, its cell in a council less the other measures' would give back a withheld one. Unit tests, lint and the household engine tests (`pytest -m engine`) do not need the lock.
+Council runs (`generate --councils --reforms ID`) load only the Scottish rows of the local-area file: on 1 December a measure by council took 55 seconds and peaked at 3.7 GB (the first one also downloads the file). `make councils IDS="a b c"` runs one per measure under the lock. They write to `data_outputs/partials/councils/`, and `combine` adds their cells to `council_impact`. With no council partial `combine` writes no council table, so the national figures never wait for the council runs. Once there is one, `combine` needs one for every scored measure, since the map adds up the selected measures' cells: run the rest, or combine with `--no-councils` (or delete `data_outputs/partials/councils/`) to publish without council results. The package is not run by council: beside the measures' cells, its cell in a council less the other measures' would give back a withheld one. Unit tests, lint and the household engine tests (`pytest -m engine`) do not need the lock.
+
+## Runs on Modal
+
+The measures, councils and package runs can go to Modal instead, each run in a container of its own, all side by side (`src/scottish_budget/modal_runner.py`, `modal_app.py`). The partials come back into `data_outputs/partials/` byte for byte, so `combine` and everything after it is unchanged and runs here. Nothing heavy runs on this machine, so no lock is needed. The local commands above remain the fallback, run by run.
+
+Before the day, on the commit the runs will use (the image took about 12 minutes to build for the Autumn Budget, once per `uv.lock`):
+
+```
+uv run --extra model --with modal==1.6.2 python scripts/modal_smoke.py                    # invented data, no secret
+uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli modal-run --prime  # both dataset files into the cache
+```
+
+On the day, from a committed tree:
+
+```
+make modal-runs IDS="a b c" COUNCILS=1 PACKAGE=provisional DRY_RUN=1  # the plan and the checks; contacts nothing
+make modal-runs IDS="a b c" COUNCILS=1 PACKAGE=provisional            # G2
+make modal-runs PACKAGE=final                                         # G4
+```
+
+`make modal-runs` is `uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli modal-run --measures a b c --councils --package provisional`; `--councils a b` without `--measures` runs those councils only. Start it with `python -m`: the `scottish-budget` script runs the project's own Python, which has no modal (a launcher's tool, not in `uv.lock`).
+
+- It needs a Modal token for the policyengine workspace (`uv run --with modal==1.6.2 modal token new`) and that workspace's secret `pe-uk-private-hf-read-token`. Only the containers that fill the dataset cache (one for each file) get the secret; `HUGGING_FACE_TOKEN` is not needed here.
+- A dirty tree is refused: the containers get the commit's files and nothing else. A partial is written, whole or not at all, only if `combine` would accept it: the run's own file with the tables `combine` reads, this checkout's fingerprints, the pinned engine and dataset.
+- One run to a container of 2 CPU: 32 GiB for a measure or the package (they peak at 15 to 17 GB here) and 16 GiB for a council run (3.7 GB), 45 minutes, no retries, at most 16 at once (10 measures, 5 councils, the package), so at most 432 GiB at once. At the Autumn Budget's prices (about $0.35 an hour for 2 CPU and 32 GiB) one wave of 16 containers costs at most about $4, if every container used its 45 minutes; a command with more runs than that queues further waves, and costs more. Modal tags the cost `project: scottish-budget-2027-28`.
+- Each dataset file is cached in a call of its own, and the runs that read it start as soon as it is there: a file that is slow or cannot be cached never holds back the others' runs, and costs only its own.
+- The council partials of a command are promoted as a set, beside the council partials already there: if a council run fails, none of the others' is written, since `combine` refuses part of a set (run the councils again together). If the process dies half-way, the next local run, council command or `combine` puts the old set back; if the folder was made again meanwhile with other files, it stops and names the set left aside, so nothing is lost. Council runs of measures that are not computable are refused here and do not count. After a command, it names the computable measures that still have no council partial: `combine` needs one for each, or `combine --no-councils` (a national-only file).
+- Two commands never run at once in one folder: a second is refused (the lock, `.modal-run.lock`, ends with its process, so there is nothing to clean up). Every write, a local run's too, takes `.write.lock` there, and a partial that another run wrote after this one started is kept, never overwritten by this one's result: run it again.
+- A run that fails is listed with its error and the command that runs it again, and the exit code is 1; the other partials are written. In an unexpected error's message each number shows as `#`: run that measure locally to read it. `--modal-output` shows the image build and the containers' logs. Ctrl-C, or this machine going to sleep (`caffeinate -i` keeps it awake), stops the app and loses only the runs still going.
+- Before relying on it, compare one partial with a local run's (`modal-run --partial-dir data_outputs/modal_check`, then `cmp`): Linux and macOS can differ in a float's last digit.
+- Which runs went to Modal, and from which commit, goes in the PR record: the `modal_runs` line the command prints.
+- Disclosure: the Volume is a dataset cache only (the two pinned files, by SHA-256), never partials: the runs cannot write to it, and their partials come back as return values alone. Logs and prints carry no figure or count. Results from mock policies stay local in `data_outputs/` (combine them with `--out data_outputs/results.json`) and are never committed or pushed. Delete both Volumes after the event: `uv run --with modal==1.6.2 modal volume delete scottish-budget-2027-28-dataset-cache` and `... modal volume delete scottish-budget-2027-28-dataset-cache-smoke` (the smoke test's). A cache copy that a stopped container left unfinished (a hidden `.part` file under `sha256/`) is never used, and the next `--prime` removes one older than an hour; `modal volume ls scottish-budget-2027-28-dataset-cache sha256` lists what is there.
 
 ## Gates
 
