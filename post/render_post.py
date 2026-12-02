@@ -81,6 +81,8 @@ COUNCILS = ROOT / "dashboard/src/lib/scottishCouncils.json"
 FORECAST = "OBR EFO October 2026"
 SOURCE = "PolicyEngine UK microsimulation, Scottish Budget 2027-28 dashboard"
 MINUS = "−"
+# The poverty rows the post reads; the results may have other groups too.
+CHILDREN = "children"
 BASES = {"ahc": "After housing costs", "bhc": "Before housing costs"}
 COLOURS = ("primary", "tertiary", "quinary")
 NUMBERS = "no one two three four five six seven eight nine ten".split()
@@ -325,6 +327,8 @@ class Post:
         rows = self.results.get(tables[part]) or []
         if part in ("gini", "poverty"):
             rows = [r for r in rows if r.get("measure_id") == PACKAGE]
+        if part == "poverty":
+            rows = [r for r in rows if r.get("group") == CHILDREN]
         return bool(rows)
 
     @property
@@ -477,6 +481,7 @@ class Post:
             "poverty",
             field,
             measure_id=measure_id,
+            group=CHILDREN,
             basis=basis,
             year=int(year),
         )
@@ -1073,7 +1078,7 @@ def blocks(post) -> dict:
 
     def poverty_sentence(m, y):
         if not post.placeholder and not post._row(
-            "poverty", measure_id=m, basis="ahc", year=y
+            "poverty", measure_id=m, group=CHILDREN, basis="ahc", year=y
         ):
             return ""
         before, after = (
@@ -1138,7 +1143,7 @@ def blocks(post) -> dict:
                     "poverty",
                     int(lab[:4]),
                     measure=f"relative_{b}",
-                    group="children",
+                    group=CHILDREN,
                 ),
                 100,
             ),

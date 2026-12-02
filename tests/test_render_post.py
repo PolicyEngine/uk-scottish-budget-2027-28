@@ -109,13 +109,15 @@ def results(ids=("a", "b")):
             {
                 "measure_id": i,
                 "year": y,
+                "group": g,
                 "basis": b,
-                "baseline_rate": 0.2,
-                "reform_rate": 0.19,
+                "baseline_rate": 0.2 if g == "children" else 0.5,
+                "reform_rate": 0.19 if g == "children" else 0.6,
                 "change_count": -1234 if i == "package" else None,
             }
             for i in both
             for y in YEARS
+            for g in ("all", "children", "working_age", "pensioners")
             for b in ("ahc", "bhc")
         ],
         "gini_change": [
@@ -563,6 +565,21 @@ def test_a_baseline_row_without_an_origin_still_renders():
     assert "- **Baseline.** Current law.\n" in text
 
 
+def test_child_poverty_reads_the_childrens_rows_only():
+    """The results may hold poverty for other groups beside them."""
+    text = article(results(("a",)))
+    assert "goes from 20.0% under current law to 19.0%" in text
+    assert "after housing costs from 20.0% to 19.0%" in text
+    assert "60.0%" not in text
+    alone = results(("a",))
+    alone["poverty"] = [
+        r for r in alone["poverty"] if r["group"] == "children"
+    ]
+    assert article(alone) == text
+    alone["poverty"] = []
+    assert "Relative child poverty" not in article(alone)
+
+
 def test_a_withheld_headline_says_so():
     res = results(("a",))
     hide(res, "winners_losers", year=2027)
@@ -1004,11 +1021,12 @@ def test_what_combine_writes_renders(day, tmp_path, monkeypatch):  # noqa: F811
     shown = {"n_records": 900, "survey_households": "30+"}
     package["poverty"] = [
         {
-            **{"measure_id": "package", "year": y, "group": "children"},
+            **{"measure_id": "package", "year": y, "group": g},
             **{"basis": b, "baseline_rate": 0.2, "reform_rate": 0.19},
             **{"change_count": -5000, **shown},
         }
         for y in POLICY_YEARS
+        for g in ("all", "children", "working_age", "pensioners")
         for b in ("ahc", "bhc")
     ]
     package["council_tax_bands"] = [
