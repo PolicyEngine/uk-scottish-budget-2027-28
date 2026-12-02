@@ -5,7 +5,7 @@
 # on the page, and results.json is served.
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
-#   default http://127.0.0.1:3000/uk/scottish-budget-2027-28
+#   default http://127.0.0.1:3000/uk/budgets/scottish-2027-28
 #   banner prefix: text the banner must start with (MOCK for a drill build),
 #   or RELEASE for a released build (NEXT_PUBLIC_RELEASE=1): then the page
 #   must be indexable (no noindex meta or header), carry no banner and have
@@ -14,7 +14,7 @@
 # dashboard/src/lib/release.mjs and results.json's meta as JSON.
 set -euo pipefail
 
-SITE="${1:-http://127.0.0.1:3000/uk/scottish-budget-2027-28}"
+SITE="${1:-http://127.0.0.1:3000/uk/budgets/scottish-2027-28}"
 SITE="${SITE%/}"
 BANNER_PREFIX="${2:-}"
 TABS=("" "?tab=dashboard" "?tab=household" "?tab=outlook" "?tab=policies" "?tab=methodology")

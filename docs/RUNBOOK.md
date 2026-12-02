@@ -78,7 +78,7 @@ Only what the statement announces is a dropdown policy (María Juaristi, 1 Decem
 
 `deploy.yml` (the page) runs on manual dispatch only and does nothing: the page deploys through the Vercel project below. The household calculator's service deploys through `deploy-api.yml` ([`HOUSEHOLD_API.md`](HOUSEHOLD_API.md)). Before 3 December:
 
-1. Decide the address (issue on the multizone address): `/uk/scottish-budget-2027-28`, as `dashboard/src/lib/basePath.json` has it, or `/uk/budgets/<event>`.
+1. Done (decided on 2 December 2026, issue #13): the address is `/uk/budgets/scottish-2027-28`, of the form `/uk/budgets/<event>`, as `dashboard/src/lib/basePath.json` has it.
 2. Create the Vercel project in the `policy-engine` team from `PolicyEngine/uk-scottish-budget-2027-28`, root directory `dashboard/`, framework Next.js, build `bun run build`, production branch `main`.
 3. Add the app-v2 zone route and rewrite once the project's domain exists.
 4. Done (the certified-data CI job passes): this repository is among the `PE_UK_PRIVATE_HF_READ_TOKEN` secret's selected repositories. If that job ever fails with "HUGGING_FACE_TOKEN is not set", an organisation admin re-adds it.
