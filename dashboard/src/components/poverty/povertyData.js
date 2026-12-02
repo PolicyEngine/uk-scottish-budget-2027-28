@@ -38,8 +38,10 @@ export function povertyPoints(rows, years, basis) {
 /** "−0.4 points" style text for a change in percentage points. */
 export const formatPoints = (value) => {
   if (value == null) return "withheld";
-  const sign = value < 0 ? "−" : value > 0 ? "+" : "";
-  return `${sign}${Math.abs(value).toFixed(1)} points`;
+  // The sign of what is shown: a change of −0.04 reads "0.0 points", never "−0.0 points"
+  const text = Math.abs(value).toFixed(1);
+  const sign = Number(text) === 0 ? "" : value < 0 ? "−" : "+";
+  return `${sign}${text} points`;
 };
 
 /**

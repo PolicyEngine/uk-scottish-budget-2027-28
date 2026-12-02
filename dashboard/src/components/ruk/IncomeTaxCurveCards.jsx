@@ -46,6 +46,10 @@ const RATE_INFO = {
 };
 
 /** Ticks every £25,000 to the curve's end. */
+// A row's marginal rate is the rate on the £1,000 that ends at it (curveData.js curveRows), so its step is drawn back
+// from the row ("stepBefore"), not on from it
+const STEP = "stepBefore";
+
 function earningsTicks(rows) {
   const last = rows.length ? rows[rows.length - 1].gross : 0;
   const ticks = [];
@@ -106,7 +110,7 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, step = false,
             strokeWidth={hovered === s.key ? 3 : 2}
             strokeOpacity={hovered && hovered !== s.key ? 0.35 : 1}
             dot={false}
-            type={step ? "stepAfter" : "linear"}
+            type={step ? STEP : "linear"}
             hide={!shown.includes(s.key)}
             {...chartMotion()}
           />

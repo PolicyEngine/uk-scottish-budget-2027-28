@@ -81,6 +81,13 @@ describe("revenue data", () => {
     );
     expect(revenueSentence(null, "2027-28", 2)).toBe("In 2027-28, every selected figure is withheld.");
     expect(revenueSentence(0.3, "2028-29")).toBe("In 2028-29, the selected policies raise £300 million for the Scottish Government.");
+    // Scottish measures are small: a net of £45m or £3m is stated, never called a balance
+    expect(revenueSentence(-0.045, "2027-28")).toBe("In 2027-28, the selected policies cost the Scottish Government £45 million.");
+    expect(revenueSentence(-0.003, "2027-28")).toBe("In 2027-28, the selected policies cost the Scottish Government £3 million.");
+    expect(revenueSentence(0.0004, "2027-28")).toBe(
+      "In 2027-28, the selected policies roughly balance: their net effect on revenue is under £1 million.",
+    );
+    expect(revenueSentence(0, "2027-28")).toBe("In 2027-28, the selected policies change no revenue.");
   });
 
   it("names a later year that turns the picture round, never a figure", () => {
@@ -88,6 +95,10 @@ describe("revenue data", () => {
       "Later years differ: in 2028-29, the selected policies raise revenue.",
     );
     expect(laterRevenueNote(-0.3, [{ yearLabel: "2028-29", net: -0.2 }])).toBeNull();
+    // A turn of £20m is clear at Scottish scale
+    expect(laterRevenueNote(-0.02, [{ yearLabel: "2028-29", net: 0.02 }])).toBe(
+      "Later years differ: in 2028-29, the selected policies raise revenue.",
+    );
   });
 });
 

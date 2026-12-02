@@ -15,6 +15,7 @@ import {
   barShape,
   chartMargin,
   divergingAxis,
+  tickDecimals,
   useNarrowViewport,
 } from "../../utils/chartTheme";
 import { chartMotion } from "../../utils/chartMotion";
@@ -102,7 +103,14 @@ export default function ChildPovertyCard({ rows = [], years, year }) {
   const withheld = new Set(points.filter((p) => p.withheld).map((p) => p.label));
   const plotted = points.filter((p) => !p.missing).map((p) => ({ ...p, bar: p.change }));
   const { domain, ticks } = divergingAxis([0, ...plotted.filter((p) => !p.withheld).map((p) => p.change)]);
-  const tickFormat = (value) => `${value < 0 ? "−" : value > 0 ? "+" : ""}${Math.abs(value).toFixed(1)}`;
+  // Enough decimals that no two ticks read the same (a change of 0.1 points has ticks 0.02 apart), and no sign on a
+  // tick that rounds to zero
+  const decimals = tickDecimals(ticks, 1, 3);
+  const tickFormat = (value) => {
+    const text = Math.abs(value).toFixed(decimals);
+    const zero = Number(text) === 0;
+    return `${zero ? "" : value < 0 ? "−" : "+"}${text}`;
+  };
   const title = "Change in the child poverty rate";
   const controls = (
     <ControlBar

@@ -260,7 +260,8 @@ function OutlookLineCard({ id, icon, title, description, doc, rows, lines, forma
 }
 
 const MINUS = "−";
-const pctTick = (v) => `${v < 0 ? MINUS : ""}${Math.abs(v * 100).toFixed(Math.abs(v * 100) % 1 ? 1 : 0)}%`;
+// To two decimals with trailing zeros dropped, so ticks 0.25 apart read 0.25%, 0.5%, 0.75%, not 0.3%, 0.5%, 0.8%
+const pctTick = (v) => `${v < 0 ? MINUS : ""}${parseFloat(Math.abs(v * 100).toFixed(2))}%`;
 
 /** Growth across the distribution: each decile's real change on the year before, for one year. */
 function DecileGrowthCard({ doc, yearLabel }) {

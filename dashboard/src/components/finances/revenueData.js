@@ -59,6 +59,10 @@ export function withheldFigures(measures, years) {
   );
 }
 
+// A net under this, in £bn, reads as balanced: £0.5m, under which the
+// chart's own rounding shows "under £1m"
+const BALANCE_BN = 0.0005;
+
 /**
  * The card's plain sentence for the selected year (the Autumn Budget
  * dashboard's revenueSentence, for the Scottish Government): null without
@@ -75,9 +79,12 @@ export function revenueSentence(net, yearText, withheldCount = 0) {
   // The chart's own rounding (£m to the nearest £1m under £1bn, £bn to one
   // decimal), in words, so the text and the tooltip agree
   const amount = formatBnOrM(Math.abs(net)).replace(/m$/, " million").replace(/bn$/, " billion");
-  if (Math.abs(net) < 0.0005) return `In ${yearText}, the selected policies change no revenue.${leftOut}`;
-  if (Math.abs(net) < 0.05) {
-    return `In ${yearText}, the selected policies roughly balance: they neither raise nor cost much revenue.${leftOut}`;
+  if (net === 0) return `In ${yearText}, the selected policies change no revenue.${leftOut}`;
+  // A net under £0.5m that is not zero. The Autumn Budget dashboard said
+  // "roughly balance" for any net under £50m; many Scottish measures are
+  // smaller than that on their own, so here every other net is stated.
+  if (Math.abs(net) < BALANCE_BN) {
+    return `In ${yearText}, the selected policies roughly balance: their net effect on revenue is under £1 million.${leftOut}`;
   }
   return net > 0
     ? `In ${yearText}, the selected policies raise ${amount} for the Scottish Government.${leftOut}`
@@ -87,9 +94,12 @@ export function revenueSentence(net, yearText, withheldCount = 0) {
 // "Later years differ", as on the Autumn Budget dashboard (plainSentences.js
 // laterRevenueNote): a pointer when a later year turns the selected year's
 // picture round. It names the year and the direction only, never a figure.
-const CLEAR_REVENUE_CHANGE = 0.1;
+// The Autumn Budget dashboard called a later year clear at £100m, for UK
+// measures. Scottish measures are an order of magnitude smaller, so £10m
+// (as officialCostings.js scales CLOSE_BN; an open decision for review).
+const CLEAR_REVENUE_CHANGE = 0.01;
 const sign = (r) => (r > 0 ? "gain" : r < 0 ? "loss" : "none");
-const revenueRounded = (net) => (Math.abs(net) < 0.05 ? 0 : net);
+const revenueRounded = (net) => (Math.abs(net) < BALANCE_BN ? 0 : net);
 
 function turnTo(wasRounded, nowRounded) {
   if (Math.abs(nowRounded) < CLEAR_REVENUE_CHANGE - 1e-9) return null;
