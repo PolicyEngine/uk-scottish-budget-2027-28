@@ -19,7 +19,6 @@ export const METHOD_ANCHORS = {
   publicFinances: "method-public-finances",
   officialCostings: "method-public-finances",
   byIncome: "distribution",
-  poverty: "method-poverty",
   restOfUk: "method-rest-of-uk",
   area: "method-area",
   young: "method-area",

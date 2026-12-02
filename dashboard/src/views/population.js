@@ -6,7 +6,6 @@ import AllHouseholdsView from "./AllHouseholdsView";
 import ScotlandRukView from "./ScotlandRukView";
 import ByAgeView from "./ByAgeView";
 import LivingStandardsView from "./LivingStandardsView";
-import PovertyView from "./PovertyView";
 
 export const POPULATION_VIEWS = {
   finances: PublicFinancesView,
@@ -14,5 +13,4 @@ export const POPULATION_VIEWS = {
   ruk: ScotlandRukView,
   age: ByAgeView,
   living: LivingStandardsView,
-  poverty: PovertyView,
 };

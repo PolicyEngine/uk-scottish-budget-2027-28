@@ -5,7 +5,7 @@ import results from "../../test/templateResults.json";
 import LivingStandardsView from "../../views/LivingStandardsView";
 import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
 import { LivingCards, STATE_PENSION_AGE_NOTE } from "../outlook/OutlookCards";
-import { shortYearLabels } from "../poverty/PovertyRateCard";
+import { shortYearLabels } from "./YearTick";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
 import { ONE_OR_ALL_NOTICE } from "../../utils/selectionRun";
 import GiniChangeCard, { GINI_FALLBACK } from "./GiniChangeCard";

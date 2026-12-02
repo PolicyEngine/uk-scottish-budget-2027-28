@@ -8,7 +8,7 @@
  */
 export const BOOT_TABS = Object.freeze(["dashboard", "household", "outlook", "policies", "methodology"]);
 export const BOOT_SUBS = Object.freeze({
-  dashboard: Object.freeze(["finances", "all", "ruk", "age", "living", "poverty"]),
+  dashboard: Object.freeze(["finances", "all", "ruk", "age", "living"]),
   outlook: Object.freeze(["living", "poverty", "forecast"]),
 });
 

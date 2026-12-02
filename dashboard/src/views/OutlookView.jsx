@@ -73,19 +73,14 @@ function LivingPlaceholders() {
   );
 }
 
-function PovertyPanel({ onOpenTab, outlook }) {
+function PovertyPanel({ outlook }) {
   return (
     <div className="results-container">
       <SectionHeading
         id="outlook-poverty"
         icon="percent"
         title="Poverty under current law"
-        subtitle={
-          <>
-            Current law, before any Budget measure{outlook ? `, on the ${outlook.meta?.forecast?.vintage ?? "OBR"} forecast` : ""}.{" "}
-            <TwinLink tab="dashboard" sub="poverty" onShow={onOpenTab} />
-          </>
-        }
+        subtitle={`Current law, before any Budget measure${outlook ? `, on the ${outlook.meta?.forecast?.vintage ?? "OBR"} forecast` : ""}.`}
       />
       {outlook ? <PovertyCards doc={outlook} /> : <PovertyPlaceholders />}
     </div>
@@ -99,15 +94,15 @@ function PovertyPlaceholders() {
         <PlaceholderCard
           icon="users"
           title="Poverty over time"
-          description="The share of people in relative poverty in Scotland, before and after housing costs."
+          description="The share of people in absolute poverty in Scotland, before housing costs."
         />
       </section>
       <section className="report-section charts-grid">
-        <PlaceholderCard icon="users" title="Depth of poverty (AHC)" description="How far below the poverty line incomes fall." />
+        <PlaceholderCard icon="users" title="Depth of poverty" description="How far below the poverty line incomes fall." />
         <PlaceholderCard
           icon="users"
           title="Change in poverty by group"
-          description="The share of each group in relative poverty in two years, under current law."
+          description="The share of each group in poverty in two years, under current law."
         />
       </section>
     </>

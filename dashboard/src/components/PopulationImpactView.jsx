@@ -6,9 +6,11 @@ import { scrollBelowBars, settleHeadings } from "../utils/pageScroll";
 /**
  * Population impact's sub-tabs; the first, Public finances, is the default.
  * The Autumn Budget dashboard's four (Public finances, All households, By
- * age, Living standards) and its Poverty, with the Scottish template's
- * Scotland and rest of UK after All households. Council tax bands are a
- * section of All households.
+ * age, Living standards), with the Scottish template's Scotland and rest of
+ * UK after All households. Poverty with the policies is not shown: too many
+ * of its figures rest on too few survey households (María Juaristi, 2
+ * December 2026), as on the Autumn Budget dashboard, which hides its own.
+ * Poverty under current law is on the Pre-measures forecast.
  */
 export const POPULATION_SUB_TABS = [
   { value: "finances", label: "Public finances", icon: "landmark" },
@@ -16,7 +18,6 @@ export const POPULATION_SUB_TABS = [
   { value: "ruk", label: "Scotland and rest of UK", icon: "scale" },
   { value: "age", label: "By age", icon: "usersRound" },
   { value: "living", label: "Living standards", icon: "coins" },
-  { value: "poverty", label: "Poverty", icon: "percent" },
 ];
 
 const SUB_TAB_VALUES = POPULATION_SUB_TABS.map((tab) => tab.value);
@@ -105,10 +106,10 @@ function PopulationSubTabs({ note, active = true, children }) {
 
 /**
  * The Population impact view: Public finances first, then All households
- * (places, incomes by decile, council tax bands), Scotland and rest of UK,
- * By age, Living standards and Poverty, as sub-tabs under the view tabs.
- * The open sub-tab is ?sub= (useSubTabParam): Public finances has no
- * parameter, the others are ?sub=all, ruk, age, living and poverty.
+ * (places, incomes by decile), Scotland and rest of UK, By age and Living
+ * standards, as sub-tabs under the view tabs. The open sub-tab is ?sub=
+ * (useSubTabParam): Public finances has no parameter, the others are
+ * ?sub=all, ruk, age and living.
  *
  * The sub-tab is read from the address, which the server does not have, so
  * the view renders from the first client effect on: the server's page and

@@ -23,7 +23,6 @@ export default function PublicFinancesView({ data, selected, year, years, placeh
           measures={selected}
           year={year}
           versus={data.scotland_vs_rest_of_uk ?? []}
-          poverty={data.poverty ?? []}
           placeholder={placeholder}
         />
       </section>
