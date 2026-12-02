@@ -36,8 +36,8 @@ const RATE_SERIES = [
 ];
 
 /** The gap card's "About this chart", for the household drawn. */
-const gapInfo = (curve) => ({
-  shows: `For the household chosen (${curve.description.charAt(0).toLowerCase()}${curve.description.slice(1)}), how much more (above zero) or less (below zero) income tax it pays in Scotland than on the rest-of-UK schedule, at each £1,000 of income.`,
+const gapInfo = (who) => ({
+  shows: `For the household chosen (${who.charAt(0).toLowerCase()}${who.slice(1)}), how much more (above zero) or less (below zero) income tax it pays in Scotland than on the rest-of-UK schedule, at each £1,000 of income.`,
   how: [
     "Income tax worked out on both schedules for the same people and income, added up over the household's adults. National Insurance is the same in both and is left out, and so are benefits.",
     "Options has the household types: one adult or two, earnings, a pension or rent.",
@@ -193,6 +193,7 @@ export default function IncomeTaxCurveCards({ rows = [], curves = [], yearLabel 
   const data = curveRows(rows);
   const types = curves.length ? curves : [curveOf(rows)];
   const curve = types.find((type) => type.id === chosen) ?? types[0];
+  const who = curve.description.replace(/\.$/, "");
   const gap = curveRows(curve.rows);
   const csv = () => curveCsv(data, yearLabel);
   const gapTitle = `Income tax in Scotland minus the rest of the UK, ${yearLabel}`;
@@ -203,14 +204,14 @@ export default function IncomeTaxCurveCards({ rows = [], curves = [], yearLabel 
         icon="scale"
         title={gapTitle}
         imageTitle={types.length > 1 ? `${gapTitle}: ${curve.label}` : gapTitle}
-        description={`${curve.description}: above zero, more income tax in Scotland than on the rest-of-UK schedule.`}
+        description={`${who}: above zero, more income tax in Scotland than on the rest-of-UK schedule.`}
         data={gap}
         series={GAP_SERIES}
         yFormat={pounds}
         unit="Difference (£ a year)"
-        xLabel={curve.income_label}
-        tipLabel={curve.income_label.replace(/ \(£ a year\).*$/, "")}
-        info={gapInfo(curve)}
+        xLabel={`${curve.income_label} (£ a year)`}
+        tipLabel={curve.income_label}
+        info={gapInfo(who)}
         signed
         csv={() => curveCsv(gap, yearLabel, curve)}
         name={`income-tax-gap-${curve.id.replace(/_/g, "-")}-${yearLabel}`}

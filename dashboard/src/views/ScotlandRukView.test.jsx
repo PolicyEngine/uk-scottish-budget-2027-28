@@ -91,12 +91,12 @@ describe("income tax curve", () => {
 
   it("offers the household types the file has on the gap card, with their own axis, and none from a file with the single adult alone", () => {
     const curves = [
-      { id: "single_earner", label: "Single adult, earnings", description: "A single adult with earnings only", income_label: "Gross earnings (£ a year)", rows },
+      { id: "single_earner", label: "Single adult, earnings", description: "A single adult with earnings only", income_label: "Gross earnings", rows },
       {
         id: "pensioner",
         label: "Single pensioner",
-        description: "A single pensioner with the full new State Pension and a private pension",
-        income_label: "Private pension (£ a year)",
+        description: "A single pensioner with the full new State Pension and a private pension.",
+        income_label: "Private pension",
         rows: rows.map((r) => ({ ...r, scotland_with_measures: r.scotland_with_measures + 30 })),
       },
     ];

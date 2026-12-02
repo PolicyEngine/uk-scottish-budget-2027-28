@@ -30,7 +30,7 @@ export const curveOf = (rows) => ({
   id: "single_earner",
   label: "Single adult, earnings",
   description: "A single adult with earnings only",
-  income_label: "Gross earnings (£ a year)",
+  income_label: "Gross earnings",
   rows,
 });
 
@@ -40,7 +40,7 @@ export function curveCsv(rows, yearLabel, curve = curveOf(rows)) {
     title: `Income tax in Scotland and the rest of the UK: ${curve.label.charAt(0).toLowerCase()}${curve.label.slice(1)}, ${yearLabel}`,
     units: "£ a year (gap); per cent (marginal rates)",
     columns: [
-      { key: "gross", label: curve.income_label, decimals: 0 },
+      { key: "gross", label: `${curve.income_label} (£ a year)`, decimals: 0 },
       { key: "gap_now", label: "Scotland minus rest of UK, current law", decimals: 2 },
       { key: "gap_after", label: "Scotland minus rest of UK, with the measures", decimals: 2 },
       { key: "rate_scotland", label: "Marginal rate, Scotland with the measures (%)", decimals: 1 },
