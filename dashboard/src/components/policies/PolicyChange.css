@@ -1,0 +1,17 @@
+/* What changes (PolicyChange.jsx): the Scottish additions. The block's own
+   rules (.pchg-*) are in app/globals.css, from the Autumn Budget 2026
+   dashboard. */
+
+/* The line in words for the picked year: as wide as its words and never
+   wider than the plot, so on a phone it wraps inside the card */
+.pchg-plot .pchg-tip {
+  width: max-content;
+  white-space: normal;
+  text-align: center;
+}
+
+/* A table in the plot's place (a measure whose main value is a switch):
+   its caption reads as the plot's does */
+.pchg > .pchg-table caption {
+  padding-bottom: 8px;
+}

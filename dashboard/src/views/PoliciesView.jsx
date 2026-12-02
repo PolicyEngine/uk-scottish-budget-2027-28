@@ -29,7 +29,14 @@ export default function PoliciesView({ data, catalogue, years, onShowEffect, rep
         subtitle="What each policy changes, when, and how we model it."
       />
       <section id="policy-details" className="report-section policy-details-content">
-        <PolicyCards measures={modelled} budgetYear={budgetYear} repoUrl={repoUrl} onShowEffect={onShowEffect} />
+        <PolicyCards
+          measures={modelled}
+          budgetYear={budgetYear}
+          years={years.map((entry) => entry.year)}
+          preRun={Boolean(data.meta?.placeholder)}
+          repoUrl={repoUrl}
+          onShowEffect={onShowEffect}
+        />
       </section>
       <UnmodelledMeasures
         measures={notModelled}
