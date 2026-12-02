@@ -369,6 +369,63 @@ def test_the_councils_are_the_engines_scottish_councils():
     assert len(SCOTTISH_COUNCILS) == 32
 
 
+def test_every_council_has_one_of_the_engines_scottish_rental_areas():
+    import gzip
+    from importlib.resources import files
+
+    from policyengine_uk.variables.household.demographic.locations import (
+        BRMAName,
+    )
+
+    from scottish_budget.calculator import COUNCIL_BRMA
+
+    # Scotland's BRMAs, as the engine's own census table places them
+    table = files("policyengine_uk") / (
+        "parameters/gov/dwp/LHA/brma_private_rented_households.csv.gz"
+    )
+    with gzip.open(table, "rt") as rows:
+        next(rows)
+        scottish = {
+            row.split(",")[1]
+            for row in rows
+            if row.split(",")[0] == "SCOTLAND"
+        }
+    assert len(scottish) == 18
+    for council in SCOTTISH_COUNCILS:
+        assert COUNCIL_BRMA[council] in BRMAName.__members__, council
+    # All 18 used, none outside Scotland
+    assert set(COUNCIL_BRMA.values()) == scottish
+
+
+def _housing_element(household):
+    rows = {row["id"]: row for row in answer(household)["programmes"]}
+    parts = {
+        part["id"]: part["baseline"]
+        for part in rows["universal_credit"]["children"]
+    }
+    return parts["uc_housing_costs_element"]
+
+
+def test_a_private_renter_gets_their_own_councils_housing_allowance():
+    # Rent above every Scottish rate, so each council's own LHA caps it
+    renter = {
+        "age": 24,
+        "employment_income": 10_000,
+        "children": [{"age": 0}],
+        "tenure": "RENT_PRIVATELY",
+        "monthly_rent": 1_200,
+        "council_tax_band": "A",
+    }
+    glasgow, dundee, edinburgh = (
+        _housing_element(dict(renter, local_authority=council))
+        for council in ("GLASGOW_CITY", "DUNDEE_CITY", "CITY_OF_EDINBURGH")
+    )
+    unnamed = _housing_element(renter)
+    assert dundee < glasgow < edinburgh < renter["monthly_rent"] * 12
+    # Without a council, policyengine-uk's default for Scotland: Lothian
+    assert unnamed == edinburgh
+
+
 def test_the_service_reads_no_survey_data(monkeypatch, template):
     def refuse(*args, **kwargs):
         raise AssertionError("the calculator must not read survey data")
