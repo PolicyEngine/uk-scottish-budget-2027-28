@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ProgrammeTable, { breakdownSentence, policyCsvRows } from "./ProgrammeTable";
-import { NOT_AVAILABLE } from "../NotAvailable";
+import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
 import { METHOD_ANCHORS } from "../methodology/anchors";
 import { headlineTotals, policyRows } from "./singleYear";
 
@@ -164,6 +164,14 @@ describe("the household table's Summary", () => {
     expect(screen.getByRole("button", { name: "Benefits" }).getAttribute("aria-expanded")).toBe("true");
   });
 
+  it("opens each example on its own Summary", () => {
+    const example = (id) => ({ example: { id, label: id } });
+    const { rerender } = show(answerOf(), example("one"));
+    fireEvent.click(screen.getByRole("tab", { name: "By policy" }));
+    rerender(<ProgrammeTable {...propsFor(answerOf(), example("two"))} />);
+    expect(screen.getByRole("tab", { name: "Summary" }).getAttribute("aria-selected")).toBe("true");
+  });
+
   it("says how its own rows are estimated in About this chart, and links the method", () => {
     show();
     fireEvent.click(screen.getByRole("button", { name: "About this chart" }));
@@ -187,6 +195,10 @@ describe("the household table's Summary", () => {
     expect(screen.getByRole("heading", { name: "Your income, taxes and benefits, 2027-28" })).toBeTruthy();
     expect(screen.getByTestId("not-available").textContent).toBe(NOT_AVAILABLE);
     expect(screen.queryByRole("table")).toBeNull();
+    cleanup();
+    // On the pre-release file it comes on the day
+    show(answerOf({ programmes: null }), { pending: true });
+    expect(screen.getByTestId("pending-panel").textContent).toBe(PENDING);
   });
 
   it("names nothing of the UK Budget's own rows", () => {

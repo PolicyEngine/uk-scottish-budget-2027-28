@@ -87,13 +87,13 @@ export function breakdownSentence(groups) {
 /**
  * Breakdown of household net income, as the Autumn Budget 2026 dashboard's
  * household calculator lays it out (personal/ProgrammeTable.jsx there):
- * Before | After | Change for market income, taxes (as negative amounts),
- * benefits and pension contributions, then net income. Each top row shows
- * its taxes or benefits, open at first. Net income is the total row, with
- * its change (the rows add up to it). Beside this Summary, a tab with every
- * policy's change and the rows it moves, and one for each policy that
- * changes the household. On a phone the table is Item | Change, with one
- * switch to show Before and After.
+ * Current law | With the policies | Change for market income, taxes (as
+ * negative amounts), benefits and pension contributions, then net income.
+ * Each top row shows its taxes or benefits, open at first. Net income is
+ * the total row, with its change (the rows add up to it). Beside this
+ * Summary, a tab with every policy's change and the rows it moves, and one
+ * for each policy that changes the household. On a phone the table is
+ * Item | Change, with one switch to show the other two columns.
  *
  * Whole pounds that agree with the rest of the page (roundProgrammeGroups):
  * the rows add up to net income, each row's after is its before plus its
@@ -108,14 +108,17 @@ export function breakdownSentence(groups) {
  * @param {"ready"|"loading"|"error"} [props.splitStatus]
  * @param {string} props.yearLabel - "2027-28"
  * @param {{id: string, label: string}|null} [props.example] - A chosen example; null for the visitor's own
+ * @param {boolean} [props.pending] - The pre-release file: an answer with no breakdown gets one on the day
  */
-export default function ProgrammeTable(props) {
-  if (props.answer?.programmes) return <Breakdown {...props} />;
+export default function ProgrammeTable({ pending = false, ...props }) {
+  // Each example opens on its own Summary
+  if (props.answer?.programmes) return <Breakdown key={props.example?.id} {...props} />;
   // An answer with no breakdown (an older file): the card, which says so
   return (
     <div className="charts-grid">
       <PlaceholderCard
         icon="layers"
+        kind={pending ? "pending" : "not-available"}
         title={titleFor(props.yearLabel)}
         description="Market income, taxes and benefits under current law and with the policies."
       />

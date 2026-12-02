@@ -192,7 +192,6 @@ export function RowLegend({ items }) {
  * EarningsChart.jsx there).
  *
  * @param {Object} props
- * @param {"before"|"after"|"both"|"change"} [props.initialView] - The view it opens on
  * @param {Object} props.sweep - answer.sweep
  * @param {number|null} props.salary - The first adult's salary, in the year
  * @param {string} props.yearLabel - "2027-28"
@@ -201,8 +200,8 @@ export function RowLegend({ items }) {
  *   it (AcrossEarnings): { view, setView, hidden (component keys switched
  *   off), setHidden, hover: {income, card} | null, setHover }
  */
-export default function EarningsChart({ initialView = "after", sweep, salary, yearLabel, name = null, sync = null }) {
-  const [ownView, setOwnView] = useState(initialView);
+export default function EarningsChart({ sweep, salary, yearLabel, name = null, sync = null }) {
+  const [ownView, setOwnView] = useState("after");
   const view = sync?.view ?? ownView;
   const setView = sync?.setView ?? setOwnView;
   const isChange = view === "change";

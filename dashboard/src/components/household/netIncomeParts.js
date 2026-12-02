@@ -106,11 +106,7 @@ export function layerLegendItems(layers) {
   layers.forEach((layer) => {
     if (both && layer.key === "child_benefit_charge") return;
     if (both && layer.key === "child_benefit") {
-      items.push({
-        label: "Child Benefit and its charge",
-        color: layer.color,
-        info: "Child Benefit sits above zero and the High Income Child Benefit Charge, which takes it back between £60,000 and £80,000 of income, below zero.",
-      });
+      items.push({ label: "Child Benefit and its charge", color: layer.color });
       return;
     }
     items.push({ label: layer.label, color: layer.color });

@@ -10,8 +10,8 @@ import { sweepPoints } from "./singleYear";
 import { componentsInUse, sharedSweepChips } from "./sweepComponents";
 import "./AcrossEarnings.css";
 
-export const NET_DESCRIPTION = "Net income under current law and with the policies, at each level of earnings.";
-export const RATE_DESCRIPTION = "The share of each extra pound of earnings that taxes and benefit withdrawals take.";
+const NET_DESCRIPTION = "Net income under current law and with the policies, at each level of earnings.";
+const RATE_DESCRIPTION = "The share of each extra pound of earnings that taxes and benefit withdrawals take.";
 
 /**
  * "Across earnings": the household's net income and its marginal tax rate
@@ -25,17 +25,20 @@ export const RATE_DESCRIPTION = "The share of each extra pound of earnings that 
  * @param {number|null} props.salary - answer.salaryUsed
  * @param {string} props.yearLabel - "2027-28"
  * @param {string|null} [props.name] - An example's name, for the downloads
+ * @param {boolean} [props.pending] - The pre-release file: an answer with no sweep gets one on the day
  */
-export default function AcrossEarnings({ sweep, salary, yearLabel, name = null }) {
+export default function AcrossEarnings({ sweep, salary, yearLabel, name = null, pending = false }) {
   if (!sweep) {
+    const kind = pending ? "pending" : "not-available";
     return (
       <div className="charts-grid">
-        <PlaceholderCard icon="trend" title={`Household net income, ${yearLabel}`} description={NET_DESCRIPTION} />
-        <PlaceholderCard icon="percent" title={`Marginal tax rate across earnings, ${yearLabel}`} description={RATE_DESCRIPTION} />
+        <PlaceholderCard icon="trend" kind={kind} title={`Household net income, ${yearLabel}`} description={NET_DESCRIPTION} />
+        <PlaceholderCard icon="percent" kind={kind} title={`Marginal tax rate across earnings, ${yearLabel}`} description={RATE_DESCRIPTION} />
       </div>
     );
   }
-  return <EarningsPair sweep={sweep} salary={salary ?? sweep.own?.income ?? null} yearLabel={yearLabel} name={name} />;
+  // Its own view and chips for each example
+  return <EarningsPair key={name} sweep={sweep} salary={salary ?? sweep.own?.income ?? null} yearLabel={yearLabel} name={name} />;
 }
 
 /**
