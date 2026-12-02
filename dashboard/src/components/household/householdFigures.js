@@ -6,6 +6,7 @@
 import { formatChangeGbp, formatGbp } from "../../utils/format";
 
 export const PLACEHOLDER = "Placeholder";
+export const WITHHELD = "withheld";
 
 /** The figures each example household carries, in the order the table shows them. */
 export const HOUSEHOLD_COLUMNS = [
@@ -33,7 +34,7 @@ export function toneOf(value) {
  */
 export function figureText(value, { placeholder = false, change = false } = {}) {
   if (placeholder) return PLACEHOLDER;
-  if (value === null || value === undefined) return "withheld";
+  if (value === null || value === undefined) return WITHHELD;
   return change ? formatChangeGbp(value) : formatGbp(value);
 }
 
