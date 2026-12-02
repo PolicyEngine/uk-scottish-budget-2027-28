@@ -119,8 +119,11 @@ describe("Dashboard", () => {
   });
 
   it("says plainly where this analysis has no figures, never drawing an empty chart", () => {
-    open("?tab=dashboard&sub=age");
-    expect(screen.getAllByText(NOT_AVAILABLE).length).toBeGreaterThan(0);
+    // By age draws from age_impact (ByAgeView.test.jsx): a file without the table says so, card by card
+    const { age_impact: _age, ...withoutAge } = results;
+    window.history.replaceState(null, "", "/?tab=dashboard&sub=age");
+    render(<Dashboard data={withoutAge} />);
+    expect(within(screen.getByTestId("by-age-view")).getAllByText(NOT_AVAILABLE)).toHaveLength(3);
     fireEvent.click(screen.getByRole("tab", { name: "Living standards" }));
     expect(within(screen.getByTestId("living-standards-view")).getAllByText(NOT_AVAILABLE).length).toBe(2);
     fireEvent.click(screen.getByRole("tab", { name: "Pre-measures forecast" }));
