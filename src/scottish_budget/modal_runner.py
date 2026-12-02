@@ -406,11 +406,8 @@ class Report:
 def _written_line(run: Run, path: Path, data: bytes) -> str:
     line = f"{run.name}: written {repo_path(path)}"
     if run.kind == NATIONAL and pipeline.changes_nobody(json.loads(data)):
-        # As generate warns of it.
-        line += (
-            "; it changes no Scottish household's net income by more than "
-            "£1: check its values (G1)"
-        )
+        # generate warns of it too, and the receipt lists it.
+        line += " (changes_nobody: check its values, G1)"
     return line
 
 

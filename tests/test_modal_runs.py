@@ -347,7 +347,11 @@ def test_two_files_from_one_run_are_refused(registry, send):
         (NATIONAL, {"measure_id": SIGNED}, "another run's partial"),
         (NATIONAL, {"fingerprint": {"measure": "x"}}, "combine would refuse"),
         (NATIONAL, {"fingerprint": None}, "combine would refuse"),
-        (NATIONAL, {"versions": {**VERSIONS, "policyengine-uk": "2.0.0"}}, ""),
+        (
+            NATIONAL,
+            {"versions": {**VERSIONS, "policyengine-uk": "2.174.1"}},
+            "policyengine-uk 2.174.1 (build wants",
+        ),
         (NATIONAL, {"versions": None}, "not on build"),
         (NATIONAL, {"provenance": COUNCIL_DATA}, "not on build"),
         (NATIONAL, {"provenance": {}}, "not on build"),
@@ -499,8 +503,10 @@ def test_a_run_that_changes_nobody_is_flagged_as_generate_flags_it(
         (runs[0].path, invented(runs[0], any_change=flat))
     ]
     _, said = send(runs, answers)
-    [flagged] = [line for line in said if "check its values (G1)" in line]
-    assert flagged.startswith(f"national {SIGNED}: written")
+    assert [line for line in said if "changes_nobody" in line] == [
+        f"national {SIGNED}: written {SIGNED}.json (changes_nobody: check its "
+        "values, G1)"
+    ]
 
 
 # --- Writing ---------------------------------------------------------------
@@ -1184,9 +1190,9 @@ def test_only_the_container_that_fills_the_cache_has_the_token(app):
 
 def test_the_image_is_the_locks_and_the_commits_files(app):
     steps = [name for name, _, _ in app.IMAGE.steps]
-    assert steps[:4] == ["debian_slim", "uv_sync", "run_commands", "workdir"]
+    assert steps[:3] == ["debian_slim", "uv_sync", "run_commands"]
     # Only local files after that: the built layers do not change with them.
-    assert set(steps[4:]) == {"add_local_file", "add_local_dir"}
+    assert set(steps[3:]) == {"add_local_file", "add_local_dir"}
     by_name = {
         name: (args, options) for name, args, options in app.IMAGE.steps
     }
@@ -1201,10 +1207,10 @@ def test_the_image_is_the_locks_and_the_commits_files(app):
             "uv_version": "0.13.0",
         },
     )
-    assert by_name["workdir"][0] == ("/app",)
+    assert by_name["run_commands"][0] == (app.FOLDERS, app.ON_PATH)
     dockerfile = (ROOT / "Dockerfile").read_text()
     assert f"astral-sh/uv:{limits.UV_VERSION} " in dockerfile
-    assert "WORKDIR /app" in dockerfile
+    assert f"WORKDIR {limits.REMOTE_ROOT}\n" in dockerfile
 
     # What Modal would mount: each folder less what its ignore leaves out.
     mounted = set()
@@ -1224,17 +1230,42 @@ def test_the_image_is_the_locks_and_the_commits_files(app):
     assert not any("__pycache__" in path for path in mounted)
 
 
-def test_the_image_puts_the_repositorys_src_on_pythons_path(app, tmp_path):
-    """The image's command, run here by a shell in an environment of its
-    own."""
-    site = tmp_path / "site"
-    site.mkdir()
-    assert "sysconfig.get_path('purelib')" in app.ON_PATH
-    command = app.ON_PATH.replace(
-        "sysconfig.get_path('purelib')", f"{str(site)!r}"
-    ).replace("python -c", f"{sys.executable} -c", 1)
-    subprocess.run(["sh", "-c", command], check=True)
-    assert (site / "scottish_budget.pth").read_text() == "/app/src"
+def test_the_image_says_where_the_package_is_in_two_ways(app, tmp_path):
+    """The image's commands, run here by a shell in folders of its own:
+    through either one Python finds the package, with engine.ROOT the folder
+    the repository lies in."""
+    root = tmp_path.resolve()
+    layout, home, site = root / "app", root / "root", root / "site"
+    for folder in (home, site):
+        folder.mkdir()
+    for command in (app.FOLDERS, app.ON_PATH):
+        command = (
+            command.replace("/root/scottish_budget", f"{home}/scottish_budget")
+            .replace("/app/", f"{layout}/")
+            .replace("sysconfig.get_path('purelib')", f"{str(site)!r}")
+            .replace("python -c", f"{sys.executable} -c", 1)
+        )
+        subprocess.run(["sh", "-c", command], check=True)
+    assert (layout / "data").is_dir()
+    for path in modal_runner.image_files():
+        target = layout / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / path, target)
+    on_path = (site / "scottish_budget.pth").read_text()
+    assert on_path == f"{layout}/src"
+    for path in (home, on_path):
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "from scottish_budget import engine; print(engine.ROOT)",
+            ],
+            cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": str(path)},
+            capture_output=True,
+            text=True,
+        )
+        assert result.stdout.strip() == str(layout), result.stderr[-2000:]
 
 
 def test_the_image_holds_what_the_services_image_copies(app):

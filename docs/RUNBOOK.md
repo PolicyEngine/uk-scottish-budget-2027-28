@@ -28,7 +28,7 @@ Council runs (`generate --councils --reforms ID`) load only the Scottish rows of
 
 ## Runs on Modal
 
-The measures, councils and package runs can go to Modal instead, each run in a container of its own, all side by side (`src/scottish_budget/modal_runner.py`, `modal_app.py`). The partials come back into `data_outputs/partials/` byte for byte, so `combine` and everything after it is unchanged and runs here. Nothing heavy runs on this machine: no lock and no memory wait. The local commands above remain the fallback, run by run.
+The measures, councils and package runs can go to Modal instead, each run in a container of its own, all side by side (`src/scottish_budget/modal_runner.py`, `modal_app.py`). The partials come back into `data_outputs/partials/` byte for byte, so `combine` and everything after it is unchanged and runs here. Nothing heavy runs on this machine, so no lock is needed. The local commands above remain the fallback, run by run.
 
 Before the day, on the commit the runs will use (the image took about 12 minutes to build for the Autumn Budget, once per `uv.lock`):
 

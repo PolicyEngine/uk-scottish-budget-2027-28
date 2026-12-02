@@ -44,9 +44,15 @@ from scottish_budget import modal_limits as limits
 from scottish_budget.engine import ROOT
 from scottish_budget.modal_runner import RunFailed, error_line, image_files
 
-# Puts /app/src on Python's path, as an editable install does. uv_sync leaves
-# the project itself out, and Modal's own place for a package (/root) would
-# put engine.ROOT at /.
+# Where Python finds the package, which uv_sync leaves out: a link in /root,
+# which Modal puts on Python's path, and a .pth file in the lock's environment,
+# as an editable install has it. Either is enough, and both lead to /app/src,
+# so engine.ROOT (a resolved path) is /app. Under Modal's own copy of a package
+# (in /root) it would be /.
+FOLDERS = (
+    f"mkdir -p {limits.REMOTE_ROOT}/data && "
+    f"ln -s {limits.REMOTE_ROOT}/src/scottish_budget /root/scottish_budget"
+)
 ON_PATH = (
     'python -c "import pathlib, sysconfig; '
     "pathlib.Path(sysconfig.get_path('purelib'), 'scottish_budget.pth')"
@@ -80,8 +86,7 @@ def build_image() -> modal.Image:
             extra_options=f"--python={python}",
             uv_version=limits.UV_VERSION,
         )
-        .run_commands(ON_PATH)
-        .workdir(limits.REMOTE_ROOT)
+        .run_commands(FOLDERS, ON_PATH)
     )
     files = frozenset(image_files(ROOT))
     for name in limits.IMAGE_FILES:
@@ -98,8 +103,7 @@ def build_image() -> modal.Image:
 
 
 IMAGE = build_image()
-# include_source=False: the package is in the image, at /app/src. Modal's own
-# copy of it (/root) would come first on the path.
+# include_source=False: the package is in the image already, at /app/src.
 app = modal.App(limits.APP_NAME, image=IMAGE, include_source=False)
 cache = modal.Volume.from_name(limits.DATASET_VOLUME, create_if_missing=True)
 
