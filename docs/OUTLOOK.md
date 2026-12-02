@@ -65,7 +65,7 @@ Every cell has `value` and `survey_households`, a band (`10–29` or `30+`, or `
 
 **Disclosure** (counts are distinct survey households, not Microcosm rows):
 - **Rates:** a rate needs 3 survey households on each side.
-- **Change from the year before:** differences between a figure's years are not a disclosure concern (María's ruling, 1 December 2026). As a precaution, a rate whose change from the year before rests on one or two survey households (those whose status changes, as the package run counts "changing status") is still withheld. The check compares each year with the one before only: it does not look across a withheld year, or follow people who move between groups.
+- **Change from the year before:** differences between a figure's years are not a disclosure concern (María's ruling, 1 December 2026), so no figure is withheld for its change from the year before. Each year's rate still needs the floor on both sides. (Until 2 December 2026 a precaution withheld a rate whose change rested on one or two survey households. On the first data run it withheld a large share of the poverty rates, whole years among them, so it was dropped.)
 - **Depth:** the three depth shares are nested, so each slice between them must clear the floor.
 - **Group totals:** when one group's rate is withheld, the other groups in that year and measure go with it, so the total cannot give it back.
 
