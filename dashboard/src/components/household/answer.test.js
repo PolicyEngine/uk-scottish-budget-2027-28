@@ -52,12 +52,16 @@ describe("an example's row as the page's answer", () => {
     expect(answer.byPolicy).toMatchObject({ residual: 1.2, combined: 108 });
   });
 
-  it("counts a measure that moves amounts but not their total as affecting the household", () => {
-    const swap = [
-      { id: "alpha", name: "Alpha rise", change: 0, programmes: [{ id: "income_tax", label: "Income Tax", group: "tax", change: -5 }] },
-      ...EXAMPLE.by_measure.slice(1),
+  it("says a measure whose amounts cancel out does not affect the household, and keeps what it moves", () => {
+    // A council tax freeze on a home whose Council Tax Reduction falls with its bill
+    const offset = [
+      { id: "council_tax", label: "Council tax", group: "tax", change: -48 },
+      { id: "council_tax_benefit", label: "Council Tax Reduction", group: "benefit", change: -48 },
     ];
-    expect(exampleToAnswer({ ...EXAMPLE, by_measure: swap }).byPolicy.measures[0].status).toBe("affected");
+    const rows = [EXAMPLE.by_measure[0], { id: "beta", name: "Beta freeze", change: 0, programmes: offset }, ...EXAMPLE.by_measure.slice(2)];
+    const [, beta] = exampleToAnswer({ ...EXAMPLE, by_measure: rows }).byPolicy.measures;
+    expect(beta.status).toBe("not_affected");
+    expect(beta.programmes).toEqual(offset);
   });
 
   it("has the sweep: the points, the rates, both sets of parts and the household's own point", () => {

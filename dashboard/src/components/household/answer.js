@@ -49,8 +49,11 @@ const isMoved = (row) => typeof row.id === "string" && typeof row.label === "str
 /**
  * Each measure's own change and what they do together beyond their sum, or
  * null. `count` is how many measures the answer applies: a split of some of
- * them is not a split. A measure's `programmes` (the taxes and benefits it
- * moves alone) are null on an older file or service.
+ * them is not a split. A measure that leaves net income where it was does
+ * not affect the household, though it may move amounts that cancel out (a
+ * council tax freeze, for a household whose Council Tax Reduction falls
+ * with its bill). A measure's `programmes` (the taxes and benefits it moves
+ * alone) are null on an older file or service.
  */
 function byPolicyOf(rows, interaction, net, count) {
   if (!isRows(rows, (row) => typeof row.id === "string" && isNumber(row.change)) || rows.length !== count || !isNumber(interaction)) return null;
@@ -63,7 +66,7 @@ function byPolicyOf(rows, interaction, net, count) {
         id: row.id,
         name: row.name ?? null,
         change: row.change,
-        status: moves(row.change) || programmes?.length ? "affected" : "not_affected",
+        status: moves(row.change) ? "affected" : "not_affected",
         note: row.note ?? null,
         noteKind: row.note_kind ?? null,
         programmes,
