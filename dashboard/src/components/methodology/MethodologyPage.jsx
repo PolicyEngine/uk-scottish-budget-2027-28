@@ -618,8 +618,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     The household&apos;s <Term id="equivalised">equivalised</Term> net income among people in Scotland, under
                     current law and with every measure, each ranked on its own side. A point on the curve is the average
                     income of the people in a band one percentile wide, to the nearest £10, on 10 or more{" "}
-                    <Term id="surveyHouseholds">survey households</Term>; a narrower band is left out. The change is set beside
-                    the average change of each income tenth.
+                    <Term id="surveyHouseholds">survey households</Term>; a narrower band is left out. Income here is as the
+                    calculator counts it: without public services in kind, and before the taxes its questions do not cover
+                    (duties on fuel, alcohol, tobacco and gambling, vehicle tax, capital gains tax, business rates and stamp
+                    duty). The change is set beside the average change of each income tenth.
                   </>,
                   ChartColumn,
                 ],
