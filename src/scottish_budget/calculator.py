@@ -4,11 +4,16 @@ measures, and the figures the page shows for them.
 The measures are the registry's (``reforms.MEASURES``), chosen by the rule
 the example households in results.json follow (``calculator_measures``),
 and each household is computed by the same code as the examples
-(``household.figure_jobs``, ``household.figures`` and
-``household.calculate``, on the forecast overlay). So a change to a
-measure in the registry or in ``measures/`` changes the calculator with no
-second edit; deploying the service from the same commit puts it live
+(``household.calculate_together``, on the forecast overlay, and the
+arithmetic here, which the examples share). So a change to a measure in the
+registry or in ``measures/`` changes the calculator with no second edit;
+deploying the service from the same commit puts it live
 (docs/HOUSEHOLD_API.md).
+
+An answer is two simulations, one a policy side: the household under
+current law and with the measures, each with the same household across
+earnings and, with the measures, its rest-of-UK twin. Each measure's own
+part is one more simulation a measure.
 
 A household is built from the answers alone (``household_situation``): no
 survey data, no dataset and no Hugging Face token are read.
@@ -45,13 +50,15 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 from scottish_budget.data_limits import blocking_limits
 from scottish_budget.household import (
     COUNCIL_TAX_BASE_YEAR,
+    GROUP_SIGNS,
     RESIDENT_AGE,
     SINGLE_PERSON_DISCOUNT,
     estimated_council_tax,
-    figure_jobs,
     figures,
+    pounds_change,
     scotland_average_council_tax,
 )
+from scottish_budget.sweep import sweep_answer
 from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS, fiscal_year_label
 
 MODES = ("published", "provisional", "placeholder")
@@ -419,8 +426,8 @@ class HouseholdImpactRequest(BaseModel):
         max_length=len(PARTS),
         description=(
             "by_measure: each measure's own effect (one more run per "
-            "measure). Left out: the headline and the taxes and benefits "
-            "only (three runs)."
+            "measure). Left out: the headline, the taxes and benefits and "
+            "the earnings sweep only (two runs)."
         ),
     )
     measures: Optional[list[MeasureId]] = Field(
@@ -472,21 +479,27 @@ def resolve_council_tax(spec: Optional[dict]) -> Optional[float]:
 
 def run(job: dict) -> dict:
     """One simulation: ``job`` is ``{situation, year, measures (ids),
-    programmes, council_tax}``. Module-level, plain data in and out, so a
+    council_tax, sweep, twin}``. Module-level, plain data in and out, so a
     worker process can run it. The measures are looked up in the registry
     here, in the process that runs them, and an unknown council tax bill is
-    estimated here, with the engine."""
-    from scottish_budget.household import calculate
+    estimated here, with the engine. The answer is
+    ``household.calculate_together``'s for the household, with the bill."""
+    from scottish_budget.household import calculate_together
     from scottish_budget.reforms import measure
 
     reforms = [measure(measure_id).reform for measure_id in job["measures"]]
     bill = resolve_council_tax(job.get("council_tax"))
-    out = calculate(
-        job["situation"],
+    (out,) = calculate_together(
+        [
+            {
+                "situation": job["situation"],
+                "council_tax_bill": bill,
+                "sweep": job.get("sweep", False),
+                "twin": job.get("twin", False),
+            }
+        ],
         job["year"],
         reforms,
-        programmes=job.get("programmes", False),
-        council_tax_bill=bill,
     )
     out["council_tax_bill"] = bill
     return out
@@ -683,31 +696,112 @@ class Runner:
 # --- The answer ---------------------------------------------------------
 
 
-def programme_changes(before: list[dict], after: list[dict]) -> list[dict]:
-    """Each tax and benefit under current law and with the measures, in
-    the engine's order (a programme only one side counts comes after);
-    those the household has none of on either side (under half a penny)
-    are left out."""
-    old = {row["id"]: row for row in before}
-    new = {row["id"]: row for row in after}
+def _pennies(value: float) -> int:
+    return round(value * 100)
+
+
+def _add_up(lines: list[dict], side: str, net: float, among: list[dict]):
+    """Make ``side``'s whole pennies add up to ``net``: each of ``lines``
+    is rounded on its own, so together they can be a penny or two out. A
+    penny goes to each of the lines ``among`` whose rounding took it
+    furthest the other way, as many as it takes."""
+    pennies = f"{side}_pennies"
+    short = _pennies(net) - sum(line["sign"] * line[pennies] for line in lines)
+    step = 1 if short > 0 else -1
+    order = sorted(
+        among,
+        key=lambda line: (
+            -step * line["sign"] * (100 * line[side] - line[pennies])
+        ),
+    )
+    for i in range(abs(short) if order else 0):
+        line = order[i % len(order)]
+        line[pennies] += step * line["sign"]
+
+
+def _none(*values: float) -> bool:
+    """Whether the household has none of it on any side (under half a
+    penny)."""
+    return all(abs(value) < 0.005 for value in values)
+
+
+def _change_row(was: int, now: int) -> dict:
+    return {
+        "baseline": was / 100,
+        "reform": now / 100,
+        "change": (now - was) / 100,
+    }
+
+
+def _child_changes(before: dict, after: dict) -> list[dict]:
+    old = {child["id"]: child for child in before.get("children", ())}
+    new = {child["id"]: child for child in after.get("children", ())}
     rows = []
+    for child in [*old, *(c for c in new if c not in old)]:
+        was = old[child]["value"] if child in old else 0.0
+        now = new[child]["value"] if child in new else 0.0
+        if not _none(was, now):
+            rows.append(
+                {
+                    "id": child,
+                    "label": (old.get(child) or new[child])["label"],
+                    **_change_row(_pennies(was), _pennies(now)),
+                }
+            )
+    return rows
+
+
+def programme_changes(before: dict, after: dict) -> list[dict]:
+    """What makes up a household's net income under current law and with
+    the measures, from each side's run (its ``programmes`` and its
+    ``household_net_income``): market income, taxes, benefits and pension
+    contributions, in the engine's order (a programme only one side counts
+    comes after), each with its parts; those the household has none of on
+    either side are left out.
+
+    Each amount is to the penny, and on each side the rows add up to net
+    income to the penny: income and benefits, less taxes and pension
+    contributions. A row neither side moves is the same on both."""
+    old = {row["id"]: row for row in before["programmes"]}
+    new = {row["id"]: row for row in after["programmes"]}
+    lines = []
     for programme in [*old, *(p for p in new if p not in old)]:
         row = old.get(programme) or new[programme]
         was = old[programme]["value"] if programme in old else 0.0
         now = new[programme]["value"] if programme in new else 0.0
-        if abs(was) < 0.005 and abs(now) < 0.005:
+        if _none(was, now):
             continue
-        rows.append(
+        lines.append(
             {
-                "id": programme,
-                "label": row["label"],
-                "kind": row["kind"],
-                "baseline": round(was, 2),
-                "reform": round(now, 2),
-                "change": round(now - was, 2),
+                "row": row,
+                "sign": GROUP_SIGNS[row["group"]],
+                "moved": not _none(now - was),
+                "was": was,
+                "now": now,
+                "was_pennies": _pennies(was),
+                "now_pennies": _pennies(now),
             }
         )
-    return rows
+    _add_up(lines, "was", before["household_net_income"], lines)
+    moved = [line for line in lines if line["moved"]]
+    for line in lines:
+        if not line["moved"]:
+            line["now_pennies"] = line["was_pennies"]
+    _add_up(lines, "now", after["household_net_income"], moved or lines)
+    return [
+        {
+            "id": line["row"]["id"],
+            "label": line["row"]["label"],
+            "group": line["row"]["group"],
+            # What a page from before the groups reads
+            "kind": line["row"]["group"],
+            **_change_row(line["was_pennies"], line["now_pennies"]),
+            "children": _child_changes(
+                old.get(line["row"]["id"], {}), new.get(line["row"]["id"], {})
+            ),
+        }
+        for line in lines
+    ]
 
 
 def measure_names(applied) -> list[dict]:
@@ -745,24 +839,34 @@ def council_tax_answer(
 
 
 def measure_split(
-    applied, base: float, change: float, alone: Optional[list[float]] = None
+    applied, before: dict, after: dict, alone: Optional[list[dict]] = None
 ) -> tuple[list[dict], float]:
-    """Each measure's own change in net income, £ a year, and what the
-    measures do together beyond their sum (``change`` less the sum).
+    """Each measure's own part, and what the measures do together beyond
+    their sum (the change less the sum), £ a year.
 
-    ``alone`` is the household's net income with each measure in force by
-    itself, in ``applied``'s order, against ``base`` under current law.
-    Left out for one measure (or none): its own effect is the change
-    itself."""
-    if alone is None:
-        singles = [change] * len(applied)
-    else:
-        singles = [round(net - base, 2) for net in alone]
+    ``before`` and ``after`` are the household's runs under current law and
+    with every measure, and ``alone`` its run with each measure in force by
+    itself, in ``applied``'s order. A part is the measure's change in net
+    income and the rows of it that it moves by a penny or more
+    (``programme_changes``). ``alone`` is left out for one measure (or
+    none): its own effect is the change itself."""
+    base = before["household_net_income"]
+    runs = [after] * len(applied) if alone is None else alone
     rows = [
-        {"id": m.id, "name": m.reform.name, "change": single}
-        for m, single in zip(applied, singles)
+        {
+            "id": m.id,
+            "name": m.reform.name,
+            "change": pounds_change(base, one["household_net_income"]),
+            "programmes": [
+                {key: row[key] for key in ("id", "label", "group", "change")}
+                for row in programme_changes(before, one)
+                if row["change"]
+            ],
+        }
+        for m, one in zip(applied, runs, strict=True)
     ]
-    return rows, round(change - sum(singles), 2)
+    change = pounds_change(base, after["household_net_income"])
+    return rows, round(change - sum(row["change"] for row in rows), 2)
 
 
 def household_impact(
@@ -772,9 +876,9 @@ def household_impact(
     timeout: Optional[float] = None,
 ) -> dict:
     """The answer to one request: the household's five figures (as
-    results.json's households[] rows), its taxes and benefits, and with
-    ``include=["by_measure"]`` each measure's own effect and what the
-    measures do together beyond their sum.
+    results.json's households[] rows), what makes up its net income, the
+    earnings sweep, and with ``include=["by_measure"]`` each measure's own
+    effect and what the measures do together beyond their sum.
 
     Raises:
         MeasuresMismatch: if the request names other measures than the
@@ -792,33 +896,27 @@ def household_impact(
     # Every run of the household has the same council tax for 2026-27,
     # grown to the year by its own side's growth
     council_tax = council_tax_spec(request.household)
-    jobs = [
-        {
-            "situation": people,
+
+    def job(measures, **wanted):
+        return {
+            "situation": situation,
             "year": year,
             "measures": list(measures),
-            "programmes": index < 2,
             "council_tax": council_tax,
+            **wanted,
         }
-        for index, (people, measures) in enumerate(
-            figure_jobs(situation, year, ids)
-        )
+
+    # With no measures the two sides are one run, twin included
+    jobs = [
+        job([], sweep=True, twin=not ids),
+        job(ids, sweep=True, twin=True),
     ]
     by_measure_wanted = "by_measure" in request.include and len(ids) > 1
     if by_measure_wanted:
-        jobs += [
-            {
-                "situation": situation,
-                "year": year,
-                "measures": [measure_id],
-                "programmes": False,
-                "council_tax": council_tax,
-            }
-            for measure_id in ids
-        ]
+        jobs += [job([measure_id]) for measure_id in ids]
     answers = runner.run_many(jobs, timeout=timeout)
-    base, new, twin_new = (a["household_net_income"] for a in answers[:3])
-    bill = answers[0].get("council_tax_bill")
+    before, after = answers[:2]
+    bill = before.get("council_tax_bill")
     if "bill" in council_tax:
         basis = "entered"
     elif request.household.local_authority is not None:
@@ -831,26 +929,27 @@ def household_impact(
         "mode": mode,
         "placeholder": any(m.placeholder for m in applied),
         "measures": measure_names(applied),
-        "figures": figures(base, new, twin_new),
-        "programmes": programme_changes(
-            answers[0]["programmes"], answers[1]["programmes"]
+        "figures": figures(
+            before["household_net_income"],
+            after["household_net_income"],
+            after["twin_net_income"],
         ),
+        "programmes": programme_changes(before, after),
         "council_tax": council_tax_answer(
             bill,
             basis,
             None if basis == "entered" else council_tax["estimate"]["adults"],
         ),
+        "sweep": sweep_answer(before["sweep"], after["sweep"]),
         "by_measure": None,
         "interaction": None,
     }
     if "by_measure" in request.include:
         result["by_measure"], result["interaction"] = measure_split(
             applied,
-            base,
-            result["figures"]["change"],
+            before,
+            after,
             # One measure (or none): its own effect is the change itself
-            [a["household_net_income"] for a in answers[3:]]
-            if by_measure_wanted
-            else None,
+            answers[2:] if by_measure_wanted else None,
         )
     return result
