@@ -8,8 +8,8 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 | by T−60 | Integrator | **G0**: `uv run --extra model scottish-budget freeze` (fetches the data file as runs do), pasted into the PR |
 | T+0 | Reconciler | **G1** starts: one ledger line per statement item, route and cause |
 | T+0 to T+10 | Integrator | Values into `reforms.py`, `placeholder=False`, unannounced entries deleted; no measure contains another's changes (RUNBOOK, G1); commit |
-| T+10 to T+30 | Integrator | Under the lock, one process each: `generate --reforms ID`; then `generate --package provisional`; `combine --provisional`; commit |
-| by T+30 | Scorer | **G2**: one hand-checked household per coded measure |
+| T+10 to T+60 | Integrator | Under the lock, one process each: `generate --reforms ID`; then `generate --package provisional`; `combine --provisional`; commit. With the baseline layer this takes about 4 minutes a measure, 6 for the package and 3 for `combine` (RUNBOOK, 2 December): about 50 minutes for nine measures, so start the scorer on each measure's household as its run finishes |
+| by T+60 | Scorer | **G2**: one hand-checked household per coded measure |
 | after G2 | Integrator | Under the lock: `make councils IDS="..."` for every computable measure; `combine --provisional`; `council-check`, read `data_outputs/council_check.md` council by council; commit. If a council run fails and cannot be re-run in time, delete `data_outputs/partials/councils/` and combine again: the file then has no council results, and the national figures go out without the map. |
 | documents | Reconciler | Fill `data_inputs/official/sfc_costings_2027_28.csv` from the costings |
 | documents + 30 | Reconciler | **G3**: `scottish-budget reconcile --official ...` exits 0; integrator sets `publish=True` per reconciled measure |
