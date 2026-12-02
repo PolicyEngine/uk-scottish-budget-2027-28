@@ -53,7 +53,7 @@ make modal-runs PACKAGE=final                                         # G4
 - A run that fails is listed with its error and the command that runs it again, and the exit code is 1; the other partials are written. In an unexpected error's message each number shows as `#`: run that measure locally to read it. `--modal-output` shows the image build and the containers' logs. Ctrl-C, or this machine going to sleep (`caffeinate -i` keeps it awake), stops the app and loses only the runs still going.
 - Before relying on it, compare one partial with a local run's (`modal-run --partial-dir data_outputs/modal_check`, then `cmp`): Linux and macOS can differ in a float's last digit.
 - Which runs went to Modal, and from which commit, goes in the PR record: the `modal_runs` line the command prints.
-- Disclosure: the Volume is a dataset cache only (the two pinned files, by SHA-256), never partials: the runs cannot write to it, and their partials come back as return values alone. Logs and prints carry no figure or count. Results from mock policies stay local in `data_outputs/` and are never committed or pushed. Delete the Volume after the event.
+- Disclosure: the Volume is a dataset cache only (the two pinned files, by SHA-256), never partials: the runs cannot write to it, and their partials come back as return values alone. Logs and prints carry no figure or count. Results from mock policies stay local in `data_outputs/` (combine them with `--out data_outputs/results.json`) and are never committed or pushed. Delete the Volume after the event.
 
 ## Gates
 

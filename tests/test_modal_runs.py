@@ -1749,16 +1749,12 @@ def test_the_smoke_test_passes_on_the_stand_in(smoke, app, capsys):
 def test_the_smoke_test_fails_where_a_partial_would_be_stale(
     smoke, monkeypatch, capsys
 ):
-    """Where the image held other code, combine would refuse every partial."""
-    real = fingerprint.forecast_fingerprint
-    here = threading.get_ident()
-    calls = []
-
-    def forecast():
-        calls.append(threading.get_ident() == here)
-        return "other" if len(calls) == 1 else real()
-
-    monkeypatch.setattr(fingerprint, "forecast_fingerprint", forecast)
+    """Where the image held other code, combine would refuse every partial:
+    here the container's reading, which comes first, is another."""
+    readings = iter(["the image's", "this checkout's"])
+    monkeypatch.setattr(
+        fingerprint, "forecast_fingerprint", lambda: next(readings)
+    )
     assert smoke.main([]) == 1
     assert "this checkout's fingerprints" in capsys.readouterr().err
 
