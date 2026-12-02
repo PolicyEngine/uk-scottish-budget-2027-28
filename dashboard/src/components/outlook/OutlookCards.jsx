@@ -1,14 +1,15 @@
-import { useRef, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartCard from "../ChartCard";
 import ControlBar from "../ControlBar";
 import { TOOLTIP_PROPS } from "../ChartTooltip";
 import NotAvailable from "../NotAvailable";
+import Note from "../Note";
 import "./Outlook.css";
 import SeriesToggle from "../SeriesToggle";
 import ViewToggle from "../ViewToggle";
 import UnitLabel from "../households/UnitLabel";
-import { DecileTick } from "../households/DecileChart";
 import { METHOD_ANCHORS } from "../methodology/anchors";
 import {
   AXIS_LINE,
@@ -16,31 +17,34 @@ import {
   BEFORE_DASH,
   CHART_COLOURS,
   GRID_PROPS,
+  HOVER_CURSOR,
   REFERENCE_DASH,
   SERIES_COLOURS,
   TICK_STYLE,
   axisWidth,
+  barShape,
   chartMargin,
   divergingAxis,
+  incomeGroupColours,
   useNarrowViewport,
 } from "../../utils/chartTheme";
 import { chartMotion } from "../../utils/chartMotion";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import {
   WITHHELD,
-  decileCsv,
-  decileRows,
-  decileSentence,
   formatChange,
   formatGbp,
   formatGini,
   formatPeople,
   formatShare,
-  growthYears,
+  growthCsv,
+  growthRows,
+  growthSentence,
   lineCsv,
   lineRows,
-  pickYear,
+  outlookYears,
   trendSentence,
+  withheldDeciles,
   withheldPoints,
 } from "./outlookData";
 
@@ -272,120 +276,286 @@ const MINUS = "−";
 // To two decimals with trailing zeros dropped, so ticks 0.25 apart read 0.25%, 0.5%, 0.75%, not 0.3%, 0.5%, 0.8%
 const pctTick = (v) => `${v < 0 ? MINUS : ""}${parseFloat(Math.abs(v * 100).toFixed(2))}%`;
 
-/** Growth across the distribution: each decile's real change on the year before, for one year. */
-function DecileGrowthCard({ doc, yearLabel }) {
-  const chartRef = useRef(null);
+// Growth across the distribution: the ten income deciles, each a bar in every year's cluster, on the
+// theme's income ramp (amber for the lowest tenth through grey to teal for the highest)
+const DECILES = Array.from({ length: 10 }, (_, i) => i + 1);
+const DECILE_COLOURS = incomeGroupColours(DECILES.length);
+const decileKey = (decile) => `d${decile}`;
+const decileName = (decile) => `Decile ${decile}${decile === 1 ? " (lowest)" : decile === DECILES.length ? " (highest)" : ""}`;
+// The image downloads' key: the ten swatches in order, the two ends named
+const RAMP_LEGEND = DECILES.map((decile) => ({
+  color: DECILE_COLOURS[decile - 1],
+  label: decile === 1 ? "1 Lowest tenth" : decile === DECILES.length ? `${decile} Highest tenth` : String(decile),
+  type: "rect",
+}));
+// Each decile's bar: the dashboard's bar shape, its end rounded a little, as the bars are thin
+const DECILE_SHAPES = DECILES.map((decile) => barShape([decileKey(decile)], { radius: 2 }));
+// The State Pension age note names the lowest tenth's fall from 2028-29: shown once the years reach it
+const PENSION_AGE_YEAR = 2028;
+// Off the page there is no Caveats list to point to
+const PENSION_AGE_NOTE_ALONE = STATE_PENSION_AGE_NOTE.replace(" (see Caveats)", "");
+// The least width a year's cluster of ten bars keeps on a phone, where the chart scrolls sideways
+const CLUSTER_MIN_WIDTH = 80;
+const GROWTH_HEIGHT = 320;
+
+/** The key of the growth chart's bars: the ramp from the lowest tenth to the highest. */
+function RampKey() {
+  return (
+    <div className="outlook-ramp-key" role="img" aria-label="Bar colours run from the lowest tenth of incomes (decile 1) to the highest (decile 10)" data-testid="outlook-ramp-key">
+      <span>Lowest tenth</span>
+      <span className="outlook-ramp-swatches" aria-hidden="true">
+        {DECILES.map((decile) => (
+          <span key={decile} style={{ background: DECILE_COLOURS[decile - 1] }} />
+        ))}
+      </span>
+      <span>Highest tenth</span>
+    </div>
+  );
+}
+
+/**
+ * On hovering (or tapping) a year: every decile's figure for it, or "withheld"; the hovered bar's row in
+ * bold. Beside the pointer as every chart's tooltip, except where the chart scrolls sideways (a phone):
+ * there the card's edge would cut a floating tooltip off, so the list is drawn in `host`, a place under
+ * the plot that does not scroll, in two columns under one line that says what the numbers are.
+ */
+function GrowthTooltip({ active, payload, label, rows, hovered, host = null }) {
+  const row = payload?.[0]?.payload ?? rows.find((r) => r.label === label);
+  if (!active || !row) return null;
+  const list = (
+    <div className={`chart-tooltip${host ? " outlook-growth-year-panel" : ""}`}>
+      <p className="chart-tooltip-label">
+        {row.label}, real change on the year before{host ? ", by income decile (1 is the lowest tenth)" : ""}
+      </p>
+      <div className="outlook-growth-year-rows">
+        {row.points.map((p) => (
+          <div key={p.decile} className={`chart-tooltip-row${hovered === p.decile ? " outlook-growth-hovered" : ""}`}>
+            <span className="chart-tooltip-swatch" style={{ background: DECILE_COLOURS[p.decile - 1] }} />
+            <span className="chart-tooltip-name">{host ? p.decile : decileName(p.decile)}</span>
+            <span className={`chart-tooltip-value${p.withheld ? " withheld" : ""}`}>{p.withheld ? WITHHELD : formatChange(p.value)}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+  return host ? createPortal(list, host) : list;
+}
+
+/** Whether an element's content is wider than the element, so it scrolls sideways; false before it is laid out. */
+function useScrollsSideways() {
+  const ref = useRef(null);
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const update = () => setScrolls(element.scrollWidth > element.clientWidth + 1);
+    update();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, scrolls];
+}
+
+/**
+ * The growth chart: one cluster of bars per year, one bar per income decile. A withheld cell has no bar.
+ * Hovering a bar keeps its decile at full strength in every year and dims the rest. On a phone each
+ * cluster keeps CLUSTER_MIN_WIDTH, so the chart is wider than its card and scrolls sideways inside it
+ * (Outlook.css), with a line saying so, and the chosen year's figures are listed under the plot.
+ */
+function GrowthChart({ rows }) {
   const narrow = useNarrowViewport();
-  const years = growthYears(doc);
+  const [hovered, setHovered] = useState(null);
+  const [scrollRef, scrolls] = useScrollsSideways();
+  // Where the chart scrolls sideways: the place under the plot for the chosen year's figures
+  const [panel, setPanel] = useState(null);
+  const axis = divergingAxis([0, ...rows.flatMap((row) => row.points.map((p) => p.value)).filter((v) => v !== null)]);
+  const margin = chartMargin(narrow);
+  const yWidth = axisWidth(axis.ticks, pctTick);
+  const minWidth = yWidth + rows.length * CLUSTER_MIN_WIDTH + margin.right;
+  return (
+    <>
+      <div
+        className="outlook-growth-scroll"
+        ref={scrollRef}
+        data-testid="outlook-decile-scroll"
+        {...(scrolls ? { tabIndex: 0, role: "group", "aria-label": "Growth across the distribution: the chart scrolls sideways" } : {})}
+      >
+        <div className="outlook-growth-plot" style={{ "--growth-min-width": `${minWidth}px` }}>
+          <ResponsiveContainer width="100%" height={GROWTH_HEIGHT} initialDimension={{ width: 900, height: GROWTH_HEIGHT }}>
+            <BarChart data={rows} margin={margin} barGap={1} barCategoryGap="14%">
+              <CartesianGrid {...GRID_PROPS} />
+              <XAxis
+                dataKey="label"
+                tick={TICK_STYLE}
+                axisLine={AXIS_LINE}
+                tickLine={false}
+                interval={0}
+                height={44}
+                label={{ value: "Financial year", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
+              />
+              <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={pctTick} tick={TICK_STYLE} width={yWidth} axisLine={false} tickLine={false} />
+              <ReferenceLine y={0} stroke={CHART_COLOURS.zeroLine} strokeWidth={1} />
+              <Tooltip {...TOOLTIP_PROPS} cursor={HOVER_CURSOR} content={<GrowthTooltip rows={rows} hovered={hovered} host={scrolls ? panel : null} />} />
+              {DECILES.map((decile) => (
+                <Bar
+                  key={decile}
+                  dataKey={decileKey(decile)}
+                  name={decileName(decile)}
+                  fill={DECILE_COLOURS[decile - 1]}
+                  fillOpacity={hovered && hovered !== decile ? 0.35 : 1}
+                  onMouseEnter={() => setHovered(decile)}
+                  onMouseLeave={() => setHovered(null)}
+                  shape={DECILE_SHAPES[decile - 1]}
+                  maxBarSize={30}
+                  {...chartMotion()}
+                />
+              ))}
+              <UnitLabel text="Real change on the year before (%)" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+      {scrolls && (
+        <>
+          <p className="chart-note" data-testid="outlook-decile-scroll-hint">
+            Scroll sideways to see every year. Tap a year for each decile&apos;s figure.
+          </p>
+          <div ref={setPanel} data-testid="outlook-decile-year-panel" />
+        </>
+      )}
+    </>
+  );
+}
+
+const GROWTH_TABLE_LEAD = "Real change on the year before, by income decile: 1 is the lowest tenth, 10 the highest.";
+
+/**
+ * The growth card's table: a row per year, a column per income decile. The columns are headed by the
+ * decile's number alone, so ten of them fit; the line above says what the numbers are. On a phone the
+ * table scrolls sideways with the year kept in view (Outlook.css).
+ */
+function GrowthTable({ rows }) {
+  return (
+    <>
+      <p className="outlook-growth-table-lead">{GROWTH_TABLE_LEAD}</p>
+      <div className="comparison-table-wrapper">
+        <table className="comparison-table outlook-growth-table" data-testid="outlook-decile-table" aria-label={GROWTH_TABLE_LEAD}>
+          <thead>
+            <tr>
+              <th scope="col">Financial year</th>
+              {DECILES.map((decile) => (
+                <th key={decile} scope="col" className="num">
+                  <span className="visually-hidden">Income decile </span>
+                  {decile}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.year}>
+                <th scope="row">{row.label}</th>
+                {row.points.map((p) => (
+                  <td key={p.decile} className={`value-cell${p.withheld ? " withheld" : ""}`}>
+                    {p.withheld ? WITHHELD : formatChange(p.value)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Growth across the distribution: each income decile's real change on the year before, the years side by
+ * side as on the Autumn Budget dashboard (its DecileGrowthSection, "Year by year"). Every year the file
+ * has growth for is drawn, so the card does not follow the page's Year pill and marks no year.
+ */
+function DecileGrowthCard({ doc }) {
+  const chartRef = useRef(null);
   const [basis, setBasis] = useState("ahc");
   const [view, setView] = useState("chart");
-  const year = pickYear(years, yearLabel);
-  const points = year ? decileRows(doc, year.year, basis) : [];
-  const shownValues = points.filter((p) => p.value !== null).map((p) => p.value);
-  const axis = divergingAxis([0, ...shownValues]);
-  const withheld = new Set(points.filter((p) => p.withheld).map((p) => p.decile));
-  const title = `Growth across the distribution${year ? `, ${year.label}` : ""}`;
+  const rows = growthRows(doc, basis);
+  const title = "Growth across the distribution";
+  const period = rows.length > 1 ? `${rows[0].label} to ${rows.at(-1).label}` : rows[0]?.label;
+  const held = withheldDeciles(rows);
+  const heldNote = held.length ? `Withheld: ${held.join("; ")}.` : null;
+  const pensionAge = rows.some((row) => row.year >= PENSION_AGE_YEAR);
+  const firstYear = outlookYears(doc)[0];
   const shared = sharedInfo(doc);
-  const controls = (
-    <ControlBar name="Growth across the distribution" options={[{ label: "Housing costs", value: basis, onChange: setBasis, options: BASES }]} />
-  );
+  const controls = <ControlBar name={title} options={[{ label: "Housing costs", value: basis, onChange: setBasis, options: BASES }]} />;
+  const legend = rows.length ? (
+    <>
+      {view !== "table" && <RampKey />}
+      {heldNote && (
+        <p className="chart-withheld-note" data-testid="outlook-decile-growth-withheld">
+          {heldNote}
+        </p>
+      )}
+      {pensionAge && (
+        <div data-testid="outlook-decile-growth-pension-age">
+          <Note>{STATE_PENSION_AGE_NOTE}</Note>
+        </div>
+      )}
+    </>
+  ) : null;
   return (
     <ChartCard
       id="outlook-decile-growth"
       icon="bars"
       title={title}
-      description={year ? decileSentence(points, year.label, basisWords(basis)) : null}
+      description={growthSentence(rows, basisWords(basis))}
+      period={period}
       chartRef={chartRef}
       testId="outlook-decile-growth"
       controls={controls}
-      actions={year ? <ViewToggle value={view} onChange={setView} name="Growth across the distribution" /> : null}
+      actions={rows.length ? <ViewToggle value={view} onChange={setView} name={title} /> : null}
       download={
-        year
+        rows.length
           ? {
               chartRef,
-              name: `outlook-decile-growth-${year.label}`,
-              exportOptions: { title, logo: CHART_LOGO, legendItems: [], notes: withheld.size ? [`Withheld: income decile ${[...withheld].join(", ")}.`] : [] },
-              csv: () => decileCsv(points, { title: `${title}, ${basisWords(basis)}` }),
+              name: "outlook-decile-growth",
+              exportOptions: {
+                title,
+                logo: CHART_LOGO,
+                legendItems: RAMP_LEGEND,
+                notes: [heldNote, pensionAge && PENSION_AGE_NOTE_ALONE].filter(Boolean),
+              },
+              csv: () =>
+                growthCsv(rows, {
+                  title: `${title}${period ? `, ${period}` : ""}, ${basisWords(basis)}`,
+                  notes: pensionAge ? [PENSION_AGE_NOTE_ALONE] : [],
+                }),
             }
           : null
       }
-      legend={withheld.size ? <p className="chart-withheld-note">Withheld: income decile {[...withheld].join(", ")}.</p> : null}
+      legend={legend}
       info={{
         info: {
-          shows: `The real change in each income decile's median household income on the year before, ${basisWords(basis)}, under current law. Deciles are of people in Scotland, re-ranked each year.`,
-          how: ["Equivalised household net income, as in Households Below Average Income, deflated by the forecast's prices."],
+          shows: `For each year, the real change on the year before in the median household income of each tenth of people in Scotland, ${basisWords(basis)}, under current law.`,
+          how: [
+            "Equivalised household net income, as in Households Below Average Income, deflated by the forecast's prices.",
+            "People in Scotland are ranked by household income and split into ten equal groups (income deciles), from the lowest tenth (1) to the highest (10). They are re-ranked each year, so a tenth is a place in the distribution, not the same people.",
+            firstYear && rows.length && firstYear.year < rows[0].year ? `${firstYear.label} has no bars: the forecast has no year before it to compare with.` : null,
+          ],
           caveats: shared.caveats,
           sources: shared.sources,
           method: shared.method,
         },
       }}
     >
-      {!year ? (
-        <NotAvailable height={320} />
-      ) : view === "table" ? (
-        <div className="comparison-table-wrapper">
-          <table className="comparison-table" data-testid="outlook-decile-table">
-            <thead>
-              <tr>
-                <th scope="col">Income decile</th>
-                <th scope="col">Real change</th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr key={p.decile}>
-                  <th scope="row">{p.decile}</th>
-                  <td className={`value-cell${p.withheld ? " withheld" : ""}`}>{p.withheld ? WITHHELD : formatChange(p.value)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <ResponsiveContainer width="100%" height={320} initialDimension={{ width: 900, height: 320 }}>
-          <BarChart data={points} margin={chartMargin(narrow)}>
-            <CartesianGrid {...GRID_PROPS} />
-            <XAxis
-              dataKey="decile"
-              tick={<DecileTick withheld={withheld} narrow={narrow} />}
-              axisLine={AXIS_LINE}
-              tickLine={false}
-              interval={0}
-              height={withheld.size ? 60 : 44}
-              label={{ value: "Income decile", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
-            />
-            <YAxis domain={axis.domain} ticks={axis.ticks} tickFormatter={pctTick} tick={TICK_STYLE} width={axisWidth(axis.ticks, pctTick)} axisLine={false} tickLine={false} />
-            <ReferenceLine y={0} stroke={CHART_COLOURS.zeroLine} strokeWidth={1} />
-            <Tooltip
-              {...TOOLTIP_PROPS}
-              cursor={{ fill: CHART_COLOURS.hover }}
-              content={({ active, payload }) =>
-                active && payload?.length ? (
-                  <div className="chart-tooltip">
-                    <p className="chart-tooltip-label">Income decile {payload[0].payload.decile}, {year.label}</p>
-                    <div className="chart-tooltip-row">
-                      <span className="chart-tooltip-name">Real change</span>
-                      <span className="chart-tooltip-value">{payload[0].payload.withheld ? WITHHELD : formatChange(payload[0].payload.value)}</span>
-                    </div>
-                  </div>
-                ) : null
-              }
-            />
-            <Bar dataKey="value" name="Real change" {...chartMotion()}>
-              {points.map((p) => (
-                <Cell key={p.decile} fill={p.value !== null && p.value < 0 ? CHART_COLOURS.loss : CHART_COLOURS.gain} />
-              ))}
-            </Bar>
-            <UnitLabel text="Real change on the year before (%)" />
-          </BarChart>
-        </ResponsiveContainer>
-      )}
+      {!rows.length ? <NotAvailable height={GROWTH_HEIGHT} /> : view === "table" ? <GrowthTable rows={rows} /> : <GrowthChart rows={rows} />}
     </ChartCard>
   );
 }
 
 /** Living standards under current law: growth across the distribution, then incomes and inequality over time. */
-export function LivingCards({ doc, yearLabel }) {
+export function LivingCards({ doc }) {
   const incomeLines = BASIS_LINES({});
   const incomeRows = lineRows(doc, "median_income", incomeLines);
   const incomeValues = incomeRows.flatMap((r) => incomeLines.map((l) => r[l.key])).filter((v) => v !== null);
@@ -396,7 +566,7 @@ export function LivingCards({ doc, yearLabel }) {
   return (
     <>
       <section className="report-section charts-grid">
-        <DecileGrowthCard doc={doc} yearLabel={yearLabel} />
+        <DecileGrowthCard doc={doc} />
       </section>
       <section className="report-section charts-grid">
         <OutlookLineCard
