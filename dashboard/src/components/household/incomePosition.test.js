@@ -14,7 +14,7 @@ import {
 
 // results.json income_distribution, out of order, with another year's row
 // and the band text each row carries
-const row = (side, percentile, income, year = 2027) => ({ year, side, percentile, income, survey_households: "100 or more" });
+const row = (side, percentile, value, year = 2027) => ({ year, side, percentile, value, survey_households: "30+" });
 const ROWS = [
   row("baseline", 95, 90000),
   row("baseline", 5, 10000),

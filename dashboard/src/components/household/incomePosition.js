@@ -43,14 +43,15 @@ export function equivalenceFactor(people) {
 
 /**
  * One curve from results.json's income_distribution, sorted by
- * percentile: [{ percentile, income }]. Empty when the file has none (the
- * table may be missing). A percentile resting on too few survey
- * households is left out of the table, so some may be missing.
+ * percentile: [{ percentile, income }], the income from the row's `value`.
+ * Empty when the file has none (the table may be missing). A percentile
+ * resting on too few survey households is left out of the table, so some
+ * may be missing.
  */
 export function curveOf(rows, { year, side }) {
   return (rows ?? [])
-    .filter((row) => row.year === year && row.side === side && Number.isFinite(row.income))
-    .map(({ percentile, income }) => ({ percentile, income }))
+    .filter((row) => row.year === year && row.side === side && Number.isFinite(row.value))
+    .map(({ percentile, value }) => ({ percentile, income: value }))
     .sort((a, b) => a.percentile - b.percentile);
 }
 
