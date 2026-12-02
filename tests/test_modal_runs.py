@@ -1225,7 +1225,9 @@ def test_only_the_container_that_fills_the_cache_has_the_token(app):
     [secret] = options["secrets"]
     assert secret.name == "pe-uk-private-hf-read-token"
     assert secret.required_keys == ["HUGGING_FACE_TOKEN"]
-    assert options["max_containers"] == 1 and options["retries"] == 0
+    # One for each pinned file: a slow one never holds back the other.
+    assert options["max_containers"] == 2 and options["retries"] == 0
+    assert options["single_use_containers"] is True
     [volume] = options["volumes"].values()
     assert volume.read_only is False
     with_secrets = [
@@ -1897,7 +1899,7 @@ def test_a_newer_council_partial_keeps_the_whole_set_out(runs, send):
     assert set(report.written) == set(runs) - councils_sent
 
 
-@pytest.mark.parametrize("null", [False, True])
+@pytest.mark.parametrize("bad", ["missing", None, [None], ["x"]])
 @pytest.mark.parametrize(
     "kind, key",
     [
@@ -1910,15 +1912,18 @@ def test_a_newer_council_partial_keeps_the_whole_set_out(runs, send):
     ],
 )
 def test_a_partial_without_a_table_combine_reads_is_refused(
-    kind, key, null, runs, send
+    kind, key, bad, runs, send
 ):
-    """Missing, or not a list: ``combine`` would stop on either."""
+    """Missing, not a list, or a list of other things than ``combine`` reads:
+    it would stop on any of them (a package's ``measures`` are ids)."""
     run = next(r for r in runs if r.kind == kind and r.id != SIGNED)
     partial = json.loads(invented(run))
-    if null:
-        partial[key] = None
-    else:
+    if bad == "missing":
         del partial[key]
+    elif bad == ["x"] and key == "measures":
+        return  # the one list of strings combine reads
+    else:
+        partial[key] = bad
     answers = answers_for(runs)
     answers[kind, run.argument] = [
         (run.path, (json.dumps(partial, indent=2) + "\n").encode())

@@ -435,7 +435,11 @@ def main(argv=None) -> int:
     from scottish_budget.engine import DatasetMismatch, EngineMismatch
     from scottish_budget.modal_runner import ModalRunError
     from scottish_budget.outlook import OutlookError
-    from scottish_budget.partials import LaunchRunning, PartialKept
+    from scottish_budget.partials import (
+        LaunchRunning,
+        PartialKept,
+        RecoveryPending,
+    )
     from scottish_budget.pipeline import CombineError
     from scottish_budget.publication import PublicationError
     from scottish_budget.reconcile import ReconcileError
@@ -452,6 +456,7 @@ def main(argv=None) -> int:
         OutlookError,
         PartialKept,
         PublicationError,
+        RecoveryPending,
         ReconcileError,
     ) as error:
         # One line, no traceback: output is pasted into PR comments, and a

@@ -72,7 +72,9 @@ PEAK_MEMORY_GIB = sum(
     CONTAINERS[kind] * MEMORY_MB[kind] // 1024 for kind in MEMORY_MB
 )
 
-# The one container that fills the dataset cache.
+# The container that fills the dataset cache with one file: one for each
+# pinned file, so a slow one never holds back the other.
+PRIME_CONTAINERS = 2
 PRIME_CPU = 1.0
 PRIME_MEMORY_MB = 8 * 1024
 PRIME_TIMEOUT_S = 15 * 60

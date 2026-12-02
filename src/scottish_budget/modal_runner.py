@@ -80,11 +80,12 @@ PLAIN_ERRORS = frozenset(
         "LaunchRunning",
         "ModalRunError",
         "PartialKept",
+        "RecoveryPending",
     }
 )
 LONGEST_MESSAGE = 400
 # The tables ``combine`` reads from each kind's partial. One without its
-# tables stops here, not in ``combine``.
+# tables, or with rows of another kind, stops here, not in ``combine``.
 REQUIRED = {
     NATIONAL: ("budgetary_impact", "decile_impact"),
     PACKAGE: ("measures", "winners_losers", "poverty"),
@@ -393,6 +394,15 @@ def _partial(data) -> dict | None:
     return found if isinstance(found, dict) else None
 
 
+def _rows_read(key: str, table) -> bool:
+    """``table`` is what ``combine`` reads it as: the package's measure ids,
+    or rows that are objects."""
+    kind = str if key == "measures" else dict
+    return isinstance(table, list) and all(
+        isinstance(row, kind) for row in table
+    )
+
+
 def check_returned(run: Run, returned) -> bytes:
     """The bytes to write for ``run``, if what came back is its partial and
     ``combine`` would accept it. The path written is the run's own, never the
@@ -413,12 +423,12 @@ def check_returned(run: Run, returned) -> bytes:
     lacking = [
         key
         for key in REQUIRED[run.kind]
-        if not isinstance(partial.get(key), list)
+        if not _rows_read(key, partial.get(key))
     ]
     if lacking:
         raise ModalRunError(
             f"sent back {run.path} without {', '.join(lacking)}, which "
-            "combine reads as lists"
+            "combine reads as rows"
         )
     if run.kind == PACKAGE and partial.get("provisional") != run.argument:
         raise ModalRunError("sent back the package run of the other mode")

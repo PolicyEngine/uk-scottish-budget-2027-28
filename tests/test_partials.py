@@ -174,6 +174,56 @@ def test_a_killed_swap_is_put_back_by_the_next_set(tmp_path, councils):
     assert [p.name for p in tmp_path.iterdir() if p.is_dir()] == ["councils"]
 
 
+def test_a_local_write_puts_back_a_set_left_aside(tmp_path, councils):
+    """A local council run after an interrupted swap: the parked set comes
+    back before the new partial is written, so nothing is lost."""
+    os.rename(councils, tmp_path / ".councils.abc.old")
+    partials.save_partial(
+        councils / "a.json", b"a", tmp_path, time.time() + 60, recover=councils
+    )
+    assert files(councils) == ["a.json", "old.json"]
+    assert (councils / "old.json").read_bytes() == b"old"
+    assert [p.name for p in tmp_path.iterdir() if p.is_dir()] == ["councils"]
+
+
+def test_a_folder_made_again_beside_a_set_left_aside_is_not_guessed(
+    tmp_path, councils
+):
+    """The set aside has files the folder does not: neither is put back or
+    dropped, and whoever runs is told."""
+    os.rename(councils, tmp_path / ".councils.abc.old")
+    councils.mkdir()
+    (councils / "a.json").write_bytes(b"a")
+    for recover in (
+        lambda: partials.save_partial(
+            councils / "b.json",
+            b"b",
+            tmp_path,
+            time.time() + 60,
+            recover=councils,
+        ),
+        lambda: partials.promote_set(
+            councils, [(councils / "b.json", b"b")], tmp_path, NOW
+        ),
+    ):
+        with pytest.raises(partials.RecoveryPending, match="set aside in"):
+            recover()
+    assert files(councils) == ["a.json"]
+    assert files(tmp_path / ".councils.abc.old") == ["old.json"]
+
+
+def test_a_finished_swap_is_tidied(tmp_path, councils):
+    """Killed after the second rename: the folder grew from the set aside, so
+    it is dropped."""
+    (tmp_path / ".councils.abc.old").mkdir()
+    (tmp_path / ".councils.abc.old" / "old.json").write_bytes(b"old")
+    partials.promote_set(
+        councils, [(councils / "a.json", b"a")], tmp_path, NOW
+    )
+    assert files(councils) == ["a.json", "old.json"]
+    assert [p.name for p in tmp_path.iterdir() if p.is_dir()] == ["councils"]
+
+
 def test_a_set_with_one_newer_partial_leaves_all_of_them(tmp_path, councils):
     newer = councils / "a.json"
     newer.write_bytes(b"newer")

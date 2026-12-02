@@ -159,7 +159,7 @@ def _partials(
     memory=limits.PRIME_MEMORY_MB,
     timeout=limits.PRIME_TIMEOUT_S,
     retries=limits.RETRIES,
-    max_containers=1,
+    max_containers=limits.PRIME_CONTAINERS,
     single_use_containers=True,
     volumes={limits.CACHE_MOUNT: cache},
     secrets=[

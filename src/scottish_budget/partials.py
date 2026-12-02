@@ -35,6 +35,11 @@ class LaunchRunning(RuntimeError):
     """Another modal-run is writing partials to the folder."""
 
 
+class RecoveryPending(RuntimeError):
+    """A set of partials that an interrupted swap left aside cannot be put
+    back by itself: the folder holds other files. Someone must choose."""
+
+
 @contextlib.contextmanager
 def partials_lock(out_dir, shared: bool = False) -> Iterator[None]:
     """The folder's write lock: exclusive for a writer, shared for a reader
@@ -91,10 +96,20 @@ def write_atomic(path: Path, data: bytes) -> Path:
     return path
 
 
-def save_partial(path: Path, data: bytes, out_dir, started_at: float) -> Path:
+def save_partial(
+    path: Path,
+    data: bytes,
+    out_dir,
+    started_at: float,
+    recover: Path | None = None,
+) -> Path:
     """``write_atomic`` under the folder's lock, after the check that nobody
-    wrote the partial since ``started_at``."""
+    wrote the partial since ``started_at``. ``recover`` names a set folder the
+    partial belongs to: one left aside by an interrupted swap is put back
+    first, so nothing is written over it."""
     with partials_lock(out_dir):
+        if recover is not None:
+            recover_set(recover)
         check_not_newer(path, started_at)
         return write_atomic(path, data)
 
@@ -112,7 +127,7 @@ def promote_set(
     the next call puts the old folder back (``_recover``)."""
     folder = Path(folder)
     with partials_lock(out_dir):
-        _recover(folder)
+        recover_set(folder)
         for path, _ in entries:
             check_not_newer(path, started_at)
         tag = uuid.uuid4().hex
@@ -137,15 +152,38 @@ def promote_set(
         shutil.rmtree(old, ignore_errors=True)
 
 
-def _recover(folder: Path) -> None:
-    """Put back a set that a killed process left aside between the two
-    renames, and drop the unfinished new sets it left."""
-    aside = sorted(folder.parent.glob(f".{folder.name}.*.old"))
-    if not folder.exists() and len(aside) == 1:
-        os.rename(aside[0], folder)
-        aside = []
-    for leftover in aside:
-        if folder.exists():
-            shutil.rmtree(leftover, ignore_errors=True)
+def parked(folder: Path) -> list[Path]:
+    """The sets an interrupted swap left aside beside ``folder``."""
+    return sorted(folder.parent.glob(f".{folder.name}.*.old"))
+
+
+def recover_set(folder: Path) -> None:
+    """Put back a set that a killed process left aside between the two renames
+    (the folder is then missing), and drop the unfinished new sets it left.
+    Taken under ``partials_lock``, before any read or write of the folder.
+
+    When the swap had finished, the set aside is what the folder grew from and
+    is dropped. When the folder holds files the set aside does not, nothing is
+    put back or dropped (``RecoveryPending``): a set is never lost by
+    guessing."""
+    folder = Path(folder)
     for leftover in folder.parent.glob(f".{folder.name}.*.new"):
         shutil.rmtree(leftover, ignore_errors=True)
+    aside = parked(folder)
+    if not aside:
+        return
+    if not folder.exists() and len(aside) == 1:
+        os.rename(aside[0], folder)
+        return
+    here = {p.name for p in folder.iterdir()} if folder.is_dir() else set()
+    for old in aside:
+        if not {p.name for p in old.iterdir()} <= here:
+            raise RecoveryPending(
+                f"Partials from an interrupted swap are set aside in "
+                f"{', '.join(p.name for p in aside)} beside {folder.name}, "
+                "and the folder has other files: put the right set back as "
+                f"{folder.name} (or remove the one set aside) and run again."
+            )
+    # Every set aside is inside the folder: the swap had finished.
+    for old in aside:
+        shutil.rmtree(old, ignore_errors=True)

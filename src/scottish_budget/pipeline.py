@@ -48,7 +48,12 @@ from scottish_budget.fingerprint import (
 )
 from scottish_budget.forecast import forecast_record
 from scottish_budget.household import presets
-from scottish_budget.partials import partials_lock, save_partial
+from scottish_budget.partials import (
+    parked,
+    partials_lock,
+    recover_set,
+    save_partial,
+)
 from scottish_budget.publication import (
     BAND_30_PLUS,
     COUNCILS,
@@ -341,7 +346,23 @@ def _save(path: Path, partial: dict, out_dir, started_at: float) -> Path:
     one started (``partials``)."""
     # allow_nan=False: a NaN figure stops here, never reaches a file.
     text = json.dumps(partial, indent=2, allow_nan=False) + "\n"
-    return save_partial(path, text.encode("utf-8"), out_dir, started_at)
+    folder = Path(out_dir) / COUNCIL_FOLDER
+    return save_partial(
+        path,
+        text.encode("utf-8"),
+        out_dir,
+        started_at,
+        recover=folder if path.parent == folder else None,
+    )
+
+
+def recover_councils(out_dir=PARTIAL_DIR) -> None:
+    """Put back a council set that an interrupted swap left aside, before the
+    council partials are read or written."""
+    folder = Path(out_dir) / COUNCIL_FOLDER
+    if parked(folder):
+        with partials_lock(out_dir):
+            recover_set(folder)
 
 
 def changes_nobody(partial: dict) -> bool:
@@ -677,6 +698,7 @@ def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
     other measures' would give back a measure's withheld cell, or one never
     floored. A partial made from another definition, forecast or code, or a
     run off the local-area pin, is refused, as for the national partials."""
+    recover_councils(out_dir)
     with partials_lock(out_dir, shared=True):
         partials = read_partials(Path(out_dir) / COUNCIL_FOLDER)
     if PACKAGE_ID in partials:
