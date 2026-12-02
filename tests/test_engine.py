@@ -601,3 +601,25 @@ def test_a_household_that_claims_uc_but_not_scp():
     claiming = calculate(s, YEAR)["household_net_income"]
     no_scp = calculate(s, YEAR, not_claimed=("scp",))["household_net_income"]
     assert claiming - no_scp == pytest.approx(scp, abs=1)
+
+
+def test_the_uprating_rows_state_the_baselines_amounts():
+    """The two uprating rows name the amount a week in the Budget year. It
+    is the engine's on the forecast, so a release or a forecast that moves
+    either fails here until the row's text follows."""
+    from scottish_budget.forecast import forecast_parameters
+    from scottish_budget.reforms import CARER, SCP, measure
+    from scottish_budget.years import BUDGET_YEAR
+
+    params = forecast_parameters()
+    for measure_id, path in (
+        ("scp_uprating", f"{SCP}.amount"),
+        ("carer_supplement_uprating", f"{CARER}.supplement"),
+    ):
+        node = params
+        for part in path.split("."):
+            node = getattr(node, part)
+        amount = f"£{node(f'{BUDGET_YEAR}-06-01'):.2f}"
+        row = measure(measure_id)
+        assert amount in row.reform.description, measure_id
+        assert amount in row.basis_note, measure_id

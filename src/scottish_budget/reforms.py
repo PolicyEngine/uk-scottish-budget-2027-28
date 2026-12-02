@@ -481,6 +481,69 @@ MEASURES: tuple[Measure, ...] = (
     ),
     Measure(
         reform=Reform(
+            id="scp_uprating",
+            name="Scottish Child Payment uprated with inflation",
+            description=(
+                "The Scottish Child Payment rises with inflation each "
+                "April: £29.20 a week in 2027-28."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="high",
+        topic="social_security",
+        basis_note=(
+            "In the baseline of every figure: the yearly rise with "
+            "September's CPI inflation, to the nearest 5p. A higher rate "
+            "in the statement is a Budget measure, scored against £29.20."
+        ),
+        internal_note=(
+            "Baseline row: in the release on the overlay's CPI (SCP.amount, "
+            "uprated by gov.benefit_uprating_cpi to the nearest 5p). "
+            "pytest -m engine checks the amount in the text against the "
+            "engine: if a release or a forecast moves it, change the text. "
+            "A statement rate other than £29.20 is scp_increase; this row "
+            "stays, as the baseline that measure is scored against."
+        ),
+        in_baseline=True,
+        origin="existing_policy",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="carer_supplement_uprating",
+            name="Scottish Carer Supplement uprated with inflation",
+            description=(
+                "The Scottish Carer Supplement, paid on top of Carer "
+                "Support Payment, rises with inflation each April: £12.10 "
+                "a week in 2027-28."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="high",
+        topic="social_security",
+        basis_note=(
+            "In the baseline of every figure: the yearly rise with "
+            "September's CPI inflation, to the nearest 5p. A higher rate "
+            "in the statement is a Budget measure, scored against £12.10."
+        ),
+        internal_note=(
+            "Baseline row: in the release on the overlay's CPI "
+            "(CARER.supplement, uprated by gov.benefit_uprating_cpi to the "
+            "nearest 5p). pytest -m engine checks the amount in the text "
+            "against the engine. A statement rate other than £12.10 is "
+            "carer_supplement_increase; this row stays, as the baseline "
+            "that measure is scored against."
+        ),
+        in_baseline=True,
+        origin="existing_policy",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
             id="lbtt_ads_increase",
             name="Additional Dwelling Supplement raised",
             description=(

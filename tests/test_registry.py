@@ -19,6 +19,8 @@ EARLIER_DECISIONS = (
     "upper_thresholds_frozen",
     "scp_under_one_premium",
     "benefit_cap_mitigation",
+    "scp_uprating",
+    "carer_supplement_uprating",
 )
 
 
