@@ -64,6 +64,10 @@ describe("utils", () => {
     expect(formatBn(null)).toBe("–");
     expect(toCsv([{ a: 1, b: "x,y" }])).toBe('a,b\n1,"x,y"');
     expect(() => yearColour(5)).toThrow();
+    expect(() => yearColour(5, 5)).toThrow();
+    // Two series take the ramp's ends; five take a step each.
+    expect(yearColour(1)).toBe(yearColour(4, 5));
+    expect(new Set([0, 1, 2, 3, 4].map((i) => yearColour(i, 5))).size).toBe(5);
   });
 
   it("components take colours from chartTheme, never a hex literal", () => {

@@ -59,7 +59,7 @@ def test_every_council_gets_its_average_and_percent_change():
     cells = council_cells(
         "m", _years(_frame), _years(lambda: _frame(change=10.0))
     )
-    assert len(cells) == len(COUNCILS) * len(POLICY_YEARS) == 64
+    assert len(cells) == len(COUNCILS) * len(POLICY_YEARS) == 160
     for c in cells:
         assert c["council_name"] == COUNCIL_NAMES[c["council_code"]]
         assert c["avg_change_gbp"] == 10.0
@@ -207,7 +207,7 @@ def test_validation_wants_every_year_and_every_measure_with_figures(
     with pytest.raises(Exception, match=f"council_impact {first}: years"):
         _valid(one_year)
     later = [
-        {**c, "year": 2031}
+        {**c, "year": POLICY_YEARS[-1] + 1}
         for c in good
         if (c["measure_id"], c["year"]) == (first, POLICY_YEARS[0])
     ]

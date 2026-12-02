@@ -119,6 +119,7 @@ def test_current_policy_is_in_the_overlay_as_the_templates_spell_it():
         "2028": 41.35,
         "2029": 42.15,
         "2030": 43.10,
+        "2031": 44.00,
     }
     blend = 29.20 + (40.00 - 29.20) * UNDER_ONE_SHARE_OF_2027
     assert round(blend, 2) == UNDER_ONE_WEEKLY["2027"]
@@ -146,7 +147,7 @@ def test_the_premiums_public_note_states_the_overlays_totals():
     """The card for the under-one premium quotes the weekly totals: if the
     overlay's change (a new start date), the note changes with them."""
     (row,) = [m for m in MEASURES if m.id == "scp_under_one_premium"]
-    for year in ("2027", "2028", "2030"):
+    for year in ("2027", "2028", "2031"):
         assert f"£{UNDER_ONE_WEEKLY[year]:.2f}" in row.basis_note, year
 
 

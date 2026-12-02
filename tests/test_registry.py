@@ -11,6 +11,7 @@ from scottish_budget.reforms import (
     measure,
     publishable,
 )
+from scottish_budget.years import POLICY_YEARS
 
 # Decided before the 3 December statement (María Juaristi, 1 December
 # 2026): baseline in every run, never a dropdown policy.
@@ -18,6 +19,8 @@ EARLIER_DECISIONS = (
     "upper_thresholds_frozen",
     "scp_under_one_premium",
     "benefit_cap_mitigation",
+    "scp_uprating",
+    "carer_supplement_uprating",
 )
 
 
@@ -57,7 +60,7 @@ def test_param_routes_carry_parameter_changes(m):
         assert m.reform.parameter_changes
         for path, values in m.reform.parameter_changes.items():
             assert path.startswith("gov.")
-            assert set(values) == {"2027", "2028"}
+            assert set(values) == {str(year) for year in POLICY_YEARS}
     else:
         assert not m.reform.parameter_changes
 

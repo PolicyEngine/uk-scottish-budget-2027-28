@@ -60,7 +60,7 @@ def test_the_split_by_measure_is_asked_for(client):
             {"household": {"children": [{"age": 25}]}},
             ["body", "household", "children", 0, "age"],
         ),
-        ({"year": 2030}, ["body", "year"]),
+        ({"year": 2032}, ["body", "year"]),
         ({"household": {"pets": 2}}, ["body", "household", "pets"]),
     ],
 )
@@ -114,7 +114,13 @@ def test_version_names_the_commit_mode_and_measures(client):
     found = client.get("/api/version").json()
     assert found["git_sha"] == "a" * 40
     assert found["mode"] == "published"
-    assert [y["year"] for y in found["years"]] == [2027, 2028]
+    assert [y["year"] for y in found["years"]] == [
+        2027,
+        2028,
+        2029,
+        2030,
+        2031,
+    ]
     assert [m["id"] for m in found["measures"]] == ["starter_basic_thresholds"]
     assert all(len(m["fingerprint"]) == 64 for m in found["measures"])
     assert len(found["forecast"]) == 64
