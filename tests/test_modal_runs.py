@@ -33,6 +33,7 @@ from scottish_budget import (
     fingerprint,
     modal_runner,
     national,
+    partials,
     pipeline,
 )
 from scottish_budget import modal_limits as limits
@@ -130,11 +131,15 @@ def send(tmp_path):
     return send
 
 
+# Kept, empty, in a folder of partials: not partials (``partials``).
+LOCK_FILES = {partials.WRITE_LOCK, partials.LAUNCH_LOCK}
+
+
 def files_under(folder: Path) -> list[str]:
     return sorted(
         p.relative_to(folder).as_posix()
         for p in folder.rglob("*")
-        if p.is_file()
+        if p.is_file() and p.name not in LOCK_FILES
     )
 
 
@@ -1425,19 +1430,18 @@ def test_a_containers_partial_is_a_local_runs_byte_for_byte(
     )
     events = [e for e in fake_modal.EVENTS if e[0] != "commit"]
     assert events[0] == ("start", limits.APP_NAME)
-    # Each file in a call of its own, so one that fails costs only its runs.
-    assert events[1:3] == [
-        ("remote", "prime_dataset", (["national file"],)),
-        ("remote", "prime_dataset", (["local-area file"],)),
-    ]
     assert events[-1] == ("stop", limits.APP_NAME)
-    assert said[1:5] == [
-        "Modal app: https://modal.com/id/ap-invented",
+    # Each file in a call of its own, so one that fails costs only its runs,
+    # and its runs start as soon as it is cached (in any order).
+    primed = [e[2] for e in events if e[1] == "prime_dataset"]
+    assert sorted(primed) == [(["local-area file"],), (["national file"],)]
+    assert said[1] == "Modal app: https://modal.com/id/ap-invented"
+    assert set(said[2:6]) == {
         "dataset cache: national file reused",
         "dataset cache: local-area file reused",
-        f"sent: national {SIGNED}, national {UNSIGNED}, package provisional, "
-        f"councils {SIGNED}, councils {UNSIGNED}",
-    ]
+        f"sent: national {SIGNED}, national {UNSIGNED}, package provisional",
+        f"sent: councils {SIGNED}, councils {UNSIGNED}",
+    }
 
 
 def test_a_container_returns_its_partials_path_and_bytes(
@@ -1594,19 +1598,17 @@ def test_a_cache_that_cannot_be_filled_starts_no_run(
     assert fake_modal.EVENTS[-1] == ("stop", limits.APP_NAME)
 
 
-def test_stopping_before_any_run_started_fails_every_run(
+def test_an_interrupt_while_the_cache_is_filled_fails_every_run(
     app, runs, monkeypatch, tmp_path
 ):
-    """Ctrl-C while the cache is filled: Modal swallows it."""
-
     def interrupt(files, cache):
         raise KeyboardInterrupt
 
     monkeypatch.setattr(dataset_cache, "ensure_cached", interrupt)
     report = modal_runner.run_on_modal(runs, tmp_path / "out", lambda line: 0)
-    assert set(report.failed.values()) == {
-        "ModalRunError: the Modal app stopped before any run started"
-    }
+    assert set(report.failed) == set(runs)
+    assert set(report.failed.values()) == {"KeyboardInterrupt"}
+    assert fake_modal.EVENTS[-1] == ("stop", limits.APP_NAME)
 
 
 # --- The dataset cache -----------------------------------------------------
@@ -1895,6 +1897,7 @@ def test_a_newer_council_partial_keeps_the_whole_set_out(runs, send):
     assert set(report.written) == set(runs) - councils_sent
 
 
+@pytest.mark.parametrize("null", [False, True])
 @pytest.mark.parametrize(
     "kind, key",
     [
@@ -1907,11 +1910,15 @@ def test_a_newer_council_partial_keeps_the_whole_set_out(runs, send):
     ],
 )
 def test_a_partial_without_a_table_combine_reads_is_refused(
-    kind, key, runs, send
+    kind, key, null, runs, send
 ):
+    """Missing, or not a list: ``combine`` would stop on either."""
     run = next(r for r in runs if r.kind == kind and r.id != SIGNED)
     partial = json.loads(invented(run))
-    del partial[key]
+    if null:
+        partial[key] = None
+    else:
+        del partial[key]
     answers = answers_for(runs)
     answers[kind, run.argument] = [
         (run.path, (json.dumps(partial, indent=2) + "\n").encode())
@@ -1922,34 +1929,64 @@ def test_a_partial_without_a_table_combine_reads_is_refused(
 
 
 def test_one_command_writes_partials_to_a_folder_at_a_time(tmp_path):
-    lock = tmp_path / modal_runner.LOCK_NAME
-    with modal_runner.launch_lock(tmp_path):
-        assert lock.read_text().split() == [str(os.getpid())]
-        with pytest.raises(ModalRunError, match="another modal-run"):
-            with modal_runner.launch_lock(tmp_path):
+    with partials.launch_lock(tmp_path):
+        with pytest.raises(partials.LaunchRunning, match="another modal-run"):
+            with partials.launch_lock(tmp_path):
                 pass
-        assert lock.exists()
-    assert not lock.exists()
+    # Nothing to clean up after a command that ended.
+    with partials.launch_lock(tmp_path):
+        pass
 
 
-def test_a_lock_whose_process_is_gone_is_taken_over(tmp_path):
-    gone = subprocess.Popen([sys.executable, "-c", ""])
-    gone.wait()
-    lock = tmp_path / modal_runner.LOCK_NAME
-    lock.write_text(f"{gone.pid}\n")
-    with modal_runner.launch_lock(tmp_path):
-        assert lock.read_text().split() == [str(os.getpid())]
-    assert not lock.exists()
+def test_a_command_that_was_killed_leaves_no_lock(tmp_path):
+    """The system releases it: no process id to check, no stale lock."""
+    code = (
+        "import os, sys; from scottish_budget.partials import launch_lock; "
+        "launch_lock(sys.argv[1]).__enter__(); os._exit(0)"
+    )
+    subprocess.run([sys.executable, "-c", code, str(tmp_path)], check=True)
+    with partials.launch_lock(tmp_path):
+        pass
 
 
 def test_the_command_refuses_to_start_while_another_writes(
     command, runs, send
 ):
-    send.out.mkdir(parents=True)
-    (send.out / modal_runner.LOCK_NAME).write_text(f"{os.getpid()}\n")
-    with pytest.raises(ModalRunError, match="another modal-run"):
-        command(answers_for(runs))
-    assert files_under(send.out) == [modal_runner.LOCK_NAME]
+    with partials.launch_lock(send.out):
+        with pytest.raises(partials.LaunchRunning, match="another modal-run"):
+            command(answers_for(runs))
+    assert files_under(send.out) == []
+
+
+def test_a_command_says_which_council_partials_are_missing(registry, send):
+    """A councils command for part of the measures leaves the rest to run,
+    which combine asks for too."""
+    runs = modal_runner.plan(councils=[SIGNED])
+    report, said = send(runs, answers_for(runs))
+    assert report.failed == {}
+    assert (
+        f"councils: no partial yet for {UNSIGNED}; combine needs one for "
+        "every scored measure, or `combine --no-councils`"
+    ) in said
+
+
+def test_a_local_run_that_finishes_late_keeps_the_newer_partial(
+    registry, engine_stubs, monkeypatch, tmp_path
+):
+    """A newer result (a Modal run's, say) that came in while a local run was
+    still going is kept, as the Modal runner keeps one."""
+    out = tmp_path / "partials"
+    out.mkdir()
+    stub = national.run_measure
+
+    def slow(m, data):
+        (out / f"{SIGNED}.json").write_bytes(b"newer")
+        return stub(m, data)
+
+    monkeypatch.setattr(national, "run_measure", slow)
+    with pytest.raises(partials.PartialKept, match="written by another run"):
+        pipeline.run_one(SIGNED, None, out)
+    assert (out / f"{SIGNED}.json").read_bytes() == b"newer"
 
 
 def test_a_file_that_cannot_be_cached_costs_only_its_runs(
@@ -1988,9 +2025,11 @@ def test_priming_reports_the_files_it_could_not_cache(repository, monkeypatch):
         def remote(kind, arguments):
             return iter(())
 
-        remote.unavailable = {
-            "local-area file": RunFailed("DatasetCacheError: gone")
-        }
+        def prime(name):
+            if name == "local-area file":
+                raise RunFailed("DatasetCacheError: gone")
+
+        remote.prime = prime
         yield remote
 
     with pytest.raises(ModalRunError, match="local-area file: .*gone"):

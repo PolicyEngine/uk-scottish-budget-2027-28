@@ -201,6 +201,7 @@ def _combine(args) -> int:
         out_dir=args.partial_dir or PARTIAL_DIR,
         with_households=not args.no_households,
         official=official,
+        with_councils=not args.no_councils,
     )
     path = write(results, args.out)
     write(receipt, path.with_name("receipt.json"))
@@ -367,6 +368,11 @@ def main(argv=None) -> int:
     com.add_argument("--provisional", action="store_true", help="G2 figures")
     com.add_argument("--no-households", action="store_true")
     com.add_argument(
+        "--no-councils",
+        action="store_true",
+        help="Leave the council partials out: a national-only file",
+    )
+    com.add_argument(
         "--official",
         type=Path,
         help=(
@@ -429,6 +435,7 @@ def main(argv=None) -> int:
     from scottish_budget.engine import DatasetMismatch, EngineMismatch
     from scottish_budget.modal_runner import ModalRunError
     from scottish_budget.outlook import OutlookError
+    from scottish_budget.partials import LaunchRunning, PartialKept
     from scottish_budget.pipeline import CombineError
     from scottish_budget.publication import PublicationError
     from scottish_budget.reconcile import ReconcileError
@@ -440,8 +447,10 @@ def main(argv=None) -> int:
         DatasetMismatch,
         EngineMismatch,
         FileNotFoundError,
+        LaunchRunning,
         ModalRunError,
         OutlookError,
+        PartialKept,
         PublicationError,
         ReconcileError,
     ) as error:

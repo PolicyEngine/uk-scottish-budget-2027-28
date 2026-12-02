@@ -829,6 +829,46 @@ def test_council_results_need_every_scored_measure(day):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
 
 
+def test_a_national_only_combine_leaves_the_council_partials_unread(day):
+    """``combine --no-councils``: an incomplete set of council partials, which
+    combine refuses, holds back nothing else."""
+    _write_council(day, _council_partial("scp_increase"))
+    results, receipt = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        with_households=False,
+        with_councils=False,
+    )
+    validate_results(results)
+    assert results["council_impact"] == []
+    assert results["meta"]["local_area_dataset"] is None
+    assert receipt["council_runs"]["measures"] == []
+    assert receipt["council_runs"]["without_council_results"] == [
+        "starter_basic_thresholds",
+        "scp_increase",
+    ]
+
+
+def test_combine_no_councils_from_the_command_line(day, repo, capsys):
+    from scottish_budget import cli
+
+    _write_council(day, _council_partial("scp_increase"))
+    out = repo / "site" / "results.json"
+    command = [
+        "combine",
+        "--provisional",
+        "--no-households",
+        "--partial-dir",
+        str(day),
+        "--out",
+        str(out),
+    ]
+    assert cli.main(command) == 1
+    assert "council run for every scored measure" in capsys.readouterr().err
+    assert cli.main([*command, "--no-councils"]) == 0
+    assert json.loads(out.read_text())["council_impact"] == []
+
+
 def test_the_final_file_shows_signed_off_measures_by_council_only(day):
     for measure_id in ("starter_basic_thresholds", "scp_increase"):
         _write_council(day, _council_partial(measure_id))
