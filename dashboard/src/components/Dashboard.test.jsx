@@ -110,12 +110,11 @@ describe("Dashboard", () => {
     expect(policiesPill().getAttribute("aria-label")).toContain(POLICIES_INACTIVE);
   });
 
-  it("lists every example household with a change column and a placeholder stamp", () => {
+  it("gives every example household a card with a placeholder stamp", () => {
     open("?tab=household");
-    const table = screen.getByTestId("household-table");
-    expect(table.querySelectorAll("tbody tr")).toHaveLength(results.households.length);
-    expect(within(table).getByText("Change")).toBeTruthy();
-    expect(within(table).getAllByText("Placeholder").length).toBe(results.households.length * 5);
+    const cards = screen.getAllByTestId("household-card");
+    expect(cards).toHaveLength(results.households.length);
+    for (const card of cards) expect(within(card).getByText("Placeholder")).toBeTruthy();
   });
 
   it("says plainly where this analysis has no figures, never drawing an empty chart", () => {

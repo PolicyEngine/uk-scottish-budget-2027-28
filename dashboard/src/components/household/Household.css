@@ -1,11 +1,11 @@
 /* The Household calculator's look: the Autumn Budget 2026 dashboard's
    components/HouseholdCalculator.css (PolicyEngine/uk-autumn-budget-
-   dashboard-2026), the parts this view uses: the cards, the "Enter your own
-   household" banner, the form and its numbered steps, the fields and the
-   Calculate button. Left out: the folded strip of chips, the cards' year
-   bars, position strip and measure tags, and the old More details block.
-   Scottish additions (the form as a preview, the result tiles, the table
-   of every example) are at the end. Colours are tokens only. */
+   dashboard-2026), the parts this view uses: the cards and the strip of
+   chips they fold into, the "Enter your own household" banner, the form
+   and its numbered steps, the fields and the Calculate button. Left out:
+   the cards' shimmer while figures are calculated (the file holds every
+   figure) and the old More details block. Scottish additions (the form as
+   a preview, the result tiles) are at the end. Colours are tokens only. */
 
 .household-calculator {
   width: 100%;
@@ -351,10 +351,8 @@
   margin-left: auto;
 }
 
-/* The examples: a row of cards above the form, as the student loan
-   calculator's scenario cards; the chosen one teal */
-/* The eight cards: "Your household", then the seven examples. One grid,
-   four across on a wide screen, two on a tablet, one a row on a phone */
+/* "Your household", then the examples, above the form. One grid, four
+   across on a wide screen, two on a tablet, one a row on a phone */
 .household-cards {
   margin-bottom: 24px;
 }
@@ -373,16 +371,226 @@
   margin: 0;
 }
 
+/* Once a household is chosen: the grid folds away and a strip of chips
+   takes its place (and back with "Show all households"). Each fold
+   animates its height (0fr to 1fr), opacity and a small slide */
+.household-cards-fold,
+.household-strip-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-6px);
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.28s;
+}
+
+.household-cards-fold.is-open,
+.household-strip-fold.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease 0.06s,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+
+.household-cards-fold-inner,
+.household-strip-fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Room for the cards' and chips' shadows and focus rings inside the fold */
+.household-cards-fold-inner {
+  padding: 4px 3px 3px;
+  margin: 0 -3px -3px;
+}
+
+.household-strip-fold-inner {
+  padding: 10px 3px 3px;
+  margin: 0 -3px -3px;
+}
+
+.household-cards.is-folded .household-cards-head {
+  margin-bottom: 6px;
+}
+
+/* The chips: the cards in the same order and grid they fold from, each the
+   same width and height (four across; two across on a tablet or phone);
+   one listbox, Your household first */
+.household-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1023px) {
+  .household-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A chip: icon, short name (cut with an ellipsis if long; the full name
+   on hover), its figure at the right. The dashboard's selectable-row box
+   (the form's choice tiles, the Calculate button): --pe-radius-md, the card
+   border and the small shadow, 40px high like the button above it */
+.household-chip {
+  --card-accent: var(--pe-teal-600);
+  --card-ink: color-mix(in oklab, var(--card-accent) 50%, var(--pe-gray-900));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px 0 7px;
+  font-size: var(--fs-caption);
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--pe-gray-700);
+  background: var(--pe-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--pe-radius-md);
+  box-shadow: var(--pe-shadow-sm);
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+/* In one after another as the strip opens */
+.household-strip-fold.is-open .household-chip {
+  animation: household-chip-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+
+@keyframes household-chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.household-chip:hover {
+  border-color: color-mix(in srgb, var(--card-accent) 45%, var(--card-border));
+}
+
+/* Your household keeps its card's tint and its place: the width of the
+   grid, above the examples */
+.household-chip.is-yours {
+  grid-column: 1 / -1;
+  font: inherit;
+  font-size: var(--fs-caption);
+  background: linear-gradient(100deg, var(--pe-teal-50), var(--pe-surface) 75%);
+  border-color: var(--pe-teal-200);
+}
+
+.household-chip-hint {
+  font-weight: 500;
+  color: var(--pe-teal-700);
+}
+
+.household-chip:focus-visible {
+  outline: 2px solid var(--pe-teal-600);
+  outline-offset: 2px;
+}
+
+.household-chip[aria-selected="true"] {
+  color: var(--pe-gray-900);
+  background: color-mix(in srgb, var(--card-accent) 10%, var(--pe-surface));
+  border-color: var(--card-accent);
+  box-shadow:
+    0 0 0 1px var(--card-accent),
+    var(--pe-shadow-sm);
+}
+
+.household-chip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--card-ink);
+  background: color-mix(in srgb, var(--card-accent) 18%, var(--pe-surface));
+  border-radius: 50%;
+}
+
+.household-chip[aria-selected="true"] .household-chip-icon {
+  color: var(--pe-surface);
+  background: var(--card-ink);
+}
+
+.household-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.household-chip-figure {
+  justify-self: end;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.household-chip-figure.is-gain {
+  color: var(--c-gain-text);
+}
+
+.household-chip-figure.is-loss {
+  color: var(--c-loss-text);
+}
+
+.household-chip-figure.is-none {
+  color: var(--pe-gray-500);
+}
+
+/* A phone: still two across, a little tighter, so every chip shows at
+   once */
+@media (max-width: 599px) {
+  .household-strip {
+    gap: 6px;
+  }
+
+  .household-chip {
+    gap: 6px;
+    height: 36px;
+    padding: 0 10px 0 5px;
+  }
+
+  .household-chip-icon {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* The cards' rows are the grid's own (subgrid), so that each lines up
+   across the cards beside it when a name or the chips take another line,
+   as AB's fixed rows do; the gap between rows of cards is the cards' own */
 .household-cards-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  column-gap: 14px;
+  margin-bottom: -14px;
 }
 
-/* A card: the same six rows on every card, each a fixed height, so all
-   eight are exactly the same size: icon, name (two lines), result, where
-   it mainly comes from (one line), who they are (two lines), and the
-   measure it is for at the foot */
+/* A card: the same six rows on every card, so all beside each other are
+   exactly the same size: icon, name (two lines), result, where they sit
+   (one line), who they are (two lines), and the measures that change them
+   at the foot */
 .household-card {
   --card-accent: var(--pe-teal-600);
   --card-tint: color-mix(in srgb, var(--card-accent) 10%, var(--pe-surface));
@@ -391,7 +599,9 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-row: span 6;
   grid-template-rows: auto auto auto auto auto 1fr;
+  grid-template-rows: subgrid;
   grid-template-areas:
     "icon"
     "name"
@@ -401,7 +611,7 @@
     "tag";
   align-items: start;
   min-width: 0;
-  height: 100%;
+  margin-bottom: 14px;
   padding: 20px 20px 18px;
   font-family: inherit;
   text-align: left;
@@ -525,14 +735,12 @@
   }
 }
 
-/* Two lines, always: a one-line name keeps the second line's room */
+/* Two lines, always: a one-line name keeps the second line's room. A
+   longer one takes a third (AB's are shorter), as the description below
+   may: the rows line up, so nothing is cut */
 .household-card-name {
   grid-area: name;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  display: block;
   min-height: calc(2 * var(--card-line));
   font-size: 1.05rem;
   font-weight: 600;
@@ -590,21 +798,130 @@
   color: var(--pe-gray-500);
 }
 
-/* No precomputed figure: a dashed pill says when it comes */
-.household-card-pending {
-  margin-bottom: 4px;
-  padding: 3px 10px;
-  font-size: var(--fs-micro);
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--pe-gray-500);
-  border: 1px dashed var(--pe-gray-300);
-  border-radius: 999px;
+/* Beside the bars on a narrow card, "a year" goes under a long figure
+   rather than push the bars out of the card */
+.household-card-result .household-card-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 5px;
 }
 
-/* Where most of the change comes from, when not the card's own measure */
-/* Where the example sits in the UK income distribution: a strip with a
-   dot, and its percentile */
+.household-card-result .household-card-figure-unit {
+  line-height: 20px;
+}
+
+/* Above the card's stretched button, so that their tips open on hover; the
+   card takes the clicks on them (HouseholdCards.jsx) */
+.household-card-result .household-card-figure,
+.household-card-tags {
+  position: relative;
+  z-index: 1;
+}
+
+/* The year bars: a bar for each year about a zero line, the first and
+   last years under them; above the card's button, so hovering, tapping or
+   focusing them shows a year's figure instead of choosing the card */
+.household-card-spark {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  margin-bottom: 2px;
+  padding: 3px 4px 2px;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.household-card-spark:focus-visible {
+  outline: 2px solid var(--pe-teal-600);
+  outline-offset: 1px;
+}
+
+.household-card-spark svg {
+  display: block;
+  overflow: visible;
+}
+
+.household-card-spark rect {
+  opacity: 0.35;
+  transition: opacity 0.15s ease;
+}
+
+.household-card-spark rect.is-current {
+  opacity: 1;
+}
+
+.household-card-spark .is-gain {
+  fill: var(--c-gain);
+}
+
+.household-card-spark .is-loss {
+  fill: var(--c-loss);
+}
+
+.household-card-spark .is-none {
+  fill: var(--c-no-change);
+}
+
+.household-card-spark rect.household-card-spark-hit {
+  fill: transparent;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.household-card-spark-zero {
+  stroke: var(--c-zero-line);
+  stroke-width: 1;
+  opacity: 0.45;
+  shape-rendering: crispEdges;
+}
+
+.household-card-spark-years {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-tick);
+}
+
+/* The figure for the year hovered, tapped or reached by the keys */
+.household-card-spark-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 4px 8px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  background: var(--c-surface);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  box-shadow: var(--pe-shadow-md);
+  opacity: 0;
+  transform: translateY(3px);
+  pointer-events: none;
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+
+.household-card-spark-tip.is-shown {
+  opacity: 1;
+  transform: none;
+}
+
+/* Where the example sits among people in Scotland by income: a strip with
+   a dot, and its percentile */
 .household-card-position-row {
   grid-area: position;
   display: flex;
@@ -613,18 +930,124 @@
   margin-top: 4px;
 }
 
+.household-card-position {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pe-gray-600);
+}
+
+.household-card-position-track {
+  position: relative;
+  width: 64px;
+  height: 4px;
+}
+
+/* Lower incomes to higher, in the income groups' ramp, faint */
+.household-card-position-track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--income-ramp-1), var(--income-ramp-4), var(--income-ramp-7));
+  border-radius: 999px;
+  opacity: 0.5;
+}
+
+.household-card-position-dot {
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--c-net);
+  border: 2px solid var(--pe-surface);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
 .household-card-description {
   grid-area: description;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  display: block;
   min-height: calc(2 * 1.45em);
   margin-top: 8px;
   font-size: var(--fs-small);
   line-height: 1.45;
   color: var(--pe-gray-500);
+}
+
+/* The measures that change them, pinned to the foot, each with its own
+   part; two chips wrap to a second line rather than cut a name short. One
+   chip's line is kept when there is none */
+.household-card-tags {
+  grid-area: tag;
+  align-self: end;
+  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  min-height: calc(1.4 * var(--fs-micro) + 8px);
+  margin-top: 16px;
+}
+
+/* The registry's names are longer than AB's short ones, so a name wraps
+   inside its chip, beside its part */
+.household-card-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px 4px 9px;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.4;
+  /* The chip's measure's colour, else the card's */
+  --chip-accent-fallback: var(--card-accent);
+  color: color-mix(in oklab, var(--chip-accent, var(--chip-accent-fallback)) 50%, var(--pe-gray-900));
+  background: color-mix(in srgb, var(--chip-accent, var(--chip-accent-fallback)) 10%, var(--pe-surface));
+  border-radius: 12px;
+}
+
+.household-card-tag-name {
+  min-width: 0;
+}
+
+/* A measure not yet in force that year ("from 2030-31"), or none: muted */
+.household-card-tag.is-later {
+  color: var(--pe-gray-500);
+  background: var(--pe-gray-50);
+}
+
+.household-card-tag.is-later .household-card-dot {
+  background: var(--pe-gray-300);
+}
+
+/* "from" over its year, to leave a long name room */
+.household-card-tag.is-later .household-card-tag-part {
+  flex: 0 1 auto;
+}
+
+.household-card-tag-part {
+  flex: none;
+  padding-left: 7px;
+  font-variant-numeric: tabular-nums;
+  border-left: 1px solid color-mix(in srgb, var(--chip-accent, var(--card-accent)) 35%, transparent);
+}
+
+.household-card.is-selected .household-card-tag {
+  background: var(--pe-surface);
+}
+
+.household-card-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--chip-accent, var(--card-accent));
+  border-radius: 50%;
 }
 
 /* "Your household": above the examples, the width of the grid, in solid
@@ -809,12 +1232,6 @@
   .household-card-spark rect {
     transition: none;
   }
-
-  .household-card-shimmer-figure,
-  .household-card-shimmer-bars,
-  .household-card-spark rect.is-pending {
-    animation: none;
-  }
 }
 
 /* A tablet or phone: the words beside the house, the call to action the
@@ -886,9 +1303,11 @@
   .household-cards-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+    margin-bottom: 0;
   }
 
   .household-card {
+    grid-row: auto;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
@@ -898,6 +1317,7 @@
       "icon description"
       "icon tag";
     column-gap: 14px;
+    margin-bottom: 0;
     padding: 16px;
   }
 
@@ -908,9 +1328,6 @@
   }
 
   .household-card-name {
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    min-height: var(--card-line);
     font-size: 1rem;
   }
 
@@ -1348,6 +1765,63 @@
   scroll-margin-top: calc(var(--sticky-offset, 120px) + 16px);
 }
 
+/* While Calculate runs the result is one short panel, often near the
+   page's end: room under it for the page to scroll it up to the bars */
+.household-results[aria-busy="true"] {
+  min-height: 70vh;
+}
+
+/* "Show all households" / "Show fewer", at the end of the heading row: a
+   filled teal secondary button, plain to see. The chips' box: the same
+   radius, height and small shadow, its right edge the list's */
+.household-cards-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  margin: 0 0 0 auto;
+  padding: 0 14px 0 11px;
+  font: inherit;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--pe-teal-700);
+  background: var(--pe-teal-50);
+  border: 1px solid var(--pe-teal-300);
+  border-radius: var(--pe-radius-md);
+  box-shadow: var(--pe-shadow-sm);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.household-cards-back:hover {
+  background: var(--pe-teal-100);
+  border-color: var(--pe-teal-600);
+}
+
+.household-cards-back:focus-visible {
+  outline: 2px solid var(--pe-teal-600);
+  outline-offset: 2px;
+}
+
+/* A phone: the heading keeps its width, the button goes under it, at the
+   list's right edge, as tall as the chips */
+@media (max-width: 599px) {
+  .household-cards-head {
+    flex-wrap: wrap;
+  }
+
+  .household-cards-back {
+    height: 36px;
+  }
+
+  .household-cards-head .section-heading {
+    flex: 1 1 100%;
+  }
+}
+
 /* ---------- The form, consolidated ---------- */
 
 /* Amounts: one box of £, the number and its unit; no steppers */
@@ -1694,11 +2168,17 @@
    cards' names likewise */
 @media (max-width: 599px) {
   .household-chip {
+    grid-template-columns: auto minmax(0, 1fr) min-content;
     height: auto;
     min-height: 44px;
     padding-top: 4px;
     padding-bottom: 4px;
     white-space: normal;
+  }
+
+  /* "No" over "change", to leave the name room; an amount stays on a line */
+  .household-chip-figure:not(.is-none) {
+    white-space: nowrap;
   }
 
   .household-chip-name {
@@ -1710,8 +2190,6 @@
   }
 
   .household-card-name {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     min-height: 0;
   }
 }
@@ -1929,11 +2407,6 @@
 /* The cards under the result card, 20px apart as every card row is */
 .household-results .single-year-result + .report-section {
   margin-top: 20px;
-}
-
-/* Every example in one table, under the cards and any result */
-.household-layout:not(:empty) + .household-table-section {
-  margin-top: 48px;
 }
 
 .household-table-scroll {
