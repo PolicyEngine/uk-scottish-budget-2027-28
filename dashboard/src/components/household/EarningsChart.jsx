@@ -26,7 +26,7 @@ import ChartTooltip from "../ChartTooltip";
 import SeriesToggle from "../SeriesToggle";
 import TitleIcon from "../TitleIcon";
 import ControlBar from "../ControlBar";
-import { CHART_VIEWS } from "./chartViews";
+import { CHART_VIEWS, HOUSEHOLD_SOURCE } from "./chartViews";
 import { layerLegendItems, layerRows, layersInUse, stackLayers } from "./netIncomeParts";
 import { SWEEP_COMPONENTS, hiddenParts, sweepChips } from "./sweepComponents";
 
@@ -52,9 +52,6 @@ export const CHANGE_LEGEND_ITEMS = [
   { label: "Lower net income", color: LOSS_COLOUR },
 ];
 const X_LABEL = "Employment income";
-
-/** Where both charts' CSVs come from. */
-export const HOUSEHOLD_SOURCE = "PolicyEngine UK household calculation, Scottish Budget 2027-28 dashboard";
 
 /** "£50k", "−£2.5k", "£500": an axis tick. */
 export function poundsShort(value) {

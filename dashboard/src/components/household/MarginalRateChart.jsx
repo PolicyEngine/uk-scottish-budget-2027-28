@@ -22,12 +22,12 @@ import { MINUS, marginalRates, marginalRateSentence, money, rateAt } from "./sin
 import ChartDownloadMenu from "../ChartDownloadMenu";
 import ChartTooltip from "../ChartTooltip";
 import SeriesToggle from "../SeriesToggle";
-import { AFTER_COLOUR, BEFORE_COLOUR, HOUSEHOLD_SOURCE, LEGEND_ITEMS, RowLegend, earningsChartHeight, exportItem, poundsShort } from "./EarningsChart";
+import { AFTER_COLOUR, BEFORE_COLOUR, LEGEND_ITEMS, RowLegend, earningsChartHeight, exportItem, poundsShort } from "./EarningsChart";
 import { breakdownRows, describeParts, drawnKey, partsInUse, rateAxis, stepAt } from "./marginalRateParts";
 import { SWEEP_COMPONENTS, hiddenParts, sweepChips } from "./sweepComponents";
 import TitleIcon from "../TitleIcon";
 import ControlBar from "../ControlBar";
-import { CHART_VIEWS } from "./chartViews";
+import { CHART_VIEWS, HOUSEHOLD_SOURCE } from "./chartViews";
 
 /** "28%", "−20%". */
 const pct = (value) => {

@@ -11,3 +11,6 @@ export const CHART_VIEWS = [
   { value: "both", label: "Both", title: "Under current law and with the policies" },
   { value: "change", label: "Change", title: "The change the policies make" },
 ];
+
+/** Where the household cards' CSVs come from. */
+export const HOUSEHOLD_SOURCE = "PolicyEngine UK household calculation, Scottish Budget 2027-28 dashboard";
