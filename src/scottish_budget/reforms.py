@@ -87,6 +87,12 @@ def freeze_2027() -> dict:
     return council_tax_growth_change("scotland", 2027, 0.0)
 
 
+def cap_2027() -> dict:
+    """Scottish council tax bills up 5% in cash terms in 2027-28 (a cap
+    that every council is assumed to reach)."""
+    return council_tax_growth_change("scotland", 2027, 0.05)
+
+
 @dataclass(frozen=True)
 class Measure:
     reform: Reform
@@ -194,6 +200,46 @@ MEASURES: tuple[Measure, ...] = (
     ),
     Measure(
         reform=Reform(
+            id="starter_basic_thresholds_frozen",
+            name="Starter and basic rate thresholds frozen",
+            description=(
+                "Top of the starter band held at £16,537 and top of the "
+                "basic band at £29,526, their 2026-27 levels, to 2030-31; "
+                "in 2031-32 both rise with the personal allowance."
+            ),
+            parameter_changes={
+                **threshold_change(f"{SCOT_RATES}[1].threshold", _flat(3_967)),
+                **threshold_change(
+                    f"{SCOT_RATES}[2].threshold", _flat(16_956)
+                ),
+            },
+        ),
+        route="dashboard-param",
+        cause="parameter",
+        likelihood="low",
+        topic="income_tax",
+        basis_note=(
+            "Measured against thresholds uprated by CPI on the October 2026 "
+            "forecast."
+        ),
+        internal_note=(
+            "The alternative to starter_basic_thresholds (raised): keep "
+            "one of the two at G1, never both, as they set the same paths. "
+            "2026-27 values above the personal allowance on 2.179.2 "
+            "(3,967 / 16,956); the baseline is 4,103 / 17,536 in 2027-28. "
+            "A freeze for 2027-28 only needs each later year's value (the "
+            "frozen level uprated by CPI), or it is scored as frozen to "
+            "2031-32. A cash freeze through 2031-32 takes the allowance "
+            "rise off the 2031 values (3,707 / 16,696 with the allowance "
+            "at 12,830). Sources: FAI 27 Nov and 1 Dec 2026 (the open "
+            "question is the starter and basic thresholds); Scottish Daily "
+            "Express 2 Dec 2026 (a 'stealth' threshold change)."
+        ),
+        issues=(1,),
+        placeholder_sign=1,
+    ),
+    Measure(
+        reform=Reform(
             id="upper_thresholds_frozen",
             name="Higher, advanced and top thresholds frozen",
             description=(
@@ -216,6 +262,49 @@ MEASURES: tuple[Measure, ...] = (
         origin="scottish_budget_2026_27",
         calculator=False,
         placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="upper_thresholds_freeze_extended",
+            name="Higher and advanced thresholds frozen for longer",
+            description=(
+                "The higher and advanced rate thresholds stay at £43,662 and "
+                "£75,000 beyond 2028-29, to 2030-31; in 2031-32 both rise "
+                "with the personal allowance."
+            ),
+            parameter_changes={
+                **threshold_change(
+                    f"{SCOT_RATES}[3].threshold", _flat(31_092)
+                ),
+                **threshold_change(
+                    f"{SCOT_RATES}[4].threshold", _flat(62_430)
+                ),
+            },
+        ),
+        route="dashboard-param",
+        cause="parameter",
+        likelihood="medium",
+        topic="income_tax",
+        basis_note=(
+            "The freeze to 2028-29 is already current law, so the measure "
+            "changes tax from 2029-30 only."
+        ),
+        internal_note=(
+            "Extends the baseline row upper_thresholds_frozen, which the "
+            "release holds to 2028 (31,092 / 62,430 above the allowance; "
+            "uprated from 2029: 31,745 / 63,741 in 2029-30). 2027 and 2028 "
+            "values equal the baseline, so first_year=2029. The release "
+            "also uprates the top threshold ([5], 125,140, not above the "
+            "allowance) from 2029: add it if the statement freezes it too. "
+            "A freeze that ends before 2031-32 needs each later year's "
+            "value (the frozen level uprated by CPI). Lowering a threshold "
+            "is the same paths with lower values. Sources: IFS's David "
+            "Phillips, reported by the Scottish Daily Express 2 Dec 2026 "
+            "(the manifesto leaves freezing or lowering the higher or "
+            "advanced threshold open); FAI 27 Nov 2026."
+        ),
+        placeholder_sign=1,
+        first_year=2029,
     ),
     Measure(
         reform=Reform(
@@ -261,7 +350,7 @@ MEASURES: tuple[Measure, ...] = (
             id="scottish_property_income_rates",
             name="Scottish property income rates",
             description=(
-                "Rates on property income set 2p above the main Scottish "
+                "Rates on property income set 4p above the main Scottish "
                 "rates from 2027-28."
             ),
             simulation_modifier=scottish_property_rates,
@@ -274,7 +363,15 @@ MEASURES: tuple[Measure, ...] = (
         internal_note=(
             "No Scottish property rate parameter on any release (issue #2): "
             "measures/scottish_property_rates.py adds a uniform add-on to "
-            "property_income_tax for Scottish taxpayers."
+            "property_income_tax for Scottish taxpayers. Placeholder +4p "
+            "(add_on=0.04, the module default): the rest of the UK pays "
+            "24/44/49 on property income from April 2027, 4p above its "
+            "main rates (inferred from those rates, not from a forecast). "
+            "Alternatives: +2p (add_on=0.02, the earlier placeholder) or "
+            "0 (no change: delete the entry, or record a restatement on "
+            "the ledger). Set it with functools.partial in this entry or "
+            "by changing the module default; a band-specific add-on needs "
+            "the modifier extended."
         ),
         issues=(2,),
         data_limits=("thin_scottish_property_income",),
@@ -379,6 +476,42 @@ MEASURES: tuple[Measure, ...] = (
         issues=(4,),
         data_limits=("council_tax_is_an_input",),
         placeholder_sign=-1,
+    ),
+    Measure(
+        reform=Reform(
+            id="council_tax_cap",
+            name="Council tax rises capped",
+            description=(
+                "Council tax bills rise by no more than 5% in 2027-28; "
+                "every council is assumed to raise them by the full 5%."
+            ),
+            parameter_changes_factory=cap_2027,
+        ),
+        route="dashboard-structural",
+        cause="data_calibration",
+        likelihood="low",
+        topic="council_tax",
+        basis_note=(
+            "Measured against the OBR's forecast growth in Scottish council "
+            "tax receipts, 3.86% in 2027-28: about 3.7% on each bill, as "
+            "the number of homes grows too."
+        ),
+        internal_note=(
+            "The alternative to council_tax_freeze: keep one at G1, never "
+            "both (same path). Scored as every council rising to the cap "
+            "(g from council_tax_growth_change, as the freeze). The "
+            "baseline g is 3.86% for 2027-28 (bills about 3.73% with "
+            "weight growth 0.13%), so a cap above it, like this 5% "
+            "placeholder, RAISES bills against the baseline (a yield, "
+            "placeholder_sign +1); only a cap below about 3.7% is a "
+            "saving (then sign -1). If the statement sets a cap, change 0.05 in "
+            "cap_2027, the description and the sign. FAI (1 Dec 2026) "
+            "expects no explicit cap; last year's rise was 7.1% on "
+            "average Band D."
+        ),
+        issues=(4,),
+        data_limits=("council_tax_is_an_input",),
+        placeholder_sign=1,
     ),
     Measure(
         reform=Reform(

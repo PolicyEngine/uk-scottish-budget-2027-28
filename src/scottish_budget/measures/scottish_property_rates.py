@@ -14,13 +14,14 @@ Caveat (stated on the Method tab): Scottish property income rests on 666 to
 807 person rows, depending on the build, which come from far fewer survey
 households.
 
-PLACEHOLDER defaults: set from the statement on the day.
+PLACEHOLDER defaults: set from the statement on the day. +4p matches the
+rest of the UK (24/44/49 from April 2027, 4p above its main rates).
 """
 
 from scottish_budget.formula_tools import call_formula, replace_formula
 
 
-def scottish_property_rates(sim, add_on=0.02, start_year=2027):
+def scottish_property_rates(sim, add_on=0.04, start_year=2027):
     """Raise every Scottish rate on property income by ``add_on``."""
     if isinstance(add_on, (list, tuple, dict)):
         raise ValueError(
