@@ -171,12 +171,24 @@ def test_a_helper_called_only_inside_a_nested_function_is_read(monkeypatch):
     """The structural measures call ``formula_tools.call_formula`` only
     inside their nested ``formula``: changing it changes their fingerprint
     (Max's review of #36)."""
-    from scottish_budget.measures import young_parent_top_up as module
-    from scottish_budget.reforms import measure
+    import dataclasses
 
-    # young_parent_top_up is in both this registry and #40's, which drops
-    # the energy payment measure.
-    m = measure("young_parent_top_up")
+    from template_registry import TEMPLATE
+
+    from scottish_budget.measures import benefit_cap_mitigation as module
+    from scottish_budget.models import Reform
+
+    # A measure made here round the baseline's own modifier, which G1 never
+    # deletes: the statement's measures may all go on the day.
+    m = dataclasses.replace(
+        TEMPLATE[0],
+        reform=Reform(
+            id="made_for_this_test",
+            name="Made for this test",
+            description="A structural measure.",
+            simulation_modifier=module.benefit_cap_mitigation,
+        ),
+    )
     before = measure_fingerprint(m)
 
     def call_formula(variable, entity, period, parameters):

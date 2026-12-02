@@ -118,7 +118,11 @@ def test_committed_file_matches_the_generator():
     if not all(m.placeholder for m in MEASURES if not m.in_baseline):
         pytest.skip("registry filled at G1; combine writes the file")
     committed = json.loads(PUBLIC.read_text())
-    assert committed == json.loads(json.dumps(placeholder_results()))
+    assert committed == json.loads(json.dumps(placeholder_results())), (
+        "The registry and the committed placeholder file differ. Before "
+        "the day: run `make placeholder`. At G1: this passes once a kept "
+        "measure has placeholder=False."
+    )
 
 
 def test_committed_file_passes_validation():
@@ -313,7 +317,7 @@ def test_no_partials_names_the_folder_inside_the_repository():
     assert "partials_for_a_test_that_never_exist" in str(caught.value)
 
 
-def test_generate_refuses_a_measure_and_the_package_together(capsys):
+def test_generate_refuses_a_measure_and_the_package_together(capsys, template):
     from scottish_budget import cli
 
     code = cli.main(
