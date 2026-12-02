@@ -9,7 +9,7 @@ import { figureText } from "./household/householdFigures";
 import CouncilTaxBandsCard, { bandCsv, bandRows } from "./households/CouncilTaxBandsCard";
 import WinnersLosersCard from "./households/WinnersLosersCard";
 import { decileCsv, decilePoints } from "./households/decileData";
-import ChildPovertyCard from "./poverty/ChildPovertyCard";
+import PovertyRateCard from "./poverty/PovertyRateCard";
 import RukSharesCard from "./ruk/RukSharesCard";
 
 // happy-dom lays nothing out, so a ResponsiveContainer measures 0 wide and
@@ -64,7 +64,7 @@ describe("withheld figures", () => {
     const rows = [
       { year: 2027, group: "children", basis: "ahc", baseline_rate: null, reform_rate: null, change_count: null, survey_households: null, withheld: WITHHELD },
     ];
-    render(<ChildPovertyCard rows={rows} years={YEARS} year={YEAR} />);
+    render(<PovertyRateCard rows={rows} years={YEARS} year={YEAR} />);
     expect(within(screen.getByTestId("poverty-tiles")).getAllByText("withheld")).toHaveLength(3);
   });
 
@@ -74,7 +74,7 @@ describe("withheld figures", () => {
     render(<HeadlineTiles measures={MEASURES.displayable} year={YEAR} versus={versus} poverty={poverty} />);
     expect(screen.getByTestId("stat-tiles").textContent).toContain("Leaves out 1 withheld figure.");
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("withheld");
-    expect(screen.getByTestId("tile-child-poverty").textContent).toContain("withheld");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("withheld");
   });
 
   it("marks a withheld cost beside the official costing", () => {

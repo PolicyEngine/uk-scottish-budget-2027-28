@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../../test/templateResults.json";
 import LivingStandardsView from "../../views/LivingStandardsView";
 import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
-import { shortYearLabels } from "../poverty/ChildPovertyCard";
+import { shortYearLabels } from "../poverty/PovertyRateCard";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
 import { ONE_OR_ALL_NOTICE } from "../../utils/selectionRun";
 import GiniChangeCard, { GINI_FALLBACK } from "./GiniChangeCard";

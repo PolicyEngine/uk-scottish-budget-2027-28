@@ -1,4 +1,4 @@
-/* Which policies move child poverty (PolicyPovertyCard.jsx): one row per
+/* Which policies move poverty (PolicyPovertyCard.jsx): one row per
    policy, in the Autumn Budget dashboard's row style (its
    MeasuresPovertyCard.css): the policy's name, a track with its bar from
    zero, and a right-aligned value. All the policies together is the last

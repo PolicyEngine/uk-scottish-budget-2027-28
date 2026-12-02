@@ -16,7 +16,7 @@ export const PACKAGE_POLICIES = "Every measure together (one run of the whole pa
 
 /**
  * Around a card that shows the package run (winners and losers, council tax
- * bands, child poverty, Scotland against the rest of the UK): its downloads
+ * bands, poverty, Scotland against the rest of the UK): its downloads
  * say so, not the policies selected in the band, which it does not follow.
  */
 export function PackageDownloads({ children }) {
