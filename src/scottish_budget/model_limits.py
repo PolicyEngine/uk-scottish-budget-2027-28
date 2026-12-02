@@ -67,9 +67,8 @@ MODEL_LIMITS: tuple[ModelLimit, ...] = (
     ModelLimit(
         "no_scottish_payments",
         "No variable for ADP, Best Start, Child Winter Heating Payment, "
-        "Winter Heating Payment, a young parent top-up or DHP mitigation. "
-        "The top-up and the mitigation are worked round by modifiers in "
-        "measures/.",
+        "Winter Heating Payment or a young parent top-up. The top-up is "
+        "worked round by a modifier in measures/.",
         None,
         6,
     ),

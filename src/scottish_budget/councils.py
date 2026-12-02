@@ -1,5 +1,5 @@
 """Council results: the average change in household net income in each of
-Scotland's 32 councils, per measure, in both policy years.
+Scotland's 32 councils, per measure, in every policy year.
 
 They come from the Scottish rows of the local-area file the pinned
 policyengine.py release certifies (``engine.scottish_rows``, build

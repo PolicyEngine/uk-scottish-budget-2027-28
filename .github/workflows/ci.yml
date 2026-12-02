@@ -37,8 +37,11 @@ jobs:
   engine:
     name: Engine checks (household situations on the pinned release)
     runs-on: ubuntu-latest
-    # Its tests took 29 to 30 minutes on 2 December 2026, at a limit of 30
-    timeout-minutes: 45
+    # The checks took 23 to 30 minutes at the start of December 2026 (29 to
+    # 30 on 2 December), and a run on main was cancelled at the old
+    # 30-minute limit. This branch adds engine tests, so it keeps 60 where
+    # main set 45.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v8.1.0

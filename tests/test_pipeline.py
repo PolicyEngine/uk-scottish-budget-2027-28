@@ -21,8 +21,80 @@ def test_placeholder_file_is_flagged_everywhere(template):
     results = placeholder_results()
     assert results["meta"]["placeholder"] is True
     assert "placeholder" in results["meta"]["notice"].lower()
-    assert all(m["placeholder"] for m in results["measures"])
+    # Every measure but the baseline rows, which are decided and carry no
+    # figure.
+    for m in results["measures"]:
+        assert m["placeholder"] or m["in_baseline"], m["id"]
     assert not any(m["publish"] for m in results["measures"])
+
+
+def test_baseline_rows_name_their_origin_and_carry_no_figure():
+    from scottish_budget.reforms import ORIGINS
+
+    rows = placeholder_results()["measures"]
+    assert any(row["in_baseline"] for row in rows)
+    for row in rows:
+        if row["in_baseline"]:
+            assert row["origin_label"] == ORIGINS[row["origin"]], row["id"]
+            assert row["status"] == "ledger", row["id"]
+            assert row["budgetary_impact"] is None, row["id"]
+            assert row["placeholder"] is False, row["id"]
+        else:
+            assert row["origin"] is None and row["origin_label"] is None
+
+
+@pytest.mark.parametrize(
+    "run, module, heavy",
+    [
+        ("run_one", "scottish_budget.national", "run_measure"),
+        ("run_councils", "scottish_budget.councils", "run_council_measure"),
+    ],
+)
+def test_a_baseline_row_is_never_run(
+    template, tmp_path, monkeypatch, run, module, heavy
+):
+    """Not a placeholder, so G1 keeps it, but never a heavy run, national
+    or by council. The runs are stubbed: without the guard this fails at
+    once instead of starting a run on the data."""
+    import importlib
+
+    from scottish_budget import pipeline
+
+    def started(*args, **kwargs):
+        raise AssertionError(f"{run} started a run for a baseline row")
+
+    monkeypatch.setattr(importlib.import_module(module), heavy, started)
+    with pytest.raises(CombineError, match="decided before the statement"):
+        getattr(pipeline, run)("upper_thresholds_frozen", out_dir=tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_validation_refuses_a_baseline_row_without_origin_or_with_a_figure(
+    template,
+):
+    def problems_with(**changes):
+        results = placeholder_results()
+        rows = results["measures"]
+        baseline = next(m for m in rows if m["in_baseline"])
+        other = next(m for m in rows if not m["in_baseline"])
+        for key, value in changes.items():
+            row, field = key.split("__")
+            {"baseline": baseline, "other": other}[row][field] = value
+        with pytest.raises(PublicationError) as raised:
+            validate_results(results)
+        return str(raised.value)
+
+    assert "without a known origin" in problems_with(baseline__origin=None)
+    assert "origin_label is not" in problems_with(
+        baseline__origin_label="UK Budget 2025"
+    )
+    figure = [{"year": 2027, "value_bn": 0.0, "survey_households": "30+"}]
+    assert "a baseline row with a figure" in problems_with(
+        baseline__budgetary_impact=figure
+    )
+    assert "not in the baseline" in problems_with(
+        other__origin="uk_budget_2025"
+    )
 
 
 def test_every_registry_measure_is_in_the_file():
@@ -41,11 +113,16 @@ def test_committed_file_matches_the_generator():
     """dashboard/public/data/results.json is generated, never hand-edited.
 
     Only while the registry is the template: from G1 the integrator fills
-    the registry, and from G2 ``combine`` writes the file."""
-    if not all(m.placeholder for m in MEASURES):
+    the registry, and from G2 ``combine`` writes the file. Baseline rows
+    are never placeholders, so they do not end the template."""
+    if not all(m.placeholder for m in MEASURES if not m.in_baseline):
         pytest.skip("registry filled at G1; combine writes the file")
     committed = json.loads(PUBLIC.read_text())
-    assert committed == json.loads(json.dumps(placeholder_results()))
+    assert committed == json.loads(json.dumps(placeholder_results())), (
+        "The registry and the committed placeholder file differ. Before "
+        "the day: run `make placeholder`. At G1: this passes once a kept "
+        "measure has placeholder=False."
+    )
 
 
 def test_committed_file_passes_validation():
@@ -197,7 +274,8 @@ def test_validation_rejects_weights():
 def test_caveats_reach_the_file():
     """Each data limit that leaves a measure computable is a caveat on its
     row, which the Method tab states; a blocking limit is the reason
-    instead (review of #28 at db1be33)."""
+    instead (review of #28 at db1be33). After G1 the registry may hold no
+    row with a caveat, which is correct, so none is required here."""
     from scottish_budget.data_limits import data_limit
 
     rows = {m["id"]: m for m in placeholder_results()["measures"]}
@@ -208,7 +286,6 @@ def test_caveats_reach_the_file():
             if not data_limit(i).blocks
         ]
         assert rows[m.id]["caveats"] == expected, m.id
-    assert any(row["caveats"] for row in rows.values())
 
 
 def test_public_text_says_person_rows_not_survey_records():
@@ -240,7 +317,7 @@ def test_no_partials_names_the_folder_inside_the_repository():
     assert "partials_for_a_test_that_never_exist" in str(caught.value)
 
 
-def test_generate_refuses_a_measure_and_the_package_together(capsys):
+def test_generate_refuses_a_measure_and_the_package_together(capsys, template):
     from scottish_budget import cli
 
     code = cli.main(

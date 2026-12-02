@@ -375,6 +375,29 @@ def _walk_keys(obj, path="$"):
             yield from _walk_keys(value, f"{path}[{i}]")
 
 
+def baseline_problems(m: dict) -> list[str]:
+    """A row decided before the statement (``in_baseline``) is in every
+    simulation's baseline, so it names where it was decided (``origin``, a
+    key of ``reforms.ORIGINS``, with its ``origin_label``) and carries no
+    figure. A row the statement announces has no origin."""
+    from scottish_budget.reforms import ORIGINS
+
+    where = f"measure {m.get('id')}"
+    origin, label = m.get("origin"), m.get("origin_label")
+    if not m.get("in_baseline"):
+        if origin is not None or label is not None:
+            return [f"{where}: an origin on a row not in the baseline"]
+        return []
+    problems = []
+    if origin not in ORIGINS:
+        problems.append(f"{where}: baseline row without a known origin")
+    elif label != ORIGINS[origin]:
+        problems.append(f"{where}: origin_label is not {ORIGINS[origin]!r}")
+    if m.get("budgetary_impact") is not None:
+        problems.append(f"{where}: a baseline row with a figure")
+    return problems
+
+
 def validate_results(results: dict) -> None:
     """Raise PublicationError if results.json breaks the schema or rules."""
     problems = []
@@ -424,6 +447,7 @@ def validate_results(results: dict) -> None:
             problems.append(
                 f"measure {m['id']}: placeholder in a non-placeholder file"
             )
+        problems += baseline_problems(m)
     if meta.get("status") not in RESULT_STATUSES:
         problems.append(f"meta.status {meta.get('status')!r} unknown")
     if meta.get("status") == "provisional" and any(

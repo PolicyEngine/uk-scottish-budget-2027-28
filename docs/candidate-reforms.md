@@ -1,32 +1,52 @@
 # Candidate reforms
 
-Ranked by likelihood. Routes were written for policyengine-uk 2.151.0 (the bundle then; the repo now runs 2.179.2 with Microcosm build b891aa69, certified in policyengine 6.20.3) unless stated; every modifier named here also runs on 2.175.4, 2.177.7 and 2.179.2 (`pytest -m engine`). Every entry in `reforms.py` is a placeholder until the Budget is published.
+Only what the 3 December statement announces is a policy in the dashboard's dropdown; everything decided before it, Scottish or UK, is baseline (María Juaristi, 1 December 2026). So there are two tables: the statement's candidates, and the decisions already in the baseline.
+
+Routes were written for policyengine-uk 2.151.0 (the bundle then; the repo now runs 2.179.2 with Microcosm build b891aa69, certified in policyengine 6.20.3) unless stated; every modifier named here also runs on 2.175.4, 2.177.7 and 2.179.2 (`pytest -m engine`).
+
+## Candidates for the statement: dropdown policies only if announced
+
+Ranked by likelihood. Every entry in `reforms.py` is a placeholder until the Budget is published. Each has a value for every policy year, 2027-28 to 2031-32: a held threshold or rate keeps the same value, and an uprated amount rises each year with the forecast's September CPI, to the nearest 5p.
 
 | # | Measure | Likelihood | Plausible range | Route | Data or model need |
 |---|---|---|---|---|---|
 | 1 | Starter and basic thresholds raised | High | 0% to 7.4%; central case 3.5% on the full thresholds: £17,116 and £30,559 (encoded 4,546 and 17,989) | dashboard-param | Baselines differ by release (#1) |
-| 2 | Higher, advanced and top thresholds frozen | High (committed to 2028-29) | £43,662 / £75,000 / £125,140 | ledger (already in the baseline) | None |
-| 2b | New band before the 42% rate | Low | – | dashboard-structural | Bracket insert |
-| 3 | Rate changes | Low | ±1p on intermediate or higher | dashboard-param | Income tax base (#7) |
-| 4 | Scottish property income rates | Medium | 0 to +2p on each band, or deferred | dashboard-structural (`measures/scottish_property_rates.py`) | Uniform add-on only; thin records (#2) |
-| 5 | Scottish Child Payment | Medium | £29.20 at 3.5% CPI is in the baseline; an above-inflation rise is possible | dashboard-param | None |
-| 6 | Scottish Child Payment premium for under-ones | High (announced) | £40 a week | dashboard-param (contrib switch) | Start date (2027-04-01 in the parameter) |
-| 7 | £100 payment for Bands A to D | High | About 1.9m homes; possibly Band E or CTR recipients | dashboard-structural (`measures/energy_payment_scotland.py`) | Tax year to confirm (#3) |
-| 8 | Council tax freeze or cap | Medium | Freeze, a cap of 3–5%, or local discretion | dashboard-structural (`measures/council_tax_freeze.py`) | g = weight growth; gross base looks low (#4) |
-| 9 | Council tax Bands I and J | Medium (from April 2028) | Ratios to be set | not-computable | No Band J, no home over £2m (#5) |
-| 10 | Uprating of other Scottish benefits | High | 3.5% CPI; carer supplement possibly higher | dashboard-param where modelled | Supplement not uprated on 2.151.0 (#1) |
-| 10b | ADP changes | Low | – | not-computable | ADP carried as PIP (#6) |
-| 11 | Young parent top-up | Low | £0 to about £100 a month a family | dashboard-structural (`measures/young_parent_top_up.py`) | No variable; paid through SCP (#6) |
-| 12 | Benefit cap mitigation | Low | – | dashboard-structural (`measures/benefit_cap_mitigation.py`) | No DHP variable; full take-up assumed (#6) |
-| 13 | LBTT, including ADS | Low (review ongoing) | ADS 8% to 10%, or nil band raised | dashboard-param | Purchases are a seeded draw |
-| 14 | Air Departure Tax | Medium | Match UK APD | ledger | Not a household measure |
-| 15 | Non-domestic rates | Medium | Poundage frozen or CPI-linked | ledger | Business tax |
+| 2 | Scottish property income rates | Medium | 0 to +2p on each band, or deferred | dashboard-structural (`measures/scottish_property_rates.py`) | Uniform add-on only; thin records (#2) |
+| 3 | Air Departure Tax | Medium | Match UK APD | ledger | Not a household measure |
+| 4 | Non-domestic rates | Medium | Poundage frozen or CPI-linked | ledger | Business tax |
+| 5 | Rate changes | Low | ±1p on intermediate or higher | dashboard-param | Income tax base (#7) |
+| 5b | New band before the 42% rate | Low | – | dashboard-structural | Bracket insert |
+| 6 | Scottish Child Payment raised | Low | £29.20 at 3.5% CPI is in the baseline; a rise above inflation is possible | dashboard-param | The measure sets the under-one total too (a baby is paid it in place of the standard rate); the overlay stays as it is |
+| 7 | Scottish Carer Supplement raised | Low | £12.10 at 3.5% CPI is in the baseline (Scottish benefits are uprated by CPI) | dashboard-param | Supplement not uprated on 2.151.0 (#1) |
+| 8 | Council tax freeze or cap | Low | Freeze, a cap of 3–5%, or local discretion; no cap expected | dashboard-structural (`measures/council_tax_freeze.py`) | g = weight growth; gross base looks low (#4) |
+| 9 | Young parent top-up | Low | £0 to about £100 a month a family | dashboard-structural (`measures/young_parent_top_up.py`) | No variable; paid through SCP, on top of the baseline's under-one premium (#6) |
+| 10 | LBTT, including ADS | Low (review ongoing) | ADS 8% to 10%, or nil band raised | dashboard-param | Purchases are a seeded draw |
+| 11 | ADP changes | Low | – | not-computable | ADP carried as PIP (#6) |
 
 Spending measures (bus fares, breakfast clubs, childcare, housing, public sector pay) go in the ledger only.
 
+## Decided before the statement: baseline, not dropdown policies
+
+In every run (`docs/METHOD.md`, Baseline). Rows in `reforms.py` are ledger rows with `in_baseline=True` and their `origin`, never placeholders and never costed. A statement line that restates one is recorded on its row; a line that settles a baseline assumption (the premium's start date) edits the overlay; a change beyond the earlier decision, such as a higher premium or a standard rate above £29.20, becomes a measure.
+
+| Item | Decided (`origin`) | In the baseline | Registry row |
+|---|---|---|---|
+| Higher, advanced and top thresholds frozen at £43,662 / £75,000 / £125,140 to 2028-29 | Scottish Budget 2026-27 (`scottish_budget_2026_27`) | In the release | `upper_thresholds_frozen` |
+| Scottish Child Payment premium for children under one: £40 a week in total, from a date during 2027-28 | Scottish Budget 2026-27 (`scottish_budget_2026_27`) | Overlay (`CURRENT_POLICY`): £34.60 a week over 2027-28 (half a year on the SFC's timing), then £41.35, £42.15, £43.10 and £44.00 in 2028-29 to 2031-32 | `scp_under_one_premium` |
+| Benefit cap mitigation through Discretionary Housing Payments | Existing policy (`existing_policy`) | Overlay modifier (`current_policy_modifiers`): for families on Housing Benefit or on Universal Credit with an amount for rent, the cap reduction up to the rent, full take-up, from 2024-25 | `benefit_cap_mitigation` |
+| Savings income at 24%, 44% and 49% from April 2027, UK-wide | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `uk_savings_rates` |
+| Pension Tax Allowance, 2027-28 to 2029-30 | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `uk_pension_tax_allowance` |
+| Property income at 24%, 44% and 49% outside Scotland from April 2027 | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `ruk_property_rates` |
+| Two-child limit removed from Universal Credit from April 2026 | UK Budget 2025 (`uk_budget_2025`) | In the release | `uk_two_child_limit_removed` |
+| Scottish benefits uprated by September 2026 CPI (3.5%) | Existing policy (`existing_policy`) | In the release, on the overlay's CPI | `scp_uprating` (£29.20 a week in 2027-28) and `carer_supplement_uprating` (£12.10), the two a statement is likely to restate; the other benefits have no row |
+| Scottish council tax rises of 2025-26 and 2026-27 | Councils (outturn) | Overlay growth: average Band D outturn, then the OBR's 3.86% from 2027-28 | – |
+| £100 credit on council tax accounts (Bands A to D, and CTR recipients in E to H) | Announced 30 November 2026, paid in 2026-27 | Not modelled: before the Budget's years (incomes shown for 2026-27, as in the outlook, exclude it). `measures/energy_payment_scotland.py` is kept in case it falls in 2027-28 (then it joins the overlay, with a CTR route) | – |
+| Council tax Bands I and J, from April 2028 | Scottish Budget 2026-27; Bill introduced 18 November 2026 | Not modelled: no Band J, no home over £2m (#5) | – |
+| Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Foods, Young Carer Grant, Job Start Payment, Carer Additional Person Payment | Existing payments | Not modelled: no variables (#6) | – |
+
 ## Official figures to reconcile against
 
-- Scottish Fiscal Commission, Scotland's Economic and Fiscal Forecasts (Budget day): policy costings, income tax by band, social security by payment. January 2026 edition: Scottish income tax £22,828m in 2027-28; income tax policy costings −£50m (2026-27), +£72m (2027-28); under-one premium £3m (2027-28) and £7m a year from 2028-29.
+- Scottish Fiscal Commission, Scotland's Economic and Fiscal Forecasts (Budget day): policy costings, income tax by band, social security by payment. January 2026 edition: Scottish income tax £22,828m in 2027-28; income tax policy costings −£50m (2026-27), +£72m (2027-28); under-one premium £3.5m (2027-28) and about £7m a year from 2028-29 (now in the baseline, so not reconciled).
 - Scottish Government tax ready reckoners 2026-27 (include behaviour): +1p starter £110m, basic £258m, intermediate £154m, higher £101m, advanced £25m, top £4m; higher threshold +£1,000 −£141m.
 - Scottish Government distributional analysis of the Budget.
 - HMRC Scottish income tax outturn 2024-25.

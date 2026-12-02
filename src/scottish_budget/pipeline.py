@@ -164,6 +164,10 @@ def _measure_row(m: Measure) -> dict:
         "topic": m.topic,
         "likelihood": m.likelihood,
         "in_baseline": m.in_baseline,
+        # Where a baseline row was decided: a key of reforms.ORIGINS and
+        # its public label; null for the statement's own measures.
+        "origin": m.origin,
+        "origin_label": m.origin_label,
         "calculator": m.calculator,
         "issues": list(m.issues),
         "status": status,
@@ -322,6 +326,11 @@ def run_one(measure_id: str, dataset_path=None, out_dir=PARTIAL_DIR) -> Path:
     from scottish_budget.national import run_measure
 
     m = measure(measure_id)
+    if m.in_baseline:
+        raise CombineError(
+            f"{measure_id} was decided before the statement: it is in every "
+            "run's baseline, so it is recorded, never run or costed."
+        )
     if m.placeholder:
         raise CombineError(
             f"{measure_id} is still a placeholder: set its values from the "
@@ -425,6 +434,11 @@ def run_councils(measure_id: str, out_dir=PARTIAL_DIR) -> Path:
     from scottish_budget.councils import run_council_measure
 
     m = measure(measure_id)
+    if m.in_baseline:
+        raise CombineError(
+            f"{measure_id} was decided before the statement: it is in every "
+            "run's baseline, so it is recorded, never run or costed."
+        )
     if m.placeholder:
         raise CombineError(
             f"{measure_id} is still a placeholder: set its values from the "

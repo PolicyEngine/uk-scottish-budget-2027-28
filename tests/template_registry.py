@@ -11,7 +11,10 @@ integrator's edits.
 
 The entries are copied from the template as committed on 26 November 2026:
 one parameter measure of each sign convention, a trap row, a structural
-modifier and a not-computable line.
+modifier and a not-computable line. The trap row is a baseline row as
+those became on 1 December 2026: it names its origin and is not a
+placeholder, so G1 and ``combine`` keep it. ``TEMPLATE_IDS`` lists the
+template's ids as of 1 December 2026.
 """
 
 from scottish_budget.measure_templates import threshold_change
@@ -42,9 +45,7 @@ TEMPLATE_IDS = (
     "scottish_property_income_rates",
     "scp_increase",
     "scp_under_one_premium",
-    "energy_payment_bands_a_d",
     "council_tax_freeze",
-    "council_tax_bands_i_j",
     "carer_supplement_increase",
     "adp_changes",
     "young_parent_top_up",
@@ -52,6 +53,10 @@ TEMPLATE_IDS = (
     "lbtt_ads_increase",
     "air_departure_tax",
     "non_domestic_rates",
+    "uk_savings_rates",
+    "uk_pension_tax_allowance",
+    "ruk_property_rates",
+    "uk_two_child_limit_removed",
 )
 
 TEMPLATE: tuple[Measure, ...] = (
@@ -98,7 +103,9 @@ TEMPLATE: tuple[Measure, ...] = (
             "Already current law, so it costs nothing against the baseline."
         ),
         in_baseline=True,
+        origin="scottish_budget_2026_27",
         calculator=False,
+        placeholder=False,
     ),
     Measure(
         reform=Reform(

@@ -6,8 +6,21 @@ from scottish_budget.reforms import (
     CAUSES,
     LIKELIHOOD,
     MEASURES,
+    ORIGINS,
     ROUTES,
+    measure,
     publishable,
+)
+from scottish_budget.years import POLICY_YEARS
+
+# Decided before the 3 December statement (María Juaristi, 1 December
+# 2026): baseline in every run, never a dropdown policy.
+EARLIER_DECISIONS = (
+    "upper_thresholds_frozen",
+    "scp_under_one_premium",
+    "benefit_cap_mitigation",
+    "scp_uprating",
+    "carer_supplement_uprating",
 )
 
 
@@ -28,7 +41,8 @@ def test_a_placeholder_is_never_published():
 
 def test_the_template_is_held_back(template):
     for m in template:
-        assert m.placeholder, m.id
+        # A baseline row is decided, so not a placeholder, and never costed.
+        assert m.placeholder or m.in_baseline, m.id
         assert not m.publish, m.id
     assert publishable() == []
 
@@ -46,7 +60,7 @@ def test_param_routes_carry_parameter_changes(m):
         assert m.reform.parameter_changes
         for path, values in m.reform.parameter_changes.items():
             assert path.startswith("gov.")
-            assert set(values) == {"2027", "2028"}
+            assert set(values) == {str(year) for year in POLICY_YEARS}
     else:
         assert not m.reform.parameter_changes
 
@@ -79,6 +93,37 @@ def test_trap_rows_are_ledger_lines():
 
 def test_the_template_has_a_trap_row(template):
     assert any(m.in_baseline for m in template)
+
+
+@pytest.mark.parametrize(
+    "m", [m for m in MEASURES if m.in_baseline], ids=lambda m: m.id
+)
+def test_baseline_rows_are_kept_ledger_lines_with_an_origin(m):
+    """In every simulation's baseline, so a ledger line that G1 and
+    ``combine`` keep (not a placeholder), never costed, run or offered in
+    the calculator, that names where it was decided."""
+    assert m.route == "ledger" and m.cause == "baseline_mismatch"
+    assert not m.placeholder and not m.publish and not m.calculator
+    assert m.placeholder_sign == 0
+    assert m.origin in ORIGINS
+    reform = m.reform
+    assert not reform.parameter_changes
+    assert not reform.is_structural() and not reform.has_custom_baseline()
+
+
+def test_only_baseline_rows_have_an_origin():
+    for m in MEASURES:
+        assert (m.origin is not None) == m.in_baseline, m.id
+
+
+def test_earlier_decisions_are_baseline_not_dropdown_policies():
+    """Only what the statement announces is a dropdown policy. The £100
+    credit (2026-27) and Bands I and J (2028) are not modelled, so they
+    are on the Methodology tab only."""
+    for measure_id in EARLIER_DECISIONS:
+        assert measure(measure_id).in_baseline, measure_id
+    ids = {m.id for m in MEASURES}
+    assert not ids & {"energy_payment_bands_a_d", "council_tax_bands_i_j"}
 
 
 def test_starter_basic_central_case_encoding(template):
