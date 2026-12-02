@@ -41,6 +41,17 @@ def test_the_engine_checks_run_on_main_and_on_pull_requests_that_change_them():
     assert "engine" not in _load("ci.yml")["jobs"]
 
 
+def test_a_newer_push_never_cancels_the_engine_checks_on_main():
+    """Only a pull request's runs share a group; elsewhere each run has its
+    own, so no push cancels or replaces it."""
+    concurrency = _load("engine.yml")["concurrency"]
+    assert concurrency == {
+        "group": "engine-${{ github.event.pull_request.number "
+        "|| github.run_id }}",
+        "cancel-in-progress": True,
+    }
+
+
 def test_the_household_api_deploys_from_main_when_the_calculator_changes():
     workflow = _load("deploy-api.yml")
     triggers = _triggers(workflow)

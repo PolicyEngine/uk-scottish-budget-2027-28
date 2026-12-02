@@ -19,8 +19,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A newer push cancels a pull request's run, never one on main: outside a
+# pull request each run has a group of its own.
 concurrency:
-  group: engine-${{ github.event.pull_request.number || github.ref }}
+  group: engine-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
