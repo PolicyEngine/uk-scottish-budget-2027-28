@@ -9,8 +9,8 @@ own, and the runs' dataset cache is not touched. In turn it checks
    fingerprints (else ``combine`` would refuse it);
 2. the Volume: an invented file is cached by its SHA-256 and reused, and a run
    can read it but not write there;
-3. one ordered map: results in the order they were sent, with a refused run's
-   error in its place;
+3. one ordered map: results in the order they were sent, with the error of a
+   run that is refused on purpose in its place (Modal's log shows it too);
 4. the runner: every kind of run side by side, each partial written here byte
    for byte as it came back.
 
