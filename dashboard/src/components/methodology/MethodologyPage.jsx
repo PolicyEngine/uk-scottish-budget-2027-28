@@ -588,12 +588,12 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
         >
           <Topic
             id={METHOD_ANCHORS.householdCalc}
-            title="Example households"
-            preview="Examples · Every measure applied · Rest of UK · Take-up"
+            title="How a household's result is worked out"
+            preview="Examples · Every measure applied · Each policy · Where you sit · Across earnings · Rest of UK · Take-up"
           >
             <FactList
               items={[
-                ["Examples", "A set of example households, computed with the model when the results are made, not by a live calculator."],
+                ["Examples", "A set of example households, computed with the model when the results are made, not by a live calculator. The bars on their cards are the same household in each year, with the same earnings and rent in cash."],
                 [
                   "Every measure applied",
                   calculator.length
@@ -601,7 +601,33 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     : "None yet.",
                 ],
                 ["Year", years[0]?.label ?? ""],
-                ["Rest of UK", "Each has a twin on the rest-of-UK income tax schedule; only the income tax schedule changes, and it keeps every Scottish payment."],
+                [
+                  "Each policy",
+                  "Each measure in force alone, against current law, with the taxes and benefits it moves. What the measures do together beyond the sum of their own effects is a step of its own, so the steps add up to the change.",
+                  Sigma,
+                ],
+                [
+                  "Income, taxes and benefits",
+                  "Market income, each tax, each benefit and pension contributions, as the model counts them in household net income. The rows add up to net income on both sides.",
+                  Banknote,
+                ],
+                [
+                  "Where you sit",
+                  <>
+                    The household&apos;s <Term id="equivalised">equivalised</Term> net income among people in Scotland, under
+                    current law and with every measure, each ranked on its own side. A point on the curve is the average
+                    income of the people in a band one percentile wide, to the nearest £10, on 10 or more{" "}
+                    <Term id="surveyHouseholds">survey households</Term>; a narrower band is left out. The change is set beside
+                    the average change of each income tenth.
+                  </>,
+                  ChartColumn,
+                ],
+                [
+                  "Across earnings",
+                  "The household run again with the first adult's pay from nothing to £150,000 (or twice their pay, if more), everything else as it is. The marginal rate is the share of each extra pound that tax takes and withdrawn benefits remove; the household's own is over its next £200.",
+                  TrendingUp,
+                ],
+                ["Rest of UK", "Each household has a twin on the rest-of-UK income tax schedule; only the income tax schedule changes, and it keeps every Scottish payment."],
                 [
                   "Take-up",
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
@@ -612,7 +638,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.yourHousehold}
             title="Your own household"
-            preview={liveCalculator ? "Computed when you ask · The same measures · Council tax · Not included" : "Not available yet"}
+            preview={liveCalculator ? "Computed when you ask · The same measures · Council tax" : "Not available yet"}
           >
             <FactList
               items={
@@ -634,11 +660,6 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                         "Council tax",
                         "Your 2026-27 bill as you enter it, or an estimate from your council's Band D (or Scotland's average) and your band, less the 25% single person discount where one adult lives there. A home where everyone is under 18, or 18 or 19 and at school or college, is exempt. The bill grows to the year as each side's council tax grows.",
                         Banknote,
-                      ],
-                      [
-                        "Not included",
-                        "Where your household sits among households in Scotland, net income across earnings, and the marginal tax rate.",
-                        Info,
                       ],
                     ]
                   : [
