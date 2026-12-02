@@ -277,6 +277,44 @@
   color: var(--pe-gray-700);
 }
 
+/* Each selected policy's own figure in the council, under the headline: a withheld one reads "withheld" */
+.council-card-parts {
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--pe-gray-200);
+  display: grid;
+  gap: 2px;
+  font-size: var(--fs-micro);
+}
+
+.council-card-part {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.council-card-part dt {
+  color: var(--pe-gray-700);
+}
+
+.council-card-part dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--pe-gray-900);
+}
+
+.council-card-part dd.withheld {
+  color: var(--pe-gray-500);
+  font-style: italic;
+}
+
+.seat-card-note {
+  margin-top: 6px !important;
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+}
+
 .seat-card-region {
   margin-top: 8px !important;
   padding-top: 6px;

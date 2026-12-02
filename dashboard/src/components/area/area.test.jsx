@@ -8,6 +8,7 @@ import {
   councilSentence,
   councilValues,
   formatCouncilValue,
+  isPartialCouncil,
   rankCouncils,
   scaleColour,
 } from "./councilData";
@@ -75,11 +76,19 @@ describe("council figures", () => {
     expect(councilValues(rows, ["b"], 2027, "avg_change_gbp").every((v) => v.value === 1)).toBe(true);
   });
 
-  it("withholds a council's whole figure when any selected part is withheld", () => {
+  it("leaves only a withheld policy out of a council's figure, and withholds the council when nothing is left", () => {
     const orkney = councilValues(rows, ["a", "b"], 2027, "avg_change_gbp").find((v) => v.code === ORKNEY);
-    expect(orkney).toMatchObject({ status: "withheld", value: null, reason: "rests on too few survey households" });
-    // Without the withheld part, the council shows
-    expect(councilValues(rows, ["b"], 2027, "avg_change_gbp").find((v) => v.code === ORKNEY).status).toBe("shown");
+    // b's £1 is shown; a's withheld figure is left out and named
+    expect(orkney).toMatchObject({ status: "shown", value: 1, leftOut: ["a"], reason: null });
+    expect(orkney.parts).toEqual([
+      { id: "a", value: null, withheld: true },
+      { id: "b", value: 1, withheld: false },
+    ]);
+    expect(isPartialCouncil(orkney)).toBe(true);
+    // The withheld policy alone: no figure at all
+    const alone = councilValues(rows, ["a"], 2027, "avg_change_gbp").find((v) => v.code === ORKNEY);
+    expect(alone).toMatchObject({ status: "withheld", value: null, reason: "rests on too few survey households", leftOut: [] });
+    expect(councilValues(rows, ["b"], 2027, "avg_change_gbp").find((v) => v.code === ORKNEY)).toMatchObject({ status: "shown", leftOut: [] });
   });
 
   it("says no figure where a selected policy has none for a council, and nothing for another year", () => {
@@ -97,7 +106,8 @@ describe("council figures", () => {
   });
 
   it("writes withheld in the CSV and sentence, never a number", () => {
-    const values = councilValues(rows, ["a", "b"], 2027, "avg_change_gbp");
+    // The withheld policy alone: its council is withheld
+    const values = councilValues(rows, ["a"], 2027, "avg_change_gbp");
     const csv = councilCsv(values, { metric: "avg_change_gbp", title: "T" });
     const orkney = csv.split("\r\n").find((line) => line.startsWith("Orkney Islands"));
     expect(orkney).toBe(`Orkney Islands,${ORKNEY},withheld`);
@@ -105,7 +115,13 @@ describe("council figures", () => {
     const sentence = councilSentence(values, "avg_change_gbp", "2027-28");
     const ranked = rankCouncils(values);
     expect(sentence).toContain(`to ${formatCouncilValue(ranked[0].value, "avg_change_gbp")} in ${ranked[0].name}`);
-    expect(sentence).toContain("1 of the 32 councils are withheld");
+    expect(sentence).toContain("1 of the 32 councils is withheld");
+    // With another policy beside it: the council's figure adds what is shown, and the CSV names what is left out
+    const both = councilValues(rows, ["a", "b"], 2027, "avg_change_gbp");
+    const partial = councilCsv(both, { metric: "avg_change_gbp", title: "T", nameOf: (id) => `Policy ${id}` });
+    expect(partial.split("\r\n").find((line) => line.startsWith("Orkney Islands"))).toBe(`Orkney Islands,${ORKNEY},1,Policy a`);
+    expect(partial).toContain('figures shown","Left out, as withheld"');
+    expect(councilSentence(both, "avg_change_gbp", "2027-28")).toContain("In 1 of the 32 councils a withheld figure is left out.");
   });
 });
 
@@ -115,8 +131,28 @@ describe("the council map card", () => {
     expect(screen.getByTestId("pending-panel")).toBeTruthy();
   });
 
-  it("draws every council, hatching the withheld one with no colour", () => {
+  it("draws a council that leaves a withheld policy out in colour, and lists each policy in its card", () => {
     render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
+    const orkney = document.querySelector(`path[data-code="${ORKNEY}"]`);
+    expect(orkney.getAttribute("data-status")).toBe("shown");
+    expect(orkney.getAttribute("fill")).not.toBe("url(#council-withheld-hatch)");
+    expect(within(screen.getByTestId("council-key")).queryByText("Withheld")).toBeNull();
+    expect(screen.getByTestId("council-map").textContent).toContain("Withheld, so left out of the council's figure: a in 1 council.");
+    fireEvent.click(orkney);
+    const card = screen.getByRole("dialog", { name: "Orkney Islands, 2027-28" });
+    const parts = within(card).getByTestId("council-card-parts");
+    expect([...parts.querySelectorAll(".council-card-part")].map((row) => row.textContent)).toEqual(["awithheld", `b${formatCouncilValue(1, "avg_change_gbp")}`]);
+    expect(card.textContent).toContain("A withheld policy rests on too few survey households here and is left out.");
+    // A council with every figure shown lists them too, with no such line
+    fireEvent.click(document.querySelector(`path[data-code="${EDINBURGH}"]`));
+    const full = screen.getByRole("dialog", { name: "City of Edinburgh, 2027-28" });
+    expect(within(full).getByTestId("council-card-parts").querySelectorAll(".council-card-part")).toHaveLength(2);
+    expect(full.textContent).not.toContain("is left out");
+  });
+
+  it("draws every council, hatching the one with no figure to show", () => {
+    // The withheld policy alone: Orkney has nothing to show
+    render(<CouncilMapCard rows={rows} selected={[{ id: "a" }]} year={YEAR} />);
     const paths = document.querySelectorAll("path.council-path");
     expect(paths).toHaveLength(32);
     const orkney = document.querySelector(`path[data-code="${ORKNEY}"]`);
@@ -193,12 +229,23 @@ describe("the council map card", () => {
   });
 
   it("shows every council as a table, withheld last and in words", () => {
-    render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
+    // The withheld policy alone: Orkney has no figure
+    render(<CouncilMapCard rows={rows} selected={[{ id: "a" }]} year={YEAR} />);
     fireEvent.click(screen.getByRole("button", { name: /^Options:/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Table" }));
     const table = screen.getByTestId("council-table");
     const bodyRows = within(table).getAllByRole("row").slice(1);
     expect(bodyRows).toHaveLength(32);
     expect(bodyRows.at(-1).textContent).toBe("Orkney Islandswithheld");
+  });
+
+  it("marks a council in the table whose figure leaves a withheld policy out, and says which policy", () => {
+    render(<CouncilMapCard rows={rows} selected={BOTH} year={YEAR} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Options:/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Table" }));
+    const table = screen.getByTestId("council-table");
+    const orkney = within(table).getAllByRole("row").find((row) => row.textContent.startsWith("Orkney Islands"));
+    expect(orkney.textContent).toBe(`Orkney Islands${formatCouncilValue(1, "avg_change_gbp")} *`);
+    expect(screen.getByTestId("council-partial-note").textContent).toBe("* Withheld, so left out of the council's figure: a in 1 council.");
   });
 });

@@ -6,6 +6,7 @@ import Tip from "../Tip";
 import { FloatingTooltip, TooltipRows, useFloatingTooltip } from "../finances/FloatingTooltip";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import { CHART_COLOURS } from "../../utils/chartTheme";
+import { shortNameOf } from "../../utils/policyDetails";
 import {
   COUNCIL_INFO,
   COUNCIL_METRICS,
@@ -19,6 +20,7 @@ import {
   withoutCouncilFigures,
   formatCouncilValue,
   hasCouncilFigures,
+  isPartialCouncil,
   metricFor,
   rankCouncils,
   scaleColour,
@@ -146,6 +148,20 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
   // Selected policies with no council figures add nothing: say which
   const leftOut = leftOutNote(withoutCouncilFigures(rows, selected, year.year), year.label);
   const byCode = useMemo(() => new Map(values.map((v) => [v.code, v])), [values]);
+  // Each policy's own figure in a council, for the hover and the card: its name, its colour, and "withheld" where
+  // its figure there is withheld and left out of the council's figure
+  const measureOf = useMemo(() => new Map(selected.map((m) => [m.id, m])), [selected]);
+  const nameOf = (id) => shortNameOf(measureOf.get(id)) || id;
+  const hasBreakdown = (entry) => entry.status === "shown" && (entry.parts.length > 1 || entry.leftOut.length > 0);
+  const partText = (part) => (part.withheld ? WITHHELD : formatCouncilValue(part.value, metric));
+  const figureName = (entry) => (isPartialCouncil(entry) ? `${COUNCIL_METRICS[metric].label}, figures shown` : COUNCIL_METRICS[metric].label);
+  // The withheld policies, each with the number of councils whose figure leaves it out
+  const leftOutCounts = selected
+    .map((m) => ({ id: m.id, councils: values.filter((v) => v.leftOut.includes(m.id)).length }))
+    .filter((entry) => entry.councils > 0);
+  const partialNote = leftOutCounts.length
+    ? `Withheld, so left out of the council's figure: ${leftOutCounts.map((e) => `${nameOf(e.id)} in ${e.councils} council${e.councils === 1 ? "" : "s"}`).join("; ")}.`
+    : null;
   const published = hasCouncilFigures(rows, year.year);
   const { tip, handlers, hide } = useFloatingTooltip(plotRef, `${year.year}-${metric}-${selectedIds.join(",")}`);
   const title = `Impact by council area, ${year.label}`;
@@ -284,7 +300,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
     ? {
         chartRef,
         name: `impact-by-council-${option}-${year.year}`,
-        csv: () => councilCsv(values, { metric, title, placeholder, leftOut }),
+        csv: () => councilCsv(values, { metric, title, placeholder, leftOut, nameOf }),
         image: onMap,
         exportOptions: {
           title,
@@ -292,6 +308,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
           // The image's key has three swatches: what it cannot show goes under the map
           notes: [
             values.some((v) => v.status === "withheld") && `Hatched: withheld (${values.filter((v) => v.status === "withheld").length} of ${values.length} councils).`,
+            partialNote,
             leftOut,
           ].filter(Boolean),
           legendItems: [
@@ -315,7 +332,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
       title={title}
       description={
         published
-          ? [councilSentence(values, metric, year.label), leftOut].filter(Boolean).join(" ")
+          ? [councilSentence(values, metric, year.label), partialNote, leftOut].filter(Boolean).join(" ")
           : "Average change in household income in each council area of Scotland."
       }
       controls={controls}
@@ -374,7 +391,17 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                         <TooltipRows
                           label={entry.name}
                           note="Click for the detail"
-                          rows={[{ key: "value", name: COUNCIL_METRICS[metric].label, text: shownText(entry, metric), color: "transparent" }]}
+                          rows={[
+                            { key: "value", name: figureName(entry), text: shownText(entry, metric), color: "transparent" },
+                            ...(hasBreakdown(entry)
+                              ? entry.parts.map((part) => ({
+                                  key: part.id,
+                                  name: nameOf(part.id),
+                                  text: partText(part),
+                                  color: measureOf.get(part.id)?.color ?? "transparent",
+                                }))
+                              : []),
+                          ]}
                         />,
                       )}
                       onClick={(event) => {
@@ -452,6 +479,19 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
                     </span>
                   </p>
                   <p className="seat-card-label">{COUNCIL_METRICS[metric].unit}</p>
+                  {hasBreakdown(card) && (
+                    <dl className="council-card-parts" data-testid="council-card-parts">
+                      {card.parts.map((part) => (
+                        <div key={part.id} className="council-card-part">
+                          <dt>{nameOf(part.id)}</dt>
+                          <dd className={part.withheld ? "withheld" : undefined}>{partText(part)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  {isPartialCouncil(card) && (
+                    <p className="seat-card-note">The figure adds the policies shown. A withheld policy rests on too few survey households here and is left out.</p>
+                  )}
                 </>
               ) : card.status === "withheld" ? (
                 <p className="seat-card-status withheld" id="council-card-figure">Withheld{card.reason ? `: ${card.reason}` : ""}</p>
@@ -478,7 +518,10 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
               {rankedForTable.map((entry, index) => (
                 <tr key={entry.code} className={`row-band${index % 2 === 0 ? " is-banded" : ""}`}>
                   <td className="policy-name-cell">{entry.name}</td>
-                  <td className={`value-cell${entry.status === "withheld" ? " withheld" : entry.status === "none" ? " is-none" : ""}`}>{shownText(entry, metric)}</td>
+                  <td className={`value-cell${entry.status === "withheld" ? " withheld" : entry.status === "none" ? " is-none" : ""}`}>
+                    {shownText(entry, metric)}
+                    {isPartialCouncil(entry) ? " *" : ""}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -487,6 +530,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
           {values.some((v) => v.status === "withheld") && (
             <p className="comparison-table-note">Withheld: the figure rests on too few survey households to publish, or would give a withheld figure back.</p>
           )}
+          {partialNote && <p className="comparison-table-note" data-testid="council-partial-note">* {partialNote}</p>}
         </div>
       )}
     </ChartCard>

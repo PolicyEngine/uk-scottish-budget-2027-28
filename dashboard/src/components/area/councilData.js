@@ -47,10 +47,18 @@ const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 
 /**
  * One entry per council in the shapes' order: {code, name, value, status,
- * reason}. status is "shown", "withheld" (a withheld cell in the
- * selection), or "none" (a selected policy with council figures has none
- * for this council). A selected policy with no council figures for the
- * year (one that starts later, or is not in the table) adds nothing.
+ * reason, parts, leftOut}. `parts` is each selected policy's own figure
+ * there ({id, value, withheld}); `value` adds the figures shown. A policy
+ * whose cell is withheld is left out of the council's figure and listed in
+ * `leftOut`, as on the decile chart (María Juaristi, 2 December 2026):
+ * before, one withheld cell withheld the whole council, and one thin
+ * measure hatched 21 councils of 32 on the first real figures. Nothing new
+ * is published: each figure added is a cell the file already gives.
+ * status is "shown" (at least one figure), "withheld" (cells, but none
+ * with a figure: the withheld policy alone) or "none" (a selected policy
+ * with council figures has no cell for this council). A selected policy
+ * with no council figures for the year (one that starts later, or is not
+ * in the table) adds nothing.
  *
  * @param {Array<Object>} rows - results.json council_impact
  * @param {Array<string>} selectedIds - The selected measures' ids
@@ -65,26 +73,43 @@ export function councilValues(rows, selectedIds, year, metric) {
     if (!byMeasure.has(row.measure_id)) byMeasure.set(row.measure_id, new Map());
     byMeasure.get(row.measure_id).set(row.council_code, row);
   }
+  // The parts in the selection's order, as the key and the legends list the policies
+  const ids = selectedIds.filter((id) => byMeasure.has(id));
   return shapes.councils.map(({ code, name }) => {
     let value = 0;
-    let status = byMeasure.size ? "shown" : "none";
+    let missing = false;
     let reason = null;
     let shownName = name;
-    for (const cells of byMeasure.values()) {
-      const cell = cells.get(code);
+    const parts = [];
+    for (const id of ids) {
+      const cell = byMeasure.get(id).get(code);
       if (cell?.council_name) shownName = cell.council_name;
       if (!cell) {
-        if (status === "shown") status = "none";
+        missing = true;
       } else if (cell.withheld || !isValue(cell[metric])) {
-        status = "withheld";
+        parts.push({ id, value: null, withheld: true });
         reason = reason ?? cell.withheld ?? null;
       } else {
+        parts.push({ id, value: cell[metric], withheld: false });
         value += cell[metric];
       }
     }
-    return { code, name: shownName, value: status === "shown" ? value : null, status, reason };
+    const any = parts.some((part) => !part.withheld);
+    const status = ids.length === 0 || missing ? "none" : any ? "shown" : "withheld";
+    return {
+      code,
+      name: shownName,
+      value: status === "shown" ? value : null,
+      status,
+      reason: status === "withheld" ? reason : null,
+      parts,
+      leftOut: status === "shown" ? parts.filter((part) => part.withheld).map((part) => part.id) : [],
+    };
   });
 }
+
+/** Whether a council shows a figure that leaves a withheld policy out. */
+export const isPartialCouncil = (entry) => entry.status === "shown" && entry.leftOut.length > 0;
 
 /** Whether the table has any council figure for the year. */
 export const hasCouncilFigures = (rows, year) => (rows ?? []).some((row) => row.year === year);
@@ -160,7 +185,10 @@ export function rankCouncils(values) {
 export function councilSentence(values, metric, yearLabel) {
   const shown = values.filter((v) => v.status === "shown");
   const withheld = values.filter((v) => v.status === "withheld").length;
-  const held = withheld ? ` ${withheld} of the ${values.length} councils are withheld.` : "";
+  const partial = values.filter(isPartialCouncil).length;
+  const held =
+    (withheld ? ` ${withheld} of the ${values.length} councils ${withheld === 1 ? "is" : "are"} withheld.` : "") +
+    (partial ? ` In ${partial} of the ${values.length} councils a withheld figure is left out.` : "");
   if (shown.length === 0) {
     return withheld ? `Every council's figure for ${yearLabel} is withheld.` : `No council figures for this selection in ${yearLabel}.`;
   }
@@ -173,9 +201,14 @@ export function councilSentence(values, metric, yearLabel) {
   return `${what} ranges from ${formatCouncilValue(bottom.value, metric)} in ${bottom.name} to ${formatCouncilValue(top.value, metric)} in ${top.name}.${held}`;
 }
 
-/** The CSV of the map and the table: "withheld" for a withheld council, never a number. */
-export function councilCsv(values, { metric, title, placeholder = false, leftOut = null }) {
+/**
+ * The CSV of the map and the table: "withheld" for a council with no
+ * figure to show, never a number; where a figure leaves a withheld policy
+ * out, a column names the policy (`nameOf`: a policy's name from its id).
+ */
+export function councilCsv(values, { metric, title, placeholder = false, leftOut = null, nameOf = (id) => id }) {
   const { unit, csvUnits, decimals } = COUNCIL_METRICS[metric];
+  const partial = values.some(isPartialCouncil);
   return buildChartCsv({
     title,
     units: csvUnits,
@@ -183,16 +216,19 @@ export function councilCsv(values, { metric, title, placeholder = false, leftOut
     columns: [
       { key: "name", label: "Council area" },
       { key: "code", label: "ONS code" },
-      { key: "value", label: unit, decimals },
+      { key: "value", label: partial ? `${unit}, figures shown` : unit, decimals },
+      ...(partial ? [{ key: "leftOut", label: "Left out, as withheld" }] : []),
     ],
     rows: rankCouncils(values).map((v) => ({
       name: v.name,
       code: v.code,
       value: v.status === "withheld" ? WITHHELD : v.status === "none" ? undefined : v.value,
+      ...(partial ? { leftOut: v.leftOut.map(nameOf).join("; ") } : {}),
     })),
     notes: [
       values.some((v) => v.status === "withheld") &&
         "withheld: the figure rests on too few survey households to publish, or would give a withheld figure back",
+      partial && "A policy whose figure for a council is withheld is left out of that council's figure and named beside it",
       leftOut,
       placeholder && "Placeholder figures: not results of the Scottish Budget 2027-28",
     ].filter(Boolean),
@@ -202,10 +238,10 @@ export function councilCsv(values, { metric, title, placeholder = false, leftOut
 /** The card's "About this chart". */
 export const COUNCIL_INFO = {
   shows:
-    "The average change in household net income in each of Scotland's 32 council areas from the selected policies in the year shown, as £ a year per household or as a share of income. Teal is a gain, amber a loss; a hatched area is withheld.",
+    "The average change in household net income in each of Scotland's 32 council areas from the selected policies in the year shown, as £ a year per household or as a share of income. Teal is a gain, amber a loss; a hatched area has no figure that can be shown.",
   how: [
     "We run PolicyEngine UK on its households with and without the policies and average the change over the households in each council area, weighted to the area's population.",
-    "With several policies selected, each council's figure adds each policy's own effect.",
+    "With several policies selected, each council's figure adds each policy's own effect. A policy whose figure for a council is withheld is left out of that council's figure; the council's card lists each policy and says which.",
     "The colour scale is fixed in advance (±£50 a year, or ±0.05% of income) and the same for every selection and year; a larger change takes the darkest colour.",
   ],
   definitions: [{ term: "Council area", meaning: "One of Scotland's 32 local authorities, by its ONS code." }, { ref: "withheld" }],
