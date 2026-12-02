@@ -20,7 +20,12 @@ which app-v2's post-placeholders test refuses. A withheld figure renders as
 
 ``--placeholder`` renders the template with every figure a marker. It reads
 no figure from the results file. Without it, a placeholder file, or a file
-whose SHA-256 is not its receipt's, is refused.
+whose SHA-256 is not its receipt's, is refused, and so is a costings file
+other than the one the receipt names.
+
+An article that still holds a marker, or whose results are not final, is
+written into an app-v2 checkout only if that checkout has the test that
+refuses one (``HOST_CHECK``).
 
 Council areas are below region level, so their section needs ``--councils``,
 given once the council check is signed off.
@@ -29,6 +34,7 @@ given once the council check is signed off.
 import argparse
 import csv
 import hashlib
+import io
 import json
 import re
 import sys
@@ -41,9 +47,16 @@ DATA = ROOT / "dashboard/public/data"
 SLUG = "uk-scottish-budget-2027-28-briefing"
 ARTICLE = f"app/src/data/posts/articles/{SLUG}.md"
 POSTS = "app/src/data/posts/posts.json"
+# app-v2's own check that no post holds a marker.
+HOST_CHECK = "website/src/__tests__/content/post-placeholders.test.ts"
+# A marker, whatever follows its opener: a hint may hold a Markdown link.
+MARKER = re.compile(r"\[\[\s*FILL\b", re.I)
 # One package run of all the measures together. Its tables carry this id.
 PACKAGE = "package"
 ALL = "All measures together"
+# A council's cells added up over the measures: not a run of them together.
+SUM = "sum"
+SUM_NAME = "Sum of each measure's own effect"
 # The results table with the package's own cost, as rows of measure_id,
 # year and value_bn. None until the pipeline publishes one; its decile
 # cells would be decile_impact rows with the package's id.
@@ -84,12 +97,12 @@ class Withheld:
     """A figure below the disclosure floor."""
 
 
-class NotPublished:
-    """An official figure its publisher does not give."""
+class NotAvailable:
+    """An official figure the costings file does not have."""
 
 
 WITHHELD = Withheld()
-NOT_PUBLISHED = NotPublished()
+NOT_AVAILABLE = NotAvailable()
 
 
 def is_figure(value) -> bool:
@@ -123,7 +136,7 @@ def signed(x, places=0, unit="") -> str:
 def count(x) -> str:
     """A change in a number of children, to the nearest hundred."""
     if x and abs(x) < 50:
-        return "under 50"
+        return f"{'up' if x > 0 else 'down'} by under 50"
     return signed(rnd(x / 100) * 100)
 
 
@@ -142,8 +155,8 @@ def cell(value, style) -> str:
         return fill(value.name)
     if value is WITHHELD:
         return "withheld"
-    if value is NOT_PUBLISHED:
-        return "not published"
+    if value is NOT_AVAILABLE:
+        return "not available"
     return FORMATS[style](value) if isinstance(style, str) else style(value)
 
 
@@ -164,6 +177,61 @@ def _get(row, key, name):
     if not is_figure(row.get(key)):
         raise RenderError(f"{name} has no figure and no reason")
     return row[key]
+
+
+# The first word of a costing's basis says which figure it is (data_inputs/
+# official/README.md).
+STATIC, BEHAVIOUR = "static", "after behaviour"
+BASIS = {
+    "static": STATIC,
+    "behavioural": BEHAVIOUR,
+    "post-behavioural": BEHAVIOUR,
+}
+
+
+def costing_basis(row) -> str:
+    first = re.split(r"[\s;,]", (row.get("basis") or "").strip().lower())[0]
+    if first not in BASIS:
+        raise RenderError(
+            f"The costing of {row['measure_id']} in {row['year']} has basis "
+            f"{row.get('basis')!r}: it must start with {', '.join(BASIS)}"
+        )
+    return BASIS[first]
+
+
+def outlook_problem(outlook, results, receipt) -> str | None:
+    """Why the outlook is not on the baseline the results were made on.
+
+    The forecast's name stays the same when the baseline changes, so the
+    fingerprint, the engine pair and the dataset must all be the same too.
+    """
+    if not outlook:
+        return "there is no outlook.json"
+    meta, run = outlook.get("meta", {}), results["meta"]
+    if meta.get("placeholder", True) or "synthetic" in meta.get("status", ""):
+        return "outlook.json is not from a run"
+    forecast, engine = meta.get("forecast") or {}, meta.get("engine") or {}
+    pairs = {
+        "forecast": (forecast.get("vintage"), run["forecast"]["vintage"]),
+        "baseline fingerprint": (
+            forecast.get("fingerprint"),
+            receipt.get("forecast_fingerprint"),
+        ),
+        "policyengine": (engine.get("policyengine"), run.get("policyengine")),
+        "policyengine-uk": (
+            engine.get("policyengine_uk"),
+            run.get("policyengine_uk"),
+        ),
+        "dataset": (meta.get("dataset"), run.get("dataset")),
+        "dataset SHA-256": (
+            meta.get("dataset_sha256"),
+            run.get("dataset_sha256"),
+        ),
+    }
+    for what, (theirs, ours) in pairs.items():
+        if not ours or theirs != ours:
+            return f"outlook.json and the results differ in {what}"
+    return None
 
 
 class Post:
@@ -198,23 +266,25 @@ class Post:
             if not self.measures:
                 raise RenderError("No measure has figures")
         self.ids = [m["id"] for m in self.measures]
-        outlook_meta = (outlook or {}).get("meta", {})
-        usable = (
-            bool(outlook)
-            and not outlook_meta.get("placeholder", True)
-            and (outlook_meta.get("forecast") or {}).get("vintage")
-            == self.meta["forecast"]["vintage"]
+        self.outlook_problem = (
+            None
+            if placeholder
+            else outlook_problem(outlook, results, self.receipt)
         )
-        self.outlook = outlook if usable else None
+        self.outlook = None if self.outlook_problem else outlook
 
     # Which parts of the post there is something to show in
 
     def has(self, part) -> bool:
         if part == "draft":
             return self.placeholder
+        if part == "council_sum":
+            return self.has("councils") and len(self.ids) > 1
         if part == "councils":
             rows = self.placeholder or self.results.get("council_impact")
             return bool(rows) and (self.placeholder or self.signed_councils)
+        if part == "baseline":
+            return bool(self.baseline)
         if self.placeholder:
             return part != "one"
         if part == "one":
@@ -315,21 +385,46 @@ class Post:
         value = _get(row, "value_bn", f"{measure_id} {year} cost")
         return value if value is WITHHELD else 1000 * value
 
-    def official(self, measure_id, year, field="official_value_bn"):
-        year = int(year)
+    def costing(self, measure_id, year):
+        return self._row(
+            "official_costings", measure_id=measure_id, year=int(year)
+        )
+
+    def official(self, measure_id, year, basis=None):
+        """The Commission's figure, £ million: the one compared with ours,
+        or the one on ``basis``, where the costings have it."""
         if self.placeholder:
-            return Missing(f"{measure_id}.{year}.{field}")
-        row = self._row("official_costings", measure_id=measure_id, year=year)
-        if row is None or row.get(field) is None:
-            return NOT_PUBLISHED
-        return 1000 * row[field]
+            what = f"official {basis}" if basis else "official"
+            return Missing(f"{measure_id}.{year}.{what}")
+        row = self.costing(measure_id, year)
+        if row is None:
+            return NOT_AVAILABLE
+        value = row.get("official_value_bn")
+        if value is not None and basis not in (None, costing_basis(row)):
+            # The other figure, which some versions of the results carry
+            # beside a static costing.
+            value = (
+                row.get("official_post_behavioural_bn")
+                if basis == BEHAVIOUR
+                else None
+            )
+        return NOT_AVAILABLE if value is None else 1000 * value
+
+    def official_text(self, measure_id, year, fmt):
+        """The figure compared with ours, and its basis."""
+        value = self.official(measure_id, year)
+        if not is_figure(value):
+            return cell(value, fmt)
+        basis = costing_basis(self.costing(measure_id, year))
+        return f"{fmt(value)} ({basis})"
 
     def official_sum(self, year):
-        """Over the same measures; only where each one has a costing."""
+        """Over the same measures; only where each one has a static
+        costing, as ours are."""
         if self.placeholder:
             return Missing(f"official.{year}.sum")
-        values = [self.official(m, year) for m in self.ids]
-        return sum(values) if all(map(is_figure, values)) else NOT_PUBLISHED
+        values = [self.official(m, year, STATIC) for m in self.ids]
+        return sum(values) if all(map(is_figure, values)) else NOT_AVAILABLE
 
     def decile(self, measure_id, year, decile, field="avg_change_gbp"):
         if measure_id == PACKAGE and len(self.ids) == 1:
@@ -389,11 +484,12 @@ class Post:
         )
 
     def council(self, measure_id, year, name):
-        """A council's own cells, added up for all measures as the map
-        does: withheld where any part is."""
+        """A council's cell for a measure; for SUM, its cells added up as
+        the map does, withheld where any part is. No run covers the
+        measures together by council."""
         if self.placeholder:
             return Missing(f"council_impact.{measure_id}.{name}")
-        if measure_id != PACKAGE:
+        if measure_id != SUM:
             return self._table(
                 "council_impact",
                 "avg_change_gbp",
@@ -462,6 +558,12 @@ class Post:
             return f"{words} in {self.label(year)}"
         kind = "a cost" if value < 0 else "a yield"
         return f"{kind} of £{amount} million in {self.label(year)}"
+
+    @property
+    def price_base(self) -> str:
+        if self.placeholder:
+            return fill("outlook.json price_base")
+        return self.outlook["meta"]["price_base"]
 
     def label(self, year) -> str:
         year = int(year)
@@ -580,6 +682,68 @@ def blocks(post) -> dict:
     focus = post.year
     name = post.name
 
+    def headlines():
+        """The key results that are fixed sentences. One whose figure is
+        withheld says so instead."""
+        lab = first_label
+        out = []
+
+        def add(values, sentence, subject):
+            if any(v is WITHHELD for v in values):
+                sentence = f"{subject} withheld for {lab}."
+            out.append(f"- {sentence}")
+
+        if post.has("package"):
+            ends = [post.decile(PACKAGE, first, d) for d in (1, 10)]
+            low, high = (cell(v, "sgbp") for v in ends)
+            add(
+                ends,
+                f"In {lab}, average household net income changes by {low} "
+                f"a year in the lowest income decile and by {high} in the "
+                "highest.",
+                "The changes in average income by decile are",
+            )
+        if post.has("winners"):
+            shares = [
+                post.winners(first, k) for k in ("gain_share", "lose_share")
+            ]
+            gain, lose = (cell(v, "pct") for v in shares)
+            add(
+                shares,
+                f"In {lab}, {gain} of people live in households whose net "
+                f"income rises by more than £1 a year, and {lose} in "
+                "households whose net income falls by more than £1.",
+                "The shares of people in households that gain and lose are",
+            )
+        if post.has("poverty"):
+            rates = [
+                post.poverty(PACKAGE, "ahc", first, k)
+                for k in ("baseline_rate", "reform_rate")
+            ]
+            before, after = (cell(v, "pct") for v in rates)
+            add(
+                rates,
+                "The share of children in relative poverty after housing "
+                f"costs goes from {before} under current law to {after} "
+                f"with the measures in {lab}.",
+                "The rates of relative child poverty are",
+            )
+        if post.has("ruk"):
+            shares = [
+                post.ruk(s, first, "share_paying_less")
+                for s in ("with_measures", "current_law")
+            ]
+            new, now = (cell(v, "pct") for v in shares)
+            add(
+                shares,
+                f"With the measures, {new} of Scottish income taxpayers pay "
+                "less income tax than they would on the rest-of-UK "
+                f"schedule in {lab}, against {now} under current law.",
+                "The shares of Scottish income taxpayers who pay less than "
+                "on the rest-of-UK schedule are",
+            )
+        return "\n".join(out)
+
     def table_measures():
         rows = []
         for m in post.ids:
@@ -597,12 +761,14 @@ def blocks(post) -> dict:
         return table(["Measure", "What changes", "When"], rows, left=3)
 
     def table_baseline():
+        # Some versions of the results do not say where a row was decided
+        origins = all(m.get("origin_label") for m in post.baseline)
         rows = [
-            [m["name"], m.get("origin_label") or fill("origin_label")]
+            [m["name"], *([m["origin_label"]] if origins else [])]
             for m in post.baseline
         ]
-        head = ["Decision", "Where it was decided"]
-        return table(head, rows, left=2)
+        head = ["Decision", *(["Where it was decided"] if origins else [])]
+        return table(head, rows, left=len(head))
 
     def figure_cost():
         series = by_measure(post, post.package_cost_known)
@@ -631,11 +797,12 @@ def blocks(post) -> dict:
             for m in post.columns
             if m != PACKAGE or post.package_cost_known
         ]
-        if post.has("costings"):
+        sums = [post.official_sum(y) for y in years]
+        if any(s is not NOT_AVAILABLE for s in sums):
             rows.append(
                 [
                     "Scottish Fiscal Commission, the same measures, static",
-                    *(post.cost_cell(post.official_sum(y)) for y in years),
+                    *map(post.cost_cell, sums),
                 ]
             )
         return table([" ", *labels], rows)
@@ -758,7 +925,9 @@ def blocks(post) -> dict:
         names = [
             c["name"] for c in json.loads(COUNCILS.read_text())["councils"]
         ]
-        series = by_measure(post, True)
+        series = by_measure(post, False)
+        if len(post.ids) > 1:
+            series.append({"key": SUM, "name": SUM_NAME, "color": "quinary"})
         return chart(
             post,
             "councils",
@@ -911,18 +1080,23 @@ def blocks(post) -> dict:
     def table_official():
         rows = []
         for m in post.ids:
-            kinds = {
-                "PolicyEngine, static": lambda y, m=m: post.cost(m, y),
-                "Commission, static": lambda y, m=m: post.official(m, y),
-                "Commission, after behaviour": lambda y, m=m: post.official(
-                    m, y, "official_post_behavioural_bn"
-                ),
-            }
-            for text, value in kinds.items():
+            ours = [post.cost(m, y) for y in years]
+            rows.append([name(m), "PolicyEngine, static", ours])
+            found = False
+            for basis in (STATIC, BEHAVIOUR):
+                values = [post.official(m, y, basis) for y in years]
+                if any(v is not NOT_AVAILABLE for v in values):
+                    found = True
+                    rows.append([name(m), f"Commission, {basis}", values])
+            if not found:
                 rows.append(
-                    [name(m), text, *(post.cost_cell(value(y)) for y in years)]
+                    [name(m), "Commission", [NOT_AVAILABLE] * len(years)]
                 )
-        return table(["Measure", "Estimate", *labels], rows, left=2)
+        return table(
+            ["Measure", "Estimate", *labels],
+            [[a, b, *map(post.cost_cell, values)] for a, b, values in rows],
+            left=2,
+        )
 
     def bullets_gaps():
         return "\n".join(
@@ -993,7 +1167,10 @@ def blocks(post) -> dict:
                 why = (m.get("reason") or "").rstrip(".") or (
                     f"{{{{prose:reason.{i}|why we don't model {i}}}}}"
                 )
-            rows.append([title, why, post.cost_cell(post.official(i, first))])
+            costing = post.official_text(
+                i, first, lambda x: signed(x, post.cost_places)
+            )
+            rows.append([title, why, costing])
         head = [
             "Measure",
             "Why",
@@ -1004,6 +1181,7 @@ def blocks(post) -> dict:
     return {
         f.__name__: f
         for f in (
+            headlines,
             table_measures,
             table_baseline,
             figure_cost,
@@ -1067,7 +1245,19 @@ def gap_reason(post, measure_id, years) -> str:
     if not both:
         return "There is no figure to compare in any year."
     if all(abs(a - b) <= 0.1 * abs(b) for a, b in both):
-        return "Our estimate is within 10% of the Commission's in each year compared."
+        bases = {
+            costing_basis(post.costing(measure_id, y))
+            for y in years
+            if is_figure(post.official(measure_id, y))
+        }
+        figure = {
+            (STATIC,): "static costing",
+            (BEHAVIOUR,): "figure after behaviour",
+        }.get(tuple(bases), "figure")
+        return (
+            f"Our estimate is within 10% of the Commission's {figure} in "
+            "each year compared."
+        )
     return fill(
         f"why our {measure_id} differs, in the costings file's reason column"
     )
@@ -1096,16 +1286,19 @@ def read_prose(text) -> dict:
 
 def inline(post, name, args):
     """A figure in a sentence: {{name:arg:arg}}."""
-    a = [x for x in args.split(":") if x]
+    a = [str(post.year) if x == "first" else x for x in args.split(":") if x]
     places = post.cost_places
     figures = {
         "cost": lambda m, y: prose(
             post.cost(m, y), lambda x: f"£{num(abs(x), places)} million"
         ),
         "cost_phrase": post.cost_phrase,
-        "official": lambda m, y: prose(
-            post.official(m, y), lambda x: f"£{num(abs(x), places)} million"
+        "official": lambda m, y: post.official_text(
+            m, y, lambda x: f"£{num(abs(x), places)} million"
         ),
+        "first": lambda: post.years[0]["label"],
+        "last": lambda: post.years[-1]["label"],
+        "price_base": lambda: post.price_base,
         "decile": lambda m, y, d: prose(post.decile(m, y, d), "sgbp"),
         "winners": lambda y, k: cell(post.winners(y, k), "pct"),
         "poverty": lambda m, b, y, k: cell(
@@ -1245,11 +1438,37 @@ def load(args) -> Post:
     outlook = (
         json.loads(args.outlook.read_text()) if args.outlook.exists() else None
     )
-    costings = []
-    if args.costings.exists():
-        with open(args.costings, newline="", encoding="utf-8-sig") as handle:
-            costings = list(csv.DictReader(handle))
-    return Post(results, outlook, costings, receipt, councils=args.councils)
+    return Post(
+        results,
+        outlook,
+        read_costings(results, receipt),
+        receipt,
+        councils=args.councils,
+    )
+
+
+def read_costings(results, receipt) -> list:
+    """The costings file the results were made from, for its reasons: the
+    path and the SHA-256 are the receipt's, so a figure never appears with
+    the explanation of another version of the file."""
+    recorded = receipt.get("official_costings") or {}
+    if not recorded.get("sha256"):
+        if results.get("official_costings"):
+            raise RenderError(
+                "The results have official costings but the receipt does "
+                "not name their file"
+            )
+        return []
+    path = ROOT / recorded["path"]
+    if not path.is_file():
+        raise RenderError(f"The receipt's costings file is missing: {path}")
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != recorded["sha256"]:
+        raise RenderError(
+            f"{recorded['path']} is not the costings file the results were "
+            "made from: combine again, or restore it"
+        )
+    return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))
 
 
 def posts_entry(meta, post) -> dict:
@@ -1309,8 +1528,8 @@ def report(post) -> None:
         say("no package cost in the results: its rows are left out")
     if len(post.ids) > 1 and not post.package_deciles_known:
         say("no package deciles in the results: its rows are left out")
-    if not post.has("outlook"):
-        say("no outlook on this forecast: its section is left out")
+    if post.outlook_problem:
+        say(f"the outlook is left out: {post.outlook_problem}")
     if not post.has("councils"):
         say("council areas are left out (--councils, once signed off)")
 
@@ -1320,11 +1539,6 @@ def main(argv=None) -> int:
     parser.add_argument("--results", type=Path, default=DATA / "results.json")
     parser.add_argument("--receipt", type=Path, default=DATA / "receipt.json")
     parser.add_argument("--outlook", type=Path, default=DATA / "outlook.json")
-    parser.add_argument(
-        "--costings",
-        type=Path,
-        default=ROOT / "data_inputs/official/sfc_costings_2027_28.csv",
-    )
     parser.add_argument(
         "--placeholder",
         action="store_true",
@@ -1358,12 +1572,22 @@ def main(argv=None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 1
     report(post)
-    left = re.findall(r"\[\[FILL: ([^\]]*)\]\]", article + json.dumps(entry))
+    everything = article + json.dumps(entry, ensure_ascii=False)
+    left = [m.start() for m in MARKER.finditer(everything)]
     print(f"{len(left)} markers left")
-    if args.final and (left or post.meta["status"] != "published"):
-        for text in left:
-            print(f"  {text}")
+    ready = not left and post.meta["status"] == "published"
+    if args.final and not ready:
+        for start in left:
+            print(f"  {everything[start : start + 90].splitlines()[0]}")
         print(f"results status: {post.meta['status']}", file=sys.stderr)
+        return 1
+    if args.app_v2 and not ready and not (args.app_v2 / HOST_CHECK).is_file():
+        print(
+            f"error: the article is not ready to publish, and {args.app_v2} "
+            f"has no {HOST_CHECK} to stop it being published. Use a checkout "
+            "that has it, or --out.",
+            file=sys.stderr,
+        )
         return 1
     if args.out:
         args.out.write_text(article)

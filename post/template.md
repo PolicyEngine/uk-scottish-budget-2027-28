@@ -6,22 +6,11 @@ In the Scottish Budget on 3 December 2026, the Finance Secretary {{prose:stateme
 
 Key results for Scotland, from PolicyEngine's static microsimulation:
 
-- {{prose:key_cost|sentence on cost in 2027-28 and 2031-32}}
-<!-- if:package -->
-- In 2027-28, average household net income changes by {{decile:package:2027:1}} a year in the lowest income decile and by {{decile:package:2027:10}} in the highest.
-<!-- end -->
+- {{prose:key_cost|sentence on cost in the first and the last year}}
 <!-- if:!package -->
 - {{prose?:key_incomes|sentence on incomes by decile, measure by measure, or delete}}
 <!-- end -->
-<!-- if:winners -->
-- In 2027-28, {{winners:2027:gain_share}} of people live in households whose net income rises by more than £1 a year, and {{winners:2027:lose_share}} in households whose net income falls by more than £1.
-<!-- end -->
-<!-- if:poverty -->
-- The share of children in relative poverty after housing costs goes from {{poverty:package:ahc:2027:baseline_rate}} under current law to {{poverty:package:ahc:2027:reform_rate}} with the measures in 2027-28.
-<!-- end -->
-<!-- if:ruk -->
-- With the measures, {{ruk:with_measures:2027:share_paying_less}} of Scottish income taxpayers pay less income tax than they would on the rest-of-UK schedule in 2027-28, against {{ruk:current_law:2027:share_paying_less}} under current law.
-<!-- end -->
+{{block:headlines}}
 
 These figures cover only the measures in Table {{tab:measures}}, and none of the Budget's other measures.
 
@@ -35,12 +24,18 @@ _[Use PolicyEngine's Scottish Budget 2027-28 dashboard](https://www.policyengine
 
 Sources: {{prose:sources|gov.scot Scottish Budget 2027-28, linked; Scottish Fiscal Commission, linked}}
 
+<!-- if:baseline -->
 We score these measures against current law and the decisions made before the statement (Table {{tab:baseline}}). A statement line that restates one of those decisions is in the baseline and has no figure below.
 
 **Table {{tab#baseline}}: Decisions made before the statement, in our baseline**
 
 {{block:table_baseline}}
 
+<!-- end -->
+<!-- if:!baseline -->
+We score these measures against current law.
+
+<!-- end -->
 <!-- if:unmodelled -->
 The Budget makes other changes. [Measures outside our estimates](#measures-outside-our-estimates) lists those we don't model.
 
@@ -77,7 +72,7 @@ We explain the differences from the Commission [below](#how-our-estimates-compar
 
 {{block:figure_deciles}}
 
-**Table {{tab#deciles}}: Average change in household net income by Scottish income decile, 2027-28 (£ a year)**
+**Table {{tab#deciles}}: Average change in household net income by Scottish income decile, {{first}} (£ a year)**
 
 {{block:table_deciles}}
 
@@ -110,7 +105,7 @@ A child is in relative poverty when their household's income is below 60% of the
 <!-- if:gini -->
 ### Inequality
 
-The Gini index of income inequality in Scotland changes by {{gini:bhc:2027}} before housing costs and by {{gini:ahc:2027}} after housing costs in 2027-28. {{prose?:gini|one sentence on later years, or delete}}
+The Gini index of income inequality in Scotland changes by {{gini:bhc:first}} before housing costs and by {{gini:ahc:first}} after housing costs in {{first}}. {{prose?:gini|one sentence on later years, or delete}}
 
 <!-- end -->
 <!-- if:bands -->
@@ -128,7 +123,11 @@ Figure {{fig:bands}} shows each band's average across all households in the band
 
 {{block:figure_councils}}
 
-Council figures come from a separate local-area dataset, which reweights the Scottish sample to each council, so they do not add up to the Scotland-wide figures exactly. Differences between councils come out narrower than in official figures. All measures together adds up the measures' own figures for a council, and is withheld where any of them is withheld. {{prose?:councils_tax|if a council tax measure is shown: it follows the council tax bills households report in the survey, not each council's rates; otherwise delete}}
+Council figures come from a separate local-area dataset, which reweights the Scottish sample to each council, so they do not add up to the Scotland-wide figures exactly. Differences between councils come out narrower than in official figures. {{prose?:councils_tax|if a council tax measure is shown: it follows the council tax bills households report in the survey, not each council's rates; otherwise delete}}
+
+<!-- end -->
+<!-- if:council_sum -->
+The sum adds up the effects of the measures run one at a time. We do not run the measures together by council, so it leaves out how they interact. It is withheld where any of its parts is withheld.
 
 <!-- end -->
 <!-- if:ruk -->
@@ -148,7 +147,7 @@ The remaining taxpayers pay within £1 a year of the same. The comparison change
 <!-- if:households -->
 ## Example households
 
-**Table {{tab#households}}: Net income of example households, 2027-28 (£ a year)**
+**Table {{tab#households}}: Net income of example households, {{first}} (£ a year)**
 
 {{block:table_households}}
 
@@ -162,13 +161,13 @@ These are constructed households, not households in the survey. Each claims ever
 <!-- if:costings -->
 ## How our estimates compare with the official costings
 
-We compare each measure with the Scottish Fiscal Commission's costing. {{prose:official_source|a sentence linking the Commission's December 2026 publication}} For a tax measure the Commission publishes a static costing, which we compare ours with, and a costing after behaviour, which we show beside it. For a social security measure it publishes one figure.
+We compare each measure with the Scottish Fiscal Commission's costing. {{prose:official_source|a sentence linking the Commission's December 2026 publication}} Our estimates are static. Where the costing is static, we compare ours with it, and show the Commission's figure after behaviour beside it where we have one. Where the costing is a figure after behaviour, we compare ours with that, and the difference includes the behaviour ours leaves out.
 
 **Table {{tab#official}}: PolicyEngine and Scottish Fiscal Commission costings by measure (£ million)**
 
 {{block:table_official}}
 
-A negative number is a cost. Where the Commission publishes one figure, it is in its static row, and its row after behaviour reads "not published".
+A negative number is a cost. A cell reads "not available" where our record of the costings has no figure on that basis.
 
 Why each differs:
 
@@ -186,7 +185,7 @@ Our baseline projects incomes in Scotland under current law, on the OBR's Octobe
 
 {{block:table_outlook}}
 
-Median income is equivalised household net income, in 2027-28 prices. {{prose?:outlook|one or two sentences on the path, or delete}}
+Median income is equivalised household net income, in {{price_base}} prices. {{prose?:outlook|one or two sentences on the path, or delete}}
 
 <!-- end -->
 ## Measures outside our estimates
@@ -216,8 +215,13 @@ These results:
 Our estimates come from PolicyEngine's [Scottish Budget 2027-28 dashboard](https://www.policyengine.org/uk/budgets/scottish-2027-28): {{label}}. The data are [Microcosm UK](https://www.policyengine.org/uk/model/data), built from 2024-25 survey data and projected to each year. Prices and earnings follow the Office for Budget Responsibility's [October 2026 Economic and fiscal outlook](https://obr.uk/efo/economic-and-fiscal-outlook-october-2026/) in every simulation, with and without the measures; the Scottish Fiscal Commission's costings rest on its own December 2026 forecast.
 
 - **Static.** Each estimate holds behaviour fixed.
-- **Years.** Each figure is for a fiscal year, April to March, from 2027-28 to 2031-32, in cash terms unless we say otherwise. A change that stops early returns to current law afterwards.
+- **Years.** Each figure is for a fiscal year, April to March, from {{first}} to {{last}}, in cash terms unless we say otherwise. A change that stops early returns to current law afterwards.
+<!-- if:baseline -->
 - **Baseline.** Current law and the decisions in Table {{tab:baseline}}.
+<!-- end -->
+<!-- if:!baseline -->
+- **Baseline.** Current law.
+<!-- end -->
 - **Net income.** Earnings, pensions, other income and benefits, less direct taxes, council tax, student loan repayments and pension contributions.
 - **Withheld figures.** We withhold a figure that rests on fewer than three survey households, and other figures where subtraction would give it back. The tables read "withheld" in its place, and a chart has no bar there and says so.
 

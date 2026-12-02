@@ -12,11 +12,11 @@
 uv run python post/render_post.py --placeholder --app-v2 ../policyengine-app-v2
 ```
 
-Every figure is a `[[FILL: ...]]` marker, and none is read from the results file.
+Every figure is a `[[FILL: ...]]` marker, and none is read from the results file. An article that is not ready to publish (a marker left, or results that are not final) is written only into a checkout that has app-v2's `post-placeholders.test.ts`, which refuses markers. PolicyEngine/policyengine-app-v2#1638 adds it.
 
 ## On the day
 
-1. After the final `combine`, `results.json` must be the file `receipt.json` describes. A placeholder file, another file than the receipt's, or a run on another forecast is refused.
+1. After the final `combine`, `results.json` must be the file `receipt.json` describes, and the costings file the one whose path and SHA-256 the receipt records: the reasons for the gaps come from it. A placeholder file, another file than the receipt's, or a run on another forecast is refused.
 2. Render, and read what it prints: the caveats of the published measures, and the parts left out.
 
    ```bash
@@ -28,6 +28,12 @@ Every figure is a `[[FILL: ...]]` marker, and none is read from the results file
 5. `--final` writes nothing unless the results are final and no marker is left.
 
 A withheld figure reads "withheld". A chart has no bar for it and its row's label says so. A written sentence that uses one stops the render.
+
+Each costing's `basis` must start with `static`, `behavioural` or `post-behavioural`: it says which of the Commission's rows the figure goes in. Any other stops the render. The total of the Commission's costings appears only where every one is static.
+
+The outlook is included only if its forecast fingerprint is the receipt's and its engine pair and dataset are the results'. Otherwise the render says what differs and leaves the section out.
+
+Council areas show each measure, and the sum of the measures' own effects under that name: no run covers the measures together by council.
 
 The package's own cost and deciles are used once the results have them: decile cells as `decile_impact` rows of `package`, and the cost from the table `PACKAGE_COST_TABLE` names. Until then each measure stands alone.
 

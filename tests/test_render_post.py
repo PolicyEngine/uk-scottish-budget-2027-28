@@ -11,6 +11,10 @@ import re
 from pathlib import Path
 
 import pytest
+from test_combine import _package, day, fake_calculate  # noqa: F401
+
+from scottish_budget import pipeline
+from scottish_budget.years import POLICY_YEARS
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -23,6 +27,8 @@ TEMPLATE = (ROOT / "post/template.md").read_text()
 YEARS = [2027, 2028, 2029, 2030, 2031]
 COUNCILS = [c["name"] for c in json.loads(rp.COUNCILS.read_text())["councils"]]
 FLOOR = "fewer than 3 survey households"
+BASELINE = "b" * 64
+RECEIPT = {"results_sha256": "f" * 64, "forecast_fingerprint": BASELINE}
 
 
 def measure(measure_id, value=-0.05, **rest):
@@ -52,6 +58,10 @@ def results(ids=("a", "b")):
             "status": "published",
             "placeholder": False,
             "engine_label": "the label of the run",
+            "policyengine": "1.0",
+            "policyengine_uk": "2.0",
+            "dataset": "the build",
+            "dataset_sha256": "d" * 64,
             "forecast": {"vintage": rp.FORECAST},
             "years": [
                 {"year": y, "label": f"{y}-{(y + 1) % 100:02d}"} for y in YEARS
@@ -171,7 +181,7 @@ def results(ids=("a", "b")):
                 "measure_id": i,
                 "year": y,
                 "official_value_bn": -0.051,
-                "official_post_behavioural_bn": None,
+                "basis": "static",
             }
             for i in ids
             for y in YEARS
@@ -184,7 +194,12 @@ def outlook():
     return {
         "meta": {
             "placeholder": False,
-            "forecast": {"vintage": rp.FORECAST},
+            "status": "pre-measures outlook",
+            "price_base": "2027-28",
+            "forecast": {"vintage": rp.FORECAST, "fingerprint": BASELINE},
+            "engine": {"policyengine": "1.0", "policyengine_uk": "2.0"},
+            "dataset": "the build",
+            "dataset_sha256": "d" * 64,
             "years": [{"year": y} for y in years],
         },
         "median_income": [
@@ -219,7 +234,7 @@ def hide(res, table, **keys):
 
 
 def article(res, prose="", **options):
-    options.setdefault("receipt", {"results_sha256": "f" * 64})
+    options.setdefault("receipt", RECEIPT)
     return rp.render(TEMPLATE, rp.Post(res, **options), prose)
 
 
@@ -345,7 +360,23 @@ def test_a_withheld_council_withholds_the_sum():
     fife = next(r for r in bars if r["council"].startswith("Fife"))
     assert fife == {"council": "Fife (part withheld)", "b": 7.0}
     other = next(r for r in bars if r["council"] == "Moray")
-    assert other == {"council": "Moray", "package": 14.0, "a": 7.0, "b": 7.0}
+    assert other == {"council": "Moray", "a": 7.0, "b": 7.0, "sum": 14.0}
+
+
+def test_the_council_sum_is_named_as_one():
+    """No run covers the measures together by council."""
+    text = article(results(), councils=True)
+    councils = chart(text, "council area")
+    assert [s["name"] for s in councils["series"]] == [
+        "Measure a",
+        "Measure b",
+        rp.SUM_NAME,
+    ]
+    assert councils["select"]["default"] == "a"
+    assert "it leaves out how they interact" in text
+    alone = article(results(("a",)), councils=True)
+    assert [s["key"] for s in chart(alone, "council area")["series"]] == ["a"]
+    assert "The sum adds up" not in alone
 
 
 def test_councils_need_their_flag():
@@ -397,7 +428,7 @@ def test_one_measure_is_its_own_total():
 def test_a_measure_we_do_not_model_is_listed_with_its_reason():
     text = article(results())
     assert row(text, "Measure held") == (
-        "| Measure held | The data lack it | not published |"
+        "| Measure held | The data lack it | not available |"
     )
     assert "Measure held" not in text[: text.index("Measures outside")]
     assert row(text, "Measure old") == "| Measure old | UK Budget 2025 |"
@@ -409,7 +440,9 @@ def test_a_measure_not_run_yet_is_listed():
         status="pending", reason="Not run yet.", budgetary_impact=None
     )
     text = article(res)
-    assert row(text, "Measure b") == ("| Measure b | Not run yet | −51 |")
+    assert row(text, "Measure b") == (
+        "| Measure b | Not run yet | −51 (static) |"
+    )
 
 
 def test_figures_and_tables_number_in_order_whatever_is_left_out():
@@ -421,11 +454,132 @@ def test_figures_and_tables_number_in_order_whatever_is_left_out():
         assert tables == list(range(1, len(tables) + 1))
 
 
-def test_an_outlook_on_another_forecast_is_left_out():
+@pytest.mark.parametrize(
+    "path, value",
+    [
+        (("forecast", "vintage"), "another"),
+        (("forecast", "fingerprint"), "0" * 64),
+        (("engine", "policyengine"), "1.1"),
+        (("engine", "policyengine_uk"), "2.1"),
+        (("dataset",), "another build"),
+        (("dataset_sha256",), "0" * 64),
+        (("placeholder",), True),
+        (("status",), "synthetic"),
+    ],
+)
+def test_an_outlook_on_another_baseline_is_left_out(path, value):
     other = outlook()
-    other["meta"]["forecast"]["vintage"] = "another"
+    meta = other["meta"]
+    for key in path[:-1]:
+        meta = meta[key]
+    meta[path[-1]] = value
     assert "outlook under current law" not in article(results(), outlook=other)
+
+
+def test_an_outlook_needs_the_receipts_fingerprint():
     assert "outlook under current law" in article(results(), outlook=outlook())
+    receipt = {"results_sha256": "f" * 64}
+    text = article(results(), outlook=outlook(), receipt=receipt)
+    assert "outlook under current law" not in text
+
+
+def official_rows(text, name):
+    part = text[text.index("Commission costings by measure") :]
+    return [
+        line
+        for line in part.splitlines()
+        if line.startswith(f"| Measure {name} |")
+    ]
+
+
+@pytest.mark.parametrize(
+    "basis",
+    ["behavioural", "post-behavioural", "Post-behavioural; one figure"],
+)
+def test_a_costing_after_behaviour_is_never_in_the_static_row(basis):
+    res = results()
+    for r in res["official_costings"]:
+        if r["measure_id"] == "a":
+            r.update(official_value_bn=-0.4, basis=basis)
+    text = article(res)
+    ours, after = official_rows(text, "a")
+    assert "| PolicyEngine, static | −50 |" in ours
+    assert "| Commission, after behaviour | −400 |" in after
+    # Measure b's costing is static, so there is no static total of the two
+    assert "the same measures, static" not in text
+    assert "| Commission, static | −51 |" in official_rows(text, "b")[1]
+
+
+def test_the_figure_beside_a_static_costing_is_shown_where_published():
+    res = results(("a",))
+    for r in res["official_costings"]:
+        r["official_post_behavioural_bn"] = -0.045
+    rows = official_rows(article(res), "a")
+    assert "| Commission, static | −51 |" in rows[1]
+    assert "| Commission, after behaviour | −45 |" in rows[2]
+    assert len(official_rows(article(results(("a",))), "a")) == 2
+
+
+@pytest.mark.parametrize("basis", ["", None, "unclear", "mixed static"])
+def test_a_costing_without_a_stated_basis_is_an_error(basis):
+    res = results()
+    res["official_costings"][0]["basis"] = basis
+    with pytest.raises(rp.RenderError, match="basis"):
+        article(res)
+
+
+def test_a_small_gap_names_the_figure_compared():
+    assert "within 10% of the Commission's static costing" in (
+        article(results())
+    )
+    res = results()
+    for r in res["official_costings"]:
+        r["basis"] = "behavioural"
+    assert "within 10% of the Commission's figure after behaviour" in (
+        article(res)
+    )
+
+
+def test_the_years_come_from_the_results():
+    res = results()
+    res["meta"]["years"] = res["meta"]["years"][:2]
+    for m in res["measures"]:
+        m["budgetary_impact"] = (m["budgetary_impact"] or [])[:2] or None
+    text = article(res)
+    assert "from 2027-28 to 2028-29, in cash terms" in text
+    assert "2031-32" not in text and "2029-30" not in text
+
+
+def test_a_baseline_row_without_an_origin_still_renders():
+    res = results()
+    for m in res["measures"]:
+        m.pop("origin_label", None)
+    text = article(res)
+    assert row(text, "Measure old") == "| Measure old |"
+    assert "[[FILL: origin" not in text
+    res["measures"] = [m for m in res["measures"] if not m["in_baseline"]]
+    text = article(res)
+    assert "We score these measures against current law." in text
+    assert "- **Baseline.** Current law.\n" in text
+
+
+def test_a_withheld_headline_says_so():
+    res = results(("a",))
+    hide(res, "winners_losers", year=2027)
+    hide(res, "decile_impact", decile=10, year=2027)
+    hide(res, "poverty", measure_id="package", year=2027)
+    hide(res, "scotland_vs_rest_of_uk", year=2027, scenario="current_law")
+    text = article(res)
+    top = text[: text.index("These figures cover")]
+    assert top.count("withheld for 2027-28.") == 4
+    assert "withheld of people" not in text and "to withheld" not in top
+
+
+def test_the_direction_of_a_small_change_in_children_is_kept():
+    assert rp.count(40) == "up by under 50"
+    assert rp.count(-40) == "down by under 50"
+    assert rp.count(0) == "0"
+    assert rp.count(-1234) == "−1,200"
 
 
 def test_a_missing_row_is_an_error_never_a_blank():
@@ -497,24 +651,161 @@ def test_a_list_ends_with_a_blank_line():
                 assert after == "" or after.startswith("- "), after
 
 
-def test_the_files_are_checked_before_anything_is_written(tmp_path, capsys):
-    raw = json.dumps(results()).encode()
-    path, receipt = tmp_path / "results.json", tmp_path / "receipt.json"
-    path.write_bytes(raw)
-    out = tmp_path / "article.md"
-    args = ["--results", str(path), "--receipt", str(receipt)]
-    args += ["--outlook", str(tmp_path / "none"), "--out", str(out)]
+@pytest.fixture
+def files(tmp_path, monkeypatch):
+    """Results, their receipt and their costings file, and the arguments
+    that name them."""
+
+    def write(res, costings=None, **receipt):
+        raw = json.dumps(res).encode()
+        (tmp_path / "results.json").write_bytes(raw)
+        made = {
+            "results_sha256": hashlib.sha256(raw).hexdigest(),
+            "forecast_fingerprint": BASELINE,
+            "official_costings": {"path": "costings.csv", "sha256": None},
+        }
+        if costings is not None:
+            data = costings.encode()
+            (tmp_path / "costings.csv").write_bytes(data)
+            made["official_costings"]["sha256"] = hashlib.sha256(
+                data
+            ).hexdigest()
+        (tmp_path / "receipt.json").write_text(json.dumps({**made, **receipt}))
+
+    monkeypatch.setattr(rp, "ROOT", tmp_path)
+    write.out = tmp_path / "article.md"
+    write.folder = tmp_path
+    write.args = [
+        *("--results", str(tmp_path / "results.json")),
+        *("--receipt", str(tmp_path / "receipt.json")),
+        *("--outlook", str(tmp_path / "none")),
+        *("--out", str(write.out)),
+    ]
+    return write
+
+
+CSV = "measure_id,year,reason\na,2027,The first reason.\n"
+
+
+def test_the_files_are_checked_before_anything_is_written(files):
+    files(results(), CSV)
+    (files.folder / "receipt.json").unlink()
+    assert rp.main(files.args) == 1
+    files(results(), CSV, results_sha256="0" * 64)
+    assert rp.main(files.args) == 1
+    assert not files.out.exists()
+    files(results(), CSV)
+    assert rp.main(files.args) == 0
+    assert files.out.exists()
+    files.out.unlink()
+    assert rp.main([*files.args, "--final"]) == 1
+    assert not files.out.exists()
+
+
+def test_the_reasons_are_those_of_the_receipts_costings(files, capsys):
+    files(results(), CSV)
+    assert rp.main(files.args) == 0
+    assert "The first reason." in files.out.read_text()
+    files.out.unlink()
+    (files.folder / "costings.csv").write_text(CSV.replace("first", "stale"))
+    assert rp.main(files.args) == 1
+    assert "not the costings file" in capsys.readouterr().err
+    (files.folder / "costings.csv").unlink()
+    assert rp.main(files.args) == 1
+    files(results())
+    assert rp.main(files.args) == 1, "costings the receipt does not name"
+    assert not files.out.exists()
+    res = results()
+    res["official_costings"] = []
+    files(res)
+    assert rp.main(files.args) == 0
+
+
+def slots(text):
+    ids = re.findall(r"\{\{prose\??:([\w.]+)\|", TEMPLATE)
+    ids += ["description", "measure.a", "measure.b"]
+    return "".join(f"## {s}\n\n{text}\n\n" for s in ids)
+
+
+@pytest.fixture
+def written(files, monkeypatch):
+    """A post with every sentence written: ``written(text)`` for ``cost``."""
+
+    def write(text="A sentence."):
+        folder = files.folder / "post"
+        folder.mkdir(exist_ok=True)
+        (folder / "template.md").write_text(TEMPLATE)
+        (folder / "prose.md").write_text(
+            slots("A sentence.") + f"## cost\n\n{text}\n"
+        )
+        meta = json.loads((ROOT / "post/meta.json").read_text())
+        meta["post"].pop("unfilled")
+        (folder / "meta.json").write_text(json.dumps(meta))
+        monkeypatch.setattr(rp, "HERE", folder)
+
+    return write
+
+
+def test_final_passes_once_everything_is_written(files, written):
+    files(results(), CSV)
+    written()
+    assert rp.main([*files.args, "--final"]) == 0
+    res = results()
+    res["meta"]["status"] = "provisional"
+    files(res, CSV)
+    assert rp.main([*files.args, "--final"]) == 1
+
+
+@pytest.mark.parametrize(
+    "marker",
+    [
+        "[[FILL: see [the page](https://example.com)]]",
+        "[[FILL: not closed",
+        "[[ fill: lower case]]",
+    ],
+)
+def test_final_finds_every_form_of_marker(files, written, marker):
+    files(results(), CSV)
+    written(marker)
+    assert rp.main([*files.args, "--final"]) == 1
+    assert not files.out.exists()
+
+
+OTHER_POST = '[\n  {\n    "filename": "x.md"\n  }\n]\n'
+
+
+def host(folder, check):
+    app = folder / "app-v2"
+    for path in (rp.ARTICLE, rp.POSTS, rp.HOST_CHECK):
+        (app / path).parent.mkdir(parents=True, exist_ok=True)
+    (app / rp.POSTS).write_text(OTHER_POST)
+    if check:
+        (app / rp.HOST_CHECK).write_text("")
+    return app
+
+
+@pytest.mark.parametrize("mode", [["--placeholder"], []])
+def test_a_draft_is_written_only_where_the_host_refuses_markers(
+    files, mode, capsys
+):
+    files(results(), CSV)
+    app = host(files.folder, check=False)
+    args = [*files.args[:-2], *mode, "--app-v2", str(app)]
     assert rp.main(args) == 1
-    receipt.write_text(json.dumps({"results_sha256": "0" * 64}))
-    assert rp.main(args) == 1
-    assert not out.exists()
-    good = {"results_sha256": hashlib.sha256(raw).hexdigest()}
-    receipt.write_text(json.dumps(good))
+    assert "not ready to publish" in capsys.readouterr().err
+    assert not (app / rp.ARTICLE).exists()
+    assert (app / rp.POSTS).read_text() == OTHER_POST
+    host(files.folder, check=True)
     assert rp.main(args) == 0
-    assert out.exists()
-    out.unlink()
-    assert rp.main([*args, "--final"]) == 1
-    assert not out.exists()
+    assert "[[FILL: " in (app / rp.ARTICLE).read_text()
+
+
+def test_a_finished_post_needs_no_host_check(files, written):
+    files(results(), CSV)
+    written()
+    app = host(files.folder, check=False)
+    assert rp.main([*files.args[:-2], "--app-v2", str(app)]) == 0
+    assert "[[" not in (app / rp.ARTICLE).read_text()
 
 
 def test_a_placeholder_file_is_refused(tmp_path):
@@ -554,7 +845,91 @@ def test_posts_json_changes_only_this_entry():
 def test_a_provisional_run_marks_the_entry():
     res = results()
     res["meta"]["status"] = "provisional"
-    post = rp.Post(res, receipt={"results_sha256": "f"})
+    post = rp.Post(res, receipt=RECEIPT)
     rp.render(TEMPLATE, post, "")
     entry = rp.posts_entry({"post": dict(ENTRY)}, post)
     assert "provisional" in entry["unfilled"]
+
+
+def test_what_combine_writes_renders(day, tmp_path, monkeypatch):  # noqa: F811
+    """From stub partials through combine: the fields are the pipeline's
+    own, so a rename there fails here."""
+    ids = ["starter_basic_thresholds", "scp_increase"]
+    package = _package(ids)
+    shown = {"n_records": 900, "survey_households": "30+"}
+    package["poverty"] = [
+        {
+            **{"measure_id": "package", "year": y, "group": "children"},
+            **{"basis": b, "baseline_rate": 0.2, "reform_rate": 0.19},
+            **{"change_count": -5000, **shown},
+        }
+        for y in POLICY_YEARS
+        for b in ("ahc", "bhc")
+    ]
+    package["council_tax_bands"] = [
+        {
+            **{"measure_id": "package", "year": y, "band": b},
+            **{"avg_change_gbp": 3.0, **shown},
+        }
+        for y in POLICY_YEARS
+        for b in "ABCDEFGH"
+    ]
+    package["scotland_vs_rest_of_uk"] = [
+        {
+            **{"year": y, "scenario": s, "share_paying_less": 0.55},
+            **{"share_paying_more": 0.4, **shown},
+        }
+        for y in POLICY_YEARS
+        for s in ("current_law", "with_measures")
+    ]
+    (day / "package.json").write_text(json.dumps(package))
+    costings = tmp_path / "costings.csv"
+    costings.write_text(
+        "measure_id,year,official_value_bn,official_source,basis,reason,"
+        "cause\n"
+        "starter_basic_thresholds,2027,-0.4,SFC,behavioural,Behaviour.,basis\n"
+        "scp_increase,2027,-0.1,SFC,static,,\n"
+    )
+    res, receipt = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        calculate=fake_calculate,
+        curve=lambda year, reforms: [
+            {
+                **{"year": year, "gross": g, "rest_of_uk": 1.0},
+                **{"scotland_current_law": 2.0, "scotland_with_measures": 3.0},
+            }
+            for g in range(0, 151_000, 1000)
+        ],
+        official=costings,
+    )
+    # combine names a file outside the repository by its name only
+    monkeypatch.setattr(rp, "ROOT", tmp_path)
+    reasons = rp.read_costings(res, receipt)
+    text = article(res, receipt=receipt, costings=reasons)
+    behaviour = [
+        line
+        for line in text.splitlines()
+        if line.startswith("|") and "Commission, after behaviour" in line
+    ]
+    assert len(behaviour) == 1 and "| −400 |" in behaviour[0]
+    assert sum("| Commission, static |" in x for x in text.splitlines()) == 1
+    assert "Behaviour." in text
+    first, last = POLICY_YEARS[0], POLICY_YEARS[-1]
+    assert (
+        f"from {first}-{(first + 1) % 100} to {last}-{(last + 1) % 100}"
+    ) in text
+    made = outlook()
+    made["meta"].update(
+        forecast={
+            "vintage": res["meta"]["forecast"]["vintage"],
+            "fingerprint": receipt["forecast_fingerprint"],
+        },
+        engine={
+            "policyengine": res["meta"]["policyengine"],
+            "policyengine_uk": res["meta"]["policyengine_uk"],
+        },
+        dataset=res["meta"]["dataset"],
+        dataset_sha256=res["meta"]["dataset_sha256"],
+    )
+    assert rp.outlook_problem(made, res, receipt) is None
