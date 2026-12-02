@@ -95,6 +95,10 @@ export const CHART_COLOURS = {
   mtrStudentLoan: "#FBBF24",
   mtrUniversalCredit: "#0D9488",
   mtrOtherBenefits: "#5EEAD4",
+  // Scotland's own: the Scottish Child Payment, and Council Tax Reduction
+  // (a dark teal, apart from the State Pension's beside it for a pensioner)
+  mtrScottishChildPayment: "#2DD4BF",
+  mtrCouncilTaxReduction: "#134E4A",
   mtrOther: "#E2E8F0",
   netStatePension: "#0F766E",
   netWarmHomeDiscount: "#2DD4BF",

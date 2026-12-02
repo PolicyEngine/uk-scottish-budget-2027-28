@@ -11,11 +11,14 @@
  *   POST NEXT_PUBLIC_HOUSEHOLD_API_URL   (…/api/household-impact)
  *   { year, household: {…}, include: [...], measures: [...] }
  *
- * The page asks first for the headline (three runs: the five figures and
- * the taxes and benefits), then for `include: ["by_measure"]` (one more run
- * per measure). On a model file it names the measures its results.json
- * gives figures (`expectedMeasureIds`): a service built from another
- * registry answers 409 rather than a mixed answer.
+ * The page asks first for the headline (the five figures, the taxes and
+ * benefits, and the sweep across earnings), then for
+ * `include: ["by_measure"]` (one more run per measure). answer.js puts both
+ * in the page's own shape; a service from before a part was added leaves it
+ * out, and the page says it is not available. On a model file the request
+ * names the measures its results.json gives figures (`expectedMeasureIds`):
+ * a service built from another registry answers 409 rather than a mixed
+ * answer.
  */
 
 import { HOUSEHOLD_COLUMNS } from "./householdFigures";
@@ -24,9 +27,10 @@ export const HOUSEHOLD_API_VAR = "NEXT_PUBLIC_HOUSEHOLD_API_URL";
 
 /**
  * How long each request may take before the page gives up: the headline
- * is three runs, the split by measure one run per measure, and several
- * visitors share an instance's worker processes. Both are under Cloud
- * Run's 300 s limit and the service's own 240 s, which answers 504.
+ * is three runs and the sweep, the split by measure one run per measure,
+ * and several visitors share an instance's worker processes. Each is above
+ * the time its waiting panel calls slow (householdTiming.js), and under
+ * Cloud Run's 300 s limit and the service's own 240 s, which answers 504.
  */
 export const REQUEST_TIMEOUT_MS = 90_000;
 export const DETAIL_TIMEOUT_MS = 200_000;

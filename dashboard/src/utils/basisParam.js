@@ -1,7 +1,7 @@
 // Before or after housing costs, as a choice two cards of one view share
 // and the address keeps: after housing costs is the default and has no
-// parameter; before housing costs is ?<param>=bhc (?poverty=bhc on Poverty,
-// ?living=bhc on Living standards).
+// parameter; before housing costs is ?<param>=bhc (?living=bhc on Living
+// standards).
 import { useCallback, useState } from "react";
 
 /** The basis the address asks for: "bhc" when ?<param>=bhc, else "ahc". */

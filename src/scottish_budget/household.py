@@ -1,17 +1,22 @@
 """Household calculator presets and the rest-of-UK twin.
 
 The example households (presets) are computed by the pipeline into
-results.json; a household's own answers are computed by the calculator's
-web service (``scottish_budget.api``). Both take their five figures from
-``household_figures`` (the runs in ``figure_jobs``, the arithmetic in
-``figures``), with the registry's measures, so an example and the same
-household entered in the calculator get the same answer, where the
-calculator's questions can describe the example: every example but the
-part-time carer, whose Carer Support Payment the example fixes while the
-calculator works it out from the hours of care. The rest of an example's
-result (its taxes and benefits, each measure's own part, net income across
-earnings) is ``household_examples.example_detail``, computed once and
-kept.
+results.json (``household_examples.example_rows``); a household's own
+answers are computed by the calculator's web service
+(``scottish_budget.api``). Both run the engine through
+``calculate_together``, one simulation a policy side (current law, the
+measures together, each measure alone), and share the arithmetic
+(``figures``, ``calculator``, ``sweep``), with the registry's measures. So
+an example and the same household entered in the calculator get the same
+answer, where the calculator's questions can describe the example: every
+example but the part-time carer, whose Carer Support Payment the example
+fixes while the calculator works it out from the hours of care.
+
+Building a simulation takes several seconds and its arithmetic a fraction
+of one, however many households it holds, so everything that shares a
+policy side runs in one simulation: the household, the same household
+across earnings, its rest-of-UK twin, and for the examples all eight of
+them in all five policy years.
 
 Each preset is a PolicyEngine UK situation for one year. Its rest-of-UK
 twin is the same household with ``pays_scottish_income_tax`` set to False
@@ -37,6 +42,7 @@ draws in the Microcosm file instead (María Juaristi, 13 November 2026).
 import copy
 import functools
 
+from scottish_budget.sweep import LEVEL_VARIABLES, OWN_RATE_STEP, sweep_grid
 from scottish_budget.years import BUDGET_YEAR
 
 SCOTTISH_TAX_INPUT = "pays_scottish_income_tax"
@@ -53,6 +59,16 @@ CLAIMABLE = ("uc", "scp")
 # personal allowance and hide any tax change for pensioners.
 FULL_NEW_STATE_PENSION_2027 = 13_036
 STATE_PENSION = "gov.dwp.state_pension.new_state_pension.amount"
+STATE_PENSION_INPUT = "state_pension"
+# The icons an example's card can have
+EXAMPLE_ICONS = (
+    "briefcase",
+    "users",
+    "baby",
+    "armchair",
+    "hand_heart",
+    "house",
+)
 
 
 def _adult(age, year, **incomes):
@@ -83,25 +99,34 @@ def _situation(people, adults, children, year, *, rent=None, band="B"):
 
 
 def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
-    """The example households, keyed by id: label plus situation."""
+    """The example households, keyed by id: each one's label, card text
+    (``short``, the name on its chip, 22 characters at most;
+    ``description``, who they are in one line, never a measure; ``icon``,
+    one of ``EXAMPLE_ICONS``) and situation."""
     y = str(year)
-    single = {
+    singles = {
         f"single_{k}k": (
             f"Single adult earning £{k},000",
+            f"Single, £{k}k",
+            f"Aged 35, working, home in council tax band {band}",
+            "briefcase",
             _situation(
                 {"adult": _adult(35, y, employment_income=k * 1_000)},
                 ["adult"],
                 [],
                 y,
-                band="C" if k < 50 else "E",
+                band=band,
             ),
         )
-        for k in (25, 45, 60, 100)
+        for k, band in ((25, "C"), (45, "C"), (60, "E"), (100, "E"))
     }
     others = {
         "couple_two_children_uc": (
             "Couple with two children on Universal Credit, one earner on "
             "£18,000",
+            "Couple, two children",
+            "Aged 34 and 32, one working, children aged 4 and 7, renting",
+            "users",
             _situation(
                 {
                     "adult_1": _adult(34, y, employment_income=18_000),
@@ -118,6 +143,9 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
         ),
         "lone_parent_under_one": (
             "Lone parent aged 24 with a child under one, earning £10,000",
+            "Lone parent, baby",
+            "Aged 24, baby under one, working, renting, on Universal Credit",
+            "baby",
             _situation(
                 {
                     "parent": _adult(24, y, employment_income=10_000),
@@ -132,6 +160,9 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
         ),
         "pensioner_full_state_pension": (
             "Single pensioner on the full new State Pension",
+            "Pensioner",
+            "Aged 70, lives alone, home in council tax band D",
+            "armchair",
             _situation(
                 {
                     "pensioner": _adult(
@@ -146,6 +177,9 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
         ),
         "carer_part_time": (
             "Carer on Carer Support Payment, earning £8,000",
+            "Part-time carer",
+            "Aged 45, works part time, renting, also on Universal Credit",
+            "hand_heart",
             _situation(
                 {
                     "carer": _adult(
@@ -172,6 +206,9 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
     return {
         key: {
             "label": label,
+            "short": short,
+            "description": description,
+            "icon": icon,
             "year": year,
             "situation": situation,
             "claims": True,
@@ -180,8 +217,42 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
                 resident_adults(situation, year),
             ),
         }
-        for key, (label, situation) in {**single, **others}.items()
+        for key, (label, short, description, icon, situation) in {
+            **singles,
+            **others,
+        }.items()
     }
+
+
+def in_years(preset: dict, years, full_state_pension=None) -> dict:
+    """A preset's situation (its take-up applied) in each of ``years``: the
+    same household, at the same ages and with the same cash amounts every
+    year. The full new State Pension is the one amount that moves: in a
+    year other than the preset's own it is that year's
+    (``full_state_pension(year)``; the engine's, ``state_pension_amount``,
+    when left out)."""
+    full_state_pension = full_state_pension or state_pension_amount
+    own = str(preset["year"])
+    situation = copy.deepcopy(situation_for(preset))
+
+    def amount(name, value, year):
+        if (
+            name == STATE_PENSION_INPUT
+            and value == FULL_NEW_STATE_PENSION_2027
+            and str(year) != own
+        ):
+            return full_state_pension(year)
+        return value
+
+    for kind in ("people", "benunits", "households"):
+        for entity in situation[kind].values():
+            for name, values in entity.items():
+                if name != "members":
+                    entity[name] = {
+                        str(year): amount(name, values[own], year)
+                        for year in years
+                    }
+    return situation
 
 
 def _benefits(benefits) -> tuple[str, ...]:
@@ -273,7 +344,49 @@ def combined_scenario(reforms=()):
     return scenario
 
 
-PROGRAMME_KINDS = ("tax", "benefit")
+# What a programme row is, in the order the rows are listed. Net income is
+# income and benefits, less taxes and pension contributions.
+PROGRAMME_GROUPS = ("income", "tax", "benefit", "pension")
+GROUP_SIGNS = {"income": 1, "tax": -1, "benefit": 1, "pension": -1}
+# The parts of a programme shown under it, as the Autumn Budget 2026
+# dashboard names them: ``(id, label, variable)``. They need not add up to
+# it: Universal Credit's are before the earnings taper.
+PROGRAMME_CHILDREN = {
+    "income_tax": (
+        ("earned_income_tax", "On earnings", "earned_income_tax"),
+        ("savings_income_tax", "On savings", "savings_income_tax"),
+        ("dividend_income_tax", "On dividends", "dividend_income_tax"),
+        ("property_income_tax", "On property income", "property_income_tax"),
+        (
+            "child_benefit_charge",
+            "High Income Child Benefit Charge",
+            "CB_HITC",
+        ),
+    ),
+    "universal_credit": (
+        (
+            "uc_standard_allowance",
+            "Standard allowance",
+            "uc_standard_allowance",
+        ),
+        ("uc_child_element", "Child element", "uc_child_element"),
+        (
+            "uc_housing_costs_element",
+            "Housing costs element",
+            "uc_housing_costs_element",
+        ),
+        ("uc_childcare_element", "Childcare element", "uc_childcare_element"),
+        ("uc_carer_element", "Carer element", "uc_carer_element"),
+    ),
+}
+# Each group's total as the engine counts it in net income, and the row
+# that takes what the group's own rows leave out of it, so the rows always
+# add up to net income: ``(id, label, total)``.
+OTHER_ROWS = {
+    "income": ("other_income", "Other income", "household_market_income"),
+    "tax": ("other_taxes", "Other taxes", "household_tax"),
+    "benefit": ("other_benefits", "Other benefits", "household_benefits"),
+}
 
 # Council tax is an input in policyengine-uk: each survey household carries
 # its bill (before Council Tax Reduction), which the engine grows each year
@@ -387,12 +500,22 @@ def council_tax_growth(parameters, year: int) -> float:
 # (measures/benefit_cap_mitigation.py), which pays nothing of its own after
 # 2022-23, so a capped family's row is named for what it holds. A measure
 # that pays through the same variable (the £100 energy payment) would
-# share the row: name both here if one is added.
+# share the row: name both here if one is added. The others are named as
+# the Autumn Budget 2026 dashboard names them.
 PROGRAMME_LABELS = {
     "energy_bills_rebate": (
         "Benefit cap mitigation, if the council awards a Discretionary "
         "Housing Payment"
     ),
+    "self_employment_income": "Self-employment profit",
+    "savings_interest_income": "Savings interest",
+    "dividend_income": "Dividends",
+    "property_income_after_finance_costs": "Property income",
+    "private_pension_income": "Private pension",
+    "fuel_duty": "Fuel duty",
+    "vat_change": "VAT change",
+    "council_tax_benefit": "Council Tax Reduction",
+    "pension_contributions": "Pension contributions from pay",
 }
 
 # Population runs pay each capped family the overlay's share of its
@@ -431,47 +554,108 @@ def household_scenario(scenario=None):
     return baseline if scenario is None else baseline + scenario
 
 
-def programme_rows(sim, year: int) -> list[dict]:
-    """Each tax and benefit the engine counts in household net income
-    this year (policyengine-uk's programs.yaml, in its budget order:
-    taxes, then benefits), summed over the household, with the engine's
-    label. Rows the household has none of are kept: the caller drops
-    those that are none on both sides."""
+def household_sums(sim, name: str, year: int):
+    """A variable summed over each household's members of its entity: one
+    value a household (a NumPy array of 64-bit floats)."""
+    import numpy as np
+
+    values = np.asarray(sim.calculate(name, year), dtype=float)
+    entity = sim.tax_benefit_system.variables[name].entity.key
+    if entity == "household":
+        return values
+    households = sim.populations["household"]
+    place = households.members_entity_id
+    if entity == "benunit":
+        # A benefit unit is in its members' household
+        units = sim.populations["benunit"]
+        of_unit = np.zeros(units.count, dtype=int)
+        of_unit[units.members_entity_id] = place
+        place = of_unit
+    return np.bincount(place, weights=values, minlength=households.count)
+
+
+def programme_rows(sim, year: int, places=(0,)) -> list[list[dict]]:
+    """What makes up household net income this year, for each household of
+    a simulation in ``places``: its market income
+    (``HOUSEHOLD_MARKET_INCOME_VARIABLES``), each tax and benefit the engine
+    counts (policyengine-uk's programs.yaml, in its budget order) and its
+    pension contributions, summed over the household, with the engine's
+    label (``PROGRAMME_LABELS`` apart) and its parts
+    (``PROGRAMME_CHILDREN``); and what those leave out of each group's
+    total (``OTHER_ROWS``), so the rows add up to net income. Rows the
+    household has none of are kept: the caller drops those that are none
+    on both sides."""
+    import numpy as np
     from policyengine_uk.programs import budget_variables_in_effect
+    from policyengine_uk.variables.household.income.household_market_income import (
+        HOUSEHOLD_MARKET_INCOME_VARIABLES,
+    )
 
     parameters = sim.tax_benefit_system.get_parameters_at_instant(
         f"{year}-01-01"
     )
     variables = sim.tax_benefit_system.variables
-    rows = []
-    for kind in PROGRAMME_KINDS:
-        for name in budget_variables_in_effect(kind, parameters):
+    names = {
+        "income": HOUSEHOLD_MARKET_INCOME_VARIABLES,
+        "tax": budget_variables_in_effect("tax", parameters),
+        "benefit": budget_variables_in_effect("benefit", parameters),
+        "pension": ("pension_contributions",),
+    }
+    table = []
+    for group in PROGRAMME_GROUPS:
+        listed = 0.0
+        for name in names[group]:
             label = PROGRAMME_LABELS.get(name) or str(
                 variables[name].label or name
             )
-            rows.append(
-                {
-                    "id": name,
-                    "label": label[:1].upper() + label[1:],
-                    "kind": kind,
-                    "value": float(sim.calculate(name, year).sum()),
-                }
+            values = household_sums(sim, name, year)
+            listed = listed + values
+            children = [
+                (child, child_label, household_sums(sim, variable, year))
+                for child, child_label, variable in PROGRAMME_CHILDREN.get(
+                    name, ()
+                )
+            ]
+            table.append(
+                (name, label[:1].upper() + label[1:], group, values, children)
             )
-    return rows
+        if group in OTHER_ROWS:
+            name, label, total = OTHER_ROWS[group]
+            total = household_sums(sim, total, year)
+            rest = total - listed
+            # The engine adds up 32-bit numbers: a few pence of a total
+            # (one part in a million of a large one) is its rounding
+            rest[np.abs(rest) < np.maximum(0.05, 1e-6 * np.abs(total))] = 0
+            table.append((name, label, group, rest, []))
+    return [
+        [
+            {
+                "id": name,
+                "label": label,
+                "group": group,
+                "kind": group,
+                "value": float(values[place]),
+                "children": [
+                    {
+                        "id": child,
+                        "label": child_label,
+                        "value": float(child_values[place]),
+                    }
+                    for child, child_label, child_values in children
+                ],
+            }
+            for name, label, group, values, children in table
+        ]
+        for place in places
+    ]
 
 
-def _simulation(
-    situation: dict,
-    year: int,
-    reforms=(),
-    council_tax_bill=None,
-    households: int = 1,
-):
+def _simulation(situation: dict, years, reforms=(), council_tax_bills=None):
     """A simulation of ``situation`` with ``reforms`` on the households'
     baseline (``household_scenario``: the forecast overlay, with benefit cap
-    mitigation in full). ``council_tax_bill`` is the 2026-27 bill of each of its
-    ``households`` (one, or the copies an earnings sweep makes), grown to
-    ``year`` by this side's own growth (``council_tax_growth``)."""
+    mitigation in full). ``council_tax_bills`` are its households' 2026-27
+    bills, in order, each grown to each of ``years`` by this side's own
+    growth (``council_tax_growth``)."""
     from policyengine_uk import Simulation
 
     from scottish_budget.engine import deepen_recursion_limit
@@ -483,17 +667,19 @@ def _simulation(
         situation=situation,
         scenario=household_scenario(combined_scenario(reforms)),
     )
-    if council_tax_bill is not None:
+    if council_tax_bills is not None:
         import numpy as np
 
         # Nothing has read council tax yet: building the simulation does
         # not, so the input is set before any figure depends on it
-        grown = council_tax_bill * council_tax_growth(
-            sim.tax_benefit_system.parameters, year
-        )
-        sim.set_input(
-            "council_tax", year, np.full(households, grown, dtype=float)
-        )
+        bills = np.asarray(council_tax_bills, dtype=float)
+        parameters = sim.tax_benefit_system.parameters
+        for year in years:
+            sim.set_input(
+                "council_tax",
+                year,
+                bills * council_tax_growth(parameters, year),
+            )
     return sim
 
 
@@ -512,19 +698,23 @@ def calculate(
     forecast overlay. ``claims=False`` marks a household that does not
     claim: UC and SCP take-up are set false on every benefit unit
     (``not_claiming``). ``not_claimed=("scp",)`` turns off one benefit only
-    (here, claims UC but not SCP). ``programmes=True`` adds the
-    household's taxes and benefits (``programme_rows``), for the
-    calculator. ``council_tax_bill`` is the household's council tax for
-    2026-27, grown to ``year`` by this side's own growth
-    (``council_tax_growth``); left out, the household has none, as the
-    example households. Check one preset by hand per coded measure at G2.
+    (here, claims UC but not SCP). ``programmes=True`` adds what makes up
+    its net income (``programme_rows``). ``council_tax_bill`` is the
+    household's council tax for 2026-27, grown to ``year`` by this side's
+    own growth (``council_tax_growth``); left out, the household has none.
+    Check one preset by hand per coded measure at G2.
     """
     if not isinstance(reforms, (list, tuple)):
         reforms = (reforms,)
     benefits = CLAIMABLE if not claims else _benefits(not_claimed)
     if benefits:
         situation = not_claiming(situation, year, benefits=benefits)
-    sim = _simulation(situation, year, reforms, council_tax_bill)
+    sim = _simulation(
+        situation,
+        [year],
+        reforms,
+        None if council_tax_bill is None else [council_tax_bill],
+    )
     out = {
         "household_net_income": float(
             sim.calculate("household_net_income", year).sum()
@@ -532,7 +722,219 @@ def calculate(
         "income_tax": float(sim.calculate("income_tax", year).sum()),
     }
     if programmes:
-        out["programmes"] = programme_rows(sim, year)
+        (out["programmes"],) = programme_rows(sim, year)
+    return out
+
+
+def first_adult(situation: dict, year: int) -> str:
+    """The person whose earnings a sweep varies: the first listed aged 18
+    or over (the first listed where nobody is)."""
+    people = situation["people"]
+    for name, person in people.items():
+        if person["age"][str(year)] >= RESIDENT_AGE:
+            return name
+    return next(iter(people))
+
+
+def first_earnings(situation: dict, year: int) -> float:
+    """The first adult's employment income, £ a year."""
+    person = situation["people"][first_adult(situation, year)]
+    return float(person.get("employment_income", {}).get(str(year), 0))
+
+
+def with_earnings(situation: dict, year: int, gross: float) -> dict:
+    """The same household with the first adult's employment income at
+    ``gross`` £ in ``year``."""
+    out = copy.deepcopy(situation)
+    person = out["people"][first_adult(situation, year)]
+    person["employment_income"] = {
+        **person.get("employment_income", {}),
+        str(year): gross,
+    }
+    return out
+
+
+def household_people(situation: dict, year: int) -> dict:
+    """Who lives there, for the modified OECD scale: how many aged 18 or
+    over, and the ages of the rest."""
+    ages = [
+        person["age"][str(year)] for person in situation["people"].values()
+    ]
+    return {
+        "adults": sum(1 for age in ages if age >= RESIDENT_AGE),
+        "child_ages": [age for age in ages if age < RESIDENT_AGE],
+    }
+
+
+ENTITIES = ("people", "benunits", "households")
+
+
+def _merged(situations: list[dict]) -> tuple[dict, dict]:
+    """Several situations as one, so that one simulation works them all
+    out: each one's people, benefit units and household under its place in
+    the list. And, apart, the inputs that only some of them give and the
+    engine would work out for the rest (``_fix``): ``{variable: {year:
+    {place among the entity's: value}}}``."""
+    from policyengine_uk.system import system
+
+    given = [
+        {
+            name
+            for kind in ENTITIES
+            for entity in situation[kind].values()
+            for name in entity
+            if name != "members"
+        }
+        for situation in situations
+    ]
+    apart = {
+        name
+        for name in set.union(*given) - set.intersection(*given)
+        if system.variables[name].formulas
+    }
+    merged = {kind: {} for kind in ENTITIES}
+    fixed: dict = {}
+    for i, situation in enumerate(situations):
+        for kind in ENTITIES:
+            for key, entity in situation[kind].items():
+                kept = {}
+                for name, values in entity.items():
+                    if name == "members":
+                        kept[name] = [f"{i}_{member}" for member in values]
+                    elif name in apart:
+                        place = len(merged[kind])
+                        for year, value in values.items():
+                            fixed.setdefault(name, {}).setdefault(year, {})[
+                                place
+                            ] = value
+                    else:
+                        kept[name] = values
+                merged[kind][f"{i}_{key}"] = kept
+    return merged, fixed
+
+
+def _fix(sim, fixed: dict) -> None:
+    """Give a simulation the inputs only some of its households have
+    (``_merged``). Given an input for anyone, the engine takes the
+    variable's default for everyone else, where in a household of their own
+    it would work the variable out. So everyone else is given what it works
+    out. Twice where there are several, so that each is worked out with the
+    others in place."""
+    import numpy as np
+
+    for _ in range(min(2, len(fixed))):
+        for name, by_year in fixed.items():
+            for year, values in by_year.items():
+                sim.delete_arrays(name, year)
+                found = sim.calculate(name, year)
+                if hasattr(found, "decode_to_str"):
+                    found = found.decode_to_str().astype(object)
+                worked_out = np.array(found)
+                for place, value in values.items():
+                    worked_out[place] = value
+                sim.set_input(name, year, worked_out)
+
+
+def calculate_together(
+    households: list[dict], year: int, reforms=(), years=()
+) -> list[dict]:
+    """Several households under one policy side, in one simulation (needs
+    the model extra): a household agrees to the penny with a simulation of
+    its own (tests/test_household_examples_engine.py).
+
+    Each household is ``{"situation", "council_tax_bill"}`` (the bill as
+    ``calculate`` takes it, or None) and gets, for ``year``:
+
+    - ``household_net_income`` and ``programmes`` (``programme_rows``);
+    - with ``"twin": True``, ``twin_net_income``: the same household on the
+      rest-of-UK income tax schedule (``rest_of_uk_twin``);
+    - with ``"sweep": True``, ``sweep``: net income and ``LEVEL_VARIABLES``
+      as the first adult's employment income runs over
+      ``sweep.sweep_grid``, at the household's own earnings and at
+      ``OWN_RATE_STEP`` more (``sweep.sweep_answer`` reads it);
+    - with ``years``, ``net_income_by_year``: its net income in each, from
+      inputs its situation gives for each of them.
+
+    ``reforms`` are the registry Reforms in force, on the forecast overlay.
+    Plain data in and out.
+    """
+    import numpy as np
+
+    copies, bills, places = [], [], []
+    for household in households:
+        own = household["situation"]
+        parts = {"own": [own]}
+        if household.get("sweep"):
+            earnings = first_earnings(own, year)
+            grid = sweep_grid(earnings)
+            parts["raised"] = [
+                with_earnings(own, year, earnings + OWN_RATE_STEP)
+            ]
+            parts["points"] = [with_earnings(own, year, x) for x in grid]
+        if household.get("twin"):
+            parts["twin"] = [rest_of_uk_twin(own, year)]
+        place = {}
+        for part, situations in parts.items():
+            place[part] = slice(len(copies), len(copies) + len(situations))
+            copies += situations
+            bills += [household.get("council_tax_bill") or 0] * len(situations)
+        places.append(place)
+    merged, fixed = _merged(copies)
+    all_years = sorted({year, *years})
+    sim = _simulation(
+        merged, all_years, reforms, bills if any(bills) else None
+    )
+    _fix(sim, fixed)
+    net = {
+        y: np.asarray(sim.calculate("household_net_income", y), dtype=float)
+        for y in all_years
+    }
+    levels = (
+        {name: household_sums(sim, name, year) for name in LEVEL_VARIABLES}
+        if any("points" in place for place in places)
+        else {}
+    )
+
+    def at(index) -> dict:
+        return {
+            "net": float(net[year][index]),
+            "levels": {
+                n: float(values[index]) for n, values in levels.items()
+            },
+        }
+
+    out = []
+    own_rows = programme_rows(
+        sim, year, [place["own"].start for place in places]
+    )
+    for household, place, programmes in zip(
+        households, places, own_rows, strict=True
+    ):
+        own = place["own"].start
+        result = {
+            "household_net_income": float(net[year][own]),
+            "programmes": programmes,
+        }
+        if "twin" in place:
+            result["twin_net_income"] = float(net[year][place["twin"].start])
+        if "points" in place:
+            earnings = first_earnings(household["situation"], year)
+            result["sweep"] = {
+                "earnings": earnings,
+                "grid": sweep_grid(earnings),
+                "net": net[year][place["points"]].tolist(),
+                "levels": {
+                    name: values[place["points"]].tolist()
+                    for name, values in levels.items()
+                },
+                "own": at(own),
+                "raised": at(place["raised"].start),
+            }
+        if years:
+            result["net_income_by_year"] = {
+                str(y): float(net[y][own]) for y in years
+            }
+        out.append(result)
     return out
 
 
@@ -547,174 +949,183 @@ FIGURES = (
 )
 
 
-def figure_jobs(situation: dict, year: int, reforms=()) -> list[tuple]:
-    """The three runs a household's figures need, as ``(situation,
-    reforms)``: current law, with the measures, and the rest-of-UK twin
-    with the measures. ``reforms`` may be Reforms or anything a runner
-    maps to them (the calculator's service passes measure ids)."""
-    reforms = tuple(reforms)
-    return [
-        (situation, ()),
-        (situation, reforms),
-        (rest_of_uk_twin(situation, year), reforms),
-    ]
+def pounds_change(base: float, new: float) -> float:
+    """``new`` less ``base``, each to the penny: the difference of the two
+    amounts an answer shows."""
+    return round(round(new, 2) - round(base, 2), 2)
 
 
 def figures(base: float, new: float, twin_new: float) -> dict[str, float]:
-    """The five figures from the three runs' net incomes (``figure_jobs``'
-    order), in £ a year to the penny."""
+    """The five figures from net income under current law, with the
+    measures, and with the measures on the rest-of-UK income tax schedule,
+    in £ a year to the penny."""
     return {
         "baseline_net_income": round(base, 2),
         "reform_net_income": round(new, 2),
-        "change": round(new - base, 2),
+        "change": pounds_change(base, new),
         "rest_of_uk_net_income": round(twin_new, 2),
-        "scotland_minus_rest_of_uk": round(new - twin_new, 2),
+        "scotland_minus_rest_of_uk": pounds_change(twin_new, new),
     }
-
-
-def household_figures(
-    situation: dict,
-    year: int,
-    reforms=(),
-    calculate=calculate,
-    council_tax_bill=None,
-) -> dict[str, float]:
-    """A household's five figures with ``reforms`` in force, one run at a
-    time (``calculate`` is injectable for tests). ``council_tax_bill`` is
-    its council tax for 2026-27, the same in every run, grown to the year
-    by each run's own growth."""
-    extra = (
-        {}
-        if council_tax_bill is None
-        else {"council_tax_bill": council_tax_bill}
-    )
-    base, new, twin_new = (
-        calculate(people, year, applied, **extra)["household_net_income"]
-        for people, applied in figure_jobs(situation, year, reforms)
-    )
-    return figures(base, new, twin_new)
 
 
 CURVE_MAX = 150_000
 CURVE_STEP = 1_000
+# The curve of ``income_tax_curve``, among the ``curve_types``
+SINGLE_EARNER = "single_earner"
 
 
-def _curve_situation(year: int, scottish: bool) -> dict:
+def curve_types(year: int) -> list[dict]:
+    """The household types of the income tax curves: their names, who they
+    are, and whose income varies (``{person: {input: share}}``, the share
+    of the income on the axis each has)."""
     y = str(year)
-    person = {"age": {y: 40}}
-    if not scottish:
-        person[SCOTTISH_TAX_INPUT] = {y: False}
-    situation = _situation({"adult": person}, ["adult"], [], y, band="C")
-    situation["axes"] = [
-        [
-            {
-                "name": "employment_income",
-                "min": 0,
-                "max": CURVE_MAX,
-                "count": CURVE_MAX // CURVE_STEP + 1,
-                "period": y,
-            }
-        ]
+    adult = _adult(40, y)
+    pensioner = _adult(70, y, state_pension=state_pension_amount(year))
+    return [
+        {
+            "id": SINGLE_EARNER,
+            "label": "Single adult, earnings",
+            "description": "One adult aged 40 with earnings only.",
+            "income_label": "Gross earnings",
+            "people": {"adult": adult},
+            "varies": {"adult": {"employment_income": 1}},
+        },
+        {
+            "id": "couple_one_earner",
+            "label": "Couple, one earner",
+            "description": (
+                "Two adults aged 40: one has earnings, the other no income."
+            ),
+            "income_label": "Gross earnings",
+            "people": {"adult_1": adult, "adult_2": adult},
+            "varies": {"adult_1": {"employment_income": 1}},
+        },
+        {
+            "id": "couple_two_earners",
+            "label": "Couple, equal earners",
+            "description": "Two adults aged 40 with the same earnings.",
+            "income_label": "Joint gross earnings",
+            "people": {"adult_1": adult, "adult_2": adult},
+            "varies": {
+                "adult_1": {"employment_income": 0.5},
+                "adult_2": {"employment_income": 0.5},
+            },
+        },
+        {
+            "id": "pensioner",
+            "label": "Single pensioner",
+            "description": (
+                "One adult aged 70 on the full new State Pension, with a "
+                "private pension."
+            ),
+            "income_label": "Private pension",
+            "people": {"pensioner": pensioner},
+            "varies": {"pensioner": {"private_pension_income": 1}},
+        },
+        {
+            "id": "landlord",
+            "label": "Single landlord",
+            "description": "One adult aged 40 with rental profit only.",
+            "income_label": "Rental profit",
+            "people": {"landlord": adult},
+            "varies": {"landlord": {"property_income": 1}},
+        },
     ]
-    return situation
 
 
-def income_tax_curve(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
-    """Income tax for a single adult by gross earnings, £1,000 steps:
-    Scotland under current law and with the measures, and the rest-of-UK
-    schedule (needs the model extra)."""
-    import numpy as np
+def _curve_situation(year: int, types: list[dict], schedules) -> dict:
+    """Every type on each of ``schedules`` (True: Scotland's income tax),
+    as one household each, repeated over the incomes of the axis."""
+    y = str(year)
+    situation = {kind: {} for kind in ENTITIES}
+    axes = []
+    for scottish in schedules:
+        for kind in types:
+            name = f"{kind['id']}_{scottish}"
+            members = []
+            for person, inputs in kind["people"].items():
+                member = f"{name}_{person}"
+                for variable, share in kind["varies"].get(person, {}).items():
+                    axes.append(
+                        {
+                            "name": variable,
+                            "index": len(situation["people"]),
+                            "min": 0,
+                            "max": CURVE_MAX * share,
+                            "count": CURVE_MAX // CURVE_STEP + 1,
+                            "period": y,
+                        }
+                    )
+                situation["people"][member] = {
+                    **inputs,
+                    SCOTTISH_TAX_INPUT: {y: scottish},
+                }
+                members.append(member)
+            one = _situation({}, members, [], y, band="C")
+            situation["benunits"][name] = one["benunits"]["benunit"]
+            situation["households"][name] = one["households"]["household"]
+    return {**situation, "axes": [axes]}
+
+
+def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
+    """Total income tax by income for each household type
+    (``curve_types``), in £1,000 steps: Scotland under current law and with
+    the measures, and the rest-of-UK schedule under current law (needs the
+    model extra). One simulation for the two schedules under current law
+    and one with the measures."""
     from policyengine_uk import Simulation
 
     from scottish_budget.engine import deepen_recursion_limit
     from scottish_budget.forecast import with_forecast
 
     deepen_recursion_limit()
+    types = curve_types(year)
 
-    def tax(scottish, scenario):
+    def tax(schedules, scenario):
         sim = Simulation(
-            situation=_curve_situation(year, scottish),
+            situation=_curve_situation(year, types, schedules),
             scenario=with_forecast(scenario),
         )
-        return np.asarray(sim.calculate("income_tax", year))
+        households = len(types) * len(schedules)
+        taxes = household_sums(sim, "income_tax", year)
+        return taxes.reshape(-1, households).T
 
+    now = tax((True, False), None)
+    scotland, rest_of_uk = now[: len(types)], now[len(types) :]
     scenario = combined_scenario(reforms)
-    now = tax(True, None)
-    after = tax(True, scenario) if scenario is not None else now
-    ruk = tax(False, None)
+    after = tax((True,), scenario) if scenario is not None else scotland
     return [
         {
-            "year": year,
-            "gross": i * CURVE_STEP,
-            "scotland_current_law": round(float(now[i]), 2),
-            "scotland_with_measures": round(float(after[i]), 2),
-            "rest_of_uk": round(float(ruk[i]), 2),
+            **{
+                key: kind[key]
+                for key in ("id", "label", "description", "income_label")
+            },
+            "rows": [
+                {
+                    "gross": i * CURVE_STEP,
+                    "scotland_current_law": round(float(scotland[k][i]), 2),
+                    "scotland_with_measures": round(float(after[k][i]), 2),
+                    "rest_of_uk": round(float(rest_of_uk[k][i]), 2),
+                }
+                for i in range(scotland.shape[1])
+            ],
         }
-        for i in range(len(now))
+        for k, kind in enumerate(types)
     ]
 
 
-# An example household's net income across earnings: the first adult's
-# employment income from nothing to £150,000 in £5,000 steps (31 points).
-EARNINGS_SWEEP_MAX = 150_000
-EARNINGS_SWEEP_STEP = 5_000
-
-
-def earnings_grid() -> list[int]:
-    """The earnings an earnings sweep computes net income at, £ a year."""
-    return list(range(0, EARNINGS_SWEEP_MAX + 1, EARNINGS_SWEEP_STEP))
-
-
-def first_adult(situation: dict, year: int) -> str:
-    """The person whose earnings a sweep varies: the first listed aged 18
-    or over (the first listed where nobody is)."""
-    people = situation["people"]
-    for name, person in people.items():
-        if person["age"][str(year)] >= RESIDENT_AGE:
-            return name
-    return next(iter(people))
-
-
-def with_earnings(situation: dict, year: int, gross: float) -> dict:
-    """The same household with the first adult's employment income at
-    ``gross`` £ a year."""
-    out = copy.deepcopy(situation)
-    out["people"][first_adult(situation, year)]["employment_income"] = {
-        str(year): gross
-    }
-    return out
-
-
-def net_income_sweep(
-    situation: dict, year: int, reforms=(), council_tax_bill=None
-) -> list[float]:
-    """Household net income at each point of ``earnings_grid()`` of the
-    first adult's employment income, with ``reforms`` on the forecast
-    overlay and everything else as the situation has it (needs the model
-    extra). One simulation of as many copies of the household as there are
-    points, each with the same 2026-27 council tax bill, grown as
-    ``calculate`` grows it: a point agrees with ``calculate`` on
-    ``with_earnings`` at that point."""
-    import numpy as np
-
-    grid = earnings_grid()
-    swept = copy.deepcopy(situation)
-    swept["axes"] = [
-        [
-            {
-                "name": "employment_income",
-                "index": list(situation["people"]).index(
-                    first_adult(situation, year)
-                ),
-                "min": grid[0],
-                "max": grid[-1],
-                "count": len(grid),
-                "period": str(year),
-            }
-        ]
+def single_earner_rows(curves: list[dict], year: int) -> list[dict]:
+    """The single adult's curve (``income_tax_curve``'s rows)."""
+    return [
+        {"year": year, **row}
+        for curve in curves
+        if curve["id"] == SINGLE_EARNER
+        for row in curve["rows"]
     ]
-    sim = _simulation(
-        swept, year, reforms, council_tax_bill, households=len(grid)
-    )
-    net = np.asarray(sim.calculate("household_net_income", year), dtype=float)
-    return [float(value) for value in net]
+
+
+def income_tax_curve(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
+    """Income tax for a single adult by gross earnings, £1,000 steps:
+    Scotland under current law and with the measures, and the rest-of-UK
+    schedule (needs the model extra)."""
+    return single_earner_rows(income_tax_curves(year, reforms), year)

@@ -36,6 +36,10 @@ def test_an_answer_has_the_figures_measures_and_engine(client):
     assert answer["mode"] == "published"
     assert answer["placeholder"] is False
     assert answer["git_sha"] == "a" * 40
+    # What makes up net income and the sweep come with the headline; each
+    # measure's part is asked for
+    assert answer["programmes"] and answer["sweep"]["points"]
+    assert answer["by_measure"] is None and answer["interaction"] is None
     assert set(answer["engine"]) == {
         "policyengine",
         "policyengine_uk",

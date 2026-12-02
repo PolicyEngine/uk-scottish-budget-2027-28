@@ -1,13 +1,12 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import HouseholdCards from "../components/household/HouseholdCards";
 import HouseholdForm from "../components/household/HouseholdForm";
 import HouseholdResult from "../components/household/HouseholdResult";
-import HouseholdTable from "../components/household/HouseholdTable";
 import YourHouseholdResult from "../components/household/YourHouseholdResult";
 import { householdApiUrl } from "../components/household/householdApi";
 import { DEFAULT_INPUTS, inputProblems } from "../components/household/householdInputs";
+import { land } from "../components/household/householdScroll";
 import useHouseholdImpact from "../components/household/useHouseholdImpact";
-import { calculatorMeasures } from "../utils/calculatorOnlyMeasures";
 import "../components/household/Household.css";
 
 const FORM_PANEL_ID = "household-form-panel";
@@ -16,8 +15,11 @@ const FORM_PANEL_ID = "household-form-panel";
  * Household calculator, in the Autumn Budget 2026 dashboard's design
  * (PersonalImpactTab.jsx, HouseholdCalculator.jsx and personal/ there):
  * "Choose a household" with the "Enter your own household" banner and a
- * card for each example, the form opening under them, your household's
- * result, a chosen example's result, then every example in one table.
+ * card for each example, which fold into a strip of chips once one is
+ * chosen; the form opening under them; then the chosen household's result,
+ * an example's or your own. One household at a time, as there: choosing an
+ * example closes the form, and Your household puts the example's result
+ * away.
  *
  * Two sources. The example households come from results.json
  * (households[]: the pipeline's src/scottish_budget/household.py, with
@@ -31,32 +33,88 @@ const FORM_PANEL_ID = "household-form-panel";
  */
 export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
   const households = data.households ?? [];
-  const measures = calculatorMeasures(data.measures ?? []);
   // The examples and the calculator are for the Budget year (the first in meta.years)
   const year = households[0]?.year ?? years[0].year;
   const yearLabel = years.find((y) => y.year === year)?.label ?? years[0].label;
   const live = householdApiUrl() !== null;
-  const [chosen, setChosen] = useState(null);
+  // The example chosen, if any: it and the form are never both open
+  const [exampleId, setExampleId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [inputs, setInputs] = useState(DEFAULT_INPUTS);
   const problems = useMemo(() => inputProblems(inputs), [inputs]);
   const result = useHouseholdImpact({ year, meta: data.meta, measures: data.measures });
-  const changed = result.submitted !== null && JSON.stringify(result.submitted.inputs) !== JSON.stringify(inputs);
-  const household = households.find((h) => h.id === chosen) ?? null;
+  const asked = result.submitted !== null;
+  const changed = asked && JSON.stringify(result.submitted.inputs) !== JSON.stringify(inputs);
+  const example = households.find((h) => h.id === exampleId) ?? null;
+
+  // What the last press opened, brought into view once it is laid out: a
+  // new object each press, so the same household lands again
+  const [landing, setLanding] = useState(null);
+  const layoutRef = useRef(null);
+  useEffect(() => {
+    if (!landing) return undefined;
+    let stop = () => {};
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        stop = land(layoutRef.current, landing);
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
+  }, [landing]);
+
+  // An example closes the form and shows its result at once; chosen
+  // already, its result comes back into view
+  const chooseExample = (id) => {
+    setExampleId(id);
+    setFormOpen(false);
+    setLanding({ on: "result", focus: true });
+  };
+  // Your household is chosen as the examples are, and opens the form on
+  // your last answers, or the typical ones (AB's starts from the example's
+  // answers; these examples are the pipeline's own households, with no
+  // answers to start from). Chosen already, it opens or closes the form:
+  // closing it moves nothing
+  const chooseYours = () => {
+    setExampleId(null);
+    setFormOpen(!formOpen);
+    setLanding(formOpen ? null : { on: "form" });
+  };
+  // The form stays open, as AB's does: its result starts under it
+  const calculate = () => {
+    result.calculate(inputs);
+    setLanding({ on: "result" });
+  };
+
+  // Your own household's change, on its banner and chip, once calculated
+  // and while its answers stand. On the pre-release page the calculator
+  // gives current law only, and so no change to show
+  const answer = asked && !changed && result.headline.status === "done" ? result.headline.data : null;
+  const currentLawOnly = placeholder && answer?.measures?.length === 0;
+  const yoursChange = currentLawOnly ? null : (answer?.figures?.change ?? null);
+
   return (
     <div className="results-container household-calculator" data-testid="household-view">
       <HouseholdCards
         households={households}
+        distribution={data.income_distribution}
         placeholder={placeholder}
-        value={chosen}
-        onChoose={(id) => setChosen((was) => (was === id ? null : id))}
+        provisional={placeholder || data.meta.status !== "published"}
+        value={exampleId}
+        onChoose={chooseExample}
         formOpen={formOpen}
-        formId={FORM_PANEL_ID}
-        onYours={() => setFormOpen((open) => !open)}
+        // aria-controls names the panel only while it is in the page
+        formId={formOpen ? FORM_PANEL_ID : undefined}
+        onYours={chooseYours}
+        yoursChange={yoursChange}
+        yoursSelected={example === null && (formOpen || asked)}
+        chosen={example !== null || formOpen || asked}
         yearLabel={yearLabel}
         live={live}
       />
-      <div className="household-layout">
+      <div className="household-layout" ref={layoutRef}>
         <HouseholdForm
           id={FORM_PANEL_ID}
           open={formOpen}
@@ -64,19 +122,18 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
           live={live}
           inputs={inputs}
           onChange={(changes) => setInputs((was) => ({ ...was, ...changes }))}
-          onSubmit={() => result.calculate(inputs)}
+          onSubmit={calculate}
           onReset={() => setInputs(DEFAULT_INPUTS)}
           running={result.headline.status === "loading"}
           problems={problems}
         />
-        {live && formOpen && <YourHouseholdResult result={result} placeholder={placeholder} changed={changed} yearLabel={yearLabel} />}
-        {household && (
-          <HouseholdResult household={household} placeholder={placeholder} yearLabel={yearLabel} onOpenTab={onOpenTab} />
+        {live && !example && (
+          <YourHouseholdResult result={result} placeholder={placeholder} changed={changed} yearLabel={yearLabel} data={data} />
+        )}
+        {example && (
+          <HouseholdResult household={example} placeholder={placeholder} yearLabel={yearLabel} onOpenTab={onOpenTab} data={data} />
         )}
       </div>
-      <section className="report-section charts-grid household-table-section">
-        <HouseholdTable households={households} measures={measures} placeholder={placeholder} yearLabel={yearLabel} />
-      </section>
     </div>
   );
 }

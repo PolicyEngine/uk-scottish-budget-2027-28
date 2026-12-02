@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { ANSWER, EXAMPLE, INPUTS, MEASURES } from "../../test/householdResultFixture";
+import { exampleToAnswer, serviceToAnswer } from "./answer";
+import { exampleBasis, exampleCouncilTax, mostlyFromEstimatedCouncilTax, yourBasis, yourCouncilTax } from "./basedOn";
+
+const GROWN = "grown to 2027-28 under current law and with the policies.";
+const byId = (items) => Object.fromEntries(items.map(({ id, ...item }) => [id, item]));
+
+describe("an example's council tax", () => {
+  it("says which bill the result started from", () => {
+    expect(exampleCouncilTax(EXAMPLE.council_tax, "2027-28")).toEqual({
+      id: "council-tax",
+      label: "Council tax in 2026-27",
+      value: "£1,100 · band C",
+      detail: `Estimated from Scotland's average Band D and band C, less the 25% single person discount, ${GROWN}`,
+    });
+    expect(exampleCouncilTax({ ...EXAMPLE.council_tax, single_person_discount: 0, band: undefined }, "2027-28")).toMatchObject({
+      value: "£1,100",
+      detail: `Estimated from Scotland's average Band D and the household's band, ${GROWN}`,
+    });
+  });
+
+  it("is left out without a bill, and says an exempt home pays none", () => {
+    expect(exampleCouncilTax(null, "2027-28")).toBeNull();
+    expect(exampleCouncilTax({ ...EXAMPLE.council_tax, bill: null }, "2027-28")).toBeNull();
+    expect(exampleCouncilTax({ ...EXAMPLE.council_tax, bill: 0, exempt: true }, "2027-28")).toMatchObject({
+      value: "None",
+      detail: "A home where everyone is under 18, or 18 or 19 and at school or college, is exempt.",
+    });
+    expect(exampleCouncilTax({ ...EXAMPLE.council_tax, basis: "entered" }, "2027-28").detail).toBe(`The bill, ${GROWN}`);
+  });
+});
+
+describe("your council tax", () => {
+  const council = (changes) => yourCouncilTax({ ...ANSWER.council_tax, single_person_discount: 0, ...changes }, { ...INPUTS, council_tax_band: "D", local_authority: "FIFE" }, "2027-28");
+
+  it("says the estimate from your council's Band D and your band, and how to change it", () => {
+    expect(council({ bill: 1450, basis: "council" })).toEqual({
+      id: "council-tax",
+      label: "Council tax in 2026-27",
+      value: "£1,450 · band D",
+      detail: `Estimated from Fife's Band D and band D, ${GROWN} Enter your bill in the form if it differs.`,
+    });
+  });
+
+  it("says the single person discount taken off, from Scotland's average without a council", () => {
+    expect(council({ bill: 1240, single_person_discount: 0.25 }).detail).toBe(
+      `Estimated from Scotland's average Band D (choose your council for its own) and band D, less the 25% single person discount, ${GROWN} Enter your bill in the form if it differs.`,
+    );
+  });
+
+  it("says the bill entered, and that an exempt home pays none", () => {
+    expect(council({ bill: 1600, basis: "entered" })).toMatchObject({ value: "£1,600", detail: `Your bill, ${GROWN}` });
+    expect(council({ bill: 0, exempt: true })).toMatchObject({
+      value: "None",
+      detail: "A home where everyone is under 18, or 18 or 19 and at school or college, is exempt. Enter your bill in the form if you pay one.",
+    });
+    expect(yourCouncilTax(undefined, INPUTS, "2027-28")).toBeNull();
+  });
+});
+
+describe("what a result is based on", () => {
+  it("for an example, what its row says", () => {
+    const items = byId(exampleBasis(exampleToAnswer(EXAMPLE)));
+    expect(Object.keys(items)).toEqual(["earnings", "council-tax"]);
+    expect(items.earnings).toEqual({ label: "Earnings in 2027-28", value: "£25,000", detail: "The first adult's pay before tax." });
+    // A pensioner with no earnings, in an older file
+    expect(exampleBasis(exampleToAnswer({ ...EXAMPLE, earnings: 0, council_tax: null }))).toEqual([]);
+  });
+
+  it("for your household, the form's answers", () => {
+    const items = byId(yourBasis(serviceToAnswer(ANSWER, INPUTS), INPUTS));
+    expect(Object.keys(items)).toEqual(["earnings", "council-tax", "benefits"]);
+    expect(items.earnings.value).toBe("£25,000");
+    expect(items.benefits).toMatchObject({ label: "Universal Credit", value: "Claimed if entitled" });
+  });
+
+  it("with a partner, rent and no claim, says so", () => {
+    const inputs = { ...INPUTS, has_partner: true, partner_employment_income: "12000", tenure: "RENT_FROM_COUNCIL", monthly_rent: "540", claims_universal_credit: false };
+    const items = byId(yourBasis(serviceToAnswer(ANSWER, inputs), inputs));
+    expect(items.earnings.value).toBe("£25,000, partner £12,000");
+    expect(items.rent).toEqual({ label: "Rent", value: "£540 a month", detail: "From the council." });
+    expect(items.benefits.value).toBe("Not claimed");
+  });
+});
+
+describe("the caveat on an estimated council tax bill", () => {
+  const caveat = (changes, net = {}) => {
+    const answer = exampleToAnswer({ ...EXAMPLE, ...changes });
+    return mostlyFromEstimatedCouncilTax({ ...answer, net: { ...answer.net, ...net } }, MEASURES);
+  };
+  const mostlyBeta = [EXAMPLE.by_measure[0], { ...EXAMPLE.by_measure[1], change: 80 }, ...EXAMPLE.by_measure.slice(2)];
+
+  it("is made when a council tax policy is most of the change and the bill is an estimate", () => {
+    expect(caveat({ by_measure: mostlyBeta })).toBe(true);
+    expect(caveat({})).toBe(false);
+    expect(caveat({ by_measure: mostlyBeta, council_tax: { ...EXAMPLE.council_tax, basis: "entered" } })).toBe(false);
+    expect(caveat({ by_measure: mostlyBeta }, { change: 0 })).toBe(false);
+    // Its part pulls the other way
+    expect(caveat({ by_measure: mostlyBeta }, { change: -108 })).toBe(false);
+  });
+});

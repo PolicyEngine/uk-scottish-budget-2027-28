@@ -277,23 +277,11 @@ def _placeholder_council_cells(rows: list[dict]) -> list[dict]:
 
 
 def _placeholder_households() -> list[dict]:
-    """Preset labels only: every value is null until the model runs."""
-    from scottish_budget.household_examples import pending_detail
+    """Who each example household is: every result is null until the model
+    runs."""
+    from scottish_budget.household_examples import pending_rows
 
-    return [
-        {
-            "id": key,
-            "label": preset["label"],
-            "year": preset["year"],
-            "baseline_net_income": None,
-            "reform_net_income": None,
-            "change": None,
-            "rest_of_uk_net_income": None,
-            "scotland_minus_rest_of_uk": None,
-            **pending_detail(),
-        }
-        for key, preset in presets().items()
-    ]
+    return pending_rows(presets())
 
 
 def _years_meta() -> list[dict]:
@@ -336,12 +324,14 @@ def placeholder_results() -> dict:
         "official_costings": [],
         "households": _placeholder_households(),
         "income_tax_curve": [],
+        "income_tax_curves": [],
         # Filled by the measure and package runs: the page says so until
         # then (an empty table reads "shown once the measures are run").
         "age_impact": [],
         "gini_change": [],
         "growth_effect": [],
         "household_scatter": [],
+        "income_distribution": [],
     }
     validate_results(results)
     return results
@@ -810,10 +800,6 @@ def council_tables(scored, out_dir=PARTIAL_DIR) -> tuple[list[dict], dict]:
     return cells, record
 
 
-POVERTY_PARTNER = (
-    "withheld with another policy's figure, so the whole package's figure "
-    "cannot give one back"
-)
 GROUP_PARTNER = (
     "withheld with another group's figure, so the figure for all people "
     "cannot give one back"
@@ -824,143 +810,54 @@ POVERTY_PARTS = ("children", "working_age", "pensioners")
 
 def poverty_table(scored, partials, package_rows) -> list[dict]:
     """The package's poverty rows, then each scored measure's own ("which
-    policies move poverty"), with no way back to a withheld one.
+    policies move poverty").
 
     A row is one run (the package, or a measure alone), year, basis and
     group: all people in Scotland, or one of HBAI's three groups, which add
     up to them. ``change_count`` stays with the package. A row is withheld
-    by its own floor in its run (``national.summarise``); two sums could
-    still give one back, so more rows go here, until neither can:
+    by its own floor in its run (``national.summarise``). Within a run the
+    three groups add up to all people, so where one group's row is withheld
+    and the run's row for all people is shown, the other two groups' rows
+    are withheld with it. Where the row for all people is itself withheld,
+    there is no figure to subtract from, so nothing more is. Partials from
+    before the groups (child rows only) have no row for all people.
 
-    - Within a run, the three groups add up to all people. Where one
-      group's row is withheld and the run's row for all people is shown,
-      the other two groups' rows are withheld with it.
-    - Across runs, the package's change less the shown measures' comes
-      close to what the others add. Where a measure's row for a year, basis
-      and group is withheld and the package's row for them is shown, a
-      second measure that moves poverty there is withheld with it (the one
-      with the smallest change, which costs the least); if no other measure
-      moves poverty there, every measure's row for them is withheld, so
-      nobody can tell that the others are nil.
-
-    Where the total a sum would start from is itself withheld (the run's
-    row for all people, or the package's row), there is no figure to
-    subtract from, so nothing more is withheld. A row withheld by one rule
-    can open the other sum (a group withheld beside a thin one is alone in
-    its own column), so the first rule is applied, then the second to one
-    column, and so on until nothing changes: every column with a withheld
-    row then has two or more, and where one of them is thin, another that
-    moves poverty. Partials from before the
-    groups (child rows only) have no row for all people: only the second
-    rule applies to them."""
+    The rows of different runs are not set against each other: each stands
+    on its own floor (María Juaristi's ruling, 2 December 2026)."""
     rows = [dict(row) for row in package_rows]
     for m in scored:
         for row in _public(partials[m.id].get("poverty", [])):
             row = dict(row)
             row["change_count"] = None
             rows.append(row)
-
-    def held(i):
-        return "withheld" in rows[i]
-
-    def step(i):
-        return abs(rows[i]["reform_rate"] - rows[i]["baseline_rate"])
-
-    # As the runs left them: the rows under their own floor, and the shown
-    # rows that move poverty (each rests on enough households that change).
-    thin = {i for i in range(len(rows)) if held(i)}
-    moves = {i for i in range(len(rows)) if i not in thin and step(i) > 0}
-    runs, columns = {}, {}
+    runs = {}
     for i, row in enumerate(rows):
-        group = str(row.get("group"))
         run = (row["measure_id"], row["year"], row["basis"])
-        runs.setdefault(run, {})[group] = i
-        column = columns.setdefault(
-            (row["year"], row["basis"], group), {"package": None, "own": []}
-        )
-        if row["measure_id"] == PACKAGE_ID:
-            column["package"] = i
-        else:
-            column["own"].append(i)
-    while True:
-        for groups in runs.values():
-            total = groups.get("all")
-            parts = [groups[g] for g in POVERTY_PARTS if g in groups]
-            if total is None or held(total):
-                continue
-            if any(held(i) for i in parts):
-                for i in parts:
-                    if not held(i):
-                        rows[i] = withhold(
-                            rows[i], HEADLINE_KEYS, GROUP_PARTNER
-                        )
-        unsafe = []
-        for key, column in columns.items():
-            package = column["package"]
-            hidden = [i for i in column["own"] if held(i)]
-            shown = [i for i in column["own"] if not held(i)]
-            if package is None or held(package) or not hidden or not shown:
-                continue
-            # Safe once the package's figure less the shown rows is a sum
-            # of two or more rows that no thin row makes up alone: a
-            # withheld row that moves poverty rests on enough households.
-            has_thin = bool(thin.intersection(hidden))
-            if len(hidden) > 1 and (
-                not has_thin or moves.intersection(hidden)
-            ):
-                continue
-            movers = [i for i in shown if i in moves]
-            # A column with a thin row first, then one that a single
-            # mover can cover: the fewest rows are lost that way.
-            unsafe.append((not has_thin, not movers, key, movers, shown))
-        if not unsafe:
-            break
-        *_, movers, shown = min(unsafe, key=lambda column: column[:3])
-        partners = (
-            [min(movers, key=lambda i: (step(i), i))] if movers else shown
-        )
-        for i in partners:
-            rows[i] = withhold(rows[i], HEADLINE_KEYS, POVERTY_PARTNER)
+        runs.setdefault(run, {})[row.get("group")] = i
+    for groups in runs.values():
+        total = groups.get("all")
+        parts = [groups[g] for g in POVERTY_PARTS if g in groups]
+        if total is None or "withheld" in rows[total]:
+            continue
+        if any("withheld" in rows[i] for i in parts):
+            for i in parts:
+                if "withheld" not in rows[i]:
+                    rows[i] = withhold(rows[i], HEADLINE_KEYS, GROUP_PARTNER)
     return rows
 
 
 def household_rows(measures, calculate=None) -> list[dict]:
-    """Each preset and its rest-of-UK twin, current law and with the
-    measures (``household.calculate``; injectable for tests), and the
-    detail the example's card shows (``household_examples.example_detail``,
-    kept between runs in ``data_outputs/household_examples.json``)."""
-    from scottish_budget.household import calculate as engine_calculate
-    from scottish_budget.household import household_figures, situation_for
-    from scottish_budget.household_examples import example_detail
+    """Each example household's row (``household_examples.example_rows``):
+    current law and the measures, its rest-of-UK twin, and what its card
+    and its result show, from one simulation a policy side, kept between
+    runs in ``data_outputs/household_examples.json``. ``calculate`` is a
+    stand-in for ``household.calculate``, for tests."""
+    from scottish_budget.household_examples import example_rows
 
-    calculate = calculate or engine_calculate
-    # The household calculator's service applies the same measures
-    # (calculator.calculator_measures) through the same household_figures.
-    reforms = [m.reform for m in measures if m.calculator]
-    rows = []
-    for key, preset in presets().items():
-        year = preset["year"]
-        # A preset marked "claims": False does not claim UC or SCP; one with
-        # "not_claiming": ["scp"] claims UC but not SCP.
-        situation = situation_for(preset)
-        rows.append(
-            {
-                "id": key,
-                "label": preset["label"],
-                "year": year,
-                **household_figures(
-                    situation,
-                    year,
-                    reforms,
-                    calculate,
-                    council_tax_bill=preset.get("council_tax"),
-                ),
-                # Given the measures, not their reforms: it keeps the
-                # calculator's itself, and names each one.
-                **example_detail(preset, measures, calculate=calculate),
-            }
-        )
-    return rows
+    # Given the measures, not their reforms: it keeps those the calculator
+    # shows itself (the household calculator's service applies the same:
+    # calculator.calculator_measures), and names each one.
+    return example_rows(presets(), measures, calculate)
 
 
 def _scatter_bins() -> dict:
@@ -970,13 +867,18 @@ def _scatter_bins() -> dict:
     return dict(SCATTER_BINS)
 
 
-def income_tax_curve_rows(measures, curve=None) -> list[dict]:
-    """Income tax by gross earnings for the Budget year (injectable)."""
-    from scottish_budget.household import income_tax_curve
+def income_tax_curve_tables(measures, curve=None) -> tuple[list, list]:
+    """Income tax by income for the Budget year: the single adult's rows
+    (``income_tax_curve``) and every household type's curve
+    (``income_tax_curves``). ``curve`` is a stand-in for
+    ``household.income_tax_curves``, for tests."""
+    from scottish_budget.household import income_tax_curves, single_earner_rows
     from scottish_budget.years import BUDGET_YEAR
 
-    curve = curve or income_tax_curve
-    return curve(BUDGET_YEAR, [m.reform for m in measures])
+    curves = (curve or income_tax_curves)(
+        BUDGET_YEAR, [m.reform for m in measures]
+    )
+    return single_earner_rows(curves, BUDGET_YEAR), curves
 
 
 def combine(
@@ -1071,7 +973,7 @@ def combine(
     # The package run covers every measure the file would score, including
     # those whose own run has not finished at a partial G2.
     packaged = scored + not_yet_run
-    bands, versus = [], []
+    bands, versus, distribution = [], [], []
     if package is not None:
         if sorted(package.get("measures", [])) != sorted(
             m.id for m in packaged
@@ -1088,6 +990,7 @@ def combine(
         poverty = poverty_table(scored, partials, _public(package["poverty"]))
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
+        distribution = _public(package.get("income_distribution", []))
         ginis += _public(package.get("gini_change", []))
         growth += _public(package.get("growth_effect", []))
         scatter += _public(package.get("household_scatter", []))
@@ -1118,6 +1021,9 @@ def combine(
         changes = what_changes_rows(kept, parameters)
         for row in rows:
             row["what_changes"] = changes.get(row["id"])
+    curve_rows, curves = (
+        income_tax_curve_tables(scored, curve) if with_households else ([], [])
+    )
     status = "provisional" if provisional else "published"
     results = {
         "meta": {
@@ -1152,13 +1058,13 @@ def combine(
         "households": (
             household_rows(scored, calculate) if with_households else []
         ),
-        "income_tax_curve": (
-            income_tax_curve_rows(scored, curve) if with_households else []
-        ),
+        "income_tax_curve": curve_rows,
+        "income_tax_curves": curves,
         "age_impact": ages,
         "gini_change": ginis,
         "growth_effect": growth,
         "household_scatter": scatter,
+        "income_distribution": distribution,
     }
     validate_results(results)
     receipt = {

@@ -5,9 +5,9 @@
 // beside its mark, the change as a chip on the right, every second row on a
 // faint band, and a dashed line for the reference group (all people, or all
 // children), named once above the rows. The reader chooses the two years,
-// the breakdown and the housing costs. It reads the current-law outlook
+// the breakdown and the poverty measure (povertyMeasure.js: one choice for
+// the tab's three cards). It reads the current-law outlook
 // (public/data/outlook.json): povertyByGroupData.js says which tables.
-// Relative poverty only: the outlook has no absolute measure.
 import { useRef, useState } from "react";
 import ChartCard from "../ChartCard";
 import ControlBar, { Segmented } from "../ControlBar";
@@ -18,8 +18,8 @@ import useElementWidth from "../../hooks/useElementWidth";
 import { CHART_COLOURS, fitTicks, zeroBasedAxis } from "../../utils/chartTheme";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import { WITHHELD, formatPeople, formatShare } from "./outlookData";
+import { DEFAULT_POVERTY_MEASURE, lineCaveat, lineDefinition, lineTerm, measureShown, povertyMeasureOptions, povertyWords } from "./povertyMeasure";
 import {
-  POVERTY_MEASURES,
   REFERENCE_GROUPS,
   breakdownMeasures,
   formatPointChange,
@@ -33,7 +33,7 @@ import {
 import "./PovertyByGroupCard.css";
 
 export const POVERTY_GROUPS_TITLE = "Change in poverty by group";
-export const POVERTY_GROUPS_FALLBACK = "The share of each group in relative poverty in two years, under current law.";
+export const POVERTY_GROUPS_FALLBACK = "The share of each group in poverty in two years, under current law.";
 export const SMALL_GROUPS_CAVEAT =
   "Small groups in Scotland rest on few survey households, so their rates move by points when one or two households cross the poverty line. Read a small group's change as a direction, not as a precise figure.";
 export const SPLIT_FLOOR_CAVEAT =
@@ -194,15 +194,16 @@ function GroupTable({ breakdown, rows, reference, fromLabel, toLabel }) {
  * @param {Object} props.doc - outlook.json
  * @param {{caveats: string[], sources: Object[], method: Object}} [props.shared] - What every
  *   outlook card's "About this chart" shares (OutlookCards' sharedInfo)
+ * @param {string} [props.measure] - The measure chosen for the tab
+ * @param {(measure: string) => void} [props.onMeasureChange]
  */
-export default function PovertyByGroupCard({ doc, shared = {} }) {
+export default function PovertyByGroupCard({ doc, shared = {}, measure: chosen = DEFAULT_POVERTY_MEASURE, onMeasureChange = () => {} }) {
   const chartRef = useRef(null);
   const plotRef = useRef(null);
   // The plot's width, so a value label that would run out of it moves
   const [plotWidthRef, plotWidth] = useElementWidth();
   const [view, setView] = useState("chart");
   const [breakdownChoice, setBreakdown] = useState(null);
-  const [measureChoice, setMeasure] = useState(POVERTY_MEASURES[0].value);
   const [rangeChoice, setRange] = useState(null);
 
   const years = povertyYears(doc);
@@ -215,8 +216,8 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
       ? rangeChoice
       : [years.length > 1 ? years[0].year : null, years.at(-1)?.year];
   const measures = breakdown ? breakdownMeasures(doc, breakdown) : [];
-  // A measure the breakdown lacks falls back to its first; the Options pill shows the one drawn
-  const measure = measures.includes(measureChoice) ? measureChoice : measures[0];
+  // A measure the breakdown lacks falls back to one it has; the Options pill shows the one drawn
+  const measure = measureShown(chosen, measures);
   // Cleared when the breakdown, the measure or the years change, so it never shows a row that has gone
   const { tip, handlers } = useFloatingTooltip(plotRef, `${breakdown?.id}-${measure}-${from}-${to}`);
 
@@ -235,7 +236,7 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
   const toLabel = labelOf(to);
   const compared = fromLabel !== null;
   const period = compared ? `${fromLabel} to ${toLabel}` : toLabel;
-  const words = POVERTY_MEASURES.find((m) => m.value === measure).words;
+  const words = povertyWords(measure);
   const group = REFERENCE_GROUPS[breakdown.of];
 
   // The axis, in per cent from 0; with every figure withheld there is none
@@ -252,10 +253,9 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
   const heldNote = held.length ? `Withheld: ${held.join("; ")}.` : null;
   const title = POVERTY_GROUPS_TITLE;
   const sentence = povertyGroupSentence(rows, { of: breakdown.of, words, fromLabel, toLabel });
-  const what = `relative poverty ${words}`;
 
   const controls = (
-    // The card's one Options pill, as on the Autumn Budget dashboard: the years compared, the breakdown, then housing costs
+    // The card's one Options pill, as on the Autumn Budget dashboard: the years compared, the breakdown, then the poverty measure
     <ControlBar
       name={title}
       options={[
@@ -271,17 +271,7 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
           stacked: breakdowns.length > 3,
           options: breakdowns.map((b) => ({ value: b.id, label: b.label })),
         },
-        {
-          label: "Housing costs",
-          value: measure,
-          onChange: setMeasure,
-          options: POVERTY_MEASURES.map((m) => ({
-            value: m.value,
-            label: m.label,
-            disabled: !measures.includes(m.value),
-            title: measures.includes(m.value) ? undefined : "Not available for this breakdown",
-          })),
-        },
+        ...povertyMeasureOptions(measure, measures, onMeasureChange),
       ]}
     />
   );
@@ -328,12 +318,12 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
         chartRef,
         name: `poverty-by-group-${breakdown.id}-${measure}`.replace(/_/g, "-"),
         // The image is the plot and its key as the page draws them (a chart in HTML): the withheld note is in the key
-        exportOptions: { title: `${title}: ${breakdown.label.toLowerCase()} (${what})`, logo: CHART_LOGO },
+        exportOptions: { title: `${title}: ${breakdown.label.toLowerCase()} (${words})`, logo: CHART_LOGO },
         csv: () =>
-          povertyGroupCsv({ title: `${title}: ${breakdown.label.toLowerCase()}, ${what}, ${period}`, breakdown, rows, reference, words, fromLabel, toLabel }),
+          povertyGroupCsv({ title: `${title}: ${breakdown.label.toLowerCase()}, ${words}, ${period}`, breakdown, rows, reference, words, fromLabel, toLabel }),
       }}
       legend={legend}
-      info={{ info: aboutCard({ shared, breakdown, group, what, fromLabel, toLabel, reference }) }}
+      info={{ info: aboutCard({ shared, breakdown, group, measure, words, fromLabel, toLabel, reference }) }}
     >
       {view === "table" ? (
         <GroupTable breakdown={breakdown} rows={rows} reference={reference} fromLabel={fromLabel} toLabel={toLabel} />
@@ -342,7 +332,7 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
           ref={plotRef}
           className="pbg"
           role="table"
-          aria-label={`${breakdown.label}: ${what}, ${compared ? `${toLabel} beside ${fromLabel}` : toLabel}`}
+          aria-label={`${breakdown.label}: ${words}, ${compared ? `${toLabel} beside ${fromLabel}` : toLabel}`}
           data-testid={`${TEST_ID}-rows`}
         >
           {/* The reference group's rate, said once above the rows, and the change column's heading */}
@@ -374,7 +364,7 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
                 {...handlers(
                   r.id,
                   <TooltipRows
-                    label={`${r.label}: ${what}`}
+                    label={`${r.label}: ${words}`}
                     rows={[
                       { key: "to", name: toLabel, text: rateText(r.z, r.zHeld), color: CHART_COLOURS.gain },
                       compared && { key: "from", name: fromLabel, text: rateText(r.a, r.aHeld), color: CHART_COLOURS.before },
@@ -465,17 +455,17 @@ export default function PovertyByGroupCard({ doc, shared = {} }) {
 }
 
 /** The card's "About this chart": what it shows, how it is worked out, and what to keep in mind for small groups. */
-function aboutCard({ shared, breakdown, group, what, fromLabel, toLabel, reference }) {
+function aboutCard({ shared, breakdown, group, measure = DEFAULT_POVERTY_MEASURE, words, fromLabel, toLabel, reference }) {
   const drawn = Boolean(breakdown);
   const compared = drawn && fromLabel !== null;
   return {
     shows: !drawn
-      ? "For each group of people in Scotland, the share in relative poverty in two years, under current law, and the change between them."
+      ? "For each group of people in Scotland, the share in poverty in two years, under current law, and the change between them."
       : compared
-        ? `For each group, the share of its ${group.members} in Scotland in ${what} under current law, in two years: a ring for ${fromLabel}, a dot for ${toLabel}, and the change between them in percentage points. The dashed line is ${reference.label.toLowerCase()} in ${toLabel}.`
-        : `For each group, the share of its ${group.members} in Scotland in ${what} under current law in ${toLabel}. The dashed line is ${reference.label.toLowerCase()}.`,
+        ? `For each group, the share of its ${group.members} in Scotland in ${words} under current law, in two years: a ring for ${fromLabel}, a dot for ${toLabel}, and the change between them in percentage points. The dashed line is ${reference.label.toLowerCase()} in ${toLabel}.`
+        : `For each group, the share of its ${group.members} in Scotland in ${words} under current law in ${toLabel}. The dashed line is ${reference.label.toLowerCase()}.`,
     how: [
-      "Relative poverty as the Scottish Government measures it: equivalised household income below 60% of the UK median for the same year.",
+      lineDefinition(measure),
       drawn &&
         (breakdown.people
           ? "Children, working-age adults and pensioners as Households Below Average Income defines them. Together they are all people."
@@ -483,8 +473,8 @@ function aboutCard({ shared, breakdown, group, what, fromLabel, toLabel, referen
       compared && "The change is worked out from the two rates as shown, to one decimal place. A fall in poverty is in the gain colour, a rise in the loss colour.",
       drawn && "The rows run from the highest rate in the end year to the lowest.",
     ],
-    definitions: [{ ref: "relativePoverty" }, { ref: "housingCosts" }, { ref: "points" }, { ref: "withheld" }],
-    caveats: [SMALL_GROUPS_CAVEAT, SPLIT_FLOOR_CAVEAT, ...(shared.caveats ?? [])],
+    definitions: [{ ref: lineTerm(measure) }, { ref: "housingCosts" }, { ref: "points" }, { ref: "withheld" }],
+    caveats: [drawn && lineCaveat(measure), SMALL_GROUPS_CAVEAT, SPLIT_FLOOR_CAVEAT, ...(shared.caveats ?? [])].filter(Boolean),
     sources: shared.sources,
     method: shared.method,
   };

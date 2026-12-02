@@ -5,7 +5,7 @@ import Note from "../Note";
 import ViewToggle from "../ViewToggle";
 import { GrowthChart, GrowthTable, PENSION_AGE_YEAR, RampKey, STATE_PENSION_AGE_CAVEAT, pensionAgeNote } from "../outlook/OutlookCards";
 import { growthSentence as currentLawSentence, withheldDeciles } from "../outlook/outlookData";
-import { BASES } from "../poverty/povertyData";
+import { BASES } from "./housingCosts";
 import { tickDecimals } from "../../utils/chartTheme";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import { MethodLink } from "../../utils/methodLink";

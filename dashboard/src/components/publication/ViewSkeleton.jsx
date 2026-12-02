@@ -48,9 +48,6 @@ const LAYOUTS = {
   "dashboard:living": [
     { icon: "wallet", title: "How the policies change incomes", subtitle: "With the selected policies: how they change income growth across the income distribution.", cards: [["bars", "wide"]] },
   ],
-  "dashboard:poverty": [
-    { icon: "lifebuoy", title: "How the policies change poverty", cards: [["bars"], ["bars"]] },
-  ],
   household: [
     { icon: "users", title: "Choose a household", subtitle: "Enter your own household, or start from an example below.", cards: Array.from({ length: 8 }, () => ["example"]) },
   ],

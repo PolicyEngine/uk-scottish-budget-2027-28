@@ -116,14 +116,27 @@ def fake_calculate(
     }
 
 
+def fake_curves(year, reforms):
+    return [
+        {"id": "single_earner", "rows": [{"gross": 0}]},
+        {"id": "landlord", "rows": [{"gross": 1_000}]},
+    ]
+
+
 def test_provisional_file_passes_validation(day):
     results, receipt = pipeline.combine(
         provisional=True,
         out_dir=day,
         calculate=fake_calculate,
-        curve=lambda year, reforms: [{"year": year, "gross": 0}],
+        curve=fake_curves,
     )
+    # Every household type's curve, and the single adult's as the table the
+    # marginal-rate card reads
     assert results["income_tax_curve"] == [{"year": 2027, "gross": 0}]
+    assert [c["id"] for c in results["income_tax_curves"]] == [
+        "single_earner",
+        "landlord",
+    ]
     validate_results(results)
     assert results["meta"]["status"] == "provisional"
     assert results["meta"]["placeholder"] is False
@@ -141,6 +154,15 @@ def test_provisional_file_passes_validation(day):
     assert receipt["results_sha256"]
     h = results["households"][0]
     assert h["change"] == h["reform_net_income"] - h["baseline_net_income"]
+    # Who it is, its sweep and the policy years beside the figures
+    assert h["id"] == "single_25k" and h["short"] and h["description"]
+    assert h["people"] == {"adults": 1, "child_ages": []}
+    assert h["sweep"]["own_point"]["employment_income"] == h["earnings"]
+    assert [y["year"] for y in h["by_year"]] == list(POLICY_YEARS)
+    assert {m["id"] for m in h["by_measure"]} == {
+        "starter_basic_thresholds",
+        "scp_increase",
+    }
 
 
 def test_what_changes_is_written_when_there_is_a_parameter_tree(
