@@ -1,10 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
-import { calculatorMeasures } from "../utils/calculatorOnlyMeasures";
 import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
 import { FORM_GROUPS, NOT_AVAILABLE_NOTICE } from "../components/household/HouseholdForm";
-import { HOUSEHOLD_COLUMNS } from "../components/household/householdFigures";
 import { clearHouseholdImpactCache, setHouseholdRetryPolicy } from "../components/household/useHouseholdImpact";
 import { PENDING_MEASURES_TEXT, PREVIEW_TEXT, STALE_TEXT } from "../components/household/YourHouseholdResult";
 import HouseholdView from "./HouseholdView";
@@ -70,20 +68,10 @@ describe("Household calculator", () => {
     }
   });
 
-  it("lists every example household in the table, with a change column and a placeholder stamp", () => {
-    render(<HouseholdView {...props()} />);
-    const table = screen.getByTestId("household-table");
-    expect(table.querySelectorAll("tbody tr")).toHaveLength(results.households.length);
-    for (const column of HOUSEHOLD_COLUMNS) expect(within(table).getByText(column.label)).toBeTruthy();
-    expect(within(table).getAllByText("Placeholder")).toHaveLength(results.households.length * 5);
-  });
-
-  it("names the measures the examples include, from the catalogue", () => {
-    render(<HouseholdView {...props()} />);
-    const card = screen.getByTestId("household-table-card");
-    const measures = calculatorMeasures(results.measures);
-    expect(measures.length).toBeGreaterThan(0);
-    for (const measure of measures) expect(card.textContent).toContain(measure.name);
+  it("has no table of every example, and no text that points to one", () => {
+    render(<HouseholdView {...props(MODEL)} />);
+    expect(document.querySelector("table")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/every example/i);
   });
 
   it("opens the form as a preview: seven steps, every field disabled, and nothing sent", () => {
@@ -153,10 +141,6 @@ describe("Household calculator", () => {
     expect(single.textContent).toContain("£180 a year worse off than on the rest-of-UK income tax schedule");
     expect(pensioner.querySelector(".household-card-figure").textContent).toBe("No change");
     expect(pensioner.textContent).toContain("Against the rest-of-UK income tax schedule: withheld");
-    const table = screen.getByTestId("household-table");
-    expect(within(table).queryAllByText("Placeholder")).toHaveLength(0);
-    expect(within(table).getAllByText("withheld")).toHaveLength(2);
-    expect(within(table).getByText("−£180")).toBeTruthy();
   });
 });
 

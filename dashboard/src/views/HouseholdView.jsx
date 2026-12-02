@@ -2,12 +2,10 @@ import { useMemo, useState } from "react";
 import HouseholdCards from "../components/household/HouseholdCards";
 import HouseholdForm from "../components/household/HouseholdForm";
 import HouseholdResult from "../components/household/HouseholdResult";
-import HouseholdTable from "../components/household/HouseholdTable";
 import YourHouseholdResult from "../components/household/YourHouseholdResult";
 import { householdApiUrl } from "../components/household/householdApi";
 import { DEFAULT_INPUTS, inputProblems } from "../components/household/householdInputs";
 import useHouseholdImpact from "../components/household/useHouseholdImpact";
-import { calculatorMeasures } from "../utils/calculatorOnlyMeasures";
 import "../components/household/Household.css";
 
 const FORM_PANEL_ID = "household-form-panel";
@@ -17,7 +15,7 @@ const FORM_PANEL_ID = "household-form-panel";
  * (PersonalImpactTab.jsx, HouseholdCalculator.jsx and personal/ there):
  * "Choose a household" with the "Enter your own household" banner and a
  * card for each example, the form opening under them, your household's
- * result, a chosen example's result, then every example in one table.
+ * result, then a chosen example's result.
  *
  * Two sources. The example households come from results.json
  * (households[]: the pipeline's src/scottish_budget/household.py, with
@@ -31,7 +29,6 @@ const FORM_PANEL_ID = "household-form-panel";
  */
 export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
   const households = data.households ?? [];
-  const measures = calculatorMeasures(data.measures ?? []);
   // The examples and the calculator are for the Budget year (the first in meta.years)
   const year = households[0]?.year ?? years[0].year;
   const yearLabel = years.find((y) => y.year === year)?.label ?? years[0].label;
@@ -74,9 +71,6 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
           <HouseholdResult household={household} placeholder={placeholder} yearLabel={yearLabel} onOpenTab={onOpenTab} />
         )}
       </div>
-      <section className="report-section charts-grid household-table-section">
-        <HouseholdTable households={households} measures={measures} placeholder={placeholder} yearLabel={yearLabel} />
-      </section>
     </div>
   );
 }

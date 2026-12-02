@@ -4,8 +4,8 @@
    household" banner, the form and its numbered steps, the fields and the
    Calculate button. Left out: the folded strip of chips, the cards' year
    bars, position strip and measure tags, and the old More details block.
-   Scottish additions (the form as a preview, the result tiles, the table
-   of every example) are at the end. Colours are tokens only. */
+   Scottish additions (the form as a preview, the result tiles) are at the
+   end. Colours are tokens only. */
 
 .household-calculator {
   width: 100%;
@@ -1929,11 +1929,6 @@
 /* The cards under the result card, 20px apart as every card row is */
 .household-results .single-year-result + .report-section {
   margin-top: 20px;
-}
-
-/* Every example in one table, under the cards and any result */
-.household-layout:not(:empty) + .household-table-section {
-  margin-top: 48px;
 }
 
 .household-table-scroll {
