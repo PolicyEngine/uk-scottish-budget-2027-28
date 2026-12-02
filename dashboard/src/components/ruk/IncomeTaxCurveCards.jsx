@@ -121,7 +121,7 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, step = false,
   );
 }
 
-/** A curve card: its lines' toggle as the key, the chart, the CSV and image downloads. Also drawn by the Household calculator (household/ExampleEarningsCards.jsx). */
+/** A curve card: its lines' toggle as the key, the chart, the CSV and image downloads. */
 export function CurveCard({ id, icon, title, description, data, series, yFormat, unit, info, step, signed, csv, name, testId }) {
   const chartRef = useRef(null);
   const [shown, setShown] = useState(series.map((s) => s.key));

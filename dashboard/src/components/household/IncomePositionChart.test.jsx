@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { DATA, EXAMPLE, reducedMotion, without } from "../../test/householdResultFixture";
 import { exampleToAnswer } from "./answer";
 import { positionFor } from "./incomePlace";
-import { changeFromLine } from "./IncomePositionChart";
+import { changeFromLine, niceTicks } from "./IncomePositionChart";
 import WhereYouSit from "./WhereYouSit";
 
 beforeEach(() => vi.stubGlobal("matchMedia", reducedMotion));
@@ -169,6 +169,16 @@ describe("Where you sit, without what it needs", () => {
   it("on the pre-release file waits for the measures", () => {
     show({ pending: true });
     expect(screen.getAllByTestId("pending-panel")).toHaveLength(2);
+  });
+});
+
+describe("the tenths' axis", () => {
+  it("has at least two round ticks besides zero", () => {
+    const shown = (min, max) => niceTicks(min, max).map((tick) => Number(tick.toFixed(6))).filter((tick) => tick !== 0);
+    expect(shown(0, 0.22)).toEqual([0.1, 0.2]);
+    expect(shown(-0.147, 0.166)).toEqual([-0.1, 0.1]);
+    expect(shown(0, 60)).toEqual([20, 40, 60]);
+    expect(shown(0, 0)).toEqual([]);
   });
 });
 

@@ -99,14 +99,23 @@ function Label({ x, y, children, anchor = "start", weight = 600, size = 12, colo
   );
 }
 
-/** Three or four round ticks from `min` to `max`. */
-function niceTicks(min, max) {
-  const span = max - min || 1;
-  const raw = span / 3;
+/**
+ * A few round ticks from `min` to `max`. Where the step leaves fewer than
+ * two besides zero, which say nothing of the scale (the Autumn Budget's
+ * could leave none), the next one down.
+ */
+export function niceTicks(min, max) {
+  const raw = (max - min || 1) / 3;
   const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((v) => v >= raw) ?? magnitude * 10;
-  const ticks = [];
-  for (let t = Math.ceil(min / step) * step; t <= max + step / 1e6; t += step) ticks.push(Math.round(t / step) * step);
+  const steps = [0.5, 1, 2, 2.5, 5, 10].map((m) => m * magnitude);
+  const ticksBy = (step) => {
+    const ticks = [];
+    for (let t = Math.ceil(min / step) * step; t <= max + step / 1e6; t += step) ticks.push(Math.round(t / step) * step);
+    return ticks;
+  };
+  let i = steps.findIndex((step) => step >= raw);
+  let ticks = ticksBy(steps[i]);
+  while (i > 0 && ticks.filter((tick) => tick !== 0).length < 2) ticks = ticksBy(steps[(i -= 1)]);
   return ticks;
 }
 
@@ -439,10 +448,6 @@ function GainsView({ width, narrow, unit, percents, averages, held, decile, ownP
             </text>
           </g>
         ))}
-        <line x1={left} x2={left + plotW} y1={zeroY} y2={zeroY} stroke={CHART_COLOURS.zeroLine} />
-        <text x={left - 6} y={zeroY} dy="0.35em" textAnchor="end" {...TICK_STYLE}>
-          {unit === "pct" ? "0%" : "£0"}
-        </text>
         {values.map((v, i) => {
           const cx = left + slot * (i + 0.5);
           const missing = v === null;
@@ -486,6 +491,11 @@ function GainsView({ width, narrow, unit, percents, averages, held, decile, ownP
             </g>
           );
         })}
+        {/* Over your tenth's column, so the axis runs unbroken */}
+        <line x1={left} x2={left + plotW} y1={zeroY} y2={zeroY} stroke={CHART_COLOURS.zeroLine} />
+        <text x={left - 6} y={zeroY} dy="0.35em" textAnchor="end" {...TICK_STYLE}>
+          {unit === "pct" ? "0%" : "£0"}
+        </text>
         <text x={left} y={top + plotH + 34} fontSize={11} fill={CHART_COLOURS.tick}>
           Bottom 10%
         </text>
