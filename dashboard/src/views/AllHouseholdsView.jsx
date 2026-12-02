@@ -5,6 +5,7 @@ import WinnersLosersCard from "../components/households/WinnersLosersCard";
 import CouncilTaxBandsCard from "../components/households/CouncilTaxBandsCard";
 import { PackageDownloads } from "../utils/downloadContext";
 import CouncilMapCard from "../components/area/CouncilMapCard";
+import HouseholdScatterCard from "../components/scatter/HouseholdScatterCard";
 
 /**
  * All households, as on the Autumn Budget 2026 dashboard (App.jsx's "all"
@@ -14,8 +15,10 @@ import CouncilMapCard from "../components/area/CouncilMapCard";
  * band's policies and year; the people who gain and lose and the council
  * tax bands come from one run of every measure together, so they follow
  * the year only. By area is the council map (components/area), drawn once
- * results.json carries council_impact; until then, and for the household
- * scatter, the card says it is not available for this analysis yet.
+ * results.json carries council_impact; until then the card says it is not
+ * available for this analysis yet. The household scatter
+ * (components/scatter) is drawn from household_scatter for one policy or
+ * for all of them, and says the same of a file without that table.
  */
 export default function AllHouseholdsView({ data, selected, year, years, onOpenTab }) {
   return (
@@ -48,26 +51,12 @@ export default function AllHouseholdsView({ data, selected, year, years, onOpenT
       <section id="deciles" className="report-section distributional-section">
         <div className="charts-grid">
           <DecileImpactCard cells={data.decile_impact ?? []} selected={selected} year={year} />
-          <PlaceholderCard
-            icon="dots"
-            title={`Household income impacts, ${year.label}`}
-            description={
-              <>
-                Each dot is a group of households with similar incomes and changes.{" "}
-                <a
-                  className="twin-link"
-                  href="?tab=household"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    onOpenTab?.("household");
-                  }}
-                >
-                  See example households →
-                </a>
-              </>
-            }
-            height={400}
-            testId="scatter-placeholder"
+          <HouseholdScatterCard
+            rows={data.household_scatter}
+            bins={data.meta?.scatter_bins}
+            selected={selected}
+            year={year}
+            onOpenTab={onOpenTab}
           />
         </div>
       </section>

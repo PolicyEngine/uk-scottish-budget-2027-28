@@ -40,13 +40,63 @@ describe("All households", () => {
     expect(document.getElementById("deciles")).toBeTruthy();
   });
 
-  it("says the map is not available until results.json carries council results, and the scatter not at all", () => {
-    // Whether or not the committed file has the council table yet
-    const { council_impact: _councils, ...withoutCouncils } = results;
-    renderView(catalogue.displayable, years[0], withoutCouncils);
-    for (const id of ["area-map-placeholder", "scatter-placeholder"]) {
+  it("says the map and the household scatter are not available until results.json carries their tables", () => {
+    // Whether or not the committed file has the tables yet
+    const { council_impact: _councils, household_scatter: _scatter, ...withoutTables } = results;
+    renderView(catalogue.displayable, years[0], withoutTables);
+    for (const id of ["area-map-placeholder", "scatter-card"]) {
       expect(within(screen.getByTestId(id)).getByText(NOT_AVAILABLE)).toBeTruthy();
     }
+    expect(screen.getByTestId("scatter-card").textContent).toContain(`Household income impacts, ${years[0].label}`);
+  });
+
+  it("leaves the household scatter pending while its table is an empty list", () => {
+    renderView(catalogue.displayable, years[0], { ...results, household_scatter: [] });
+    const card = screen.getByTestId("scatter-card");
+    expect(within(card).getByText(PENDING)).toBeTruthy();
+    expect(within(card).queryByText(NOT_AVAILABLE)).toBeNull();
+  });
+
+  it("draws the household scatter once results.json carries its table, for one policy or for all of them", () => {
+    // Synthetic bins and rows for the first measure and the package, not results
+    const [first, second, third] = catalogue.displayable;
+    const scatter_bins = { income_width: 10000, income_max: 50000, change_edges: [-100, -1, 1, 100] };
+    const cell = (measure_id, income_band, change_band, change_band_upper, households) => ({
+      measure_id,
+      year: years[0].year,
+      income_band,
+      change_band,
+      change_band_upper,
+      households,
+    });
+    const household_scatter = [
+      cell(first.id, 0, -1, 1, 5000),
+      cell(first.id, 10000, 1, 100, 2000),
+      cell("package", 0, -1, 1, 4000),
+      cell("package", 10000, 1, 100, 2500),
+      cell("package", 20000, -100, -1, 500),
+    ];
+    const data = { ...results, meta: { ...results.meta, scatter_bins }, household_scatter };
+    const drawn = () => screen.getByTestId("scatter-card").querySelectorAll("circle.scatter-dot");
+    // One policy: its own groups
+    renderView([first], years[0], data);
+    expect(drawn()).toHaveLength(2);
+    expect(within(screen.getByTestId("scatter-card")).getByTestId("scatter-left-out-note").textContent).toMatch(
+      /^Groups resting on too few survey households are left out, so the dots do not show every household/,
+    );
+    cleanup();
+    // Every policy: the groups of the run of them all together
+    renderView(catalogue.displayable, years[0], data);
+    expect(drawn()).toHaveLength(3);
+    cleanup();
+    // Some of the policies: a notice and no chart, as the groups do not add up
+    renderView([second, third], years[0], data);
+    expect(drawn()).toHaveLength(0);
+    expect(within(screen.getByTestId("scatter-card")).getByTestId("scatter-notice").textContent).toMatch(/one policy on its own, or for all of them together/);
+    cleanup();
+    // A year with no rows: a notice, never an empty plot
+    renderView([first], years[1], data);
+    expect(within(screen.getByTestId("scatter-card")).getByTestId("scatter-notice").textContent).toContain(years[1].label);
   });
 
   it("draws the council map once results.json carries council results", () => {
