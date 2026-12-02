@@ -141,20 +141,25 @@ CURRENT_POLICY = {
 # policy; the Scottish Government mitigates the cap as fully as devolved
 # powers allow, with £8m more in the Scottish Budget 2026-27). The release
 # has no DHP variable, so a modifier pays it (María, 1 December: up to the
-# rent, full take-up), to families that qualify for a DHP. From 2024-25,
+# rent; the share paid is ``CAP_MITIGATION_TAKE_UP``), to families that
+# qualify for a DHP. From 2024-25,
 # the first year the dashboard shows, when the Scottish Government funded
 # £7.8m of benefit cap mitigation (£6.2m in the first tranche):
 # https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2024-to-31-march-2025/pages/funding-for-2024-25/
 # In 2025-26 councils spent £5.4m of £9.5m:
 # https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2025-to-31-march-2026/pages/funding-for-2025-26/
 CAP_MITIGATION_START = 2024
-# Full take-up (María, 1 December). The engine caps about 1.3 times DWP's
-# count (policyengine-uk#1818), so check the modelled 2025-26 and 2026-27
-# cost against outturn on the first data run of the baseline (RUNBOOK):
-# councils spent £5.4m of £9.5m in 2025-26, and 2026-27 adds £8m. If the
-# model is several times higher, scale this to the outturn (Vahid
-# Ahmadi's review of #40).
-CAP_MITIGATION_TAKE_UP = 1.0
+# The share of each eligible family's cap reduction that is paid. Full
+# take-up was the starting point (María, 1 December). On the first data run
+# of the baseline (2 December 2026, build b891aa69) the model at full
+# take-up paid several times what councils spent in 2025-26 (£5.4m of
+# £9.5m), mostly because it caps more Scottish families than DWP counts
+# (policyengine-uk#1818). So the share is that outturn over the modelled
+# 2025-26 cost, to two places (María's rule, 2 December; Vahid Ahmadi's
+# review of #40). On it the modelled 2026-27 cost is close to that year's
+# budget (£9.5m plus £8m). The share scales every eligible family's
+# payment; it is not a draw. Check it again on a new build (RUNBOOK).
+CAP_MITIGATION_TAKE_UP = 0.27
 
 
 @lru_cache(maxsize=None)

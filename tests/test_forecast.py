@@ -5,6 +5,7 @@ import types
 import pytest
 
 from scottish_budget.forecast import (
+    CAP_MITIGATION_TAKE_UP,
     CURRENT_POLICY,
     CURRENT_POLICY_LAST_YEAR,
     FUEL_DUTY,
@@ -150,8 +151,9 @@ def test_the_premiums_public_note_states_the_overlays_totals():
 
 
 def test_benefit_cap_mitigation_is_a_current_policy_modifier():
-    """Up to the rent, full take-up (María, 1 December 2026), from 2024-25,
-    the first year the dashboard shows."""
+    """Up to the rent, at the take-up share set on the first data run of
+    the baseline (María, 2 December 2026), from 2024-25, the first year the
+    dashboard shows. The registry's public note states the same share."""
     from scottish_budget.measures.benefit_cap_mitigation import (
         benefit_cap_mitigation,
     )
@@ -162,7 +164,12 @@ def test_benefit_cap_mitigation_is_a_current_policy_modifier():
         if getattr(m, "func", None) is benefit_cap_mitigation
     ]
     assert cap.keywords["limit_to_rent"] is True
-    assert cap.keywords["take_up"] == 1.0
+    assert cap.keywords["take_up"] == CAP_MITIGATION_TAKE_UP
+    assert 0 < CAP_MITIGATION_TAKE_UP <= 1
+    (row,) = [m for m in MEASURES if m.id == "benefit_cap_mitigation"]
+    assert (
+        f"{CAP_MITIGATION_TAKE_UP:.0%} of its cap reduction" in row.basis_note
+    )
     assert cap.keywords["start_year"] <= BASE_YEAR
 
 

@@ -17,7 +17,7 @@ both can apply together.
 Mitigation is existing policy, so it is baseline, not a measure: the
 forecast overlay runs it in every simulation with its own arguments
 (``scottish_budget.forecast.current_policy_modifiers``: up to the rent,
-full take-up, from 2024-25), and the forecast fingerprint reads this
+at the overlay's take-up share, from 2024-25), and the forecast fingerprint reads this
 module whole.
 """
 

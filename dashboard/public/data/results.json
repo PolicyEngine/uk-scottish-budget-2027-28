@@ -433,7 +433,7 @@
       ],
       "status": "ledger",
       "reason": null,
-      "basis_note": "In the baseline from 2024-25: each capped family on Housing Benefit, or on Universal Credit that includes an amount for rent, gets its cap reduction, no more than its rent, and every eligible family is assumed to claim. In 2025-26 councils spent £5.4m of a £9.5m budget for it.",
+      "basis_note": "In the baseline from 2024-25: each capped family on Housing Benefit, or on Universal Credit that includes an amount for rent, gets 27% of its cap reduction, or of its rent if that is lower. The share is set so that the modelled cost in 2025-26 matches what councils spent, £5.4m of a £9.5m budget.",
       "caveats": [],
       "first_year": null,
       "placeholder": false,

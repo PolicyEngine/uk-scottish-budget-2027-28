@@ -448,16 +448,17 @@ MEASURES: tuple[Measure, ...] = (
         basis_note=(
             "In the baseline from 2024-25: each capped family on Housing "
             "Benefit, or on Universal Credit that includes an amount for "
-            "rent, gets its cap reduction, no more than its rent, and every "
-            "eligible family is assumed to claim. In 2025-26 councils spent "
-            "£5.4m of a £9.5m budget for it."
+            "rent, gets 27% of its cap reduction, or of its rent if that "
+            "is lower. The share is set so that the modelled cost in "
+            "2025-26 matches what councils spent, £5.4m of a £9.5m budget."
         ),
         internal_note=(
             "Baseline row: no DHP variable, so the forecast overlay's "
             "current_policy_modifiers runs measures/benefit_cap_mitigation.py "
-            "(DHP eligibility for each benefit unit, up to the rent, take-up "
-            "1.0, from 2024) in every run. No modifier here: it would pay "
-            "it twice."
+            "(DHP eligibility for each benefit unit, up to the rent, at "
+            "CAP_MITIGATION_TAKE_UP, from 2024) in every run. No modifier "
+            "here: it would pay it twice. If the share changes, change the "
+            "27% in the basis note."
         ),
         issues=(6,),
         in_baseline=True,

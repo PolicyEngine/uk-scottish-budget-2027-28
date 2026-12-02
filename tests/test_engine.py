@@ -21,6 +21,9 @@ pytest.importorskip("policyengine_uk")
 
 pytestmark = pytest.mark.engine
 
+from scottish_budget.forecast import (  # noqa: E402
+    CAP_MITIGATION_TAKE_UP as TAKE_UP,
+)
 from scottish_budget.household import (  # noqa: E402
     FULL_NEW_STATE_PENSION_2027,
     calculate,
@@ -294,18 +297,19 @@ def test_scotlands_two_child_limit_payment_is_nil_once_the_uk_limit_goes():
 
 
 def test_the_baseline_mitigates_the_benefit_cap_up_to_the_rent():
-    """Existing policy in every run: a capped family in Scotland gets its
-    cap reduction, no more than its rent; a family in England gets none."""
+    """Existing policy in every run: a capped family in Scotland gets the
+    take-up share of its cap reduction, or of its rent if that is lower; a
+    family in England gets none."""
     low = _capped_family(7_800)
     reduction = sum(_baseline(low, "benefit_cap_reduction"))
     assert reduction > 7_800
     paid = sum(_baseline(low, "ebr_council_tax_rebate"))
-    assert paid == pytest.approx(7_800, abs=0.01)
+    assert paid == pytest.approx(TAKE_UP * 7_800, abs=0.01)
     high = _capped_family(30_000)
     reduction = sum(_baseline(high, "benefit_cap_reduction"))
     assert 0 < reduction < 30_000
     paid = sum(_baseline(high, "ebr_council_tax_rebate"))
-    assert paid == pytest.approx(reduction, abs=0.01)
+    assert paid == pytest.approx(TAKE_UP * reduction, abs=0.01)
     england = _capped_family(7_800, region="NORTH_EAST")
     assert sum(_baseline(england, "ebr_council_tax_rebate")) == 0
 
@@ -317,7 +321,7 @@ def test_mitigation_runs_from_2024_25():
     reduction = sum(_baseline(s, "benefit_cap_reduction", 2024))
     assert reduction > 0
     paid = sum(_baseline(s, "ebr_council_tax_rebate", 2024))
-    assert paid == pytest.approx(min(reduction, 7_800), abs=0.01)
+    assert paid == pytest.approx(TAKE_UP * min(reduction, 7_800), abs=0.01)
 
 
 def test_mitigation_needs_housing_benefit_or_universal_credit_for_rent():
@@ -373,7 +377,7 @@ def test_household_calculate_carries_the_current_policy():
     alone = Simulation(situation=s, scenario=forecast_scenario())
     without = float(alone.calculate("household_net_income", YEAR).sum())
     with_layer = calculate(s, YEAR)["household_net_income"]
-    assert with_layer - without == pytest.approx(7_800, abs=0.01)
+    assert with_layer - without == pytest.approx(TAKE_UP * 7_800, abs=0.01)
 
 
 def test_the_calculator_names_the_mitigation_for_what_it_is():
