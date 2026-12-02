@@ -12,9 +12,10 @@ writes a receipt beside it.
 
 - ``combine(provisional=True)`` (G2): every computed measure with
   ``placeholder=False`` gets its figures, with status ``provisional``.
-- ``combine()`` (G4): only measures signed off (``publish=True``) get
-  figures, with status ``published``; computed but unsigned measures are
-  listed as ``provisional`` with no figures.
+- ``combine()`` (G4): every computed measure gets figures, with status
+  ``published``. With the sign-off switch on (``sign_off.REQUIRED``, off)
+  only measures with ``publish=True`` do, and the others are listed as
+  ``provisional`` with no figures.
 
 Council results run apart, one measure at a time, on the local-area file
 (``scottish-budget generate --councils --reforms ID``), into
@@ -72,6 +73,7 @@ from scottish_budget.reforms import (
     Measure,
     measure,
     not_computable_reason,
+    signed_off,
 )
 from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
 
@@ -410,10 +412,11 @@ OFFICIAL_COSTINGS = (
 
 def package_measures(provisional: bool) -> list[Measure]:
     """The measures the package run covers: every computable measure for
-    G2, the signed-off ones for the final file."""
+    G2, the signed-off ones for the final file (all of them while the
+    sign-off switch is off)."""
     from scottish_budget.reforms import computable
 
-    return [m for m in computable() if provisional or m.publish]
+    return [m for m in computable() if provisional or signed_off(m)]
 
 
 def run_package(
@@ -947,7 +950,7 @@ def combine(
                 raise CombineError(
                     f"{m.id} is computable but has no partial: run it first."
                 )
-            signed = m.publish
+            signed = signed_off(m)
             if signed and not provisional:
                 row["status"] = "published"
             if signed or provisional:
@@ -1030,7 +1033,7 @@ def combine(
             "status": status,
             "placeholder": False,
             "notice": (
-                "Provisional figures, not signed off."
+                "Provisional figures."
                 if provisional
                 else "PolicyEngine estimates of the Scottish Budget 2027-28."
             ),

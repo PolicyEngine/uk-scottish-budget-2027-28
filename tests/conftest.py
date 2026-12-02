@@ -38,11 +38,14 @@ def template(monkeypatch, tmp_path):
 
 @pytest.fixture
 def registry(monkeypatch, template):
-    """The frozen template as the day leaves it: the starter and basic
-    thresholds signed off, the SCP rise computed but not signed, the energy
-    payment still a placeholder; the trap row and the not-computable line
-    as they were."""
-    from scottish_budget import pipeline, reforms
+    """The frozen template as the day leaves it, with the sign-off switch
+    on: the starter and basic thresholds signed off, the SCP rise computed
+    but not signed, the energy payment still a placeholder; the trap row
+    and the not-computable line as they were. ``registry_unsigned`` is the
+    same day with the switch off, as main has it."""
+    from scottish_budget import pipeline, reforms, sign_off
+
+    monkeypatch.setattr(sign_off, "REQUIRED", True)
 
     states = {
         "starter_basic_thresholds": dict(placeholder=False, publish=True),
@@ -58,3 +61,13 @@ def registry(monkeypatch, template):
     monkeypatch.setattr(reforms, "_BY_ID", {m.id: m for m in measures})
     monkeypatch.setattr(pipeline, "MEASURES", measures)
     return measures
+
+
+@pytest.fixture
+def registry_unsigned(monkeypatch, registry):
+    """The same day with the sign-off switch off (main's setting): no
+    measure needs ``publish=True``."""
+    from scottish_budget import sign_off
+
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    return registry

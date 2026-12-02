@@ -1,10 +1,19 @@
-"""Whether publishing needs people's sign-off: one switch, on.
+"""Whether publishing needs people's sign-off: one switch, off.
 
-On (``REQUIRED = True``): a measure is published only if its registry entry
-has ``publish=True`` and ``placeholder=False``, which the integrator sets
-after G3 (docs/RUNBOOK.md). Two places read it:
-``reforms.publishable()`` and ``publication.validate_results`` (a measure
-marked published without ``publish=True`` is refused). Leave it on.
+Off (``REQUIRED = False``, from 2 December 2026): every computable measure
+(``placeholder=False``, run, no blocking data limit) gets figures in the
+final file, with no ``publish=True`` step. Every automated check still
+blocks: the disclosure floors, the public data guards, the placeholder
+checks and the final combine's need for each measure's run. Reconciling
+against the official costings (``reconcile``, G3) is a runbook step that
+nothing enforces.
+
+On (``True``): a measure is published only if its registry entry has
+``publish=True`` and ``placeholder=False``, and ``validate_results``
+refuses a measure marked published without it.
+
+``reforms.signed_off`` is the one place that applies it; read it as
+``sign_off.REQUIRED`` at call time so a test can switch it.
 """
 
-REQUIRED = True
+REQUIRED = False

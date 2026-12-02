@@ -134,3 +134,13 @@ def test_starter_basic_central_case_encoding(template):
     # £17,116 and £30,559 less the £12,570 personal allowance
     assert changes[f"{scale}[1].threshold"]["2027"] == 17_116 - 12_570
     assert changes[f"{scale}[2].threshold"]["2027"] == 30_559 - 12_570
+
+
+def test_main_publishes_without_a_sign_off_step():
+    """The sign-off switch is off (2 December 2026): a measure that is not a
+    placeholder or a baseline row needs no ``publish=True``."""
+    from scottish_budget import sign_off
+    from scottish_budget.reforms import signed_off
+
+    assert sign_off.REQUIRED is False
+    assert all(signed_off(m) for m in MEASURES)

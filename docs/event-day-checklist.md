@@ -16,11 +16,11 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 | after G2 | Integrator | Under the lock: `make councils IDS="..."` for every computable measure; `combine --provisional`; `council-check`, read `data_outputs/council_check.md` council by council; commit. If a council run fails and cannot be re-run in time, combine with `--no-councils` (or delete `data_outputs/partials/councils/` and combine again): the file then has no council results, and the national figures go out without the map. |
 | documents | Reconciler | Fill `data_inputs/official/sfc_costings_2027_28.csv` from the costings |
 | documents | Integrator | Forecast changes: `uv run python scripts/sfc_forecasts.py WORKBOOK.xlsx --url PAGE` on the Commission's Economy figures workbook; check the diff against its headline economy forecasts table; commit |
-| documents + 30 | Reconciler | **G3**: `scottish-budget reconcile --official ...` exits 0; integrator sets `publish=True` per reconciled measure |
+| documents + 30 | Reconciler | **G3**: `scottish-budget reconcile --official ...` exits 0 (no `publish=True` step: the sign-off switch is off) |
 | after G3 | Integrator | `generate --package final`; `combine --official data_inputs/official/sfc_costings_2027_28.csv`; `council-check`; public data checks. A council run that fails: as after G2 |
 | after G3 | Integrator | **G4**: under the lock, `cd dashboard && bun run build && bun run start`; from the repository root, `scripts/smoke-built-site.sh`; kill the server |
 | any time | Integrator | **G5** on a correction: re-run affected measures, nationally and by council (a council re-run that fails: as after G2), and the package; correct `data_inputs/official/sfc_costings_2027_28.csv` in place and commit it; `reconcile` until it exits 0; `combine --official data_inputs/official/sfc_costings_2027_28.csv` and record the costings SHA-256 it prints; new SHA; G4 again; redeploy the household calculator and check its `/api/version` names the commit |
-| on go-ahead | Dashboard owner | Build with `NEXT_PUBLIC_RELEASE=1` (drops banner, noindex and the pre-release title), smoke with `RELEASE`; deploy only with the go-ahead |
+| after G4 | Dashboard owner | Build with `NEXT_PUBLIC_RELEASE=1` (drops banner, noindex and the pre-release title), smoke with `RELEASE`; deploy |
 
 ## Never
 
@@ -28,7 +28,7 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 2. Never run more than one measure in a `generate --reforms` call.
 3. Never publish a figure from an engine and data pair not recorded at G0.
 4. Never show a not-computable measure as £0.
-5. Never deploy from a drill, and never merge without the go-ahead.
+5. Never deploy from a drill.
 6. Never print `HUGGING_FACE_TOKEN`.
 7. Never delete, cost or offer in the dropdown a baseline row (`in_baseline=True`) at G1. A statement line that restates one is recorded on it; one that settles a baseline assumption (the under-one premium's start date) edits the overlay (`UNDER_ONE_SHARE_OF_2027`); another standard Scottish Child Payment rate does not touch the overlay: it is the dropdown measure `scp_increase`, with `under_one` set beside it for every year; only a change beyond the earlier decision is a new measure (RUNBOOK, Decisions made before the statement).
 8. Never hand-check a G2 household on the bare release: the overlay and its current-policy layer apply, as in `household.calculate`.

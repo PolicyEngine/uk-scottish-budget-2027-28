@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from scottish_budget import partials, pipeline
+from scottish_budget import partials, pipeline, sign_off
 from scottish_budget.publication import validate_results
 from scottish_budget.years import POLICY_YEARS
 
@@ -80,7 +80,9 @@ def _partial(measure_id):
 def day(monkeypatch, tmp_path, template):
     """The registry as on the day, built on the frozen template: the two
     threshold-style measures real, one signed off; everything else
-    dropped as not in the statement."""
+    dropped as not in the statement. The sign-off switch is on here; the
+    tests named ``..._switch_off`` turn it off, as main has it."""
+    monkeypatch.setattr(sign_off, "REQUIRED", True)
     real = {
         "starter_basic_thresholds": True,
         "scp_increase": False,
@@ -217,6 +219,37 @@ def test_final_file_shows_only_signed_off_figures(day):
     assert rows["scp_increase"]["budgetary_impact"] is None
     ids = {c["measure_id"] for c in results["decile_impact"]}
     assert ids == {"starter_basic_thresholds"}
+
+
+def test_with_the_switch_off_every_computed_measure_is_published_switch_off(
+    day, monkeypatch
+):
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    both = ["starter_basic_thresholds", "scp_increase"]
+    (day / "package.json").write_text(json.dumps(_package(both)))
+    results, _ = pipeline.combine(
+        out_dir=day, calculate=fake_calculate, curve=lambda y, r: []
+    )
+    rows = {m["id"]: m for m in results["measures"]}
+    for measure_id in both:
+        assert rows[measure_id]["status"] == "published"
+        assert rows[measure_id]["budgetary_impact"]
+    assert {c["measure_id"] for c in results["decile_impact"]} == set(both)
+    validate_results(results)  # raises on a problem
+
+
+def test_with_the_switch_off_the_final_file_still_needs_each_run_switch_off(
+    day, monkeypatch
+):
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    (day / "scp_increase.json").unlink()
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
+    )
+    with pytest.raises(pipeline.CombineError, match="scp_increase"):
+        pipeline.combine(
+            out_dir=day, calculate=fake_calculate, curve=lambda y, r: []
+        )
 
 
 def test_a_final_file_needs_the_package_run(day):
