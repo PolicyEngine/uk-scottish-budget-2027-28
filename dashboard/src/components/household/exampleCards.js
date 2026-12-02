@@ -1,0 +1,104 @@
+// What an example household's card shows, from its row of results.json's
+// households[] (src/scottish_budget/household_examples.py): the change in
+// each year for the bars, the measures that change it for the chips, and
+// its place among people in Scotland for the strip. As the Autumn Budget
+// 2026 dashboard's personal/HouseholdCards.jsx (cardFigures,
+// examplePercentile). Each gives nothing for a row that does not hold its
+// part: an older file, or the pre-release one.
+import { shortNameOf } from "../../utils/policyDetails";
+import { formatChangeGbp } from "../../utils/format";
+import { householdPosition } from "./incomePosition";
+
+/** The most measures a card names; a third or more is said in its chips' tip. */
+export const MOST_CHIPS = 2;
+export const NO_EFFECT = "No effect from these measures";
+/** A card with nothing to say about the measures: no chips, the default colour. */
+export const NO_MEASURES = Object.freeze({ chips: [], more: [], accent: null });
+
+const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+
+/** The change in net income in each policy year, for the bars: [{ year, change }], or null without them. */
+export function changeSeries(household) {
+  const series = (household.by_year ?? []).filter((point) => isNumber(point.change)).map(({ year, change }) => ({ year, change }));
+  return series.length > 0 ? series : null;
+}
+
+/**
+ * The measures that change the household by £1 or more in `year`, each on
+ * its own against current law, largest first: [{ id, part }]. Null when
+ * the row does not say.
+ */
+function partsIn(household, year) {
+  // The Budget year's are the result page's own rows (by_measure)
+  const rows = year === household.year && Array.isArray(household.by_measure) ? household.by_measure : null;
+  const byId = household.by_year?.find((point) => point.year === year)?.by_measure;
+  if (!rows && !byId) return null;
+  const parts = rows ? rows.map(({ id, change }) => ({ id, part: change })) : Object.entries(byId).map(([id, part]) => ({ id, part }));
+  return parts.filter(({ part }) => Math.round(part) !== 0).sort((a, b) => Math.abs(b.part) - Math.abs(a.part));
+}
+
+/**
+ * What a card's chips say, and its colour. The Autumn Budget's examples
+ * each feature one measure, whose colour and chip the card takes; ours are
+ * general households, so the rule here is by size: the chips are the (up
+ * to two) measures with the largest effect on this household in the Budget
+ * year, by absolute amount and at least £1 after rounding, each with its
+ * signed part, and the card takes the largest one's colour. If none moves
+ * it that year but one does later, one muted chip says when ("from
+ * 2029-30"); if none ever does, one muted chip says so.
+ *
+ * @param {Object} household - One of results.json's households[]
+ * @param {Object} catalogue - The measure catalogue (names and colours)
+ * @returns {{ chips: Array<{id, name, part, from, color}>, more: Array, accent: string|null }}
+ *   `more`: this year's other measures, for the chips' tip
+ */
+export function cardMeasures(household, catalogue) {
+  const named = ({ id, part }) => {
+    const measure = catalogue.byId.get(id);
+    const name = measure ? shortNameOf(measure) : (household.by_measure?.find((row) => row.id === id)?.name ?? id);
+    return { id, name, part, from: null, color: measure?.color ?? null };
+  };
+  const now = partsIn(household, household.year);
+  if (!now) return NO_MEASURES;
+  if (now.length > 0) {
+    const all = now.map(named);
+    return { chips: all.slice(0, MOST_CHIPS), more: all.slice(MOST_CHIPS), accent: all[0].color };
+  }
+  const later = (household.by_year ?? []).find((point) => point.year > household.year && partsIn(household, point.year)?.length > 0);
+  if (later) {
+    const first = named(partsIn(household, later.year)[0]);
+    return { chips: [{ ...first, part: null, from: later.year }], more: [], accent: first.color };
+  }
+  // Said only when the row gives the later years, and the change is nothing
+  // too: parts under £1 each can add up to one
+  if (!Array.isArray(household.by_year) || Math.round(household.change) !== 0) return NO_MEASURES;
+  return { ...NO_MEASURES, chips: [{ id: "none", name: NO_EFFECT, part: null, from: null, color: null }] };
+}
+
+/** The chips' tip: this year's other measures, with their parts, or null. */
+export function moreText(more, yearLabel) {
+  if (more.length === 0) return null;
+  return `Also in ${yearLabel}: ${more.map(({ name, part }) => `${name} (${formatChangeGbp(part)})`).join(", ")}.`;
+}
+
+/**
+ * Where an example sits among people in Scotland, after the measures: the
+ * percentile of its net income adjusted for household size, on the same
+ * curves and equivalisation as "Where you sit" (incomePosition.js). Null
+ * without its net income, its people or the curves, or off their range.
+ *
+ * @param {Object} household - One of results.json's households[]
+ * @param {{before: Array, after: Array}} curves - The year's two curves (curveOf)
+ */
+export function examplePercentile(household, { before, after }) {
+  const { baseline_net_income: net, reform_net_income: reform, people } = household;
+  if (!isNumber(net) || !isNumber(reform) || before.length < 2 || after.length < 2) return null;
+  const position = householdPosition({
+    net: { before: net, after: reform },
+    people: people ? { adults: people.adults, childAges: people.child_ages } : null,
+    before,
+    after,
+  });
+  const percentile = position?.after.percentile ?? null;
+  return percentile === null ? null : Math.min(99, Math.max(1, Math.round(percentile)));
+}
