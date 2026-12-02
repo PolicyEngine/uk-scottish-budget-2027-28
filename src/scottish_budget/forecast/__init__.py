@@ -82,16 +82,26 @@ CURRENT_POLICY_LAST_YEAR = 2030
 # The under-one total a week is the standard rate plus the premium, kept
 # apart here as (standard rate, premium) on this forecast. 2027-28 is a part
 # year on the SFC's timing (María, 1 December): half the £10.80 premium
-# (£40 less the £29.20 standard rate) over the year. The premium then rises
-# each April by September CPI to the nearest 5p, as the standard rate does
-# (the SFC's method, its Figure A.13); the SFC costs it in every year to
-# 2030-31. The engine needs one total, and the overlay is read without
-# the engine, so both parts are stored: tests/test_engine.py checks each
-# against the forecast, so a change to its CPI, or a statement that moves
-# the start date or the standard rate, fails there until both are
-# recomputed.
+# (£40 less the £29.20 standard rate) over the year
+# (``UNDER_ONE_SHARE_OF_2027``). The premium then rises each April by
+# September CPI to the nearest 5p, as the standard rate does (the SFC's
+# method, its Figure A.13); the SFC costs it in every year to 2030-31. The
+# engine needs one total, and the overlay is read without the engine, so
+# both parts are stored: tests/test_engine.py checks each against the
+# forecast, so a change to its CPI fails there until both are recomputed.
+#
+# What a statement can move, and where it goes (docs/RUNBOOK.md):
+# - the start date: change ``UNDER_ONE_SHARE_OF_2027`` (1.0 for 1 April
+#   2027); the 2027-28 total and the tests follow it;
+# - the standard rate: NOT here. The engine pays a child under one this
+#   total in place of the standard rate, so a higher standard rate reaches
+#   babies only through this path. The measure that raises the rate sets
+#   ``under_one`` too, for the same years (``scp_increase`` in reforms.py,
+#   listed in tests/test_forecast.py ``DELIBERATE``), so the rise for
+#   babies is scored with the measure, not hidden in the baseline.
+UNDER_ONE_SHARE_OF_2027 = 0.5
 UNDER_ONE_PARTS = {
-    "2027": (29.20, 10.80 / 2),
+    "2027": (29.20, round(10.80 * UNDER_ONE_SHARE_OF_2027, 2)),
     "2028": (30.20, 11.15),
     "2029": (30.80, 11.35),
     "2030": (31.50, 11.60),

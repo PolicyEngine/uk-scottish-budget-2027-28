@@ -9,6 +9,7 @@ from scottish_budget.forecast import (
     CURRENT_POLICY_LAST_YEAR,
     FUEL_DUTY,
     SCP_CONTRIB,
+    UNDER_ONE_SHARE_OF_2027,
     UNDER_ONE_WEEKLY,
     current_policy_modifiers,
     forecast_parameter_changes,
@@ -30,7 +31,13 @@ from scottish_budget.years import BASE_YEAR, POLICY_YEARS
 # earlier decision's £40, say, would be listed as
 # ("scp_under_one_premium_raised", f"{SCP_CONTRIB}.under_one"): "The
 # statement raises the under-one total above £40 a week".
-DELIBERATE: dict[tuple[str, str], str] = {}
+DELIBERATE: dict[tuple[str, str], str] = {
+    ("scp_increase", f"{SCP_CONTRIB}.under_one"): (
+        "The engine pays a child under one the under-one total in place of "
+        "the standard rate, so a higher standard rate reaches babies only "
+        "through it"
+    ),
+}
 
 
 def test_forecast_is_the_october_2026_obr_vintage():
@@ -112,9 +119,34 @@ def test_current_policy_is_in_the_overlay_as_the_templates_spell_it():
         "2029": 42.15,
         "2030": 43.10,
     }
-    assert round(29.20 + (40.00 - 29.20) / 2, 2) == 34.60
+    blend = 29.20 + (40.00 - 29.20) * UNDER_ONE_SHARE_OF_2027
+    assert round(blend, 2) == UNDER_ONE_WEEKLY["2027"]
     in_effect = changes[f"{SCP_CONTRIB}.in_effect"]
     assert in_effect == {year: True for year in years}
+
+
+def test_a_measure_on_the_standard_rate_sets_the_under_one_total_too():
+    """The engine pays a child under one the under-one total in place of
+    the standard rate. A measure that changes the standard rate alone
+    leaves babies on the baseline's total, so its cost misses them."""
+    standard = "gov.social_security_scotland.scottish_child_payment.amount"
+    under_one = f"{SCP_CONTRIB}.under_one"
+    found = 0
+    for m in MEASURES:
+        changes = m.reform.parameter_changes or {}
+        if standard not in changes:
+            continue
+        found += 1
+        assert set(changes.get(under_one, {})) == set(changes[standard]), m.id
+    assert found or all(m.id != "scp_increase" for m in MEASURES)
+
+
+def test_the_premiums_public_note_states_the_overlays_totals():
+    """The card for the under-one premium quotes the weekly totals: if the
+    overlay's change (a new start date), the note changes with them."""
+    (row,) = [m for m in MEASURES if m.id == "scp_under_one_premium"]
+    for year in ("2027", "2028", "2030"):
+        assert f"£{UNDER_ONE_WEEKLY[year]:.2f}" in row.basis_note, year
 
 
 def test_benefit_cap_mitigation_is_a_current_policy_modifier():

@@ -17,8 +17,9 @@ and appear here only as ledger rows with ``in_baseline=True`` and their
 ``origin``. Those rows are not placeholders, so G1 and ``combine`` keep
 them, and they are never costed; a statement line that restates one is
 recorded on it. A line that settles a baseline assumption (the premium's
-start date, the standard SCP rate in its 2027-28 blend) edits the
-overlay; only a change beyond the earlier decision becomes a measure.
+start date) edits the overlay; a change beyond the earlier decision
+becomes a measure. A standard SCP rate other than CPI uprating's is such
+a change: its measure sets the under-one total too (``scp_increase``).
 
 ``description``, ``name`` and ``basis_note`` are public text (plain
 English, no code paths); ``internal_note`` is for the integrator and is
@@ -272,9 +273,17 @@ MEASURES: tuple[Measure, ...] = (
                 "Scottish Child Payment of £30.00 a week in 2027-28, "
                 "uprated in 2028-29."
             ),
-            parameter_changes=threshold_change(
-                f"{SCP}.amount", _years(30.00, 31.05)
-            ),
+            parameter_changes={
+                **threshold_change(f"{SCP}.amount", _years(30.00, 31.05)),
+                # A child under one is paid the under-one total in place
+                # of the standard rate, so the rise reaches babies only
+                # here: the new standard rate plus the premium, which is
+                # £40 less the 2027-28 standard rate (half of it over
+                # 2027-28, then uprated by September CPI to 5p).
+                **threshold_change(
+                    f"{SCP_CONTRIB}.under_one", _years(35.00, 41.40)
+                ),
+            },
         ),
         route="dashboard-param",
         cause="parameter",
@@ -285,12 +294,14 @@ MEASURES: tuple[Measure, ...] = (
             "already current law."
         ),
         internal_note=(
-            "Weekly amount; rounded to 5p. The baseline's under-one total "
-            "(forecast UNDER_ONE_WEEKLY: £34.60 in 2027-28, a blend on "
-            "£29.20, then the standard rate plus the uprated premium) does "
-            "not follow this amount: if the statement raises the standard "
-            "rate, recompute every year of it in the overlay, or change "
-            "under_one here too and list it in tests/test_forecast.py."
+            "Weekly amount; rounded to 5p. The engine pays a child under "
+            "one the under-one total in place of this amount, so this "
+            "measure sets under_one too (listed in tests/test_forecast.py "
+            "DELIBERATE): the new standard rate plus the premium, where the "
+            "premium is £40 less the 2027-28 standard rate, half of it in "
+            "2027-28 (forecast UNDER_ONE_SHARE_OF_2027), then uprated by "
+            "September CPI to 5p. With the statement's rate, recompute both "
+            "years; pytest -m engine checks them. The overlay stays as it is."
         ),
         placeholder_sign=-1,
     ),

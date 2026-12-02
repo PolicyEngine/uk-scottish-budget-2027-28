@@ -16,7 +16,7 @@ Ranked by likelihood. Every entry in `reforms.py` is a placeholder until the Bud
 | 4 | Non-domestic rates | Medium | Poundage frozen or CPI-linked | ledger | Business tax |
 | 5 | Rate changes | Low | ±1p on intermediate or higher | dashboard-param | Income tax base (#7) |
 | 5b | New band before the 42% rate | Low | – | dashboard-structural | Bracket insert |
-| 6 | Scottish Child Payment raised | Low | £29.20 at 3.5% CPI is in the baseline; a rise above inflation is possible | dashboard-param | A new standard rate changes the under-one premium's 2027-28 blend in the baseline overlay |
+| 6 | Scottish Child Payment raised | Low | £29.20 at 3.5% CPI is in the baseline; a rise above inflation is possible | dashboard-param | The measure sets the under-one total too (a baby is paid it in place of the standard rate); the overlay stays as it is |
 | 7 | Scottish Carer Supplement raised | Low | £12.10 at 3.5% CPI is in the baseline (Scottish benefits are uprated by CPI) | dashboard-param | Supplement not uprated on 2.151.0 (#1) |
 | 8 | Council tax freeze or cap | Low | Freeze, a cap of 3–5%, or local discretion; no cap expected | dashboard-structural (`measures/council_tax_freeze.py`) | g = weight growth; gross base looks low (#4) |
 | 9 | Young parent top-up | Low | £0 to about £100 a month a family | dashboard-structural (`measures/young_parent_top_up.py`) | No variable; paid through SCP, on top of the baseline's under-one premium (#6) |
@@ -27,7 +27,7 @@ Spending measures (bus fares, breakfast clubs, childcare, housing, public sector
 
 ## Decided before the statement: baseline, not dropdown policies
 
-In every run (`docs/METHOD.md`, Baseline). Rows in `reforms.py` are ledger rows with `in_baseline=True` and their `origin`, never placeholders and never costed. A statement line that restates one is recorded on its row; a line that settles a baseline assumption (the premium's start date, the standard rate in its blend) edits the overlay; only a change beyond the earlier decision, such as a higher premium, becomes a measure.
+In every run (`docs/METHOD.md`, Baseline). Rows in `reforms.py` are ledger rows with `in_baseline=True` and their `origin`, never placeholders and never costed. A statement line that restates one is recorded on its row; a line that settles a baseline assumption (the premium's start date) edits the overlay; a change beyond the earlier decision, such as a higher premium or a standard rate above £29.20, becomes a measure.
 
 | Item | Decided (`origin`) | In the baseline | Registry row |
 |---|---|---|---|

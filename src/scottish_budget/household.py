@@ -377,6 +377,19 @@ def council_tax_growth(parameters, year: int) -> float:
     return factor
 
 
+# Programmes shown under another name than the engine's. The baseline pays
+# benefit cap mitigation through the engine's Energy Bills Rebate variable
+# (measures/benefit_cap_mitigation.py), which pays nothing of its own after
+# 2022-23, so a capped family's row is named for what it holds. A measure
+# that pays through the same variable (the £100 energy payment) would
+# share the row: name both here if one is added.
+PROGRAMME_LABELS = {
+    "energy_bills_rebate": (
+        "Benefit cap mitigation (Discretionary Housing Payment)"
+    ),
+}
+
+
 def programme_rows(sim, year: int) -> list[dict]:
     """Each tax and benefit the engine counts in household net income
     this year (policyengine-uk's programs.yaml, in its budget order:
@@ -392,7 +405,9 @@ def programme_rows(sim, year: int) -> list[dict]:
     rows = []
     for kind in PROGRAMME_KINDS:
         for name in budget_variables_in_effect(kind, parameters):
-            label = str(variables[name].label or name)
+            label = PROGRAMME_LABELS.get(name) or str(
+                variables[name].label or name
+            )
             rows.append(
                 {
                     "id": name,

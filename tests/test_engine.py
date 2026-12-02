@@ -201,9 +201,11 @@ def test_the_premium_and_standard_rate_rest_on_the_forecast():
     is the forecast's, and the premium is £40 less the 2027-28 standard
     rate (half of it over 2027-28), raised each April by September CPI to
     the nearest 5p, as the standard rate is. If the forecast's CPI moves,
-    this fails on the part that drifted: recompute ``UNDER_ONE_PARTS``."""
+    this fails on the part that drifted: recompute ``UNDER_ONE_PARTS``. A
+    new start date changes ``UNDER_ONE_SHARE_OF_2027`` only."""
     from scottish_budget.forecast import (
         UNDER_ONE_PARTS,
+        UNDER_ONE_SHARE_OF_2027,
         UNDER_ONE_WEEKLY,
         forecast_parameters,
     )
@@ -218,8 +220,58 @@ def test_the_premium_and_standard_rate_rest_on_the_forecast():
             rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
             full = round(full * rise / 0.05) * 0.05
         assert standard == pytest.approx(rate(f"{year}-06-01")), year
-        assert premium == pytest.approx(full / 2 if year == YEAR else full)
+        share = UNDER_ONE_SHARE_OF_2027 if year == YEAR else 1
+        assert premium == pytest.approx(full * share), year
         assert UNDER_ONE_WEEKLY[key] == pytest.approx(standard + premium)
+
+
+STANDARD_SCP = "gov.social_security_scotland.scottish_child_payment.amount"
+
+
+def test_a_measure_on_the_standard_rate_carries_the_under_one_total():
+    """The engine pays a child under one the under-one total in place of
+    the standard rate, so a measure that raises the rate sets that total
+    too: its rate plus the premium, where the premium is £40 less its
+    2027-28 rate, the share of the year in 2027-28, then raised by
+    September CPI to the nearest 5p. With the statement's rate, recompute
+    both years of ``under_one`` in the measure; the overlay stays."""
+    from scottish_budget.forecast import (
+        SCP_CONTRIB,
+        UNDER_ONE_SHARE_OF_2027,
+        forecast_parameters,
+    )
+
+    index = forecast_parameters().gov.benefit_uprating_cpi
+    for m in MEASURES:
+        changes = m.reform.parameter_changes or {}
+        if STANDARD_SCP not in changes:
+            continue
+        standard = changes[STANDARD_SCP]
+        under_one = changes[f"{SCP_CONTRIB}.under_one"]
+        full = 40.00 - standard[str(YEAR)]
+        for key in sorted(standard):
+            year = int(key)
+            if year > YEAR:
+                rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
+                full = round(full * rise / 0.05) * 0.05
+            share = UNDER_ONE_SHARE_OF_2027 if year == YEAR else 1
+            expected = standard[key] + full * share
+            assert under_one[key] == pytest.approx(expected), (m.id, key)
+
+
+def test_a_higher_standard_rate_reaches_a_baby():
+    """Under the placeholder rise to £30.00 a baby's total goes from the
+    baseline's £34.60 to £35.00 a week in 2027-28: half the 80p rise, as
+    the baby is on the standard rate for half the year."""
+    rows = [m for m in MEASURES if m.id == "scp_increase" and m.placeholder]
+    if not rows:
+        pytest.skip("the placeholder rise is not in the registry")
+    s = presets()["lone_parent_under_one"]["situation"]
+    gain = (
+        calculate(s, YEAR, [rows[0].reform])["household_net_income"]
+        - calculate(s, YEAR)["household_net_income"]
+    )
+    assert gain == pytest.approx((35.00 - 34.60) * 52, abs=0.01)
 
 
 def test_scotlands_two_child_limit_payment_is_nil_once_the_uk_limit_goes():
@@ -322,6 +374,16 @@ def test_household_calculate_carries_the_current_policy():
     without = float(alone.calculate("household_net_income", YEAR).sum())
     with_layer = calculate(s, YEAR)["household_net_income"]
     assert with_layer - without == pytest.approx(7_800, abs=0.01)
+
+
+def test_the_calculator_names_the_mitigation_for_what_it_is():
+    """The mitigation is paid through the engine's Energy Bills Rebate
+    variable; a capped family's row must not carry that name."""
+    s = _capped_family(7_800)
+    rows = calculate(s, YEAR, programmes=True)["programmes"]
+    (row,) = [r for r in rows if r["id"] == "energy_bills_rebate"]
+    assert row["value"] > 0
+    assert row["label"].startswith("Benefit cap mitigation")
 
 
 def test_a_measure_on_the_same_variable_adds_to_the_layer():
