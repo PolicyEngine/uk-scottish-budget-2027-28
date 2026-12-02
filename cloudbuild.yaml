@@ -39,13 +39,13 @@
 # API_MIN_INSTANCES (0 when unset). _MAX_INSTANCES caps the spend under a
 # flood of requests.
 #
-# _CONCURRENCY is both Cloud Run's --concurrency and the service's own limit
-# (HOUSEHOLD_CONCURRENT_REQUESTS, api.DEFAULT_CONCURRENT_REQUESTS; a test
-# keeps them equal). Cloud Run's default of 80 would send a burst to the
-# warm instances, where it waits for one of their few slots, instead of
-# starting new ones. With it, at most _CONCURRENCY x _MAX_INSTANCES requests
-# run at once; Cloud Run holds the rest briefly, then answers 429, which the
-# page retries.
+# _CONCURRENCY is the service's own limit (HOUSEHOLD_CONCURRENT_REQUESTS,
+# api.DEFAULT_CONCURRENT_REQUESTS; a test keeps them equal).
+# _RUN_CONCURRENCY is Cloud Run's --concurrency. Set to _CONCURRENCY (4), a
+# burst starts new instances instead of waiting in the warm ones; but every
+# revision deployed with 4 ran each calculation about 1.6 times slower
+# (14-17 s before, 21-29 s after, with the same code and engine), so it is
+# back at Cloud Run's default of 80 on Budget day while that is checked.
 
 substitutions:
   _GIT_SHA: ''
@@ -60,6 +60,7 @@ substitutions:
   _MIN_INSTANCES: '0'
   _MAX_INSTANCES: '10'
   _CONCURRENCY: '4'
+  _RUN_CONCURRENCY: '80'
 
 # Marks this build as a deploy of the service, so concurrent deploys and
 # rollbacks (cloudbuild-rollback.yaml carries the same tag) see each other.
@@ -222,7 +223,7 @@ steps:
         common="--image $$image --region ${_REGION} --platform managed \
           --no-invoker-iam-check --memory ${_MEMORY} --cpu ${_CPU} --timeout 300 \
           --min ${_MIN_INSTANCES} --min-instances 0 --max ${_MAX_INSTANCES} \
-          --max-instances ${_MAX_INSTANCES} --concurrency ${_CONCURRENCY} --cpu-boost \
+          --max-instances ${_MAX_INSTANCES} --concurrency ${_RUN_CONCURRENCY} --cpu-boost \
           --update-env-vars HOUSEHOLD_WORKERS=${_WORKERS},HOUSEHOLD_CONCURRENT_REQUESTS=${_CONCURRENCY},CALCULATOR_MEASURES=published \
           --tag $$tag \
           --labels commit-sha=${_GIT_SHA},gcb-build-id=${BUILD_ID}"

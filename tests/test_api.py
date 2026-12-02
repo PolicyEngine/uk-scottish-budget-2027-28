@@ -274,10 +274,10 @@ def test_a_request_waiting_for_a_slot_is_answered_at_the_limit(
     assert waited < 1.0
 
 
-def test_cloud_run_sends_an_instance_only_the_requests_it_runs():
-    # Cloud Run's --concurrency is the service's own limit, from one
-    # substitution: more would queue a burst in the warm instances instead
-    # of starting new ones, fewer would leave slots unused
+def test_cloud_run_concurrency_and_the_service_limit_come_from_substitutions():
+    # The service's own limit is one substitution, equal to the code's
+    # default; Cloud Run's --concurrency is another (80 while the slower
+    # runs seen with 4 are checked: see cloudbuild.yaml)
     import re
     from pathlib import Path
 
@@ -289,7 +289,8 @@ def test_cloud_run_sends_an_instance_only_the_requests_it_runs():
     assert int(limit) == api.DEFAULT_CONCURRENT_REQUESTS
     deploy = next(s for s in build["steps"] if s["id"] == "deploy-candidate")
     script = deploy["args"][-1]
-    assert "--concurrency ${_CONCURRENCY}" in script
+    assert int(build["substitutions"]["_RUN_CONCURRENCY"]) >= int(limit)
+    assert "--concurrency ${_RUN_CONCURRENCY}" in script
     assert f"{api.CONCURRENT_ENV}=${{_CONCURRENCY}}" in script
     # Set once, in the flags every deploy of the service uses
     assert len(re.findall(r"--concurrency\b", script)) == 1
