@@ -110,8 +110,17 @@ def _seed(*parts) -> int:
     return int(digest[:8], 16)
 
 
+def _before_first_year(m: Measure, year: int) -> bool:
+    """A year before the measure applies: its figures there are zero, as a
+    run gives them (its values equal current law's)."""
+    return m.first_year is not None and year < m.first_year
+
+
 def _placeholder_amount(m: Measure, year: int) -> float:
-    """An illustrative £bn figure of the measure's own sign, 0.01 to 0.30."""
+    """An illustrative £bn figure of the measure's own sign, 0.01 to 0.30;
+    zero before its first year."""
+    if _before_first_year(m, year):
+        return 0.0
     size = (_seed(m.id, year) % 30 + 1) / 100
     return round(m.placeholder_sign * size, 2)
 
@@ -211,12 +220,15 @@ def _placeholder_cells(rows: list[dict]) -> list[dict]:
     for row in rows:
         if row["status"] != "placeholder":
             continue
-        sign = measure(row["id"]).placeholder_sign or 1
+        m = measure(row["id"])
+        sign = m.placeholder_sign or 1
         for year in POLICY_YEARS:
             for decile in range(1, 11):
                 seed = _seed(row["id"], year, decile)
                 # A household's gain is the government's cost.
                 gain = -sign * (seed % 200 + 1) / 4
+                if _before_first_year(m, year):
+                    gain = 0.0
                 # Illustrative: some top-decile cells rest on too few survey
                 # households, to show a withheld cell.
                 thin = decile == 10 and seed % 5 == 0
@@ -243,13 +255,16 @@ def _placeholder_council_cells(rows: list[dict]) -> list[dict]:
     for row in rows:
         if row["status"] != "placeholder":
             continue
-        sign = measure(row["id"]).placeholder_sign or 1
+        m = measure(row["id"])
+        sign = m.placeholder_sign or 1
         for year in POLICY_YEARS:
             year_cells, movers = [], []
             for code, name in COUNCILS:
                 seed = _seed(row["id"], year, code)
                 # A household's gain is the government's cost.
                 gain = -sign * (seed % 200 + 1) / 4
+                if _before_first_year(m, year):
+                    gain = 0.0
                 # Illustrative: some councils rest on too few survey
                 # households, the same two in each, so together they are
                 # still too few and a partner is withheld with them.
