@@ -57,6 +57,14 @@ BANDS = ("A", "B", "C", "D", "E", "F", "G", "H")
 # Relative poverty, as the page says: below 60% of the year's median. In
 # policyengine-uk, in_poverty_bhc and in_poverty_ahc are the absolute line.
 POVERTY_VARIABLES = ("in_relative_poverty_bhc", "in_relative_poverty_ahc")
+# Poverty is given for all people in Scotland and for HBAI's three groups,
+# which add up to them (hbai_person_type: every person is in exactly one).
+# Children are the dependent children the child rows have always counted.
+ADULT_GROUPS = {"working_age": "WORKING_AGE_ADULT", "pensioners": "PENSIONER"}
+POVERTY_GROUPS = ("all", "children", *ADULT_GROUPS)
+# Growth is given for each tenth and each fifth of people in Scotland: the
+# row's key is the grouping's name.
+GROWTH_GROUPINGS = {"decile": 10, "quintile": 5}
 # A household gains or loses if its net income moves by more than this.
 CHANGE_THRESHOLD_GBP = 1.0
 # A cost in £bn is kept to the nearest £0.1m. Scottish measures are small:
@@ -140,6 +148,11 @@ def _read(sim, years) -> dict:
             frame[name] = sim.calculate(name, year, map_to="person").values
         for name in POVERTY_VARIABLES:
             frame[name] = sim.calculate(name, year, map_to="person").values
+        frame["hbai_person_type"] = np.asarray(
+            sim.calculate(
+                "hbai_person_type", year, map_to="person"
+            ).values.astype(str)
+        )
         frame["council_tax_band"] = np.asarray(
             sim.calculate(
                 "council_tax_band", year, map_to="household"
@@ -350,43 +363,52 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                 ),
             }
         )
-        pscot = b["person_in_scotland"]
-        child = pscot & b["is_hbai_dependent_child"].astype(bool)
+        pscot = np.asarray(b["person_in_scotland"], dtype=bool)
         pw = b["person_weight"]
-        child_source = b["person_survey_household"][child]
+        kind = np.asarray(b["hbai_person_type"]).astype(str)
+        groups = {
+            "all": pscot,
+            "children": pscot & b["is_hbai_dependent_child"].astype(bool),
+            **{g: pscot & (kind == t) for g, t in ADULT_GROUPS.items()},
+        }
         for basis, name in (
             ("bhc", "in_relative_poverty_bhc"),
             ("ahc", "in_relative_poverty_ahc"),
         ):
-            before = float((b[name][child] * pw[child]).sum())
-            after = float((r[name][child] * pw[child]).sum())
-            children = float(pw[child].sum())
-            was = b[name][child].astype(bool)
-            now = r[name][child].astype(bool)
-            poverty.append(
-                {
-                    "measure_id": measure_id,
-                    "year": year,
-                    "group": "children",
-                    "basis": basis,
-                    "baseline_rate": round(before / children, 4),
-                    "reform_rate": round(after / children, 4),
-                    "change_count": round(after - before),
-                    "n_records": int(child.sum()),
-                    # Poor and not poor before and after, and the children
-                    # whose status changes (the change count rests on
-                    # them, and the two rates give it back).
-                    "n_survey_households": weakest_side(
-                        child_source,
-                        pw[child],
-                        was,
-                        ~was,
-                        now,
-                        ~now,
-                        was != now,
-                    ),
-                }
-            )
+            for group, mask in groups.items():
+                before = float((b[name][mask] * pw[mask]).sum())
+                after = float((r[name][mask] * pw[mask]).sum())
+                people = float(pw[mask].sum())
+                was = b[name][mask].astype(bool)
+                now = r[name][mask].astype(bool)
+                poverty.append(
+                    {
+                        "measure_id": measure_id,
+                        "year": year,
+                        "group": group,
+                        "basis": basis,
+                        "baseline_rate": round(before / people, 4)
+                        if people > 0
+                        else None,
+                        "reform_rate": round(after / people, 4)
+                        if people > 0
+                        else None,
+                        "change_count": round(after - before),
+                        "n_records": int(mask.sum()),
+                        # Poor and not poor before and after, and the
+                        # people whose status changes (the change count
+                        # rests on them, and the two rates give it back).
+                        "n_survey_households": weakest_side(
+                            b["person_survey_household"][mask],
+                            pw[mask],
+                            was,
+                            ~was,
+                            now,
+                            ~now,
+                            was != now,
+                        ),
+                    }
+                )
     return {
         "measure_id": measure_id,
         "budgetary_impact": apply_floor(
@@ -471,18 +493,18 @@ def by_age(measure_id, year, b, r) -> list:
 
 def inequality_and_growth(measure_id, year, b, r, ratio_before) -> tuple:
     """For each income basis: the change in the Gini coefficient, and the
-    change the measure makes to each decile's income growth on the year
-    before.
+    change the measure makes to each income group's growth on the year
+    before, for tenths (``decile``) and fifths (``quintile``) of people.
 
-    A decile's median is the quantile at its middle (5%, 15%, ... of people
-    in Scotland, ranked afresh on each side). ``ratio`` is that median with
-    the measure over the one under current law; the effect on the year's
-    growth is this year's ratio over last year's, less one
-    (``ratio_before``: all ones before the first policy year, when the two
-    sides are the same). Growth with the measure is then
-    ``(1 + baseline growth) * (1 + value) - 1``. Each figure rests on the
-    survey households whose equivalised income changes: all of Scotland's
-    for the Gini, the decile's (under current law) for a decile.
+    A group's median is the quantile at its middle (5%, 15%, ... for a
+    tenth; 10%, 30%, ... for a fifth; of people in Scotland, ranked afresh
+    on each side). ``ratio`` is that median with the measure over the one
+    under current law; the effect on the year's growth is this year's ratio
+    over last year's, less one (``ratio_before``: all ones before the first
+    policy year, when the two sides are the same). Growth with the measure
+    is then ``(1 + baseline growth) * (1 + value) - 1``. Each figure rests
+    on the survey households whose equivalised income changes: all of
+    Scotland's for the Gini, the group's (under current law) for a group.
 
     Returns ``(gini_rows, growth_rows, ratios)``."""
     scot = b["person_in_scotland"]
@@ -505,29 +527,36 @@ def inequality_and_growth(measure_id, year, b, r, ratio_before) -> tuple:
             }
         )
         decile = scottish_deciles(before, weight)
-        ratio = np.ones(10)
-        for d in range(1, 11):
-            middle = (d - 0.5) / 10
-            under = wquantile(before, weight, middle)
-            ratio[d - 1] = (
-                wquantile(after, weight, middle) / under if under > 0 else 1.0
-            )
-            mask = decile == d
-            growth_rows.append(
-                {
-                    "measure_id": measure_id,
-                    "year": year,
-                    "basis": basis,
-                    "decile": d,
-                    "value": round(
-                        float(ratio[d - 1] / ratio_before[basis][d - 1] - 1), 5
-                    ),
-                    "n_survey_households": survey_households(
-                        source[mask], weight[mask], change[mask]
-                    ),
-                }
-            )
-        ratios[basis] = ratio
+        ratios[basis] = {}
+        for grouping, count in GROWTH_GROUPINGS.items():
+            # A fifth is two tenths: 1 and 2, 3 and 4, ...
+            member = decile if count == 10 else (decile + 1) // 2
+            earlier = ratio_before[basis][grouping]
+            ratio = np.ones(count)
+            for g in range(1, count + 1):
+                middle = (g - 0.5) / count
+                under = wquantile(before, weight, middle)
+                ratio[g - 1] = (
+                    wquantile(after, weight, middle) / under
+                    if under > 0
+                    else 1.0
+                )
+                mask = member == g
+                growth_rows.append(
+                    {
+                        "measure_id": measure_id,
+                        "year": year,
+                        "basis": basis,
+                        grouping: g,
+                        "value": round(
+                            float(ratio[g - 1] / earlier[g - 1] - 1), 5
+                        ),
+                        "n_survey_households": survey_households(
+                            source[mask], weight[mask], change[mask]
+                        ),
+                    }
+                )
+            ratios[basis][grouping] = ratio
     return gini_rows, growth_rows, ratios
 
 
@@ -609,9 +638,13 @@ def scatter_cells(measure_id, year, b, r) -> list:
 
 def distribution_tables(measure_id: str, base: dict, reform: dict) -> dict:
     """The tables beside ``summarise``'s: by age, the Gini coefficient,
-    growth by decile and the household scatter, for each policy year."""
+    growth by tenth and by fifth, and the household scatter, for each
+    policy year."""
     ages, ginis, growth, scatter = [], [], [], []
-    ratio_before = {basis: np.ones(10) for basis in HBAI_INCOME}
+    ratio_before = {
+        basis: {g: np.ones(n) for g, n in GROWTH_GROUPINGS.items()}
+        for basis in HBAI_INCOME
+    }
     for year in POLICY_YEARS:
         b, r = base[year], reform[year]
         ages += by_age(measure_id, year, b, r)

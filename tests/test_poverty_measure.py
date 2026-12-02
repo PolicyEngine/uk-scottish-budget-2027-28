@@ -51,6 +51,7 @@ class FakeSimulation:
                 "country": np.full(2 * n, "SCOTLAND"),
                 "person_weight": np.full(2 * n, 100.0),
                 DEPENDENT_CHILD: np.tile([False, True], n),
+                "hbai_person_type": np.tile(["WORKING_AGE_ADULT", "CHILD"], n),
                 UNDER_18: np.repeat(np.arange(n) < 10, 2),
                 "income_tax": np.zeros(2 * n),
                 # For the tables by age, inequality and growth
@@ -116,15 +117,28 @@ def test_child_poverty_rows_read_relative_poverty(monkeypatch):
     assert RELATIVE | {DEPENDENT_CHILD} <= asked
     assert not (ABSOLUTE | {UNDER_18}) & asked
     rows = national.summarise("m", base, reform)["poverty"]
-    # One row for each basis in each year.
-    assert sorted((row["year"], row["basis"]) for row in rows) == sorted(
-        (year, basis) for year in POLICY_YEARS for basis in ("bhc", "ahc")
+    # One row for each group on each basis in each year.
+    assert sorted(
+        (row["year"], row["basis"], row["group"]) for row in rows
+    ) == sorted(
+        (year, basis, group)
+        for year in POLICY_YEARS
+        for basis in ("bhc", "ahc")
+        for group in national.POVERTY_GROUPS
     )
-    # Each child weighs 100.
+    # Each person weighs 100, and a poor household's adult is poor with its
+    # child: the same rates for children, working-age adults and all
+    # people, and twice the count for all people. Nobody is a pensioner.
     expected = {"bhc": (0.5, 0.25, -1000), "ahc": (0.75, 0.625, -500)}
     for row in rows:
         got = (row["baseline_rate"], row["reform_rate"], row["change_count"])
-        assert got == expected[row["basis"]]
+        rate_before, rate_after, count = expected[row["basis"]]
+        if row["group"] == "pensioners":
+            assert "withheld" in row and got == (None, None, None)
+        elif row["group"] == "all":
+            assert got == (rate_before, rate_after, 2 * count)
+        else:
+            assert got == (rate_before, rate_after, count)
 
 
 @pytest.mark.engine
