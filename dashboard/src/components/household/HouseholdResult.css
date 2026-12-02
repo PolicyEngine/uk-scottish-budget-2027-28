@@ -216,8 +216,9 @@
   color: var(--pe-gray-500);
 }
 
-/* The tiles keep one height; their contents start at the top, the line at
-   the foot so the four line up */
+/* Each tile's name, figure and line on rows the tiles share, so they line
+   up whichever wraps (Scottish: the fourth tile's name and caption are
+   longer than the Autumn Budget's, whose tiles keep the line at the foot) */
 .result-card .result-tiles {
   align-items: stretch;
   margin: 0;
@@ -225,7 +226,11 @@
 }
 
 .result-tiles .forecast-tile {
-  justify-content: flex-start;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 10px;
 }
 
 .result-tiles .forecast-tile > div {
@@ -248,10 +253,6 @@
   font-size: 1.25rem;
   font-weight: 500;
   color: var(--pe-gray-500);
-}
-
-.result-tiles .forecast-tile-meaning {
-  margin-top: auto;
 }
 
 @media (max-width: 599px) {
@@ -434,7 +435,8 @@
 /* One row each at one pitch (name | bar | amount), the amounts
    right-aligned in one column. The track's left edge is the axis, its one
    tick under the rows; the connectors join each bar's end to the next
-   row's start, so the rows sit with no gap */
+   row's start, so the rows sit with no gap. The names' column is wider
+   than the Autumn Budget's 240px, whose policies have short names */
 .waterfall-rows {
   --wf-pitch: 34px;
   --wf-bar: 14px;
@@ -446,7 +448,7 @@
 .waterfall-row,
 .waterfall-axis {
   display: grid;
-  grid-template-columns: minmax(120px, min(32%, 240px)) minmax(0, 1fr) 76px;
+  grid-template-columns: minmax(120px, min(32%, 320px)) minmax(0, 1fr) 76px;
   column-gap: 12px;
   align-items: center;
 }
@@ -645,6 +647,12 @@
 
   .waterfall-value {
     font-size: var(--fs-caption);
+  }
+
+  /* No room left of a bar for its chip, which ran over the names (the
+     Autumn Budget's too): the largest's bold name and amount mark it */
+  .waterfall-chip {
+    display: none;
   }
 }
 

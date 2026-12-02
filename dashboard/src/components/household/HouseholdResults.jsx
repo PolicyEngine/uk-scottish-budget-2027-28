@@ -96,8 +96,10 @@ export default function HouseholdResults({
           foot={
             split === "loading" ? (
               waiting
-            ) : totals && split === ABSENT ? (
-              <p className="single-year-quiet waterfall-pending">Each policy&apos;s part is not available for this analysis yet.</p>
+            ) : split === ABSENT || split === PENDING ? (
+              <p className="single-year-quiet waterfall-pending">
+                Each policy&apos;s part is {split === PENDING ? "shown once the measures are run." : "not available for this analysis yet."}
+              </p>
             ) : null
           }
           items={basis}

@@ -215,6 +215,32 @@ function medianAnchors(median, x) {
 }
 
 /**
+ * The income axis's ticks, at half, once and twice the median: a dashed
+ * line, the £ and the name. The last one's name ends at the plot's edge
+ * where it would run past it (the top percentiles can be left out).
+ */
+function MedianTicks({ anchors, x, top, plotH, width, lines = true }) {
+  return anchors.map((a) => {
+    const atEdge = x(a.value) > width - 46;
+    const label = { x: atEdge ? width : x(a.value), textAnchor: atEdge ? "end" : "middle" };
+    return (
+      <g key={a.label}>
+        {/* Off, the dashed line goes; its £ and name stay as the axis */}
+        {lines && (
+          <line x1={x(a.value)} x2={x(a.value)} y1={top} y2={top + plotH} stroke={CHART_COLOURS.reference} strokeWidth={1} strokeDasharray={REFERENCE_DASH} opacity={0.7} />
+        )}
+        <text {...TICK_STYLE} {...label} y={top + plotH + 16}>
+          {poundsShort(Math.round(a.value / 1000) * 1000)}
+        </text>
+        <text {...label} y={top + plotH + 32} fontSize={11} fill={CHART_COLOURS.tick}>
+          {a.label}
+        </text>
+      </g>
+    );
+  });
+}
+
+/**
  * The log income axis: the incomes both curves publish, twice the median
  * either way, and you. A household whose council tax is more than its
  * income has an income no log axis holds, so one far below the curves sits
@@ -314,20 +340,7 @@ function WhereView({ width, narrow, curves, position, side, decile, shown = WHER
             fill={CHART_COLOURS.tenthBand}
           />
         )}
-        {anchors.map((a) => (
-          <g key={a.label}>
-            {/* Off, the dashed line goes; its £ and name stay as the axis */}
-            {on("median") && (
-              <line x1={x(a.value)} x2={x(a.value)} y1={top} y2={top + plotH} stroke={CHART_COLOURS.reference} strokeWidth={1} strokeDasharray={REFERENCE_DASH} opacity={0.7} />
-            )}
-            <text x={x(a.value)} y={top + plotH + 16} textAnchor="middle" {...TICK_STYLE}>
-              {poundsShort(Math.round(a.value / 1000) * 1000)}
-            </text>
-            <text x={x(a.value)} y={top + plotH + 32} textAnchor="middle" fontSize={11} fill={CHART_COLOURS.tick}>
-              {a.label}
-            </text>
-          </g>
-        ))}
+        <MedianTicks anchors={anchors} x={x} top={top} plotH={plotH} width={width} lines={on("median")} />
         {on("curve") && (
           <>
             <path d={area} fill={colour} fillOpacity={0.22} stroke="none" />
@@ -367,9 +380,8 @@ function WhereView({ width, narrow, curves, position, side, decile, shown = WHER
 /* Who gains: the average change in each tenth                         */
 /* ------------------------------------------------------------------ */
 
-// Under this width a tenth's slot has no room for the word "withheld", so
-// its mark is "–", as on the income decile chart (households/DecileChart.jsx)
-const WITHHELD_SLOT = 46;
+// The room the word "withheld" takes along a tenth's column (px)
+const WITHHELD_LENGTH = 52;
 
 /** A tenth's place: "lowest 10%", "20th–30th percentile", "highest 10%". */
 const tenthRange = (i) => (i === 1 ? "lowest 10%" : i === 10 ? "highest 10%" : `${ordinal((i - 1) * 10)}–${ordinal(i * 10)} percentile`);
@@ -386,9 +398,7 @@ function GainsView({ width, narrow, unit, percents, averages, held, decile, ownP
   // "Bottom 10%", the axis title and "Top 10%" share a row only where the
   // plot is wide enough; on a phone the title drops to a row of its own
   const titleRow = plotW < 320 ? 16 : 0;
-  // A row under the ticks for the word "withheld", where a tenth is
-  const heldRow = held.length ? 14 : 0;
-  const height = top + plotH + 52 + titleRow + heldRow;
+  const height = top + plotH + 52 + titleRow;
   const values = Array.from({ length: 10 }, (_, i) => (unit === "pct" ? percents?.[i + 1] : averages?.[i + 1]) ?? null);
   const own = unit === "pct" ? ownPct : ownChange;
   const all = [...values, own].filter(Number.isFinite);
@@ -402,6 +412,9 @@ function GainsView({ width, narrow, unit, percents, averages, held, decile, ownP
   const barW = Math.min(slot * 0.66, 56);
   const fmt = (v) => (unit === "pct" ? signedPct(v) : signedMoney(v));
   const gridTicks = niceTicks(min, max).filter((tick) => tick !== 0);
+  // The word starts at the axis and runs up, or down where the bars hang
+  const heldAbove = zeroY - top >= WITHHELD_LENGTH;
+  const heldY = zeroY + (heldAbove ? -6 : 6);
   // Hover, tap or the arrow keys: a tenth, its figures in the tooltip
   const [cursor, hover] = useCursor(10, (px) => Math.min(9, Math.max(0, Math.floor((px - left) / slot))));
   const tipText = (i) => {
@@ -452,23 +465,33 @@ function GainsView({ width, narrow, unit, percents, averages, held, decile, ownP
                 {missing && !withheld ? " *" : ""}
                 {missing && !withheld && <title>{tipText(i + 1)}</title>}
               </text>
-              {/* A withheld tenth has no bar and says so, so its empty slot
+              {/* A withheld tenth has no bar and says so, along its column (a
+                  half-width card's columns are narrower than the word), so it
                   is never read as no change (the Autumn Budget's is blank) */}
               {withheld && (
-                <text x={cx} y={top + plotH + 30} textAnchor="middle" fontSize={11} fontStyle="italic" fill={CHART_COLOURS.tick}>
-                  {slot >= WITHHELD_SLOT ? "withheld" : "–"}
+                <text
+                  x={cx}
+                  y={heldY}
+                  dy="0.35em"
+                  textAnchor={heldAbove ? "start" : "end"}
+                  transform={`rotate(-90 ${cx} ${heldY})`}
+                  fontSize={11}
+                  fontStyle="italic"
+                  fill={CHART_COLOURS.tick}
+                >
+                  withheld
                 </text>
               )}
             </g>
           );
         })}
-        <text x={left} y={top + plotH + 34 + heldRow} fontSize={11} fill={CHART_COLOURS.tick}>
+        <text x={left} y={top + plotH + 34} fontSize={11} fill={CHART_COLOURS.tick}>
           Bottom 10%
         </text>
-        <text x={left + plotW / 2} y={top + plotH + 34 + heldRow + titleRow} textAnchor="middle" fontSize={11} fill={CHART_COLOURS.tick}>
+        <text x={left + plotW / 2} y={top + plotH + 34 + titleRow} textAnchor="middle" fontSize={11} fill={CHART_COLOURS.tick}>
           Tenths of people by income
         </text>
-        <text x={left + plotW} y={top + plotH + 34 + heldRow} textAnchor="end" fontSize={11} fill={CHART_COLOURS.tick}>
+        <text x={left + plotW} y={top + plotH + 34} textAnchor="end" fontSize={11} fill={CHART_COLOURS.tick}>
           Top 10%
         </text>
         {decile && on("you") && (
@@ -600,17 +623,7 @@ function RankView({ width, narrow, curves, position, side }) {
             <text x={left - 6} y={y(p)} dy="0.35em" textAnchor="end" {...TICK_STYLE}>{`${p}%`}</text>
           </g>
         ))}
-        {anchors.map((a) => (
-          <g key={a.label}>
-            <line x1={x(a.value)} x2={x(a.value)} y1={top} y2={top + plotH} stroke={CHART_COLOURS.reference} strokeWidth={1} strokeDasharray={REFERENCE_DASH} opacity={0.7} />
-            <text x={x(a.value)} y={top + plotH + 16} textAnchor="middle" {...TICK_STYLE}>
-              {poundsShort(Math.round(a.value / 1000) * 1000)}
-            </text>
-            <text x={x(a.value)} y={top + plotH + 32} textAnchor="middle" fontSize={11} fill={CHART_COLOURS.tick}>
-              {a.label}
-            </text>
-          </g>
-        ))}
+        <MedianTicks anchors={anchors} x={x} top={top} plotH={plotH} width={width} />
         <path d={path} fill="none" stroke={colour} strokeWidth={2.25} strokeDasharray={side === "after" ? undefined : BEFORE_DASH} />
         <AxisTitle x={left + plotW / 2} y={height - 4}>
           {axisText(side, narrow)}

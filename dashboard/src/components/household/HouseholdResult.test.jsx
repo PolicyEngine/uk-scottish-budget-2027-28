@@ -276,6 +276,7 @@ describe("A result with parts missing", () => {
     const { result } = show({ ...EXAMPLE, programmes: null, by_measure: null, interaction: null, sweep: null });
     expect(within(result).getAllByTestId("pending-panel")).toHaveLength(3);
     expect(tile("change").value).toBe("+£108");
+    expect(card().textContent).toContain("Each policy's part is shown once the measures are run.");
   });
 
   it("with a withheld figure says withheld, never 0 or a blank", () => {

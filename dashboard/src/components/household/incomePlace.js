@@ -17,11 +17,15 @@ export const PENDING_REASON = "Shown once the measures are run";
 export const NO_TABLE_REASON = "The income distribution in Scotland is not available yet.";
 export const NO_PEOPLE_REASON = "Who lives in this household is not known.";
 
-/** n edges spaced evenly on a log scale from `lo` to `hi`. */
+/**
+ * The edges of `bands` bands spaced evenly on a log scale from `lo` to
+ * `hi`, its ends exactly those, so the first and last bands never fall off
+ * a curve that ends there by a rounding (and so read as empty).
+ */
 export function logEdges(lo, hi, bands) {
   const a = Math.log(lo);
   const b = Math.log(hi);
-  return Array.from({ length: bands + 1 }, (_, i) => Math.exp(a + ((b - a) * i) / bands));
+  return Array.from({ length: bands + 1 }, (_, i) => (i === 0 ? lo : i === bands ? hi : Math.exp(a + ((b - a) * i) / bands)));
 }
 
 /** A position's short name: "12th percentile", "top 1%", "bottom 1%". */

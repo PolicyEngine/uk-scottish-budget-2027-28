@@ -109,8 +109,7 @@ describe("Where you sit", () => {
     show({ data: held(3, 4, 5) });
     const tenth = (n) => compare().querySelector(`[data-tenth="${n}"]`);
     expect(tenth(3).querySelectorAll("rect[rx]")).toHaveLength(0);
-    // A slot this narrow takes the income deciles' short mark; the words are in the note
-    expect(tenth(3).textContent).toMatch(/^3(withheld|–)$/);
+    expect(tenth(3).textContent).toBe("3withheld");
     expect(tenth(2).querySelectorAll("rect[rx]")).toHaveLength(1);
     expect(gainsAlt()).toContain("2: +0.06%, 3: withheld, 4: withheld, 5: withheld, 6: +0.18%");
     expect(screen.getByTestId("tenths-withheld").textContent).toContain("Withheld: tenths 3 to 5.");

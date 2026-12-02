@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DATA, EXAMPLE, MEASURES, without } from "../../test/householdResultFixture";
 import { exampleToAnswer } from "./answer";
+import { bandShares } from "./incomePosition";
 import {
   NO_PEOPLE_REASON,
   NO_TABLE_REASON,
@@ -115,7 +116,13 @@ describe("a place in words", () => {
     expect([0.454, -1.4, 0.001].map((v) => signedPct(v))).toEqual(["+0.45%", "−1.40%", "0.00%"]);
   });
 
-  it("spaces edges evenly on a log scale", () => {
+  it("spaces edges evenly on a log scale, with no empty band at either end", () => {
     expect(logEdges(1000, 100000, 2).map(Math.round)).toEqual([1000, 10000, 100000]);
+    for (let income = 3001; income < 9000; income += 37) {
+      const curve = [1, 50, 99].map((percentile) => ({ percentile, income: income * percentile }));
+      const edges = logEdges(income, income * 99, 26);
+      expect([edges[0], edges.at(-1)]).toEqual([income, income * 99]);
+      expect(Math.min(...bandShares(curve, edges))).toBeGreaterThan(0);
+    }
   });
 });
