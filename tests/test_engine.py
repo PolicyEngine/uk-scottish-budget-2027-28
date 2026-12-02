@@ -406,6 +406,21 @@ def test_a_capped_family_that_lodges_is_mitigated_up_to_its_own_rent():
     )
 
 
+def test_mitigation_does_not_pay_rent_that_housing_benefit_already_meets():
+    """A DHP takes off the Housing Benefit already paid towards the housing
+    costs (Scottish DHP guidance, para 8.3). A family in temporary
+    accommodation has its rent met by Housing Benefit and is capped through
+    its Universal Credit: no rent is left for a DHP to meet (Max Ghenis's
+    review of #40)."""
+    s = _capped_family(15_000)
+    s["benunits"]["benunit"]["in_specified_or_temporary_accommodation"] = {
+        str(YEAR): True
+    }
+    assert sum(_baseline(s, "housing_benefit")) == pytest.approx(15_000, abs=1)
+    assert sum(_baseline(s, "benefit_cap_reduction")) > 0
+    assert sum(_baseline(s, "ebr_council_tax_rebate")) == 0
+
+
 def test_household_calculate_carries_the_current_policy():
     """The example households and the calculator run on the baseline with
     its modifiers, not on the forecast alone."""
