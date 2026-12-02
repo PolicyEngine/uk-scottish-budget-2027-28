@@ -272,3 +272,25 @@ def test_a_request_waiting_for_a_slot_is_answered_at_the_limit(
     assert second.status_code == 504
     # Answered at its limit, not once the first request let go
     assert waited < 1.0
+
+
+def test_cloud_run_sends_an_instance_only_the_requests_it_runs():
+    # Cloud Run's --concurrency is the service's own limit, from one
+    # substitution: more would queue a burst in the warm instances instead
+    # of starting new ones, fewer would leave slots unused
+    import re
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    build = yaml.safe_load((root / "cloudbuild.yaml").read_text())
+    limit = build["substitutions"]["_CONCURRENCY"]
+    assert int(limit) == api.DEFAULT_CONCURRENT_REQUESTS
+    deploy = next(s for s in build["steps"] if s["id"] == "deploy-candidate")
+    script = deploy["args"][-1]
+    assert "--concurrency ${_CONCURRENCY}" in script
+    assert f"{api.CONCURRENT_ENV}=${{_CONCURRENCY}}" in script
+    # Set once, in the flags every deploy of the service uses
+    assert len(re.findall(r"--concurrency\b", script)) == 1
+    assert script.count("gcloud run deploy") == script.count("$$common")

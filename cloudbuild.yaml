@@ -38,6 +38,14 @@
 # instance: the workflow takes it from the repository variable
 # API_MIN_INSTANCES (0 when unset). _MAX_INSTANCES caps the spend under a
 # flood of requests.
+#
+# _CONCURRENCY is both Cloud Run's --concurrency and the service's own limit
+# (HOUSEHOLD_CONCURRENT_REQUESTS, api.DEFAULT_CONCURRENT_REQUESTS; a test
+# keeps them equal). Cloud Run's default of 80 would send a burst to the
+# warm instances, where it waits for one of their few slots, instead of
+# starting new ones. With it, at most _CONCURRENCY x _MAX_INSTANCES requests
+# run at once; Cloud Run holds the rest briefly, then answers 429, which the
+# page retries.
 
 substitutions:
   _GIT_SHA: ''
@@ -51,6 +59,7 @@ substitutions:
   _WORKERS: '8'
   _MIN_INSTANCES: '0'
   _MAX_INSTANCES: '10'
+  _CONCURRENCY: '4'
 
 # Marks this build as a deploy of the service, so concurrent deploys and
 # rollbacks (cloudbuild-rollback.yaml carries the same tag) see each other.
@@ -213,8 +222,8 @@ steps:
         common="--image $$image --region ${_REGION} --platform managed \
           --no-invoker-iam-check --memory ${_MEMORY} --cpu ${_CPU} --timeout 300 \
           --min ${_MIN_INSTANCES} --min-instances 0 --max ${_MAX_INSTANCES} \
-          --max-instances ${_MAX_INSTANCES} --cpu-boost \
-          --update-env-vars HOUSEHOLD_WORKERS=${_WORKERS},CALCULATOR_MEASURES=published \
+          --max-instances ${_MAX_INSTANCES} --concurrency ${_CONCURRENCY} --cpu-boost \
+          --update-env-vars HOUSEHOLD_WORKERS=${_WORKERS},HOUSEHOLD_CONCURRENT_REQUESTS=${_CONCURRENCY},CALCULATOR_MEASURES=published \
           --tag $$tag \
           --labels commit-sha=${_GIT_SHA},gcb-build-id=${BUILD_ID}"
         # If anything below fails, take away what this build left: the
