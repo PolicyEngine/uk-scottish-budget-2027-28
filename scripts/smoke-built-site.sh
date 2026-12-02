@@ -5,16 +5,21 @@
 # on the page, and results.json is served.
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
-#   default http://127.0.0.1:3000/uk/budgets/scottish-2027-28
+#   default (or "") http://127.0.0.1:3000 and the base path in
+#   dashboard/src/lib/basePath.json
 #   banner prefix: text the banner must start with (MOCK for a drill build),
 #   or RELEASE for a released build (NEXT_PUBLIC_RELEASE=1): then the page
 #   must be indexable (no noindex meta or header), carry no banner and have
 #   the released title, and results.json's meta must be final
 # Needs node, as the build does: it reads the titles from
-# dashboard/src/lib/release.mjs and results.json's meta as JSON.
+# dashboard/src/lib/release.mjs, and the base path and results.json's meta
+# as JSON.
 set -euo pipefail
 
-SITE="${1:-http://127.0.0.1:3000/uk/budgets/scottish-2027-28}"
+# The base path, as the Next config reads it
+BASE_PATH_JSON="$(cd "$(dirname "$0")/.." && pwd)/dashboard/src/lib/basePath.json"
+BASE_PATH=$(node -p 'require(process.argv[1]).basePath' "$BASE_PATH_JSON")
+SITE="${1:-http://127.0.0.1:3000$BASE_PATH}"
 SITE="${SITE%/}"
 BANNER_PREFIX="${2:-}"
 TABS=("" "?tab=dashboard" "?tab=household" "?tab=outlook" "?tab=policies" "?tab=methodology")
