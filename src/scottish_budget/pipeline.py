@@ -267,6 +267,8 @@ def _placeholder_council_cells(rows: list[dict]) -> list[dict]:
 
 def _placeholder_households() -> list[dict]:
     """Preset labels only: every value is null until the model runs."""
+    from scottish_budget.household_examples import pending_detail
+
     return [
         {
             "id": key,
@@ -277,6 +279,7 @@ def _placeholder_households() -> list[dict]:
             "change": None,
             "rest_of_uk_net_income": None,
             "scotland_minus_rest_of_uk": None,
+            **pending_detail(),
         }
         for key, preset in presets().items()
     ]
@@ -808,9 +811,12 @@ def measure_poverty_rows(scored, partials) -> list[dict]:
 
 def household_rows(measures, calculate=None) -> list[dict]:
     """Each preset and its rest-of-UK twin, current law and with the
-    measures (``household.calculate``; injectable for tests)."""
+    measures (``household.calculate``; injectable for tests), and the
+    detail the example's card shows (``household_examples.example_detail``,
+    kept between runs in ``data_outputs/household_examples.json``)."""
     from scottish_budget.household import calculate as engine_calculate
     from scottish_budget.household import household_figures, situation_for
+    from scottish_budget.household_examples import example_detail
 
     calculate = calculate or engine_calculate
     # The household calculator's service applies the same measures
@@ -834,6 +840,9 @@ def household_rows(measures, calculate=None) -> list[dict]:
                     calculate,
                     council_tax_bill=preset.get("council_tax"),
                 ),
+                # Given the measures, not their reforms: it keeps the
+                # calculator's itself, and names each one.
+                **example_detail(preset, measures, calculate=calculate),
             }
         )
     return rows

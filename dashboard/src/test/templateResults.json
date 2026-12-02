@@ -9523,7 +9523,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "single_45k",
@@ -9533,7 +9539,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "single_60k",
@@ -9543,7 +9555,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "single_100k",
@@ -9553,7 +9571,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "couple_two_children_uc",
@@ -9563,7 +9587,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "lone_parent_under_one",
@@ -9573,7 +9603,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "pensioner_full_state_pension",
@@ -9583,7 +9619,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "carer_part_time",
@@ -9593,7 +9635,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     }
   ],
   "income_tax_curve": []
