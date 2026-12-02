@@ -47,7 +47,7 @@ Microcosm is built from 2024-25 survey data and projected to each policy year on
 
 ## Measures
 
-Each measure is a parameter change or a hand-written modifier against current law (`src/scottish_budget/reforms.py`, `src/scottish_budget/measures/`). Income tax thresholds are entered above the personal allowance: a starter band top of £17,116 encodes as 4,546. A measure with its own baseline (`baseline_parameter_changes`) is scored against that baseline.
+Each measure is a parameter change or a hand-written modifier against current law (`src/scottish_budget/reforms.py`, `src/scottish_budget/measures/`). Income tax thresholds are entered above the personal allowance: a starter band top of £17,116 encodes as 4,546. The allowance is frozen at £12,570 to 2030-31 and rises in 2031-32 on the forecast, so a value held flat above it gives a higher band top in that year. A measure with its own baseline (`baseline_parameter_changes`) is scored against that baseline.
 
 A measure that acts only through an input the data lack is published as not computable, with the reason, and never as £0 (`data_limits.py`). A measure the model cannot represent yet is held as `needs-pe-uk-first` (`model_limits.py`).
 
