@@ -153,18 +153,20 @@ CURRENT_POLICY = {
 # The published budget for 2026-27 is £15.5m:
 # https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2026-to-30-september-2026/pages/funding-for-2026-27/
 CAP_MITIGATION_START = 2024
-# The share of each eligible family's cap reduction that is paid. Full
-# take-up was the starting point (María, 1 December). On the first data run
-# of the baseline (2 December 2026, build b891aa69) the model at full
-# take-up paid several times what councils spent in 2025-26 (£5.4m of
-# £9.5m), mostly because it caps more Scottish families than DWP counts
-# (policyengine-uk#1818). So the share is that outturn over the modelled
-# 2025-26 cost, to two places (María's rule, 2 December; Vahid Ahmadi's
-# review of #40). On it the modelled 2026-27 cost is close to that year's
-# published budget (£15.5m). Fitted again after the rent limit moved to
-# each family's own rent (2 December): the modelled cost, and so the
-# share, did not change. The share scales every eligible family's payment;
-# it is not a draw. Check it again on a new build (RUNBOOK).
+# The share of each eligible family's cap reduction, or of the rent it
+# still has to meet if that is lower, that is paid. Full payment was the
+# starting point (María, 1 December). On the first data run of the baseline
+# (2 December 2026, build b891aa69) the model at full payment paid several
+# times what councils spent in 2025-26 (£5.4m of £9.5m). So the share is
+# that outturn over the modelled 2025-26 cost, to two places (María's rule,
+# 2 December; Vahid Ahmadi's review of #40). Fitted again after the rent
+# limit moved to each family's own rent less the Housing Benefit it is paid
+# (2 December): the modelled cost, and so the share, did not change. The
+# gap has two parts (docs/METHOD.md): the model's cap reductions in Scotland
+# are larger than DWP's statistics show, and councils paid less than the
+# reductions DWP recorded. The share scales every eligible family's payment;
+# it is not a draw. Check it again on a new build, and after a change to
+# what the modifier pays (RUNBOOK).
 CAP_MITIGATION_TAKE_UP = 0.27
 
 

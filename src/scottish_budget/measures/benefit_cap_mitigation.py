@@ -25,9 +25,9 @@ both can apply together.
 
 Mitigation is existing policy, so it is baseline, not a measure: the
 forecast overlay runs it in every simulation with its own arguments
-(``scottish_budget.forecast.current_policy_modifiers``: up to the rent,
-at the overlay's take-up share, from 2024-25), and the forecast fingerprint reads this
-module whole.
+(``scottish_budget.forecast.current_policy_modifiers``: up to the rent
+each family still has to meet, at the overlay's share, from 2024-25), and
+the forecast fingerprint reads this module whole.
 """
 
 from scottish_budget.formula_tools import call_formula, replace_formula
@@ -36,9 +36,9 @@ from scottish_budget.formula_tools import call_formula, replace_formula
 def benefit_cap_mitigation(
     sim, take_up=1.0, start_year=2027, limit_to_rent=False
 ):
-    """Pay ``take_up`` times the benefit cap reduction of each benefit unit
-    that qualifies for a DHP to Scottish homes, no more than that benefit
-    unit's own rent less its Housing Benefit with ``limit_to_rent``."""
+    """Pay each benefit unit in Scotland that qualifies for a DHP ``take_up``
+    times its benefit cap reduction, or times the rent it still has to meet
+    if that is lower (with ``limit_to_rent``)."""
     if not 0 <= take_up <= 1:
         raise ValueError("take_up is a share between 0 and 1")
     import numpy as np
