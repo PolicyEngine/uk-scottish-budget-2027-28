@@ -546,7 +546,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "By policy",
-                  `Each policy's own change in poverty, for the same groups, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld. Two sums could give it back, so more figures are withheld with it. The three groups add up to all people: where one group's figure is withheld and the figure for all people is shown, the other two groups' are withheld. Where the figure for all the policies is shown, a second policy's is withheld, so the figure for all the policies cannot give the first back.`,
+                  `Each policy's own change in poverty, for the same groups, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld. The three groups add up to all people, so where one group's figure is withheld and the figure for all people is shown, the other two groups' are withheld with it.`,
                 ],
               ]}
             />

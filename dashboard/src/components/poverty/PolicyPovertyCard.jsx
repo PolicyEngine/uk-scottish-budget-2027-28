@@ -46,7 +46,7 @@ const info = (group, grouped) => ({
     { ref: "withheld" },
   ],
   caveats: [
-    "A figure resting on too few survey households is withheld. Where one policy's figure for a year is withheld and the figure for all the policies is shown, a second policy's is withheld with it, so the figure for all the policies cannot give it back.",
+    "A figure resting on too few survey households is withheld. Children, working-age adults and pensioners add up to all people, so where one of these groups is withheld and the figure for all people is shown, the other two are withheld with it.",
     "These figures do not add up across policies: policies interact, so their own changes need not sum to the change from all of them together.",
   ],
   method: { anchor: METHOD_ANCHORS.poverty, label: "Poverty" },
@@ -221,8 +221,8 @@ function PolicyCard({ rows, selected = [], year, basis = "ahc", onBasisChange = 
         <div data-testid="poverty-withheld-note">
           <Note>
             Withheld: {held.length === read.policies.length ? "each selected policy's own change" : held.map((step) => step.name).join("; ")}. A
-            figure resting on too few survey households is withheld. Where the figure for all the policies is shown, other
-            policies&apos; figures are withheld with it, so that it cannot be worked out (
+            figure resting on too few survey households is withheld. Where one group&apos;s figure is withheld and the figure
+            for all people is shown, the other groups&apos; are withheld with it (
             <MethodLink anchor="disclosure">disclosure</MethodLink>).
           </Note>
         </div>
