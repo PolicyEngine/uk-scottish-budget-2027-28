@@ -437,3 +437,122 @@ def test_band_cells_and_scotland_against_rest_of_uk():
     assert now["share_paying_more"] is None and now["taxpayers"] is None
     assert now["withheld"] == "fewer than 3 survey households"
     assert after["share_paying_less"] == 1.0
+
+
+# --- The tables beside summarise's: by age, Gini, growth, scatter ----------
+
+
+def _wide(n=600, change=0.0, movers=None):
+    """Synthetic arrays for ``distribution_tables``: n households of two
+    people (an adult whose age rises with the household, and a child), two
+    rows to each survey household, every one in Scotland."""
+    hh = np.arange(n)
+    income = 12_000 + 150.0 * hh
+    delta = np.zeros(n)
+    if movers is None:
+        delta += change
+    else:
+        delta[list(movers)] = change
+    after = income + delta
+    return {
+        "in_scotland": np.ones(n, dtype=bool),
+        "person_in_scotland": np.ones(2 * n, dtype=bool),
+        "survey_household": hh // 2,
+        "person_survey_household": np.repeat(hh // 2, 2),
+        "household_weight": np.full(n, 100.0),
+        "person_weight": np.full(2 * n, 100.0),
+        "household_net_income": after,
+        "age": np.column_stack([20 + hh % 60, np.full(n, 8)]).ravel(),
+        "person_household_net_income": np.repeat(after, 2),
+        "equiv_hbai_bhc": np.repeat(after / 1.5, 2),
+        "equiv_hbai_ahc": np.repeat(after / 1.5 - 3_000, 2),
+    }
+
+
+def test_by_age_gives_each_person_their_households_change():
+    from scottish_budget.national import AGE_BANDS, distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=50.0) for y in POLICY_YEARS}
+    cells = distribution_tables("m", base, reform)["age_impact"]
+    year = [c for c in cells if c["year"] == POLICY_YEARS[0]]
+    assert [c["age_band"] for c in year] == [b[0] for b in AGE_BANDS] + ["all"]
+    assert all(c["avg_change_gbp"] == 50.0 for c in year)
+    assert all(c["survey_households"] == "30+" for c in year)
+    assert not any("n_survey_households" in c for c in cells)
+
+
+def test_the_gini_falls_and_low_deciles_grow_most_under_a_flat_gain():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=50.0) for y in POLICY_YEARS}
+    out = distribution_tables("m", base, reform)
+    first, second = POLICY_YEARS[0], POLICY_YEARS[1]
+    assert all(r["value"] < 0 for r in out["gini_change"])
+    growth = {
+        (r["year"], r["decile"]): r["value"]
+        for r in out["growth_effect"]
+        if r["basis"] == "bhc"
+    }
+    # The first year takes the whole lift; a flat £50 is worth most to the
+    # lowest decile.
+    assert growth[(first, 1)] > growth[(first, 10)] > 0
+    # The same lift in the next year changes nothing in that year's growth.
+    assert all(growth[(second, d)] == 0 for d in range(1, 11))
+
+
+def test_a_change_on_two_survey_households_is_withheld_in_every_new_table():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    # Households 0 to 3 are survey households 0 and 1.
+    reform = {y: _wide(change=500.0, movers=range(4)) for y in POLICY_YEARS}
+    out = distribution_tables("m", base, reform)
+    assert all(c["avg_change_gbp"] is None for c in out["age_impact"])
+    assert all("withheld" in c for c in out["age_impact"])
+    assert all(r["value"] is None for r in out["gini_change"])
+    lowest = [r for r in out["growth_effect"] if r["decile"] == 1]
+    assert lowest and all(r["value"] is None for r in lowest)
+    # A decile nobody's change falls in still shows its nil effect.
+    top = [r for r in out["growth_effect"] if r["decile"] == 10]
+    assert all(r["value"] == 0 for r in top)
+    # The scatter has no cell for the two that move: only "no change" ones.
+    assert out["household_scatter"]
+    assert all(
+        (c["change_band"], c["change_band_upper"]) == (-1, 1)
+        for c in out["household_scatter"]
+    )
+
+
+def test_the_scatter_counts_households_by_income_and_change_band():
+    from scottish_budget.national import (
+        SCATTER_INCOME_MAX,
+        SCATTER_ROUND,
+        distribution_tables,
+    )
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=-75.0) for y in POLICY_YEARS}
+    cells = [
+        c
+        for c in distribution_tables("m", base, reform)["household_scatter"]
+        if c["year"] == POLICY_YEARS[0]
+    ]
+    # Every household loses £75: one change band, every income band.
+    assert {(c["change_band"], c["change_band_upper"]) for c in cells} == {
+        (-100, -50)
+    }
+    assert max(c["income_band"] for c in cells) == SCATTER_INCOME_MAX
+    assert all(c["households"] % SCATTER_ROUND == 0 for c in cells)
+    assert sum(c["households"] for c in cells) == 600 * 100
+    assert all(
+        c["survey_households"] in ("<10", "10–29", "30+") for c in cells
+    )
+    # A change of exactly £1 either way is no change, as for gains and
+    # losses.
+    pound = {y: _wide(change=1.0) for y in POLICY_YEARS}
+    assert {
+        (c["change_band"], c["change_band_upper"])
+        for c in distribution_tables("m", base, pound)["household_scatter"]
+    } == {(-1, 1)}

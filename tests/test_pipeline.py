@@ -254,3 +254,123 @@ def test_generate_refuses_a_measure_and_the_package_together(capsys):
     )
     assert code == 2
     assert "not both" in capsys.readouterr().err
+
+
+def _poverty_row(measure_id, basis, base, reform, withheld=None):
+    row = {
+        "measure_id": measure_id,
+        "year": 2027,
+        "group": "children",
+        "basis": basis,
+        "baseline_rate": base,
+        "reform_rate": reform,
+        "change_count": 0 if withheld is None else None,
+        "survey_households": "30+" if withheld is None else None,
+    }
+    if withheld is not None:
+        row.update(baseline_rate=None, reform_rate=None, withheld=withheld)
+    return row
+
+
+def test_each_measures_poverty_rows_sit_beside_the_packages_without_a_way_back():
+    """A withheld measure takes a partner that moves poverty with it; with
+    no such measure, every measure's row for that year and basis goes."""
+    from types import SimpleNamespace
+
+    from scottish_budget.pipeline import POVERTY_PARTNER, measure_poverty_rows
+
+    scored = [SimpleNamespace(id=i) for i in ("a", "b", "c")]
+    partials = {
+        "a": {"poverty": [_poverty_row("a", "ahc", 0.2, 0.19)]},
+        "b": {"poverty": [_poverty_row("b", "ahc", 0.2, 0.198)]},
+        "c": {"poverty": [_poverty_row("c", "ahc", 0, 0, "fewer than 3")]},
+    }
+    rows = {r["measure_id"]: r for r in measure_poverty_rows(scored, partials)}
+    assert all(r["change_count"] is None for r in rows.values())
+    # b moves poverty least, so it goes with c; a stays.
+    assert rows["a"]["reform_rate"] == 0.19
+    assert rows["b"]["withheld"] == POVERTY_PARTNER
+    assert rows["b"]["reform_rate"] is None
+    assert rows["c"]["withheld"] == "fewer than 3"
+    # Nobody else moves poverty: every row goes, so the nil ones cannot
+    # show that the package's change is c's.
+    still = {
+        "a": {"poverty": [_poverty_row("a", "bhc", 0.2, 0.2)]},
+        "b": {"poverty": [_poverty_row("b", "bhc", 0.2, 0.2)]},
+        "c": {"poverty": [_poverty_row("c", "bhc", 0, 0, "fewer than 3")]},
+    }
+    assert all("withheld" in r for r in measure_poverty_rows(scored, still))
+    # No withheld row: nothing changes but the count.
+    clean = {k: v for k, v in partials.items() if k != "c"}
+    shown = measure_poverty_rows(scored[:2], clean)
+    assert [r["reform_rate"] for r in shown] == [0.19, 0.198]
+
+
+def test_validation_floors_the_new_tables(template):
+    """By age, growth by decile, the Gini and the scatter are held to the
+    floors like every other table."""
+    results = placeholder_results()
+    measure_id = results["measures"][0]["id"]
+    good = {
+        "age_impact": {
+            "measure_id": measure_id,
+            "year": 2027,
+            "age_band": "16-24",
+            "avg_change_gbp": 5.0,
+            "survey_households": "30+",
+        },
+        "growth_effect": {
+            "measure_id": measure_id,
+            "year": 2027,
+            "basis": "bhc",
+            "decile": 1,
+            "value": 0.001,
+            "survey_households": "10–29",
+        },
+        "gini_change": {
+            "measure_id": "package",
+            "year": 2027,
+            "basis": "ahc",
+            "value": -0.0002,
+            "survey_households": "30+",
+        },
+        "household_scatter": {
+            "measure_id": measure_id,
+            "year": 2027,
+            "income_band": 20_000,
+            "change_band": 50,
+            "change_band_upper": 100,
+            "households": 1_200,
+            "survey_households": "<10",
+        },
+    }
+    for table, row in good.items():
+        validate_results({**results, table: [row]})
+        with pytest.raises(PublicationError, match="band"):
+            validate_results(
+                {**results, table: [{**row, "survey_households": None}]}
+            )
+        with pytest.raises(
+            PublicationError, match="exact survey-household count"
+        ):
+            validate_results(
+                {**results, table: [{**row, "n_survey_households": 4}]}
+            )
+        with pytest.raises(PublicationError, match="unknown measure"):
+            validate_results(
+                {**results, table: [{**row, "measure_id": "nobody"}]}
+            )
+    with pytest.raises(PublicationError, match="left out of the table"):
+        validate_results(
+            {
+                **results,
+                "household_scatter": [
+                    {
+                        **good["household_scatter"],
+                        "households": None,
+                        "survey_households": None,
+                        "withheld": "fewer than 3 survey households",
+                    }
+                ],
+            }
+        )

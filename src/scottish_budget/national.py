@@ -39,6 +39,7 @@ from scottish_budget.publication import (
     HEADLINE_KEYS,
     VALUE_KEYS,
     apply_floor,
+    support_band,
     withhold,
 )
 from scottish_budget.years import POLICY_YEARS, fiscal_year_label
@@ -62,6 +63,55 @@ CHANGE_THRESHOLD_GBP = 1.0
 # to the nearest £1m, one under £0.5m would be written as 0, and the page
 # would say it changes no revenue instead of "under £1m".
 COST_DECIMALS = 4
+# By age: each person takes the change in the net income of the household
+# they live in (the Autumn Budget dashboard's age bands).
+AGE_BANDS = (
+    ("0-15", 0, 15),
+    ("16-24", 16, 24),
+    ("25-34", 25, 34),
+    ("35-49", 35, 49),
+    ("50-64", 50, 64),
+    ("65+", 65, 200),
+)
+ALL_AGES = "all"
+# Inequality and growth by decile: equivalised household income as HBAI
+# defines it, for each person, before and after housing costs (the incomes
+# the pre-measures outlook reads).
+HBAI_INCOME = {
+    "bhc": "equiv_hbai_household_net_income",
+    "ahc": "equiv_hbai_household_net_income_ahc",
+}
+# The household scatter's cells: £10,000 bands of net income under current
+# law (the last one open, from £100,000) by bands of change in net income.
+# The band from -£1 to £1 is "no change", as CHANGE_THRESHOLD_GBP.
+SCATTER_INCOME_WIDTH = 10_000
+SCATTER_INCOME_MAX = 100_000
+SCATTER_CHANGE_EDGES = (
+    -2_000,
+    -1_000,
+    -500,
+    -200,
+    -100,
+    -50,
+    -20,
+    -1,
+    1,
+    20,
+    50,
+    100,
+    200,
+    500,
+    1_000,
+    2_000,
+)
+# Weighted households in a cell, to the nearest 100.
+SCATTER_ROUND = 100
+SCATTER_BINS = {
+    "income_width": SCATTER_INCOME_WIDTH,
+    "income_max": SCATTER_INCOME_MAX,
+    "change_edges": list(SCATTER_CHANGE_EDGES),
+    "households_rounded_to": SCATTER_ROUND,
+}
 
 
 def _read(sim, years) -> dict:
@@ -95,6 +145,17 @@ def _read(sim, years) -> dict:
                 "council_tax_band", year, map_to="household"
             ).values.astype(str)
         )
+        # For the tables by age, inequality and growth by decile
+        # (``distribution_tables``): each person's age, the net income of
+        # the household they live in, and its equivalised HBAI incomes.
+        frame["age"] = sim.calculate("age", year, map_to="person").values
+        frame["person_household_net_income"] = sim.calculate(
+            "household_net_income", year, map_to="person"
+        ).values
+        for basis, name in HBAI_INCOME.items():
+            frame[f"equiv_hbai_{basis}"] = sim.calculate(
+                name, year, map_to="person"
+            ).values
         out[year] = frame
     return out
 
@@ -338,6 +399,216 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
     }
 
 
+def wquantile(values, weights, q) -> float:
+    """Weighted quantile, as ``outlook.wquantile`` (kept here so the
+    pipeline fingerprint covers it)."""
+    values = np.asarray(values, dtype=float)
+    weights = np.asarray(weights, dtype=np.float64)
+    order = np.argsort(values, kind="stable")
+    ordered, running = values[order], np.cumsum(weights[order])
+    at = np.searchsorted(running, q * running[-1])
+    return float(ordered[min(at, len(ordered) - 1)])
+
+
+def gini(values, weights) -> float:
+    """Weighted Gini from the Lorenz curve, as ``outlook.gini``."""
+    values = np.asarray(values, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    order = np.argsort(values, kind="stable")
+    v, w = values[order], weights[order]
+    share = w / w.sum()
+    lorenz = np.cumsum(v * w) / np.sum(v * w)
+    before = np.concatenate([[0.0], lorenz[:-1]])
+    return float(1 - np.sum(share * (lorenz + before)))
+
+
+def _age_cell(measure_id, year, band, change, weight, source) -> dict:
+    total = weight.sum()
+    return {
+        "measure_id": measure_id,
+        "year": year,
+        "age_band": band,
+        "avg_change_gbp": round(float((change * weight).sum() / total), 2)
+        if total
+        else 0.0,
+        "n_survey_households": survey_households(source, weight, change),
+    }
+
+
+def by_age(measure_id, year, b, r) -> list:
+    """The mean change in the net income of the household each person
+    lives in, by age band and for everyone, for people in Scotland. The
+    bands and their populations give the row for everyone back, so a band
+    under the floor takes a partner with it (``remainder_partners``)."""
+    scot = b["person_in_scotland"]
+    weight = np.asarray(b["person_weight"], dtype=float)[scot]
+    source = np.asarray(b["person_survey_household"])[scot]
+    age = np.asarray(b["age"], dtype=float)[scot]
+    change = (
+        np.asarray(r["person_household_net_income"], dtype=float)
+        - np.asarray(b["person_household_net_income"], dtype=float)
+    )[scot]
+    cells, movers = [], []
+    for band, low, high in AGE_BANDS:
+        mask = (age >= low) & (age <= high)
+        cells.append(
+            _age_cell(
+                measure_id,
+                year,
+                band,
+                change[mask],
+                weight[mask],
+                source[mask],
+            )
+        )
+        movers.append(cell_movers(source[mask], weight[mask], change[mask]))
+    counts = [c["n_survey_households"] for c in cells]
+    for i in remainder_partners(counts, movers, DISCLOSURE_FLOOR):
+        cells[i] = withhold(cells[i], VALUE_KEYS, PARTNER)
+    cells.append(_age_cell(measure_id, year, ALL_AGES, change, weight, source))
+    return cells
+
+
+def inequality_and_growth(measure_id, year, b, r, ratio_before) -> tuple:
+    """For each income basis: the change in the Gini coefficient, and the
+    change the measure makes to each decile's income growth on the year
+    before.
+
+    A decile's median is the quantile at its middle (5%, 15%, ... of people
+    in Scotland, ranked afresh on each side). ``ratio`` is that median with
+    the measure over the one under current law; the effect on the year's
+    growth is this year's ratio over last year's, less one
+    (``ratio_before``: all ones before the first policy year, when the two
+    sides are the same). Growth with the measure is then
+    ``(1 + baseline growth) * (1 + value) - 1``. Each figure rests on the
+    survey households whose equivalised income changes: all of Scotland's
+    for the Gini, the decile's (under current law) for a decile.
+
+    Returns ``(gini_rows, growth_rows, ratios)``."""
+    scot = b["person_in_scotland"]
+    weight = np.asarray(b["person_weight"], dtype=float)[scot]
+    source = np.asarray(b["person_survey_household"])[scot]
+    gini_rows, growth_rows, ratios = [], [], {}
+    for basis in HBAI_INCOME:
+        before = np.asarray(b[f"equiv_hbai_{basis}"], dtype=float)[scot]
+        after = np.asarray(r[f"equiv_hbai_{basis}"], dtype=float)[scot]
+        change = after - before
+        gini_rows.append(
+            {
+                "measure_id": measure_id,
+                "year": year,
+                "basis": basis,
+                "value": round(gini(after, weight) - gini(before, weight), 5),
+                "n_survey_households": survey_households(
+                    source, weight, change
+                ),
+            }
+        )
+        decile = scottish_deciles(before, weight)
+        ratio = np.ones(10)
+        for d in range(1, 11):
+            middle = (d - 0.5) / 10
+            under = wquantile(before, weight, middle)
+            ratio[d - 1] = (
+                wquantile(after, weight, middle) / under if under > 0 else 1.0
+            )
+            mask = decile == d
+            growth_rows.append(
+                {
+                    "measure_id": measure_id,
+                    "year": year,
+                    "basis": basis,
+                    "decile": d,
+                    "value": round(
+                        float(ratio[d - 1] / ratio_before[basis][d - 1] - 1), 5
+                    ),
+                    "n_survey_households": survey_households(
+                        source[mask], weight[mask], change[mask]
+                    ),
+                }
+            )
+        ratios[basis] = ratio
+    return gini_rows, growth_rows, ratios
+
+
+def scatter_cells(measure_id, year, b, r) -> list:
+    """Households in Scotland by band of net income under current law and
+    band of change in net income: the weighted households in each cell, to
+    the nearest ``SCATTER_ROUND``. A cell resting on fewer than the floor
+    of survey households is left out, never written as a withheld row, so
+    the table holds no count for it."""
+    scot = b["in_scotland"]
+    weight = np.asarray(b["household_weight"], dtype=float)[scot]
+    source = np.asarray(b["survey_household"])[scot]
+    income = np.asarray(b["household_net_income"], dtype=float)[scot]
+    change = np.asarray(r["household_net_income"], dtype=float)[scot] - income
+    present = weight > 0
+    band = np.minimum(
+        np.floor(np.maximum(income, 0) / SCATTER_INCOME_WIDTH)
+        * SCATTER_INCOME_WIDTH,
+        SCATTER_INCOME_MAX,
+    ).astype(int)
+    edges = np.asarray(SCATTER_CHANGE_EDGES, dtype=float)
+    # The band from -1 to 1 holds a change of exactly £1 either way, as a
+    # household gains or loses only by more than £1.
+    step = np.where(
+        np.abs(change) <= CHANGE_THRESHOLD_GBP,
+        int(np.searchsorted(edges, 0.0)),
+        np.searchsorted(edges, change, side="right"),
+    )
+    rows = []
+    for income_band in sorted(set(band[present].tolist())):
+        for index in sorted(
+            set(step[present & (band == income_band)].tolist())
+        ):
+            cell = present & (band == income_band) & (step == index)
+            n = int(len(np.unique(source[cell])))
+            households = int(
+                round(float(weight[cell].sum()) / SCATTER_ROUND)
+                * SCATTER_ROUND
+            )
+            if n < DISCLOSURE_FLOOR or households <= 0:
+                continue
+            rows.append(
+                {
+                    "measure_id": measure_id,
+                    "year": year,
+                    "income_band": int(income_band),
+                    "change_band": None
+                    if index == 0
+                    else SCATTER_CHANGE_EDGES[index - 1],
+                    "change_band_upper": None
+                    if index == len(SCATTER_CHANGE_EDGES)
+                    else SCATTER_CHANGE_EDGES[index],
+                    "households": households,
+                    "survey_households": support_band(n),
+                }
+            )
+    return rows
+
+
+def distribution_tables(measure_id: str, base: dict, reform: dict) -> dict:
+    """The tables beside ``summarise``'s: by age, the Gini coefficient,
+    growth by decile and the household scatter, for each policy year."""
+    ages, ginis, growth, scatter = [], [], [], []
+    ratio_before = {basis: np.ones(10) for basis in HBAI_INCOME}
+    for year in POLICY_YEARS:
+        b, r = base[year], reform[year]
+        ages += by_age(measure_id, year, b, r)
+        gini_rows, growth_rows, ratio_before = inequality_and_growth(
+            measure_id, year, b, r, ratio_before
+        )
+        ginis += gini_rows
+        growth += growth_rows
+        scatter += scatter_cells(measure_id, year, b, r)
+    return {
+        "age_impact": apply_floor(ages, DISCLOSURE_FLOOR),
+        "gini_change": apply_floor(ginis, HEADLINE_FLOOR),
+        "growth_effect": apply_floor(growth, DISCLOSURE_FLOOR),
+        "household_scatter": scatter,
+    }
+
+
 def run_measure(measure, dataset_path=None) -> dict:
     """One measure against its baseline (custom if the measure has one)."""
     reform = measure.reform
@@ -359,6 +630,7 @@ def run_measure(measure, dataset_path=None) -> dict:
     del sim
     gc.collect()
     out = summarise(measure.id, base, changed)
+    out.update(distribution_tables(measure.id, base, changed))
     out["provenance"] = provenance
     out["custom_baseline"] = baseline_scenario is not None
     return out
@@ -478,6 +750,7 @@ def run_package(measures, dataset_path=None) -> dict:
     del sim
     gc.collect()
     out = summarise(PACKAGE_ID, base, changed)
+    out.update(distribution_tables(PACKAGE_ID, base, changed))
     out["council_tax_bands"] = by_council_tax_band(PACKAGE_ID, base, changed)
     out["scotland_vs_rest_of_uk"] = scotland_vs_rest_of_uk(base, changed, twin)
     out["measures"] = [m.id for m in measures]

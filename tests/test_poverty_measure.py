@@ -53,6 +53,16 @@ class FakeSimulation:
                 DEPENDENT_CHILD: np.tile([False, True], n),
                 UNDER_18: np.repeat(np.arange(n) < 10, 2),
                 "income_tax": np.zeros(2 * n),
+                # For the tables by age, inequality and growth
+                # (national.distribution_tables), which _read also serves
+                "age": np.tile([40.0, 8.0], n),
+                "household_net_income": np.full(2 * n, 20_000.0),
+                "equiv_hbai_household_net_income": np.repeat(
+                    20_000.0 + 100 * np.arange(n), 2
+                ),
+                "equiv_hbai_household_net_income_ahc": np.repeat(
+                    17_000.0 + 100 * np.arange(n), 2
+                ),
                 **{
                     name: np.repeat(np.arange(n) < count, 2)
                     for name, count in poor.items()

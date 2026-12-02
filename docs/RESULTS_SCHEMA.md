@@ -61,3 +61,18 @@ Living standards and Poverty on the Pre-measures forecast tab read a third file,
   - `poverty_depth_ahc` (`year`, `measure` `below_40_pc_of_uk_median`, `below_50_...` or `below_60_...`: a share).
 - A withheld cell has `value: null`, `survey_households: null` and a `withheld` reason. The page never draws or quotes a cell with a `withheld` reason, and both public-data guards refuse one that still carries a value.
 - A released build accepts only a real run's `outlook.json`: `meta.status` "pre-measures outlook" and `meta.placeholder` false (the writer marks anything else, a synthetic or test file included). It also refuses one whose `meta.forecast.vintage` is missing or differs from `results.json`'s.
+
+## Tables added on 2 December 2026
+
+Each measure's run, and the package run, also write the tables below (`national.distribution_tables`). An empty list means the model has not run yet, and the page says so. A withheld row keeps its keys with its value and band null and a `withheld` reason, as everywhere else.
+
+| Table | Rows | Fields | What the value is | Floor |
+|---|---|---|---|---|
+| `age_impact` | each scored measure (no package rows) | `measure_id, year, age_band, avg_change_gbp, survey_households` | The mean change in the net income of the household each person lives in, £ a year, over the people in the age band (`0-15`, `16-24`, `25-34`, `35-49`, `50-64`, `65+`) and over everyone (`all`). A selection adds the measures' cells | 3 survey households whose income changes; a band under it takes a partner, as the bands and their populations give the row for everyone back |
+| `gini_change` | each scored measure, and `package` | `measure_id, year, basis, value, survey_households` | The Gini coefficient with the measure less the Gini under current law, people in Scotland, equivalised HBAI income before (`bhc`) or after (`ahc`) housing costs | 3 |
+| `growth_effect` | each scored measure, and `package` | `measure_id, year, basis, decile, value, survey_households` | The change the measure makes to the decile's real income growth on the year before, as a fraction. With the outlook's growth under current law `g`, growth with the measure is `(1 + g) * (1 + value) - 1`. A decile's median is the quantile at its middle; the value is the ratio of the two sides' medians this year over the same ratio the year before, less one | 3 in the decile |
+| `household_scatter` | each scored measure, and `package` | `measure_id, year, income_band, change_band, change_band_upper, households, survey_households` | Weighted households, to the nearest 100, in a band of net income under current law (£10,000 wide, the last from £100,000 open) and a band of change in net income (`meta.scatter_bins.change_edges`; `null` is an open end; −£1 to £1 is no change) | A cell under 3 survey households is left out of the table, never written as a withheld row |
+| `poverty` | `package` as before, and now each scored measure | as before; `change_count` is null on a measure's row | The measure's own change in child poverty | 3 on every side. Where a measure's row for a year and basis is withheld, a second measure that moves poverty that year is withheld with it, or every measure's row if no other moves it, so the package's figure cannot give one back |
+
+The Gini, growth by decile and the scatter do not add up across measures: the page shows one measure's rows, or the package's for all of them.
+

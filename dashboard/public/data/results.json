@@ -9579,5 +9579,9 @@
       "scotland_minus_rest_of_uk": null
     }
   ],
-  "income_tax_curve": []
+  "income_tax_curve": [],
+  "age_impact": [],
+  "gini_change": [],
+  "growth_effect": [],
+  "household_scatter": []
 }
