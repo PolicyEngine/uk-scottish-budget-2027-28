@@ -9,9 +9,14 @@ Housing Benefit, or Universal Credit that includes an amount for rent
 the household's payment is summed. With ``limit_to_rent`` each family's
 payment is no more than its own rent: in benefit cap cases a DHP goes up
 to the amount the cap removed or the total housing costs, whichever is
-lower (para 8.2). A family's rent is ``benunit_rent``: its share of the
-household's rent, and what its members pay the householder as boarders
-or lodgers. The limit is set for each family before the household's
+lower (para 8.2), less any Housing Benefit already paid towards them, to
+avoid paying twice (para 8.3). A family's rent is ``benunit_rent``: its
+share of the household's rent, and what its members pay the householder
+as boarders or lodgers. Its Housing Benefit is what it gets after the
+cap's own reduction, so a family capped through Housing Benefit keeps
+the whole of its mitigation, and a family capped through Universal
+Credit whose rent Housing Benefit meets in full (temporary accommodation)
+gets none. The limit is set for each family before the household's
 payment is summed, because the household's own rent is nil where a
 capped family lodges with a homeowner. It is paid through ``ebr_council_tax_rebate`` (counted in
 household benefits and net income on every release), the host the energy
@@ -33,7 +38,7 @@ def benefit_cap_mitigation(
 ):
     """Pay ``take_up`` times the benefit cap reduction of each benefit unit
     that qualifies for a DHP to Scottish homes, no more than that benefit
-    unit's own rent with ``limit_to_rent``."""
+    unit's own rent less its Housing Benefit with ``limit_to_rent``."""
     if not 0 <= take_up <= 1:
         raise ValueError("take_up is a share between 0 and 1")
     import numpy as np
@@ -58,8 +63,14 @@ def benefit_cap_mitigation(
         if limit_to_rent:
             # Each family's own rent, not the household's: a family that
             # lodges with a homeowner pays rent in a household with none.
-            rent = np.maximum(benunit("benunit_rent", period), 0)
-            reduction = np.minimum(reduction, rent)
+            # Less the Housing Benefit it is paid towards that rent (after
+            # the cap's own reduction), which a DHP must not pay again.
+            unmet = np.maximum(
+                benunit("benunit_rent", period)
+                - benunit("housing_benefit", period),
+                0,
+            )
+            reduction = np.minimum(reduction, unmet)
         payment = household.sum(
             person("is_benunit_head", period) * qualifies * reduction
         )
