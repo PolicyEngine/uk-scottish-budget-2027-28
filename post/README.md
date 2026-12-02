@@ -1,6 +1,6 @@
 # The app-v2 briefing
 
-`render_post.py` writes the Scottish Budget 2027-28 briefing into a policyengine-app-v2 checkout from the dashboard's published results, so no figure is typed by hand. It needs Python only.
+`render_post.py` writes the Scottish Budget 2027-28 briefing into a policyengine-app-v2 checkout from the dashboard's published results, so no figure is typed by hand. It runs in the project's environment, as `scottish-budget reconcile` does: the post applies G3's own rule for which gaps need a reason.
 
 - `template.md`: the article. `{{name:...}}` is a figure, `{{block:...}}` a table, chart or list, `{{prose:slot|hint}}` a written sentence (`{{prose?:...}}` an optional one), and `<!-- if:part -->` a section left out when the results have nothing for it.
 - `prose.md`: the written sentences, one per heading. They may use figure tokens, never typed figures.
@@ -25,9 +25,11 @@ Every figure is a `[[FILL: ...]]` marker, and none is read from the results file
 
 3. Write the sentences in `prose.md` and render again. Rendering keeps them, so a correction (G5) needs only another render.
 4. `--councils` adds the council section, once the council check is signed off.
-5. `--final` writes nothing unless the results are final and no marker is left.
+5. `--final` writes nothing unless the results are final and app-v2's own rules pass: no marker in any form it refuses, no chart row or table cell left blank, and the cover image in the checkout.
 
 A withheld figure reads "withheld". A chart has no bar for it and its row's label says so. A written sentence that uses one stops the render.
+
+A gap's reason is the costings file's for that measure and year. A year whose gap is over 10% and has no reason and cause is a marker, whatever the other years say and whatever `gap.ID` in `prose.md` says.
 
 Each costing's `basis` must start with `static`, `behavioural` or `post-behavioural`: it says which of the Commission's rows the figure goes in. Any other stops the render. The total of the Commission's costings appears only where every one is static.
 

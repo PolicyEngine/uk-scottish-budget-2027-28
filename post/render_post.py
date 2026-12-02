@@ -49,8 +49,24 @@ ARTICLE = f"app/src/data/posts/articles/{SLUG}.md"
 POSTS = "app/src/data/posts/posts.json"
 # app-v2's own check that no post holds a marker.
 HOST_CHECK = "website/src/__tests__/content/post-placeholders.test.ts"
-# A marker, whatever follows its opener: a hint may hold a Markdown link.
-MARKER = re.compile(r"\[\[\s*FILL\b", re.I)
+COVERS = "app/public/assets/posts"
+# What app-v2's check refuses, kept the same here (website/src/__tests__/
+# helpers/postPlaceholders.ts): a marker, found by its opener as a hint may
+# hold a Markdown link, or by its word where an edit broke the brackets; and
+# a note to self in another format, but not a link's text. JavaScript's \b
+# is ASCII, so the edges are spelled out.
+MARKERS = (
+    re.compile(
+        r"\[\[\s*FILL(?![A-Za-z0-9_])[^\]\n]*\]{0,2}"
+        r"|(?<![A-Za-z0-9_])FILL\s*:[^\]\n]*\]{0,2}",
+        re.I,
+    ),
+    re.compile(
+        r"\[(?:TBC|TODO|CHECK|PENDING|Pending)(?![A-Za-z0-9_])[^\]\n]*\]"
+        r"(?!\()"
+    ),
+)
+CHART = re.compile(r"^```chart[ \t]*\r?\n(.*?)^```[ \t]*\r?$", re.M | re.S)
 # One package run of all the measures together. Its tables carry this id.
 PACKAGE = "package"
 ALL = "All measures together"
@@ -1216,51 +1232,151 @@ def outlook_years(post) -> list:
     return [y["year"] for y in post.outlook["meta"]["years"]]
 
 
+def gap_rows(post) -> dict:
+    """Each comparison as ``scottish-budget reconcile`` (G3) makes it, by
+    measure and year: one rule says which gaps need a reason."""
+    from scottish_budget.reconcile import reconcile
+
+    written = {
+        (row["measure_id"], int(row["year"])): row for row in post.costings
+    }
+    rows = []
+    for costing in post.results.get("official_costings", []):
+        key = (costing["measure_id"], costing["year"])
+        value = costing.get("official_value_bn")
+        own = written.get(key, {})
+        rows.append(
+            {
+                "measure_id": key[0],
+                "year": key[1],
+                "official_value_bn": "" if value is None else repr(value),
+                "reason": (own.get("reason") or "").strip(),
+                "cause": (own.get("cause") or "").strip(),
+            }
+        )
+    return {
+        (r["measure_id"], r["year"]): r for r in reconcile(post.results, rows)
+    }
+
+
 def gap_reason(post, measure_id, years) -> str:
-    """Why ours differs: the costings file's reasons, or that no gap is
-    over a tenth. ``gap.<id>`` in prose.md replaces them."""
-    ask = f"{{{{prose?:gap.{measure_id}|}}}}"
+    """Why ours differs, year by year: the costings file's reason for that
+    year, or that the gap is within a tenth, or a marker where the year's
+    gap needs a reason and has none. ``gap.<id>`` in prose.md replaces the
+    reasons, never the markers."""
     if post.placeholder:
         return fill(
             f"{measure_id} reason, from the costings file's reason column"
         )
-    reasons = {}
-    for row in post.costings:
-        text = (row.get("reason") or "").strip().rstrip(".")
-        if row.get("measure_id") == measure_id and text:
-            reasons.setdefault(text, []).append(int(row["year"]))
+    found = gap_rows(post)
+    reasons, close, hidden, missing = {}, [], [], []
+    for y in years:
+        r = found.get((measure_id, y))
+        if r is None or r["flag"] == "no figure to compare":
+            continue
+        if r["flag"].startswith("ours withheld"):
+            hidden.append(y)
+        elif r["flag"]:
+            missing.append(y)
+        elif r["reason"]:
+            reasons.setdefault(r["reason"].rstrip("."), []).append(y)
+        else:
+            close.append(y)
+    compared = len(missing) + len(close) + sum(map(len, reasons.values()))
+    out = []
+
+    def when(ys):
+        return listed([post.label(y) for y in ys])
+
     if f"gap.{measure_id}" in post.prose:
-        return ask
-    if len(reasons) == 1:
-        return f"{next(iter(reasons))}."
-    if reasons:
-        return " ".join(
-            f"{', '.join(map(post.label, ys))}: {text}."
-            for text, ys in reasons.items()
+        out.append(f"{{{{prose?:gap.{measure_id}|}}}}")
+    else:
+        for text, ys in reasons.items():
+            whole = len(ys) == compared and not hidden
+            out.append(f"{text}." if whole else f"In {when(ys)}: {text}.")
+        if close:
+            bases = {costing_basis(post.costing(measure_id, y)) for y in close}
+            figure = {
+                frozenset([STATIC]): "static costing",
+                frozenset([BEHAVIOUR]): "figure after behaviour",
+            }.get(frozenset(bases), "figure")
+            span = (
+                "in each year compared"
+                if len(close) == compared
+                else f"in {when(close)}"
+            )
+            out.append(
+                "Our estimate is within 10% of the Commission's "
+                f"{figure} {span}."
+            )
+        if hidden:
+            out.append(f"Ours is withheld for {when(hidden)}.")
+    if missing:
+        out.append(
+            fill(
+                f"why our {measure_id} differs in {when(missing)}, with a "
+                "cause, in the costings file"
+            )
         )
-    pairs = [
-        (post.cost(measure_id, y), post.official(measure_id, y)) for y in years
-    ]
-    both = [(a, b) for a, b in pairs if is_figure(a) and is_figure(b)]
-    if not both:
-        return "There is no figure to compare in any year."
-    if all(abs(a - b) <= 0.1 * abs(b) for a, b in both):
-        bases = {
-            costing_basis(post.costing(measure_id, y))
-            for y in years
-            if is_figure(post.official(measure_id, y))
-        }
-        figure = {
-            (STATIC,): "static costing",
-            (BEHAVIOUR,): "figure after behaviour",
-        }.get(tuple(bases), "figure")
-        return (
-            f"Our estimate is within 10% of the Commission's {figure} in "
-            "each year compared."
-        )
-    return fill(
-        f"why our {measure_id} differs, in the costings file's reason column"
+    return " ".join(out) or "There is no figure to compare in any year."
+
+
+def listed(words) -> str:
+    """a, b and c"""
+    return " and ".join(
+        [", ".join(words[:-1]), words[-1]] if len(words) > 1 else words
     )
+
+
+# ------------------------------------------------- ready to publish
+
+
+def find_markers(text) -> list[str]:
+    return [m.group(0) for p in MARKERS for m in p.finditer(text)]
+
+
+def find_gaps(article) -> list[str]:
+    """Figures left out without a marker, as app-v2's check finds them: a
+    chart row with no value that does not say it is withheld, and an empty
+    table cell."""
+    out = []
+    for body in CHART.findall(article):
+        spec = json.loads(body)
+        x = spec["xKey"]
+        out += [
+            f"{spec['title']}: no value at {r[x]}"
+            for r in spec["data"]
+            if any(s["key"] not in r for s in spec["series"])
+            and "withheld" not in str(r[x]).lower()
+        ]
+    lines = CHART.sub("", article).splitlines()
+
+    def dashes(line):
+        return re.fullmatch(r"\|[\s|:-]+", line.strip()) is not None
+
+    for i, line in enumerate(lines):
+        after = lines[i + 1] if i + 1 < len(lines) else ""
+        if not line.strip().startswith("|") or dashes(line) or dashes(after):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if "" in cells:
+            out.append(f"table row {cells[0]!r}: an empty cell")
+    return out
+
+
+def not_ready(article, entry, status, app_v2=None) -> list[str]:
+    """Why the post cannot be published: all that app-v2's check refuses,
+    and results that are not final."""
+    text = json.dumps(entry, ensure_ascii=False)
+    out = find_markers(article) + find_markers(text) + find_gaps(article)
+    if not out and re.search(r"\[\[|\{\{", article):
+        out.append("a double bracket left in the article")
+    cover = entry.get("image")
+    if app_v2 and not (cover and (app_v2 / COVERS / cover).is_file()):
+        out.append(f"no cover image at {COVERS}/{cover}")
+    if status != "published":
+        out.append(f"the results are {status}")
+    return out
 
 
 # ------------------------------------------------------------- template
@@ -1572,16 +1688,15 @@ def main(argv=None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 1
     report(post)
-    everything = article + json.dumps(entry, ensure_ascii=False)
-    left = [m.start() for m in MARKER.finditer(everything)]
-    print(f"{len(left)} markers left")
-    ready = not left and post.meta["status"] == "published"
-    if args.final and not ready:
-        for start in left:
-            print(f"  {everything[start : start + 90].splitlines()[0]}")
-        print(f"results status: {post.meta['status']}", file=sys.stderr)
+    problems = not_ready(article, entry, post.meta["status"], args.app_v2)
+    text = json.dumps(entry, ensure_ascii=False)
+    print(f"{len(find_markers(article) + find_markers(text))} markers left")
+    if args.final and problems:
+        for problem in problems:
+            print(f"  {problem[:100]}", file=sys.stderr)
         return 1
-    if args.app_v2 and not ready and not (args.app_v2 / HOST_CHECK).is_file():
+    host_checks = args.app_v2 and (args.app_v2 / HOST_CHECK).is_file()
+    if args.app_v2 and problems and not host_checks:
         print(
             f"error: the article is not ready to publish, and {args.app_v2} "
             f"has no {HOST_CHECK} to stop it being published. Use a checkout "

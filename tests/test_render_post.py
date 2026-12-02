@@ -617,21 +617,110 @@ def test_unknown_tokens_stop_the_render():
         article(results(), "## cost\n\n{{cost:nobody:2027}}\n")
 
 
-def test_gap_reasons_come_from_the_costings_file():
-    costings = [
-        {"measure_id": "a", "year": "2027", "reason": "One reason."},
-        {"measure_id": "a", "year": "2028", "reason": "One reason."},
-    ]
-    text = article(results(), costings=costings)
-    assert "- **Measure a.** One reason." in text
-    assert "- **Measure b.** Our estimate is within 10%" in text
+def reason(measure_id, year, text, cause="basis"):
+    return {
+        **{"measure_id": measure_id, "year": str(year)},
+        **{"reason": text, "cause": cause},
+    }
 
 
-def test_a_large_gap_without_a_reason_is_a_marker():
-    res = results()
+def gap(text, name="a"):
+    part = text[text.index("Why each differs") :]
+    return next(
+        line
+        for line in part.splitlines()
+        if line.startswith(f"- **Measure {name}.** ")
+    ).removeprefix(f"- **Measure {name}.** ")
+
+
+def apart(res, measure_id="a", years=YEARS, value=-0.4):
+    """Official costings far from ours in those years."""
     for r in res["official_costings"]:
-        r["official_value_bn"] = -0.5
-    assert "[[FILL: why our a differs" in article(res)
+        if r["measure_id"] == measure_id and r["year"] in years:
+            r["official_value_bn"] = value
+    return res
+
+
+def test_a_reason_for_every_year_needs_no_year():
+    costings = [reason("a", y, "One reason.") for y in YEARS]
+    text = article(apart(results()), costings=costings)
+    assert gap(text) == "One reason."
+    assert gap(text, "b") == (
+        "Our estimate is within 10% of the Commission's static costing in "
+        "each year compared."
+    )
+
+
+def test_a_reason_for_one_year_does_not_speak_for_another():
+    """The case in the review of #48: an explanation for 2027-28 only."""
+    res = apart(results(), years=[2027, 2028])
+    text = article(res, costings=[reason("a", 2027, "Behaviour.")])
+    assert gap(text) == (
+        "In 2027-28: Behaviour. Our estimate is within 10% of the "
+        "Commission's static costing in 2029-30, 2030-31 and 2031-32. "
+        "[[FILL: why our a differs in 2028-29, with a cause, in the costings "
+        "file]]"
+    )
+
+
+def test_each_reason_keeps_its_years():
+    costings = [
+        reason("a", 2027, "First."),
+        reason("a", 2028, "Second."),
+        reason("a", 2029, "First."),
+        reason("a", 2030, "Second."),
+        reason("a", 2031, "Second."),
+    ]
+    assert gap(article(apart(results()), costings=costings)) == (
+        "In 2027-28 and 2029-30: First. In 2028-29, 2030-31 and 2031-32: "
+        "Second."
+    )
+
+
+def test_a_reason_without_a_cause_is_still_a_gap():
+    """reconcile asks for both."""
+    costings = [reason("a", y, "One reason.", cause="") for y in YEARS]
+    assert gap(article(apart(results()), costings=costings)).startswith(
+        "[[FILL: why our a differs in 2027-28, 2028-29"
+    )
+
+
+def test_a_written_reason_does_not_hide_a_year_without_one():
+    res = apart(results(), years=[2027, 2028])
+    text = article(
+        res,
+        "## gap.a\n\nThe measure differs.\n",
+        costings=[reason("a", 2027, "Behaviour.")],
+    )
+    assert gap(text).startswith("The measure differs. [[FILL: why our a")
+    assert "Behaviour." not in gap(text)
+
+
+def test_a_costing_of_zero_needs_a_reason_too():
+    res = apart(results(), years=[2027], value=0.0)
+    assert "[[FILL: why our a differs in 2027-28" in gap(article(res))
+
+
+def test_a_withheld_year_has_nothing_to_compare():
+    res = results()
+    figure = res["measures"][0]["budgetary_impact"][1]
+    figure.update(value_bn=None, survey_households=None, withheld=FLOOR)
+    text = gap(article(res))
+    assert "Ours is withheld for 2028-29." in text
+    assert "[[FILL" not in text
+
+
+def test_every_gap_g3_flags_is_a_marker():
+    """The post and ``scottish-budget reconcile`` apply one rule."""
+    from scottish_budget.reconcile import unreasoned
+
+    res = apart(results(), years=[2028, 2031])
+    post = rp.Post(res, costings=[reason("a", 2028, "Why.")], receipt=RECEIPT)
+    flagged = unreasoned(list(rp.gap_rows(post).values()))
+    assert [(r["measure_id"], r["year"]) for r in flagged] == [("a", 2031)]
+    text = rp.render(TEMPLATE, post, "")
+    assert "[[FILL: why our a differs in 2031-32," in text
+    assert text.count("[[FILL: why our") == 1
 
 
 def test_no_empty_cell_and_no_bare_label_in_any_case():
@@ -762,6 +851,13 @@ def test_final_passes_once_everything_is_written(files, written):
         "[[FILL: see [the page](https://example.com)]]",
         "[[FILL: not closed",
         "[[ fill: lower case]]",
+        "FILL: replace this text after reconciliation",
+        "[FILL: one bracket lost]",
+        "[CHECK: confirm this sentence before publication]",
+        "**[Pending the model run]**",
+        "[TODO]",
+        "[TBC: the date]",
+        "[[a marker that lost its word]]",
     ],
 )
 def test_final_finds_every_form_of_marker(files, written, marker):
@@ -769,9 +865,57 @@ def test_final_finds_every_form_of_marker(files, written, marker):
     written(marker)
     assert rp.main([*files.args, "--final"]) == 1
     assert not files.out.exists()
+    app = host(files.folder, check=False)
+    args = [*files.args[:-2], "--app-v2", str(app)]
+    assert rp.main([*args, "--final"]) == 1
+    assert rp.main(args) == 1, "an ordinary write needs the host's check"
+    assert not (app / rp.ARTICLE).exists()
+    assert (app / rp.POSTS).read_text() == OTHER_POST
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "See [[1]](https://example.com).",
+        "[Pending bills](/us) and a [CHECK](https://example.com) link.",
+        "We fill the gap, and backfill: nothing.",
+    ],
+)
+def test_ordinary_text_is_no_marker(text):
+    assert rp.find_markers(text) == []
+
+
+def test_gaps_are_found_as_app_v2_finds_them():
+    good = article(results(), slots("A sentence."), outlook=outlook())
+    assert rp.find_gaps(good) == []
+    assert rp.find_gaps(good.replace("| −50 |", "|  |", 1))
+    bar = '"decile": "2", "a": 0.1'
+    assert bar in good
+    lost = good.replace(bar, '"decile": "2"', 1)
+    assert [g[-13:] for g in rp.find_gaps(lost)] == ["no value at 2"]
+    named = good.replace(bar, '"decile": "2 (withheld)"', 1)
+    assert rp.find_gaps(named) == []
+
+
+def test_final_needs_the_cover_in_the_checkout(files, written, capsys):
+    files(results(), CSV)
+    written()
+    app = host(files.folder, check=False)
+    args = [*files.args[:-2], "--app-v2", str(app), "--final"]
+    assert rp.main(args) == 1
+    assert "no cover image" in capsys.readouterr().err
+    add_cover(app)
+    assert rp.main(args) == 0
+    assert "[[" not in (app / rp.ARTICLE).read_text()
 
 
 OTHER_POST = '[\n  {\n    "filename": "x.md"\n  }\n]\n'
+
+
+def add_cover(app):
+    path = app / rp.COVERS / rp.SLUG / "cover.webp"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"")
 
 
 def host(folder, check):
@@ -804,6 +948,7 @@ def test_a_finished_post_needs_no_host_check(files, written):
     files(results(), CSV)
     written()
     app = host(files.folder, check=False)
+    add_cover(app)
     assert rp.main([*files.args[:-2], "--app-v2", str(app)]) == 0
     assert "[[" not in (app / rp.ARTICLE).read_text()
 
