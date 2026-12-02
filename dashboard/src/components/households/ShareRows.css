@@ -102,6 +102,11 @@
   text-align: right;
 }
 
+/* A header's short form, for a narrow card */
+.share-head-short {
+  display: none;
+}
+
 /* On a narrow card the columns are fixed, so a long header wraps inside its own column */
 .share-head > .share-num {
   white-space: normal;
@@ -134,5 +139,19 @@
   .share-head > .share-label,
   .share-head > .share-bar-cell {
     display: none;
+  }
+
+  /* The full words stay for a screen reader */
+  .share-head-full:has(+ .share-head-short) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .share-head-short {
+    display: inline;
   }
 }

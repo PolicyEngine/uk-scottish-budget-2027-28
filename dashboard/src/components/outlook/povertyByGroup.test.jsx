@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PovertyCards } from "./OutlookCards";
 import PovertyByGroupCard, { SMALL_GROUPS_CAVEAT, SPLIT_FLOOR_CAVEAT, valueLabels } from "./PovertyByGroupCard";
@@ -13,6 +14,13 @@ import {
   povertyYears,
   withheldGroupPoints,
 } from "./povertyByGroupData";
+
+// The card on its own: PovertyCards holds the measure chosen for the tab (povertyMeasure.js), opened here on
+// relative poverty after housing costs
+function Card(props) {
+  const [measure, setMeasure] = useState("relative_ahc");
+  return <PovertyByGroupCard measure={measure} onMeasureChange={setMeasure} {...props} />;
+}
 
 // What the card hands its Download menu (chartDownloads), kept so a test can read the CSV as the card builds it
 const downloads = vi.hoisted(() => ({ specs: [] }));
@@ -140,7 +148,7 @@ describe("the poverty-by-group data", () => {
     const breakdowns = povertyBreakdowns(other);
     expect(breakdowns.map((b) => b.label)).toEqual(["Age group", "Island or mainland", "Children by parents"]);
     expect(breakdowns[1].groups.map((g) => g.label)).toEqual(["Mainland residents", "Island residents"]);
-    expect(breakdownMeasures(other, breakdowns[1])).toEqual(["relative_ahc", "relative_bhc"]);
+    expect(breakdownMeasures(other, breakdowns[1])).toEqual(["relative_bhc", "relative_ahc"]);
   });
 
   it("gives each group its two years, the change from the figures shown, and the reference group", () => {
@@ -180,15 +188,15 @@ describe("the poverty-by-group data", () => {
     expect(children.people).toMatchObject({ a: 240, z: null, zHeld: true });
     expect(withheldGroupPoints(rows, reference, "2024-25", "2027-28")).toEqual(["Children, 2027-28"]);
     // The sentence is about a group with a figure in the end year
-    expect(povertyGroupSentence(rows, { of: "all", words: "after housing costs", fromLabel: "2024-25", toLabel: "2027-28" })).toBe(
+    expect(povertyGroupSentence(rows, { of: "all", words: "relative poverty after housing costs", fromLabel: "2024-25", toLabel: "2027-28" })).toBe(
       "Under current law, the highest rate of relative poverty after housing costs in 2027-28 is 19.0% (Working-age adults), the same as in 2024-25.",
     );
-    expect(povertyGroupSentence([children], { of: "all", words: "after housing costs", fromLabel: "2024-25", toLabel: "2027-28" })).toBeNull();
+    expect(povertyGroupSentence([children], { of: "all", words: "relative poverty after housing costs", fromLabel: "2024-25", toLabel: "2027-28" })).toBeNull();
   });
 
   it("writes the CSV a row per group and the reference group, withheld in words", () => {
     const [ages, tenure] = povertyBreakdowns(WITH_SPLITS);
-    const spec = { words: "after housing costs", fromLabel: "2024-25", toLabel: "2027-28" };
+    const spec = { words: "relative poverty after housing costs", fromLabel: "2024-25", toLabel: "2027-28" };
     const csv = povertyGroupCsv({ title: "T", breakdown: ages, ...povertyGroupRows(WITH_SPLITS, ages, "relative_ahc", 2024, 2027), ...spec }).split("\r\n");
     expect(csv[1]).toBe(
       "\"# Units: Share of the group's people in relative poverty after housing costs (fraction: 0.2 is 20%); change in percentage points, from the rates as shown to one decimal place; people in thousands | Source: PolicyEngine UK microsimulation, Scottish Budget 2027-28 dashboard; current law before the Budget's measures\"",
@@ -247,7 +255,7 @@ describe("Change in poverty by group", () => {
 
   it("draws the person types alone where the file has no splits: a dumbbell per group beside all people", () => {
     for (const doc of [DOC, { ...DOC, poverty_by_group: [], meta: { ...DOC.meta, poverty_splits: [] } }]) {
-      render(<PovertyByGroupCard doc={doc} />);
+      render(<Card doc={doc} />);
       expect(rowNames()).toEqual(["Children", "Working-age adults", "Pensioners"]);
       // The file's first and last year until the reader chooses: a ring, a dot, each value, and the change
       const children = row("children");
@@ -270,7 +278,7 @@ describe("Change in poverty by group", () => {
       expect(card().querySelector(".pbg-unit").textContent).toBe("Share of people in poverty");
       expect(sentence()).toBe("Under current law, the highest rate of relative poverty after housing costs in 2027-28 is 27.0% (Children), up 3.0 points since 2024-25.");
       // Nothing to choose a breakdown from
-      expect(optionsSummary()).toBe("Options: 2024-25 → 2027-28 · After housing costs");
+      expect(optionsSummary()).toBe("Options: 2024-25 → 2027-28 · Relative · After housing costs");
       openOptions();
       expect(screen.queryByText("Breakdown")).toBeNull();
       expect(within(card()).queryByTestId("outlook-poverty-groups-withheld")).toBeNull();
@@ -279,7 +287,7 @@ describe("Change in poverty by group", () => {
   });
 
   it("offers the file's splits as breakdowns, with the labels the file gives", () => {
-    render(<PovertyByGroupCard doc={WITH_SPLITS} />);
+    render(<Card doc={WITH_SPLITS} />);
     // The person types first, and shown until another is chosen
     expect(rowNames()).toEqual(["Children", "Working-age adults", "Pensioners"]);
     openOptions();
@@ -290,12 +298,12 @@ describe("Change in poverty by group", () => {
     expect([chip("social_rent"), chip("private_rent"), chip("owned_outright"), chip("mortgage")]).toEqual(["+3.0 points", "−2.0 points", "−1.0 points", "no change"]);
     expect(within(card()).getByTestId("outlook-poverty-groups-reference").textContent).toBe("All people 21.0%");
     expect(sentence()).toBe("Under current law, the highest rate of relative poverty after housing costs in 2027-28 is 43.0% (Social renters), up 3.0 points since 2024-25.");
-    expect(optionsSummary()).toBe("Options: 2024-25 → 2027-28 · Tenure · After housing costs");
+    expect(optionsSummary()).toBe("Options: 2024-25 → 2027-28 · Tenure · Relative · After housing costs");
     expect(lastDownload().name).toBe("poverty-by-group-tenure-relative-ahc");
   });
 
   it("reads a split of children beside all children, its own reference line", () => {
-    render(<PovertyByGroupCard doc={WITH_SPLITS} />);
+    render(<Card doc={WITH_SPLITS} />);
     openOptions();
     choose("Children by parents");
     expect(rowNames()).toEqual(["Children of lone parents", "Children of couples"]);
@@ -322,7 +330,7 @@ describe("Change in poverty by group", () => {
         return c.group === "pensioners" ? held(c) : c;
       }),
     };
-    render(<PovertyByGroupCard doc={doc} />);
+    render(<Card doc={doc} />);
     // A group with no figure in either year comes last
     expect(rowNames()).toEqual(["Children", "Working-age adults", "Pensioners"]);
     const children = row("children");
@@ -359,7 +367,7 @@ describe("Change in poverty by group", () => {
 
   it("draws no reference line where the reference group's rate is withheld, and names it", () => {
     const doc = { ...DOC, poverty: DOC.poverty.map((c) => (c.measure === "relative_ahc" && c.group === "all" && c.year === 2027 ? held(c) : c)) };
-    render(<PovertyByGroupCard doc={doc} />);
+    render(<Card doc={doc} />);
     expect(within(card()).queryByTestId("outlook-poverty-groups-reference")).toBeNull();
     expect(card().querySelector(".pbg-all")).toBeNull();
     expect(within(card()).getByTestId("outlook-poverty-groups-key").textContent).toBe(" 2027-28 2024-25");
@@ -368,7 +376,7 @@ describe("Change in poverty by group", () => {
   });
 
   it("compares the two years the reader chooses, the start before the end", () => {
-    render(<PovertyByGroupCard doc={DOC} />);
+    render(<Card doc={DOC} />);
     openOptions();
     // Every year but the last can start, every year but the first can end
     const from = screen.getByText("From").closest(".control-bar-group");
@@ -379,7 +387,7 @@ describe("Change in poverty by group", () => {
     expect(yearRadio("To", "2025-26").disabled).toBe(true);
     expect(yearRadio("To", "2026-27").disabled).toBe(false);
     fireEvent.click(yearRadio("To", "2026-27"));
-    expect(optionsSummary()).toBe("Options: 2025-26 → 2026-27 · After housing costs");
+    expect(optionsSummary()).toBe("Options: 2025-26 → 2026-27 · Relative · After housing costs");
     const children = row("children");
     expect([...children.querySelectorAll(".pbg-value")].map((l) => l.textContent)).toEqual(["25.0%", "26.0%"]);
     expect([chip("children"), chip("working_age"), chip("pensioners")]).toEqual(["+1.0 points", "no change", "no change"]);
@@ -392,23 +400,25 @@ describe("Change in poverty by group", () => {
   it("follows the file's years: a later file's first and last year, and one year alone has no start year", () => {
     const later = YEARS.map(({ year }) => ({ year: year + 4, label: `${year + 4}-${String(year + 5).slice(-2)}` }));
     const move = (cells) => cells.map((c) => ({ ...c, year: c.year + 4 }));
-    render(<PovertyByGroupCard doc={{ ...DOC, meta: { ...DOC.meta, years: later }, poverty: move(DOC.poverty), people_in_poverty: move(DOC.people_in_poverty) }} />);
-    expect(optionsSummary()).toBe("Options: 2028-29 → 2031-32 · After housing costs");
+    render(<Card doc={{ ...DOC, meta: { ...DOC.meta, years: later }, poverty: move(DOC.poverty), people_in_poverty: move(DOC.people_in_poverty) }} />);
+    expect(optionsSummary()).toBe("Options: 2028-29 → 2031-32 · Relative · After housing costs");
     cleanup();
     const one = (cells) => cells.filter((c) => c.year === 2027);
-    render(<PovertyByGroupCard doc={{ ...DOC, poverty: one(DOC.poverty), people_in_poverty: one(DOC.people_in_poverty) }} />);
-    expect(optionsSummary()).toBe("Options: After housing costs");
+    render(<Card doc={{ ...DOC, poverty: one(DOC.poverty), people_in_poverty: one(DOC.people_in_poverty) }} />);
+    expect(optionsSummary()).toBe("Options: Relative · After housing costs");
     expect(row("children").querySelector("[data-mark='from']")).toBeNull();
     expect(row("children").querySelector("[data-mark='to']")).toBeTruthy();
     expect(chip("children")).toBeNull();
     expect(sentence()).toBe("Under current law, the highest rate of relative poverty after housing costs in 2027-28 is 27.0% (Children).");
   });
 
-  it("shows relative poverty before housing costs when chosen, and offers no other measure", () => {
-    render(<PovertyByGroupCard doc={WITH_SPLITS} />);
+  it("shows relative poverty before housing costs when chosen, and offers no line the file does not have", () => {
+    render(<Card doc={WITH_SPLITS} />);
     openOptions();
     const group = screen.getByText("Housing costs").closest(".control-bar-group");
-    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["After housing costs", "Before housing costs"]);
+    expect(within(group).getAllByRole("radio").map((radio) => radio.textContent)).toEqual(["Before housing costs", "After housing costs"]);
+    const line = screen.getByText("Poverty line").closest(".control-bar-group");
+    expect(within(line).getAllByRole("radio").map((radio) => [radio.textContent, radio.disabled])).toEqual([["Absolute", true], ["Relative", false]]);
     choose("Before housing costs");
     // The order follows the rates: pensioners above working-age adults before housing costs
     expect(rowNames()).toEqual(["Children", "Pensioners", "Working-age adults"]);
@@ -417,13 +427,12 @@ describe("Change in poverty by group", () => {
     expect(sentence()).toBe("Under current law, the highest rate of relative poverty before housing costs in 2027-28 is 22.0% (Children), up 2.0 points since 2024-25.");
     // The choice stays when the breakdown changes
     choose("Tenure");
-    expect(optionsSummary()).toBe("Options: 2024-25 → 2027-28 · Tenure · Before housing costs");
+    expect(optionsSummary()).toBe("Options: 2024-25 → 2027-28 · Tenure · Relative · Before housing costs");
     expect([...row("social_rent").querySelectorAll(".pbg-value")].map((l) => l.textContent)).toEqual(["36.0%", "38.7%"]);
-    expect(card().textContent).not.toMatch(/absolute/i);
   });
 
   it("downloads the CSV of what is drawn, and the image of the plot", () => {
-    render(<PovertyByGroupCard doc={WITH_SPLITS} />);
+    render(<Card doc={WITH_SPLITS} />);
     const spec = lastDownload();
     expect(spec.name).toBe("poverty-by-group-person-type-relative-ahc");
     expect(spec.chartRef.current).toBe(card().querySelector(".chart-plot"));
@@ -443,7 +452,7 @@ describe("Change in poverty by group", () => {
   });
 
   it("lists a row's two years, its change, the people and the reference group on hover", () => {
-    render(<PovertyByGroupCard doc={DOC} />);
+    render(<Card doc={DOC} />);
     fireEvent.mouseEnter(row("children"), { clientX: 10, clientY: 10 });
     const tip = document.querySelector(".viewport-tooltip");
     expect(tip.querySelector(".chart-tooltip-label").textContent).toBe("Children: relative poverty after housing costs");
@@ -458,7 +467,7 @@ describe("Change in poverty by group", () => {
   });
 
   it("shows the same rows as a table, with the people in poverty for the person types", () => {
-    render(<PovertyByGroupCard doc={WITH_SPLITS} />);
+    render(<Card doc={WITH_SPLITS} />);
     fireEvent.click(within(card()).getByRole("radio", { name: "Show as table" }));
     const table = () => within(card()).getByTestId("outlook-poverty-groups-table");
     const headers = () => within(table()).getAllByRole("columnheader").map((th) => th.textContent);
@@ -476,7 +485,7 @@ describe("Change in poverty by group", () => {
   });
 
   it("says in About this chart what small groups rest on and when a split is shown", () => {
-    render(<PovertyByGroupCard doc={WITH_SPLITS} shared={{ caveats: ["A shared caveat."], sources: [{ label: "PolicyEngine UK microsimulation" }] }} />);
+    render(<Card doc={WITH_SPLITS} shared={{ caveats: ["A shared caveat."], sources: [{ label: "PolicyEngine UK microsimulation" }] }} />);
     fireEvent.click(within(card()).getByRole("button", { name: "About this chart" }));
     const text = card().textContent;
     expect(text).toContain("a ring for 2024-25, a dot for 2027-28");

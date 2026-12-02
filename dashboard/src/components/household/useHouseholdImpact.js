@@ -27,7 +27,8 @@ export function clearHouseholdImpactCache() {
   retryPolicy = {};
 }
 
-const IDLE = { status: "idle", data: null, error: null, startingUp: false };
+// `at`: when the part was asked for, which its waiting panel counts from
+const IDLE = { status: "idle", data: null, error: null, startingUp: false, at: null };
 
 /** An answer to the by-measure request must carry each measure's part. */
 function withMeasureSplit(answer) {
@@ -53,10 +54,11 @@ function sameBuild(headline, split, forget) {
 
 /**
  * One household's answer from the calculator, as the Autumn Budget 2026
- * dashboard's useHouseholdImpact: the headline first (the five figures and
- * the taxes and benefits), then each measure's own effect, shown as it
- * arrives. While the service starts up it says so and asks again; a newer
- * calculation, or leaving the view, abandons the one in flight.
+ * dashboard's useHouseholdImpact: the headline first (the five figures, the
+ * taxes and benefits, and the sweep across earnings), then each measure's
+ * own effect, shown as it arrives. While the service starts up it says so
+ * and asks again; a newer calculation, or leaving the view, abandons the
+ * one in flight.
  *
  * Every answer is checked against the page (`checkAnswer`): on a model
  * file the calculator must apply exactly the measures the file gives
@@ -90,10 +92,10 @@ export default function useHouseholdImpact({ year, meta, measures }) {
       const ask = async (request, setState, { check = (answer) => answer, ...options } = {}) => {
         const key = requestKey(request);
         if (cache.has(key)) {
-          setState({ status: "done", data: cache.get(key), error: null, startingUp: false });
+          setState({ ...IDLE, status: "done", data: cache.get(key) });
           return cache.get(key);
         }
-        setState({ status: "loading", data: null, error: null, startingUp: false });
+        setState({ ...IDLE, status: "loading", at: Date.now() });
         try {
           const answer = check(
             checkAnswer(
@@ -108,11 +110,11 @@ export default function useHouseholdImpact({ year, meta, measures }) {
           );
           if (signal.aborted) return null;
           cache.set(key, answer);
-          setState({ status: "done", data: answer, error: null, startingUp: false });
+          setState({ ...IDLE, status: "done", data: answer });
           return answer;
         } catch (error) {
           if (signal.aborted) return null;
-          setState({ status: "error", data: null, error, startingUp: false });
+          setState({ ...IDLE, status: "error", error });
           return null;
         }
       };

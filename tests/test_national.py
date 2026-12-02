@@ -542,6 +542,65 @@ def test_the_gini_falls_and_low_deciles_grow_most_under_a_flat_gain():
     assert all(fifths[(second, q)] == 0 for q in range(1, 6))
 
 
+def _first_tenths(out, year, basis="bhc"):
+    return {
+        r["decile"]: r
+        for r in out["growth_effect"]
+        if r["year"] == year and r["basis"] == basis and "decile" in r
+    }
+
+
+def test_a_growth_figure_made_outside_its_group_is_withheld():
+    """One household of tenth 1 gains enough to cross the middles of the
+    tenths above, where nobody's income changes. Their figures are not 0
+    and rest on that one household, so they are withheld; a 0 is shown."""
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=30_000.0, movers=[10]) for y in POLICY_YEARS}
+    out = distribution_tables("m", base, reform)
+    first = [r for r in out["growth_effect"] if r["year"] == POLICY_YEARS[0]]
+    shown = [r for r in first if "withheld" not in r]
+    assert shown and all(r["value"] == 0 for r in shown)
+    tenths = _first_tenths(out, POLICY_YEARS[0])
+    # Its own tenth, and those whose middle it crosses.
+    assert [d for d, r in tenths.items() if "withheld" in r] == [1, 2, 3, 4]
+    held = [
+        r["quintile"] for r in first if "quintile" in r and "withheld" in r
+    ]
+    assert set(held) == {1, 2}
+
+
+def test_a_growth_figure_that_undoes_the_year_before_rests_on_that_year():
+    """A measure in force in the first year only. Nobody's income changes in
+    the second, whose figure is the first year's undone: it rests on the
+    households that changed in the first."""
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    first, second, third = POLICY_YEARS[:3]
+
+    def lowest(movers):
+        reform = {
+            y: _wide(change=60.0, movers=movers) if y == first else _wide()
+            for y in POLICY_YEARS
+        }
+        out = distribution_tables("m", base, reform)
+        return [_first_tenths(out, y)[1] for y in (first, second, third)]
+
+    # Two survey households, one of them at tenth 1's middle.
+    one, two, three = lowest([29, 33])
+    assert "withheld" in one and "withheld" in two
+    assert three["value"] == 0 and three["survey_households"] == "30+"
+    # Thirty: both years are shown with that band.
+    one, two, three = lowest(range(60))
+    assert one["value"] > 0 > two["value"]
+    assert one["survey_households"] == two["survey_households"] == "30+"
+    # Twelve, with the band of twelve in both years.
+    one, two, _ = lowest(range(18, 42))
+    assert one["survey_households"] == two["survey_households"] == "10–29"
+
+
 def test_a_change_on_two_survey_households_is_withheld_in_every_new_table():
     from scottish_budget.national import distribution_tables
 
@@ -619,3 +678,87 @@ def test_the_scatter_counts_households_by_income_and_change_band():
         (c["change_band"], c["change_band_upper"])
         for c in distribution_tables("m", base, pound)["household_scatter"]
     } == {(-1, 1)}
+
+
+def _incomes(n, change=None):
+    """``n`` rows in Scotland, two to a survey household, with equivalised
+    incomes £100 apart (£50 apart within a survey household's two rows), and
+    ``change`` added to the rows given."""
+    row = np.arange(n)
+    income = 10_000 + 50.0 * row
+    after = income.copy()
+    for rows, amount in (change or {}).items():
+        after[list(rows)] += amount
+    frame = {
+        "in_scotland": np.ones(n, dtype=bool),
+        "survey_household": row // 2,
+        "household_weight": np.full(n, 100.0),
+        "household_count_people": np.full(n, 2.0),
+    }
+    return (
+        {**frame, "equiv_comparable_net_income": income},
+        {**frame, "equiv_comparable_net_income": after},
+    )
+
+
+def _distribution(n, change=None):
+    from scottish_budget.national import income_distribution
+
+    before, after = _incomes(n, change)
+    return income_distribution(
+        {y: before for y in POLICY_YEARS}, {y: after for y in POLICY_YEARS}
+    )
+
+
+def test_a_percentile_is_the_mean_income_of_its_band():
+    """Each percentile from the 1st to the 99th, on both sides of each year:
+    the mean of the people around it, to the nearest £10, with a band of
+    survey households, never one household's income or a count."""
+    rows = _distribution(3_000)
+    assert len(rows) == 99 * 2 * len(POLICY_YEARS)
+    assert {r["side"] for r in rows} == {"baseline", "reform"}
+    assert {tuple(sorted(r)) for r in rows} == {
+        ("percentile", "side", "survey_households", "value", "year")
+    }
+    # 30 rows to a percentile, 15 survey households; the median is £84,975
+    assert {r["survey_households"] for r in rows} == {"10–29"}
+    median = [r["value"] for r in rows if r["percentile"] == 50]
+    assert all(abs(value - 84_975) <= 25 for value in median)
+    assert all(r["value"] % 10 == 0 for r in rows)
+    values = [
+        r["value"]
+        for r in rows
+        if r["side"] == "baseline" and r["year"] == POLICY_YEARS[0]
+    ]
+    assert values == sorted(values)
+
+
+def test_a_percentile_on_under_ten_survey_households_is_left_out():
+    # Ten rows to a percentile, five survey households
+    assert _distribution(1_000) == []
+
+
+def test_a_percentile_one_or_two_survey_households_move_shows_one_side():
+    """Where one or two survey households' incomes change in a band, its
+    mean with the measures less its mean under current law would be theirs:
+    the band with the measures is left out. Three change: both are shown."""
+    # Rows 1500 to 1529 are around the 50th percentile (30 rows each)
+    first = 1_500
+    for households, shown in ((1, False), (2, False), (3, True)):
+        moved = {tuple(range(first, first + 2 * households)): 20.0}
+        rows = _distribution(3_000, moved)
+        sides = {
+            r["side"]
+            for r in rows
+            if r["percentile"] == 50 and r["year"] == POLICY_YEARS[0]
+        }
+        assert "baseline" in sides
+        assert ("reform" in sides) is shown, households
+        # Every other percentile keeps both sides
+        assert (
+            sum(
+                r["side"] == "reform" and r["year"] == POLICY_YEARS[0]
+                for r in rows
+            )
+            == 98 + shown
+        )

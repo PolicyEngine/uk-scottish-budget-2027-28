@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sigma,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import SectionHeading from "../SectionHeading";
 import { REPO } from "../ReplicationLine";
@@ -195,7 +196,7 @@ function outlookLine(outlook) {
   const floor = meta.floors?.disclosure_floor;
   return `Incomes and poverty in Scotland under current law, before any measure, from one run of the baseline on the ${
     meta.forecast?.vintage ?? "OBR"
-  } forecast${span}: median income in ${meta.price_base ?? "the Budget year's"} prices, growth by fifth and by tenth of people by income, and the Gini coefficient; relative poverty (below 60% of the UK median income, as the Scottish Government measures it) before and after housing costs, by group, and its depth after housing costs.${
+  } forecast${span}: median income in ${meta.price_base ?? "the Budget year's"} prices and the Gini coefficient, beside the UK's, and growth by fifth and by tenth of people by income; absolute poverty (below 60% of the 2024-25 UK median income, held constant in real terms) and relative poverty (below 60% of the year's UK median income, as the Scottish Government measures it), before and after housing costs, by group, and their depth.${
     (meta.poverty_splits ?? []).length
       ? ` Poverty is also split by ${meta.poverty_splits.map((split) => split.label.toLowerCase()).join("; ")}: a split is shown only when every one of its groups rests on ${meta.floors?.split_floor ?? 30} or more survey households in every year, because a smaller group's rate moves by points when one or two households cross the line.`
       : ""
@@ -470,7 +471,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
         <MethodSection
           id={METHOD_SECTIONS.population}
           title="Population impact"
-          summary="How the Population impact charts are made: revenue, incomes by decile, winners and losers, poverty, and Scotland against the rest of the UK."
+          summary="How the Population impact charts are made: revenue, incomes by decile, winners and losers, and Scotland against the rest of the UK."
         >
           <Topic
             id={METHOD_ANCHORS.publicFinances}
@@ -501,7 +502,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.byIncome}
             title="Distribution"
-            preview="Income deciles · Absolute change · Relative change · Winners and losers · Council tax bands"
+            preview="Income deciles · Absolute change · Relative change · Winners and losers"
           >
             <FactList
               items={[
@@ -521,33 +522,6 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "Winners and losers",
                   "People in households better or worse off by more than £1 a year, from one run of every measure together.",
                 ],
-                [
-                  "Council tax bands",
-                  "The average change in household net income in each council tax band, from the same run of every measure.",
-                ],
-              ]}
-            />
-          </Topic>
-          <Topic id={METHOD_ANCHORS.poverty} title="Poverty" preview="People in poverty · By group · Before and after housing costs">
-            <FactList
-              items={[
-                [
-                  "People in poverty",
-                  <>
-                    <Term id="relativePoverty">Relative poverty</Term> among all people in Scotland, and among
-                    children, working-age adults and pensioners (the groups of Households Below Average Income, which
-                    add up to all people), <Term id="housingCosts">before and after housing costs</Term>, from the run
-                    of every measure together.
-                  </>,
-                ],
-                [
-                  "Small changes",
-                  `A change in poverty is shown only when ${meta.headline_floor ?? meta.disclosure_floor} or more survey households change status. Scotland has about 300 survey households with children in the data, so one point of the child poverty rate is about three of them: a smaller change in child poverty is usually withheld. The figure for all people rests on more households, so it shows smaller changes.`,
-                ],
-                [
-                  "By policy",
-                  `Each policy's own change in poverty, for the same groups, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld. Two sums could give it back, so more figures are withheld with it. The three groups add up to all people: where one group's figure is withheld and the figure for all people is shown, the other two groups' are withheld. Where the figure for all the policies is shown, a second policy's is withheld, so the figure for all the policies cannot give the first back.`,
-                ],
               ]}
             />
           </Topic>
@@ -560,7 +534,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Taxpayers",
-                  "Every Scottish income taxpayer is also taxed on the rest-of-UK income tax schedule in the same run, and the shares who would pay less and more are counted.",
+                  "Every Scottish income taxpayer's income tax for the year is worked out twice on the same income: on Scotland's rates and bands, and on those of England, Wales and Northern Ireland. The shares who pay less and more on Scotland's are counted, under current law and with every measure. A difference of £1 a year or less is about the same.",
                 ],
                 [
                   "Rest of UK",
@@ -568,7 +542,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Income tax curve",
-                  "A single adult's income tax at each £1,000 of gross earnings in the Budget year: in Scotland under current law and with the measures, and in the rest of the UK.",
+                  "Income tax at each £1,000 of income in the Budget year: in Scotland under current law and with the measures, and in the rest of the UK. The difference is shown for several types of household, each one's income tax added up over its adults. The marginal rates are a single adult's on earnings.",
                 ],
               ]}
             />
@@ -615,12 +589,12 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
         >
           <Topic
             id={METHOD_ANCHORS.householdCalc}
-            title="Example households"
-            preview="Examples · Every measure applied · Rest of UK · Take-up"
+            title="How a household's result is worked out"
+            preview="Examples · Every measure applied · Each policy · Where you sit · Across earnings · Rest of UK · Take-up · Couples"
           >
             <FactList
               items={[
-                ["Examples", "A set of example households, computed with the model when the results are made, not by a live calculator."],
+                ["Examples", "A set of example households, computed with the model when the results are made, not by a live calculator. The bars on their cards are the same household in each year, with the same earnings and rent in cash."],
                 [
                   "Every measure applied",
                   calculator.length
@@ -628,18 +602,45 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     : "None yet.",
                 ],
                 ["Year", years[0]?.label ?? ""],
-                ["Rest of UK", "Each has a twin on the rest-of-UK income tax schedule; only the income tax schedule changes, and it keeps every Scottish payment."],
+                [
+                  "Each policy",
+                  "Each measure in force alone, against current law, with the taxes and benefits it moves. What the measures do together beyond the sum of their own effects is a step of its own, so the steps add up to the change.",
+                  Sigma,
+                ],
+                [
+                  "Income, taxes and benefits",
+                  "Market income, each tax, each benefit and pension contributions, as the model counts them in household net income. The rows add up to net income on both sides.",
+                  Banknote,
+                ],
+                [
+                  "Where you sit",
+                  <>
+                    The household&apos;s <Term id="equivalised">equivalised</Term> net income among people in Scotland, under
+                    current law and with every measure, each ranked on its own side. A point on the curve is the average
+                    income of the people in a band one percentile wide, to the nearest £10, on 10 or more{" "}
+                    <Term id="surveyHouseholds">survey households</Term>; a narrower band is left out. The change is set beside
+                    the average change of each income tenth.
+                  </>,
+                  ChartColumn,
+                ],
+                [
+                  "Across earnings",
+                  "The household run again with the first adult's pay from nothing to £150,000 (or twice their pay, if more), everything else as it is. The marginal rate is the share of each extra pound that tax takes and withdrawn benefits remove; the household's own is over its next £200.",
+                  TrendingUp,
+                ],
+                ["Rest of UK", "Each household has a twin on the rest-of-UK income tax schedule; only the income tax schedule changes, and it keeps every Scottish payment."],
                 [
                   "Take-up",
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
                 ],
+                ["Couples", "Every couple is treated as married, as the calculator does not ask, so the Marriage Allowance can apply.", Users],
               ]}
             />
           </Topic>
           <Topic
             id={METHOD_ANCHORS.yourHousehold}
             title="Your own household"
-            preview={liveCalculator ? "Computed when you ask · The same measures · Council tax · Not included" : "Not available yet"}
+            preview={liveCalculator ? "Computed when you ask · The same measures · Council tax" : "Not available yet"}
           >
             <FactList
               items={
@@ -661,11 +662,6 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                         "Council tax",
                         "Your 2026-27 bill as you enter it, or an estimate from your council's Band D (or Scotland's average) and your band, less the 25% single person discount where one adult lives there. A home where everyone is under 18, or 18 or 19 and at school or college, is exempt. The bill grows to the year as each side's council tax grows.",
                         Banknote,
-                      ],
-                      [
-                        "Not included",
-                        "Where your household sits among households in Scotland, net income across earnings, and the marginal tax rate.",
-                        Info,
                       ],
                     ]
                   : [
@@ -723,9 +719,9 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           note={
             <div data-testid="disclosure-rules">
               <p className="method-rule">
-                Decile and council tax band cells resting on fewer than {meta.disclosure_floor} survey households are
-                withheld, and so are Scotland-wide figures (a measure&apos;s cost, winners and losers, poverty, and
-                taxpayers compared with the rest of the UK) resting on fewer than {meta.headline_floor}.
+                Decile cells resting on fewer than {meta.disclosure_floor} survey households are withheld, and so are
+                Scotland-wide figures (a measure&apos;s cost, winners and losers, and taxpayers compared with the rest of
+                the UK) resting on fewer than {meta.headline_floor}.
               </p>
               <p className="method-rule">
                 The counts are of <Term id="surveyHouseholds">survey households</Term>: the model&apos;s data hold
@@ -796,16 +792,16 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               ]}
             />
           </Topic>
-          <Topic title="Measures added up" preview="Revenue and decile charts · Winners and losers · Poverty">
+          <Topic title="Measures added up" preview="Revenue and decile charts · Winners and losers · Living standards">
             <FactList
               items={[
                 [
                   "Net change",
                   <>
                     The revenue and decile charts add up <Term id="ownRuns">each measure&apos;s own run</Term>, which
-                    leaves out how measures interact. Winners and losers, poverty, council tax bands and the comparison
-                    with the rest of the UK come from one run of every measure together. The Gini coefficient, growth by
-                    decile and the household scatter show one policy&apos;s own run, or the run of every measure together.
+                    leaves out how measures interact. Winners and losers and the comparison with the rest of the UK come
+                    from one run of every measure together. The Gini coefficient, growth by decile and the household
+                    scatter show one policy&apos;s own run, or the run of every measure together.
                   </>,
                   Sigma,
                 ],

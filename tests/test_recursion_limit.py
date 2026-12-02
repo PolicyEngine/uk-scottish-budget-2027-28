@@ -31,7 +31,7 @@ def test_every_function_that_builds_a_simulation_raises_the_limit():
         engine.build_microsimulation,
         engine.build_council_microsimulation,
         household._simulation,
-        household.income_tax_curve,
+        household.income_tax_curves,
     ):
         source = inspect.getsource(build)
         assert "deepen_recursion_limit()" in source, build.__name__
@@ -45,9 +45,10 @@ def test_every_function_that_builds_a_simulation_raises_the_limit():
 
 
 def test_every_household_run_builds_its_simulation_in_one_place():
-    """``calculate`` and the earnings sweep build through ``_simulation``,
-    which raises the limit; neither builds a simulation of its own."""
-    for run in (household.calculate, household.net_income_sweep):
+    """``calculate`` and ``calculate_together`` build through
+    ``_simulation``, which raises the limit; neither builds a simulation of
+    its own."""
+    for run in (household.calculate, household.calculate_together):
         source = inspect.getsource(run)
         assert "_simulation(" in source, run.__name__
         assert "Simulation(" not in source, run.__name__

@@ -16,7 +16,7 @@
 // a figure or 0. Growth with the policies is withheld wherever either of
 // the two figures it is made from is, so neither can be worked back out.
 import { buildChartCsv, fiscalYear } from "../../utils/chartCsv";
-import { basisLabel } from "../poverty/povertyData";
+import { basisLabel } from "./housingCosts";
 import { TENTHS } from "./growthGroups";
 
 export const WITHHELD = "withheld";

@@ -39,10 +39,21 @@ def population(year, rich_poor=()):
         "type": TYPES[np.arange(len(source)) % 3],
         "eq_bhc": eq_bhc,
         "eq_ahc": eq_ahc,
-        "uk_median_ahc": float(np.median(eq_ahc)),
     }
-    a["relative_bhc"] = eq_bhc < 0.6 * np.median(eq_bhc)
-    a["relative_ahc"] = eq_ahc < 0.6 * a["uk_median_ahc"]
+    incomes = {"bhc": eq_bhc, "ahc": eq_ahc}
+    a["uk"] = outlook.uk_figures(incomes, a["weight"], source)
+    # The absolute lines are the first year's median, with prices up 2% a year
+    a["poverty_median"] = {
+        f"absolute_{basis}": float(
+            np.median(income) * (1.02 / 1.03) ** (year - outlook.FIRST_YEAR)
+        )
+        for basis, income in incomes.items()
+    } | {
+        f"relative_{basis}": a["uk"]["median_income"][basis]["value"]
+        for basis in incomes
+    }
+    for measure, median in a["poverty_median"].items():
+        a[measure] = incomes[measure.split("_")[1]] < 0.6 * median
     # For poverty by group: a tenure for each survey household, and each
     # household's four people as one benefit unit (one or two adults, the
     # rest dependent children; every fourth household has a pensioner).
@@ -64,7 +75,7 @@ def projections(flip_year=None, flipped=()):
     years, before = {}, None
     for year in outlook.YEARS:
         a = population(year, flipped if year == flip_year else ())
-        figures = outlook.year_figures(a, a["uk_median_ahc"], before)
+        figures = outlook.year_figures(a, before)
         figures["price_index"] = {
             "bhc": 1.02 ** (year - outlook.FIRST_YEAR),
             "ahc": 1.025 ** (year - outlook.FIRST_YEAR),
@@ -110,7 +121,7 @@ def test_a_rate_rests_on_its_weaker_side():
     a["relative_bhc"][a["source"] < 2] = (
         True  # two survey households, four rows
     )
-    figures = outlook.year_figures(a, a["uk_median_ahc"])
+    figures = outlook.year_figures(a)
     assert figures["poverty"]["relative_bhc"]["all"]["n"] == 2
     assert figures["poverty"]["relative_bhc"]["all"]["n_changing"] is None
 
@@ -123,13 +134,15 @@ def test_the_public_file_is_floored_banded_and_in_budget_year_prices():
     assert set(doc) == {
         "meta",
         "median_income",
+        "median_income_uk",
         "income_growth_by_decile",
         "income_growth_by_quintile",
         "inequality",
+        "inequality_uk",
         "poverty",
         "people_in_poverty",
         "poverty_by_group",
-        "poverty_depth_ahc",
+        "poverty_depth",
     }
     assert outlook.public_problems(doc) == []
     assert doc["meta"]["price_base"] == "2027-28"
@@ -201,7 +214,7 @@ def test_a_split_of_poverty_is_whole_or_absent(monkeypatch):
     assert all(g["label"] for g in tenure["groups"])
     assert {r["split"] for r in doc["poverty_by_group"]} == set(published)
     rows = [r for r in doc["poverty_by_group"] if r["split"] == "tenure"]
-    assert len(rows) == 4 * 2 * len(outlook.YEARS)
+    assert len(rows) == 4 * len(outlook.POVERTY_VARIABLES) * len(outlook.YEARS)
     assert outlook.public_problems(doc) == []
     # A group's rate is withheld (fewer than 3 in or out of poverty) or
     # shown with a band; where one is withheld, all four are.
@@ -217,6 +230,83 @@ def test_a_split_of_poverty_is_whole_or_absent(monkeypatch):
             assert r["value"] is None and r["survey_households"] is None
         else:
             assert 0 <= r["value"] <= 1 and r["survey_households"]
+
+
+def test_poverty_and_its_depth_are_given_on_four_measures():
+    """Absolute and relative, before and after housing costs, the page's
+    default (absolute, before housing costs) first. Incomes here grow
+    faster than prices, so absolute poverty falls and relative poverty does
+    not; each depth share is a share of those in poverty on its measure."""
+    doc = outlook.build_outlook(projections())
+    measures = list(outlook.POVERTY_VARIABLES)
+    assert measures[0] == "absolute_bhc"
+    for table in ("poverty", "people_in_poverty", "poverty_depth"):
+        assert {c["measure"] for c in doc[table]} == set(measures), table
+
+    def rate(table, year, measure, **match):
+        (cell,) = [
+            c
+            for c in doc[table]
+            if c["year"] == year
+            and c["measure"] == measure
+            and all(c[k] == v for k, v in match.items())
+        ]
+        return cell["value"]
+
+    first, last = outlook.YEARS[0], outlook.YEARS[-1]
+    for basis in outlook.BASES:
+        fixed, moving = f"absolute_{basis}", f"relative_{basis}"
+        assert rate("poverty", last, fixed, group="all") < rate(
+            "poverty", first, fixed, group="all"
+        )
+        assert rate("poverty", last, moving, group="all") == rate(
+            "poverty", first, moving, group="all"
+        )
+        # The two lines are the same in the first year
+        assert rate("poverty", first, fixed, group="all") == rate(
+            "poverty", first, moving, group="all"
+        )
+    for measure in measures:
+        shares = [
+            rate("poverty_depth", last, measure, line=line)
+            for line in outlook.DEPTH_PERCENTS
+        ]
+        assert shares == sorted(shares)
+        assert shares[-1] == rate("poverty", last, measure, group="all")
+
+
+def test_the_uk_lines_are_the_uks_own_figures():
+    """Median income (in the Budget year's prices) and the Gini coefficient
+    for everyone in the UK, beside Scotland's."""
+    source = np.arange(6)
+    weight = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 0.0])
+    income = np.array([10.0, 20.0, 30.0, 40.0, 50.0, 9_999.0])
+    uk = outlook.uk_figures({"bhc": income, "ahc": income / 2}, weight, source)
+    assert uk["median_income"]["bhc"] == {"value": 30.0, "n": 5}
+    assert uk["median_income"]["ahc"] == {"value": 15.0, "n": 5}
+    assert uk["gini"]["bhc"]["value"] == pytest.approx(
+        uk["gini"]["ahc"]["value"]
+    )
+    saved = projections()
+    for year in outlook.YEARS:
+        uk = saved["years"][str(year)]["uk"]
+        uk["median_income"]["ahc"]["value"] *= 1.1
+    doc = outlook.build_outlook(saved)
+    for table, other in (
+        ("median_income", "median_income_uk"),
+        ("inequality", "inequality_uk"),
+    ):
+        assert [(c["year"], c["basis"]) for c in doc[table]] == [
+            (c["year"], c["basis"]) for c in doc[other]
+        ]
+    here = {(c["year"], c["basis"]): c["value"] for c in doc["median_income"]}
+    there = {
+        (c["year"], c["basis"]): c["value"] for c in doc["median_income_uk"]
+    }
+    assert there[(2027, "ahc")] == pytest.approx(
+        here[(2027, "ahc")] * 1.1, abs=1
+    )
+    assert there[(2027, "bhc")] == here[(2027, "bhc")]
 
 
 def test_family_arrays_count_each_benefit_units_children_and_adults():

@@ -190,12 +190,14 @@ with TestClient(api.app) as client:
     assert found.json()["mode"] == "published"
 
 
+from scottish_budget.household_examples import one_at_a_time
+
+
 def stand_in(job):
     # The engine's run, replaced: the rest of a request is the service's
-    out = {"household_net_income": 20000.0, "council_tax_bill": None}
-    if job.get("programmes"):
-        out["programmes"] = []
-    return out
+    together = one_at_a_time(lambda *a, **k: {"household_net_income": 20000.0})
+    (out,) = together([{**job, "council_tax_bill": None}], job["year"])
+    return {**out, "council_tax_bill": None}
 
 
 app = api.create_app(runner=Runner(run_one=stand_in))

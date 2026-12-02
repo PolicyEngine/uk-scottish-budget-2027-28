@@ -148,10 +148,20 @@ def test_placeholder_signs_follow_the_measure():
             assert f["value_bn"] * sign > 0, row["id"]
 
 
-def test_placeholder_households_carry_no_numbers():
-    for h in placeholder_results()["households"]:
-        assert h["baseline_net_income"] is None
+def test_placeholder_households_say_who_they_are_and_no_result():
+    from scottish_budget.household import FIGURES
+    from scottish_budget.household_examples import DETAIL_FIELDS
+
+    results = placeholder_results()
+    for h in results["households"]:
         assert h["year"] == 2027
+        assert h["short"] and h["description"] and h["icon"]
+        assert h["people"]["adults"] >= 1
+        assert isinstance(h["earnings"], float)
+        for field in (*FIGURES, *DETAIL_FIELDS):
+            assert h[field] is None, (h["id"], field)
+    assert results["income_tax_curve"] == []
+    assert results["income_tax_curves"] == []
 
 
 def test_no_internal_notes_or_jargon_in_public_text():
@@ -351,77 +361,33 @@ def _poverty_row(
     return row
 
 
-def test_each_measures_poverty_rows_sit_beside_the_packages_without_a_way_back():
-    """Where the package's row is shown, a withheld measure takes a partner
-    that moves poverty with it; with no such measure, every measure's row
-    for that year and basis goes. Where the package's own row is withheld,
-    nothing can be subtracted, so only the measure's own row is withheld."""
+def test_each_measures_poverty_rows_sit_beside_the_packages_on_their_own_floor():
+    """A measure's row is withheld by its own floor only: neither the
+    package's row nor another measure's changes it. Child rows only, as in
+    partials from before the groups."""
     from types import SimpleNamespace
 
-    from scottish_budget.pipeline import POVERTY_PARTNER, poverty_table
-
-    def measure_poverty_rows(scored, partials, package):
-        table = poverty_table(scored, partials, package)
-        # The package's rows come first, as they were.
-        assert table[: len(package)] == package
-        return table[len(package) :]
+    from scottish_budget.pipeline import poverty_table
 
     scored = [SimpleNamespace(id=i) for i in ("a", "b", "c")]
     partials = {
         "a": {"poverty": [_poverty_row("a", "ahc", 0.2, 0.19)]},
-        "b": {"poverty": [_poverty_row("b", "ahc", 0.2, 0.198)]},
+        "b": {"poverty": [_poverty_row("b", "ahc", 0.2, 0.2)]},
         "c": {"poverty": [_poverty_row("c", "ahc", 0, 0, "fewer than 3")]},
     }
     package = [
         _poverty_row("package", "ahc", 0.2, 0.188),
-        _poverty_row("package", "bhc", 0.2, 0.2),
-    ]
-    rows = {
-        r["measure_id"]: r
-        for r in measure_poverty_rows(scored, partials, package)
-    }
-    assert all(r["change_count"] is None for r in rows.values())
-    # b moves poverty least, so it goes with c; a stays.
-    assert rows["a"]["reform_rate"] == 0.19
-    assert rows["b"]["withheld"] == POVERTY_PARTNER
-    assert rows["b"]["reform_rate"] is None
-    assert rows["c"]["withheld"] == "fewer than 3"
-    # Nobody else moves poverty: every row goes, so the nil ones cannot
-    # show that the package's change is c's.
-    still = {
-        "a": {"poverty": [_poverty_row("a", "bhc", 0.2, 0.2)]},
-        "b": {"poverty": [_poverty_row("b", "bhc", 0.2, 0.2)]},
-        "c": {"poverty": [_poverty_row("c", "bhc", 0, 0, "fewer than 3")]},
-    }
-    assert all(
-        "withheld" in r for r in measure_poverty_rows(scored, still, package)
-    )
-    # No withheld row: nothing changes but the count.
-    clean = {k: v for k, v in partials.items() if k != "c"}
-    shown = measure_poverty_rows(scored[:2], clean, package)
-    assert [r["reform_rate"] for r in shown] == [0.19, 0.198]
-    # The package's own row is withheld on both bases: there is no figure
-    # to subtract from, so a and b stay and only c is withheld.
-    hidden = [
-        _poverty_row("package", "ahc", 0, 0, "fewer than 3"),
         _poverty_row("package", "bhc", 0, 0, "fewer than 3"),
     ]
-    for these in (partials, still):
-        rows = {
-            r["measure_id"]: r
-            for r in measure_poverty_rows(scored, these, hidden)
-        }
-        assert "withheld" not in rows["a"]
-        assert "withheld" not in rows["b"]
-        assert rows["c"]["withheld"] == "fewer than 3"
-    # A basis is judged on its own: the package's row is withheld after
-    # housing costs and shown before them.
-    mixed = [hidden[0], package[1]]
-    after = measure_poverty_rows(scored, partials, mixed)
-    assert [r["measure_id"] for r in after if "withheld" in r] == ["c"]
-    assert all(
-        "withheld" in r for r in measure_poverty_rows(scored, still, mixed)
-    )
+    table = poverty_table(scored, partials, package)
+    # The package's rows come first, as they were.
+    assert table[:2] == package
+    rows = {r["measure_id"]: r for r in table[2:]}
+    assert all(r["change_count"] is None for r in rows.values())
+    assert rows["a"]["reform_rate"] == 0.19
+    assert rows["b"]["reform_rate"] == 0.2
+    assert rows["c"]["withheld"] == "fewer than 3"
+    assert "withheld" not in rows["a"] and "withheld" not in rows["b"]
 
 
 def _group_rows(measure_id, **groups):
@@ -449,17 +415,12 @@ def _poverty_cells(scored_ids, partial_rows, package):
         return "withheld" in cell[(run, group)]
 
     parts = ("children", "working_age", "pensioners")
-    # No sum is left that gives one withheld row back: in a run whose row
-    # for all people is shown, the groups are withheld together; in a
-    # column whose package row is shown, a withheld row is never alone.
+    # In a run whose row for all people is shown, the groups are withheld
+    # together, so the row less the shown groups gives none of them back.
     for run in {run for run, _ in cell}:
         if not held(run, "all") and any(held(run, g) for g in parts):
             assert all(held(run, g) for g in parts), run
-    for group in ("all", *parts):
-        hidden = [i for i in scored_ids if held(i, group)]
-        if not held("package", group) and len(hidden) < len(scored_ids):
-            assert len(hidden) != 1, group
-    return {(r["measure_id"], r["group"]): r for r in table}
+    return cell
 
 
 NIL = (0.2, 0.2)
@@ -497,11 +458,10 @@ def test_a_withheld_group_takes_the_other_groups_of_its_run():
     assert "withheld" not in cell[("package", "pensioners")]
 
 
-def test_groups_and_policies_are_protected_together():
-    """A policy's thin group takes its run's other groups, and in each
-    group's column a second policy, whose other groups then go too: every
-    column and every run with a withheld row has two or more."""
-    from scottish_budget.pipeline import GROUP_PARTNER, POVERTY_PARTNER
+def test_a_policys_withheld_group_leaves_the_other_policies_rows():
+    """A policy's thin group takes that policy's other groups, and nothing
+    of another policy's or of the package's."""
+    from scottish_budget.pipeline import GROUP_PARTNER
 
     package = _group_rows(
         "package",
@@ -526,67 +486,20 @@ def test_groups_and_policies_are_protected_together():
             pensioners=NIL,
         ),
         "c": _group_rows(
-            "c", all=NIL, children=NIL, working_age=NIL, pensioners=NIL
+            "c", all="thin", children="thin", working_age=NIL, pensioners=NIL
         ),
     }
     cell = _poverty_cells(["a", "b", "c"], rows, package)
-    # a: its children are thin, so its other two groups go.
+    assert "withheld" not in cell[("a", "all")]
     assert cell[("a", "children")]["withheld"] == "fewer than 3"
     assert cell[("a", "working_age")]["withheld"] == GROUP_PARTNER
     assert cell[("a", "pensioners")]["withheld"] == GROUP_PARTNER
-    # b moves child poverty: it covers a in the children's column, and its
-    # own other groups go with it.
-    assert cell[("b", "children")]["withheld"] == POVERTY_PARTNER
-    assert cell[("b", "working_age")]["withheld"] == GROUP_PARTNER
-    assert cell[("b", "pensioners")]["withheld"] == GROUP_PARTNER
-    # c moves nobody and stays whole: each column has a's and b's rows
-    # withheld, which is enough.
     for group in ("all", "children", "working_age", "pensioners"):
-        assert "withheld" not in cell[("c", group)]
-    # Every run's row for all people stays, and all of the package's rows.
-    for run in ("a", "b", "package"):
-        assert "withheld" not in cell[(run, "all")]
-    assert "withheld" not in cell[("package", "children")]
-
-
-def test_a_group_withheld_alone_in_its_column_takes_a_second_policy():
-    """The package's child row is withheld, so nothing covers a's thin
-    children there. But a's other groups, withheld beside them, would each
-    be alone in a column whose package row is shown, and both together
-    would give the children back: each takes a second policy."""
-    from scottish_budget.pipeline import GROUP_PARTNER, POVERTY_PARTNER
-
-    package = _group_rows(
-        "package",
-        all="thin",
-        children="thin",
-        working_age=(0.2, 0.19),
-        pensioners=NIL,
-    )
-    rows = {
-        "a": _group_rows(
-            "a",
-            all=(0.2, 0.19),
-            children="thin",
-            working_age=(0.2, 0.195),
-            pensioners=NIL,
-        ),
-        "b": _group_rows(
-            "b",
-            all=(0.2, 0.19),
-            children=(0.3, 0.26),
-            working_age=(0.2, 0.196),
-            pensioners=NIL,
-        ),
-    }
-    cell = _poverty_cells(["a", "b"], rows, package)
-    assert cell[("a", "working_age")]["withheld"] == GROUP_PARTNER
-    assert cell[("b", "working_age")]["withheld"] == POVERTY_PARTNER
-    # b's other groups follow its working-age row.
-    assert cell[("b", "children")]["withheld"] == GROUP_PARTNER
-    assert cell[("b", "pensioners")]["withheld"] == GROUP_PARTNER
-    assert "withheld" not in cell[("a", "all")]
-    assert "withheld" not in cell[("b", "all")]
+        assert "withheld" not in cell[("b", group)]
+        assert "withheld" not in cell[("package", group)]
+    # c's row for all people is withheld: its other groups stay.
+    assert "withheld" not in cell[("c", "working_age")]
+    assert "withheld" not in cell[("c", "pensioners")]
 
 
 def test_validation_floors_the_new_tables(template):
@@ -642,6 +555,20 @@ def test_validation_floors_the_new_tables(template):
         with pytest.raises(PublicationError, match="unknown measure"):
             validate_results(
                 {**results, table: [{**row, "measure_id": "nobody"}]}
+            )
+    # The income distribution has no measure: it is the package's two sides
+    percentile = {
+        "year": 2027,
+        "side": "reform",
+        "percentile": 50,
+        "value": 38_210,
+        "survey_households": "10–29",
+    }
+    validate_results({**results, "income_distribution": [percentile]})
+    for bad in ({"survey_households": None}, {"n_survey_households": 12}):
+        with pytest.raises(PublicationError, match="survey-household"):
+            validate_results(
+                {**results, "income_distribution": [{**percentile, **bad}]}
             )
     with pytest.raises(PublicationError, match="left out of the table"):
         validate_results(

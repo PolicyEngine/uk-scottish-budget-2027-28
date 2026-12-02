@@ -28,7 +28,12 @@ from scottish_budget.calculator import (  # noqa: E402
     council_tax_estimate,
     household_impact,
 )
-from scottish_budget.household import presets  # noqa: E402
+from scottish_budget.household import (  # noqa: E402
+    FIGURES,
+    GROUP_SIGNS,
+    PROGRAMME_GROUPS,
+    presets,
+)
 from scottish_budget.measure_templates import threshold_change  # noqa: E402
 from scottish_budget.measures.council_tax_freeze import (  # noqa: E402
     council_tax_growth_change,
@@ -125,21 +130,76 @@ def test_a_household_that_does_not_claim_gets_no_child_payment(monkeypatch):
     }
 
 
-def test_the_taxes_and_benefits_account_for_the_change(monkeypatch):
-    # Net income is market income, plus benefits, less taxes: market
-    # income is fixed, so the rows' changes add up to the change
-    install(monkeypatch, scp_measure(45.00))
-    result = answer({**LONE_PARENT_ON_UC, "employment_income": 21_000})
+def test_the_rows_add_up_to_net_income_on_each_side(monkeypatch):
+    # Income and benefits, less taxes and pension contributions: to the
+    # penny, on each side and for each measure's own part
+    install(monkeypatch, scp_measure(45.00), council_tax_measure(0.0))
+    result = answer(
+        {**LONE_PARENT_ON_UC, "employment_income": 21_000},
+        include=["by_measure"],
+    )
     rows = result["programmes"]
-    kinds = [row["kind"] for row in rows]
-    assert kinds == sorted(kinds, key=("tax", "benefit").index)
-    moved = sum(
-        row["change"] if row["kind"] == "benefit" else -row["change"]
-        for row in rows
-    )
-    assert moved == pytest.approx(
-        result["figures"]["change"], abs=0.01 * (len(rows) + 1)
-    )
+    groups = [row["group"] for row in rows]
+    assert groups == sorted(groups, key=PROGRAMME_GROUPS.index)
+    for side in ("baseline", "reform"):
+        total = sum(GROUP_SIGNS[row["group"]] * row[side] for row in rows)
+        assert round(total, 2) == result["figures"][f"{side}_net_income"]
+    by_id = {row["id"]: row for row in rows}
+    assert by_id["employment_income"]["baseline"] == 21_000
+    # Income Tax and Universal Credit come with their parts
+    parts = {child["id"] for child in by_id["universal_credit"]["children"]}
+    assert parts == {
+        "uc_standard_allowance",
+        "uc_child_element",
+        "uc_housing_costs_element",
+    }
+    (earnings,) = by_id["income_tax"]["children"]
+    assert earnings["id"] == "earned_income_tax"
+    for part in result["by_measure"]:
+        moved = sum(
+            GROUP_SIGNS[row["group"]] * row["change"]
+            for row in part["programmes"]
+        )
+        assert round(moved, 2) == part["change"], part["id"]
+    moved = {
+        part["id"]: {row["id"] for row in part["programmes"]}
+        for part in result["by_measure"]
+    }
+    assert "scottish_child_payment" in moved["scp_test"]
+    assert "council_tax" in moved["council_tax_test"]
+
+
+def test_the_sweep_passes_through_the_households_own_result(monkeypatch):
+    install(monkeypatch, scp_measure(45.00))
+    household = {**LONE_PARENT_ON_UC, "employment_income": 20_000}
+    result = answer(household)
+    sweep, figures = result["sweep"], result["figures"]
+    own = sweep["own_point"]
+    assert own["employment_income"] == 20_000
+    for side in ("baseline", "reform"):
+        assert own[side] == figures[f"{side}_net_income"]
+    at = {p["employment_income"]: p for p in sweep["points"]}
+    assert at[20_000]["baseline"] == own["baseline"]
+    assert at[20_000]["reform"] == own["reform"]
+    # A point is the household with those earnings, entered on its own
+    other = answer({**household, "employment_income": 60_000})
+    for side in ("baseline", "reform"):
+        assert at[60_000][side] == other["figures"][f"{side}_net_income"]
+        # Each point's parts add up to it, and each step's to its rate
+        for point, parts in zip(
+            sweep["points"], sweep["net_income_parts"][side], strict=True
+        ):
+            assert round(sum(parts.values()), 2) == point[side]
+        for rate, parts in zip(
+            sweep["marginal_rates"],
+            sweep["marginal_rate_parts"][side],
+            strict=True,
+        ):
+            assert round(sum(parts.values()), 4) == rate[side]
+    # On Universal Credit the taper takes 55p of each pound after tax
+    parts = sweep["marginal_rate_parts"]["own_point"]["baseline"]
+    assert parts["universal_credit"] > 0.3
+    assert own["baseline_marginal_rate"] == round(sum(parts.values()), 4)
 
 
 @pytest.mark.parametrize(
@@ -154,8 +214,8 @@ def test_the_taxes_and_benefits_account_for_the_change(monkeypatch):
 def test_the_calculator_agrees_with_the_example_households(
     monkeypatch, example
 ):
-    # The same answers give the example's five figures. No bill and no
-    # council: the calculator estimates council tax from Scotland's
+    # The same answers give the example's result, to the penny. No bill and
+    # no council: the calculator estimates council tax from Scotland's
     # average Band D, as the examples pay it. (The part-time carer is the
     # exception: the form cannot fix its Carer Support Payment.)
     measure = scp_measure(45.00)
@@ -163,8 +223,10 @@ def test_the_calculator_agrees_with_the_example_households(
     preset = presets(YEAR)[example]
     monkeypatch.setattr(pipeline, "presets", lambda: {example: preset})
     (row,) = pipeline.household_rows([measure])
-    calculated = answer(same_household(preset))["figures"]
-    assert calculated == {k: row[k] for k in calculated}
+    calculated = answer(same_household(preset), include=["by_measure"])
+    assert calculated["figures"] == {key: row[key] for key in FIGURES}
+    for part in ("programmes", "by_measure", "interaction", "sweep"):
+        assert calculated[part] == row[part], part
 
 
 # A single earner whose income is too high for Council Tax Reduction
