@@ -69,7 +69,8 @@
           "value_bn": -0.21,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "upper_thresholds_frozen",
@@ -90,7 +91,8 @@
       "first_year": null,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "new_band_before_higher",
@@ -124,7 +126,8 @@
           "value_bn": 0.19,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "intermediate_rate_plus_1p",
@@ -160,7 +163,8 @@
           "value_bn": 0.21,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "scottish_property_income_rates",
@@ -198,7 +202,8 @@
           "value_bn": 0.24,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "scp_increase",
@@ -232,7 +237,8 @@
           "value_bn": -0.18,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "scp_under_one_premium",
@@ -266,7 +272,8 @@
           "value_bn": -0.13,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "energy_payment_bands_a_d",
@@ -304,7 +311,8 @@
           "value_bn": -0.3,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "council_tax_freeze",
@@ -342,7 +350,8 @@
           "value_bn": -0.17,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "council_tax_bands_i_j",
@@ -365,7 +374,8 @@
       "first_year": 2028,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "carer_supplement_increase",
@@ -404,7 +414,8 @@
           "value_bn": -0.19,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "adp_changes",
@@ -429,7 +440,8 @@
       "first_year": null,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "young_parent_top_up",
@@ -465,7 +477,8 @@
           "value_bn": -0.25,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "benefit_cap_mitigation",
@@ -501,7 +514,8 @@
           "value_bn": -0.19,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "lbtt_ads_increase",
@@ -535,7 +549,8 @@
           "value_bn": 0.15,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "air_departure_tax",
@@ -556,7 +571,8 @@
       "first_year": null,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "non_domestic_rates",
@@ -577,7 +593,8 @@
       "first_year": null,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     }
   ],
   "decile_impact": [

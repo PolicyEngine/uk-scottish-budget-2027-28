@@ -297,6 +297,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
   // Council results come with the local-area file's build in meta; until
   // results.json carries them, the By area lines say they are not available
   const localArea = meta.local_area_dataset ?? null;
+  const ageFloor = `An age group's figure resting on fewer than ${meta.disclosure_floor} survey households whose income changes is withheld, as is a second group's, so the figure for all ages cannot give it back.`;
   const councilFloor = `A council figure resting on fewer than ${meta.disclosure_floor} survey households is withheld, as is one that would give a withheld figure back.`;
 
   return (
@@ -562,7 +563,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.area}
             title="By area, by age and living standards"
-            preview={localArea ? "By area on the map · the rest not available yet" : "Not available for this analysis yet"}
+            preview={localArea ? "Council areas on the map · Age groups · Household groups" : "Age groups · Household groups · Council results not available yet"}
           >
             <FactList
               items={[
@@ -573,8 +574,14 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     : "Not available for this analysis yet. Council results wait for a check of the local data's fit to income tax by council.",
                   MapIcon,
                 ],
-                ["By age", "Not available for this analysis yet."],
-                ["Household scatter", "Not available for this analysis yet."],
+                [
+                  "By age",
+                  `The average change in household income per person in each age group. Each person takes the change in the net income of the household they live in. A household's change counts once for each member, so the age groups do not add up to the cost. ${ageFloor}`,
+                ],
+                [
+                  "Household scatter",
+                  `Households in Scotland in groups: by net income under current law, in bands of £10,000, and by the change in their net income. A dot is one group, and its size is the number of households, to the nearest 100. A group resting on fewer than ${meta.disclosure_floor} survey households is left out. The groups do not add up across policies, so the chart shows one policy on its own, or every policy together from one run.`,
+                ],
                 ["Living standards", "Not available for this analysis yet."],
               ]}
             />

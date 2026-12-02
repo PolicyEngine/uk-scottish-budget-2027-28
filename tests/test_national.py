@@ -523,6 +523,27 @@ def test_a_change_on_two_survey_households_is_withheld_in_every_new_table():
         (c["change_band"], c["change_band_upper"]) == (-1, 1)
         for c in out["household_scatter"]
     )
+    # Their income band's other cell is left out with them: a run that
+    # changes nobody shows the band's total, and that total less this cell
+    # would give the two back.
+    bands = {c["income_band"] for c in out["household_scatter"]}
+    assert 10_000 not in bands and 20_000 in bands
+    nobody = distribution_tables("m", base, base)["household_scatter"]
+    assert 10_000 in {c["income_band"] for c in nobody}
+
+
+def test_the_scatter_keeps_a_band_whose_left_out_cells_reach_the_floor():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    # Households 0 to 5 are survey households 0, 1 and 2: on the floor.
+    reform = {y: _wide(change=500.0, movers=range(6)) for y in POLICY_YEARS}
+    lowest = [
+        (c["change_band"], c["change_band_upper"])
+        for c in distribution_tables("m", base, reform)["household_scatter"]
+        if c["year"] == POLICY_YEARS[0] and c["income_band"] == 10_000
+    ]
+    assert sorted(lowest) == [(-1, 1), (500, 1000)]
 
 
 def test_the_scatter_counts_households_by_income_and_change_band():

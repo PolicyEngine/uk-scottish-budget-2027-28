@@ -536,7 +536,14 @@ def scatter_cells(measure_id, year, b, r) -> list:
     band of change in net income: the weighted households in each cell, to
     the nearest ``SCATTER_ROUND``. A cell resting on fewer than the floor
     of survey households is left out, never written as a withheld row, so
-    the table holds no count for it."""
+    the table holds no count for it.
+
+    An income band holds the same households in every measure's run, so a
+    run that shows the whole band gives its total, and that total less
+    another run's shown cells gives that run's left-out cells together.
+    They must then rest on no survey household or on at least the floor:
+    while they do not, the shown cell on the fewest survey households is
+    left out too (``remainder_partners``)."""
     scot = b["in_scotland"]
     weight = np.asarray(b["household_weight"], dtype=float)[scot]
     source = np.asarray(b["survey_household"])[scot]
@@ -558,16 +565,29 @@ def scatter_cells(measure_id, year, b, r) -> list:
     )
     rows = []
     for income_band in sorted(set(band[present].tolist())):
-        for index in sorted(
-            set(step[present & (band == income_band)].tolist())
-        ):
-            cell = present & (band == income_band) & (step == index)
-            n = int(len(np.unique(source[cell])))
-            households = int(
-                round(float(weight[cell].sum()) / SCATTER_ROUND)
-                * SCATTER_ROUND
+        in_band = present & (band == income_band)
+        steps = sorted(set(step[in_band].tolist()))
+        sources, households = [], []
+        for index in steps:
+            cell = in_band & (step == index)
+            sources.append(set(np.unique(source[cell]).tolist()))
+            households.append(
+                int(
+                    round(float(weight[cell].sum()) / SCATTER_ROUND)
+                    * SCATTER_ROUND
+                )
             )
-            if n < DISCLOSURE_FLOOR or households <= 0:
+        # A cell that rounds to no households is left out as well; it
+        # counts with the cells under the floor.
+        counts = [
+            len(found) if shown > 0 else 0
+            for found, shown in zip(sources, households, strict=True)
+        ]
+        left_out = {
+            i for i, n in enumerate(counts) if n < DISCLOSURE_FLOOR
+        } | remainder_partners(counts, sources, DISCLOSURE_FLOOR)
+        for i, index in enumerate(steps):
+            if i in left_out:
                 continue
             rows.append(
                 {
@@ -580,8 +600,8 @@ def scatter_cells(measure_id, year, b, r) -> list:
                     "change_band_upper": None
                     if index == len(SCATTER_CHANGE_EDGES)
                     else SCATTER_CHANGE_EDGES[index],
-                    "households": households,
-                    "survey_households": support_band(n),
+                    "households": households[i],
+                    "survey_households": support_band(len(sources[i])),
                 }
             )
     return rows

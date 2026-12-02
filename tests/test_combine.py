@@ -141,6 +141,43 @@ def test_provisional_file_passes_validation(day):
     assert h["change"] == h["reform_net_income"] - h["baseline_net_income"]
 
 
+def test_what_changes_is_written_when_there_is_a_parameter_tree(
+    day, monkeypatch
+):
+    """Null without the engine or a tree (the fake calculator stands for
+    the engine here), each measure's entry with one."""
+    from scottish_budget import policy_table
+
+    without, _ = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        calculate=fake_calculate,
+        curve=lambda y, r: [],
+    )
+    assert {m["what_changes"] for m in without["measures"]} == {None}
+
+    tree = object()
+    seen = []
+
+    def entry(measure, parameters, years):
+        seen.append((parameters, list(years)))
+        return {"display": "path", "rows": [{"label": measure.id}]}
+
+    monkeypatch.setattr(policy_table, "what_changes", entry)
+    results, _ = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        calculate=fake_calculate,
+        curve=lambda y, r: [],
+        parameters=tree,
+    )
+    assert {
+        m["id"]: m["what_changes"]["rows"][0]["label"]
+        for m in results["measures"]
+    } == {m["id"]: m["id"] for m in results["measures"]}
+    assert all(p is tree and y == list(POLICY_YEARS) for p, y in seen)
+
+
 def test_final_file_shows_only_signed_off_figures(day):
     # The final package covers the signed-off measures only.
     (day / "package.json").write_text(

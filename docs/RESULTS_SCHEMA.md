@@ -34,6 +34,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `in_baseline`, `calculator` | bool | Trap row; shown with the example households |
 | `issues` | list of int | Issues in this repository |
 | `budgetary_impact` | list of `{year, label, value_bn, survey_households}` or null | £bn to four decimal places (the nearest £0.1m); negative is a cost. Null, never 0, when not computed. Below the headline floor a figure's `value_bn` and `survey_households` are null and `withheld` gives the reason |
+| `what_changes` | `{display, rows}` or null | What the measure changes, for the policy card: `rows[]` of `{label, unit, primary, points, source}`, each point `{key, label, year, before, after}` with the value under current law (`before`) and with the measure (`after`) in a policy year. `display` says how the page draws the main row (`path`, `before-after` or `switch`). Values come from the registry and from current law on the forecast (`policy_table.what_changes`), never from the survey. Null in a file made without the engine, and for a ledger row, a baseline row, a not-computable line and a measure that changes nothing in the policy years |
 
 ## Tables
 

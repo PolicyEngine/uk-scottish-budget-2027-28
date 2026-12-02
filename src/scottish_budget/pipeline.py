@@ -174,7 +174,25 @@ def _measure_row(m: Measure) -> dict:
         "placeholder": m.placeholder,
         "publish": m.publish,
         "budgetary_impact": figures,
+        # Filled by ``combine`` (it reads current law from the engine); a
+        # file made without the engine carries null.
+        "what_changes": None,
     }
+
+
+def what_changes_rows(measures, parameters=None) -> dict:
+    """Each measure's "What changes" entry (``policy_table.what_changes``):
+    the values under current law and with the measure, per policy year.
+
+    ``parameters`` is the parameter tree on the forecast with current
+    policy; without one, the engine's (``forecast_parameters``)."""
+    from scottish_budget.policy_table import what_changes
+
+    if parameters is None:
+        from scottish_budget.forecast import forecast_parameters
+
+        parameters = forecast_parameters()
+    return {m.id: what_changes(m, parameters, POLICY_YEARS) for m in measures}
 
 
 def _placeholder_cells(rows: list[dict]) -> list[dict]:
@@ -844,8 +862,13 @@ def combine(
     with_households: bool = True,
     curve=None,
     official=None,
+    parameters=None,
 ) -> tuple[dict, dict]:
     """results.json and its receipt from the partials and the registry.
+
+    ``parameters`` is the parameter tree the "What changes" entries read
+    current law from. Without one they come from the engine, in the same
+    cases as the household rows; a run with neither leaves them null.
 
     ``official`` is the official costings file (default
     ``OFFICIAL_COSTINGS``, absent until G3). After a correction, pass the
@@ -953,10 +976,15 @@ def combine(
         {**partials, **({PACKAGE_ID: package} if package else {})}
     )
     councils, council_record = council_tables(scored, out_dir)
-    if with_households and (calculate is None or curve is None):
+    on_engine = with_households and (calculate is None or curve is None)
+    if on_engine:
         # The household rows and the curve run on the engine installed in
         # this process, so it must be the build's too.
         check_engine()
+    if on_engine or parameters is not None:
+        changes = what_changes_rows(kept, parameters)
+        for row in rows:
+            row["what_changes"] = changes.get(row["id"])
     status = "provisional" if provisional else "published"
     results = {
         "meta": {
