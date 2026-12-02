@@ -95,6 +95,8 @@ const TERM_ICONS = {
   "Income tax curve": TrendingUp,
   "Council tax bands": Banknote,
   "Child poverty": Users,
+  "People in poverty": Users,
+  "Small changes": Users,
   "Gross or net": Scale,
   "Cash or accrued": PoundSterling,
   Behaviour: Pause,
