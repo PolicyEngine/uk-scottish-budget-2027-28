@@ -542,6 +542,65 @@ def test_the_gini_falls_and_low_deciles_grow_most_under_a_flat_gain():
     assert all(fifths[(second, q)] == 0 for q in range(1, 6))
 
 
+def _first_tenths(out, year, basis="bhc"):
+    return {
+        r["decile"]: r
+        for r in out["growth_effect"]
+        if r["year"] == year and r["basis"] == basis and "decile" in r
+    }
+
+
+def test_a_growth_figure_made_outside_its_group_is_withheld():
+    """One household of tenth 1 gains enough to cross the middles of the
+    tenths above, where nobody's income changes. Their figures are not 0
+    and rest on that one household, so they are withheld; a 0 is shown."""
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    reform = {y: _wide(change=30_000.0, movers=[10]) for y in POLICY_YEARS}
+    out = distribution_tables("m", base, reform)
+    first = [r for r in out["growth_effect"] if r["year"] == POLICY_YEARS[0]]
+    shown = [r for r in first if "withheld" not in r]
+    assert shown and all(r["value"] == 0 for r in shown)
+    tenths = _first_tenths(out, POLICY_YEARS[0])
+    # Its own tenth, and those whose middle it crosses.
+    assert [d for d, r in tenths.items() if "withheld" in r] == [1, 2, 3, 4]
+    held = [
+        r["quintile"] for r in first if "quintile" in r and "withheld" in r
+    ]
+    assert set(held) == {1, 2}
+
+
+def test_a_growth_figure_that_undoes_the_year_before_rests_on_that_year():
+    """A measure in force in the first year only. Nobody's income changes in
+    the second, whose figure is the first year's undone: it rests on the
+    households that changed in the first."""
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    first, second, third = POLICY_YEARS[:3]
+
+    def lowest(movers):
+        reform = {
+            y: _wide(change=60.0, movers=movers) if y == first else _wide()
+            for y in POLICY_YEARS
+        }
+        out = distribution_tables("m", base, reform)
+        return [_first_tenths(out, y)[1] for y in (first, second, third)]
+
+    # Two survey households, one of them at tenth 1's middle.
+    one, two, three = lowest([29, 33])
+    assert "withheld" in one and "withheld" in two
+    assert three["value"] == 0 and three["survey_households"] == "30+"
+    # Thirty: both years are shown with that band.
+    one, two, three = lowest(range(60))
+    assert one["value"] > 0 > two["value"]
+    assert one["survey_households"] == two["survey_households"] == "30+"
+    # Twelve, with the band of twelve in both years.
+    one, two, _ = lowest(range(18, 42))
+    assert one["survey_households"] == two["survey_households"] == "10–29"
+
+
 def test_a_change_on_two_survey_households_is_withheld_in_every_new_table():
     from scottish_budget.national import distribution_tables
 

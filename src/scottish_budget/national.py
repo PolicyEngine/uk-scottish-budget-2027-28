@@ -491,7 +491,9 @@ def by_age(measure_id, year, b, r) -> list:
     return cells
 
 
-def inequality_and_growth(measure_id, year, b, r, ratio_before) -> tuple:
+def inequality_and_growth(
+    measure_id, year, b, r, ratio_before, moved_before
+) -> tuple:
     """For each income basis: the change in the Gini coefficient, and the
     change the measure makes to each income group's growth on the year
     before, for tenths (``decile``) and fifths (``quintile``) of people.
@@ -506,11 +508,17 @@ def inequality_and_growth(measure_id, year, b, r, ratio_before) -> tuple:
     on the survey households whose equivalised income changes: all of
     Scotland's for the Gini, the group's (under current law) for a group.
 
-    Returns ``(gini_rows, growth_rows, ratios)``."""
+    Where nobody in a group changes, a 0 rests on everyone in it. A figure
+    that is not 0 then comes from the year before, whose ratio it undoes,
+    and rests on the group's households that changed in that year
+    (``moved_before``); or from households outside the group that cross
+    its middle, and rests on none of its own, so it is withheld.
+
+    Returns ``(gini_rows, growth_rows, ratios, moved)``."""
     scot = b["person_in_scotland"]
     weight = np.asarray(b["person_weight"], dtype=float)[scot]
     source = np.asarray(b["person_survey_household"])[scot]
-    gini_rows, growth_rows, ratios = [], [], {}
+    gini_rows, growth_rows, ratios, moved = [], [], {}, {}
     for basis in HBAI_INCOME:
         before = np.asarray(b[f"equiv_hbai_{basis}"], dtype=float)[scot]
         after = np.asarray(r[f"equiv_hbai_{basis}"], dtype=float)[scot]
@@ -527,12 +535,13 @@ def inequality_and_growth(measure_id, year, b, r, ratio_before) -> tuple:
             }
         )
         decile = scottish_deciles(before, weight)
-        ratios[basis] = {}
+        ratios[basis], moved[basis] = {}, {}
         for grouping, count in GROWTH_GROUPINGS.items():
             # A fifth is two tenths: 1 and 2, 3 and 4, ...
             member = decile if count == 10 else (decile + 1) // 2
             earlier = ratio_before[basis][grouping]
             ratio = np.ones(count)
+            movers = np.zeros(count, dtype=int)
             for g in range(1, count + 1):
                 middle = (g - 0.5) / count
                 under = wquantile(before, weight, middle)
@@ -542,22 +551,25 @@ def inequality_and_growth(measure_id, year, b, r, ratio_before) -> tuple:
                     else 1.0
                 )
                 mask = member == g
+                value = round(float(ratio[g - 1] / earlier[g - 1] - 1), 5)
+                cell = source[mask], weight[mask], change[mask]
+                movers[g - 1] = len(cell_movers(*cell))
+                rests = survey_households(*cell)
+                if value and not movers[g - 1]:
+                    rests = int(moved_before[basis][grouping][g - 1])
                 growth_rows.append(
                     {
                         "measure_id": measure_id,
                         "year": year,
                         "basis": basis,
                         grouping: g,
-                        "value": round(
-                            float(ratio[g - 1] / earlier[g - 1] - 1), 5
-                        ),
-                        "n_survey_households": survey_households(
-                            source[mask], weight[mask], change[mask]
-                        ),
+                        "value": value,
+                        "n_survey_households": rests,
                     }
                 )
             ratios[basis][grouping] = ratio
-    return gini_rows, growth_rows, ratios
+            moved[basis][grouping] = movers
+    return gini_rows, growth_rows, ratios, moved
 
 
 def scatter_cells(measure_id, year, b, r) -> list:
@@ -645,11 +657,17 @@ def distribution_tables(measure_id: str, base: dict, reform: dict) -> dict:
         basis: {g: np.ones(n) for g, n in GROWTH_GROUPINGS.items()}
         for basis in HBAI_INCOME
     }
+    moved_before = {
+        basis: {g: np.zeros(n, int) for g, n in GROWTH_GROUPINGS.items()}
+        for basis in HBAI_INCOME
+    }
     for year in POLICY_YEARS:
         b, r = base[year], reform[year]
         ages += by_age(measure_id, year, b, r)
-        gini_rows, growth_rows, ratio_before = inequality_and_growth(
-            measure_id, year, b, r, ratio_before
+        gini_rows, growth_rows, ratio_before, moved_before = (
+            inequality_and_growth(
+                measure_id, year, b, r, ratio_before, moved_before
+            )
         )
         ginis += gini_rows
         growth += growth_rows
