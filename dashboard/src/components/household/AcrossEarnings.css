@@ -1,0 +1,108 @@
+/* Across earnings (AcrossEarnings.jsx): the two cards and their parts, from
+   the Autumn Budget 2026 dashboard's personal/SingleYear.css and
+   GroupedLegend.css. The cards are a pair in the dashboard's charts-grid
+   (globals.css), whose shared rows line up the titles, descriptions, plots,
+   x axes and legends; stacked on a phone. */
+.single-year-card {
+  padding: var(--card-padding);
+  min-width: 0;
+}
+
+/* Said above the pair when the answer has no breakdown by tax and benefit */
+.single-year-quiet.across-earnings-no-parts {
+  margin: 0 0 16px;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--pe-gray-500);
+}
+
+/* The view, in the card's Options pill, above the plot */
+.single-year-chart-pair .chart-view-switch {
+  display: flex;
+  margin: 0 0 12px;
+}
+
+/* ---------- Net income ---------- */
+.earnings-plot {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  margin-top: 12px;
+}
+
+/* The plot's own top margin is the pair's description gap */
+.single-year-chart-pair .earnings-plot {
+  margin-top: 0;
+}
+
+.earnings-plot svg text {
+  font-family: inherit;
+}
+
+.earnings-plot-inner {
+  position: relative;
+}
+
+/* ---------- Marginal tax rate ---------- */
+.mtr-plot {
+  position: relative;
+}
+
+/* The hover boxes: over the plot, never under the pointer */
+.earnings-tooltip,
+.mtr-tooltip {
+  position: absolute;
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* ---------- The keys ---------- */
+.single-year-legend {
+  margin-top: 8px;
+}
+
+/* On a touch screen, a 44px tap area round each chip, drawn by the
+   invisible layer globals.css gives the chips, so nothing moves */
+@media (pointer: coarse) {
+  .single-year-chart-pair .series-toggle-chip::before {
+    inset: min(0px, calc((100% - 44px) / 2)) 0;
+  }
+}
+
+/* A view with no layers: one centred row of lines, wrapping only on a
+   narrow phone */
+.earnings-legend-row {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--pe-gray-700);
+}
+
+.earnings-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.earnings-legend-swatch {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+}
+
+@media (max-width: 480px) {
+  .earnings-legend-row {
+    flex-wrap: wrap;
+  }
+
+  .earnings-legend-item {
+    white-space: normal;
+  }
+}
