@@ -1,15 +1,17 @@
-// Which policies move child poverty: results.json's poverty table holds,
-// beside the package's rows, one row per scored policy on its own for each
-// year and basis (`measure_id` its id), with the same fields; a policy's
-// row has no count of children (`change_count` is null on it). Each row is
-// one run of the model, so nothing here is added up: the policies' own
-// changes do not sum to the package's. A row held back by the disclosure
-// rules has its rates null and `withheld` set, and where one policy's row
-// for a year and basis is withheld every policy's is; it reads "withheld",
-// never a rate or 0.
+// Which policies move poverty: results.json's poverty table holds, beside
+// the package's rows, one row per scored policy on its own for each year,
+// basis and group of people (`measure_id` its id), with the same fields; a
+// policy's row has no count of people (`change_count` is null on it). The
+// card reads one group's rows (povertyGroup.js). Each row is one run of
+// the model, so nothing here is added up: the policies' own changes do not
+// sum to the package's. A row held back by the disclosure rules has its
+// rates null and `withheld` set, and where one policy's row for a year and
+// basis is withheld every policy's is; it reads "withheld", never a rate
+// or 0.
 import { buildChartCsv } from "../../utils/chartCsv";
 import { shortNameOf } from "../../utils/policyDetails";
-import { basisLabel, povertyPoints } from "./povertyData";
+import { basisLabel, isPackageRow, povertyPoints, shareInPoverty } from "./povertyData";
+import { groupOf, resolveGroup } from "./povertyGroup";
 
 export const WITHHELD = "withheld";
 export const PACKAGE_ID = "package";
@@ -17,17 +19,15 @@ export const PACKAGE_ID = "package";
 /** The last row's name: every scored policy at once, from one run. */
 export const TOGETHER = "All the policies together";
 
-const isPackage = (row) => row.measure_id === undefined || row.measure_id === PACKAGE_ID;
-const isChildren = (row) => row.group === "children";
+/** Whether the poverty table has rows for single policies, beside the package's, for the group (the file's default when none is given). */
+export const hasPolicyRows = (rows, group = resolveGroup(rows)) => (rows ?? []).some((row) => row.group === group && !isPackageRow(row));
 
-/** Whether the poverty table has rows for single policies, beside the package's. */
-export const hasPolicyRows = (rows) => (rows ?? []).some((row) => isChildren(row) && !isPackage(row));
-
-// A policy's row never has a count of children, so only its rates say whether it is withheld
+// A policy's row never has a count of people, so only its rates say whether it is withheld
 const isWithheld = (row) => Boolean(row.withheld) || row.baseline_rate == null || row.reform_rate == null;
 
 /**
- * The card's rows for a year and basis: {policies, together, absent}.
+ * The card's rows for a year, basis and group of people (the file's
+ * default when none is given): {policies, together, absent, group}.
  *
  * - `policies`: one per selected policy with a row, the largest change
  *   first (by size, ties in the order given), then the withheld ones:
@@ -40,8 +40,8 @@ const isWithheld = (row) => Boolean(row.withheld) || row.baseline_rate == null |
  * @param {Array<Object>} rows - results.json poverty
  * @param {Array<Object>} selected - The selected measures (catalogue order)
  */
-export function policyPovertyRows(rows, selected, year, basis) {
-  const table = (rows ?? []).filter((row) => row.year === year && row.basis === basis && isChildren(row) && !isPackage(row));
+export function policyPovertyRows(rows, selected, year, basis, group = resolveGroup(rows)) {
+  const table = (rows ?? []).filter((row) => row.year === year && row.basis === basis && row.group === group && !isPackageRow(row));
   const policies = [];
   const absent = [];
   for (const measure of selected ?? []) {
@@ -65,7 +65,7 @@ export function policyPovertyRows(rows, selected, year, basis) {
   }
   const shown = policies.filter((p) => !p.withheld).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
   const held = policies.filter((p) => p.withheld);
-  const [point] = povertyPoints(rows ?? [], [{ year, label: String(year) }], basis);
+  const [point] = povertyPoints(rows ?? [], [{ year, label: String(year) }], basis, group);
   const together = point.missing
     ? null
     : {
@@ -79,7 +79,7 @@ export function policyPovertyRows(rows, selected, year, basis) {
         baseline: point.withheld ? null : point.baseline,
         reform: point.withheld ? null : point.reform,
       };
-  return { policies: [...shown, ...held], together, absent };
+  return { policies: [...shown, ...held], together, absent, group };
 }
 
 /**
@@ -96,14 +96,14 @@ export function pointDecimals(changes) {
 
 /**
  * The card's sentence: the selected policy whose own change is the
- * largest. Null when no selected policy has a figure, or any is withheld
- * (the largest cannot then be named), so a withheld figure is never put
- * into words.
+ * largest, in the share of the rows' group. Null when no selected policy
+ * has a figure, or any is withheld (the largest cannot then be named), so
+ * a withheld figure is never put into words.
  */
-export function policyPovertySentence({ policies }, { yearLabel, basis, decimals = 1 }) {
+export function policyPovertySentence({ policies, group }, { yearLabel, basis, decimals = 1 }) {
   if (!policies.length || policies.some((p) => p.withheld)) return null;
   const [top] = policies;
-  const share = `the share of children in relative poverty ${basisLabel(basis).toLowerCase()}`;
+  const share = shareInPoverty(group, basis);
   const size = Math.abs(top.change).toFixed(decimals);
   const one = policies.length === 1;
   if (Number(size) === 0) {
@@ -116,22 +116,31 @@ export function policyPovertySentence({ policies }, { yearLabel, basis, decimals
   return `Of the selected policies on their own, the largest change in ${yearLabel} comes from ${top.name}: ${move}.`;
 }
 
-/** The CSV of what the card shows: a row per policy, then the package, "withheld" written in a withheld row. */
-export function policyPovertyCsv({ policies, together }, { yearLabel, basis }) {
+/** "Change in the poverty rate among children by policy, 2027-28": the card's table, in words. */
+export const policyPovertyName = (group, yearLabel) => `Change in the poverty rate${groupOf(group).among} by policy, ${yearLabel}`;
+
+/**
+ * The CSV of what the card shows: a row per policy, then the package, the
+ * rows' group named in its own column, "withheld" written in a withheld
+ * row.
+ */
+export function policyPovertyCsv({ policies, together, group }, { yearLabel, basis }) {
   const steps = [...policies, ...(together ? [together] : [])];
+  const { label: groupLabel, who } = groupOf(group);
   return buildChartCsv({
-    title: `Change in the child poverty rate by policy, ${yearLabel} (relative poverty, ${basisLabel(basis).toLowerCase()})`,
-    units: "rates as shares of children (0 to 1); change in percentage points",
+    title: `${policyPovertyName(group, yearLabel)} (relative poverty, ${basisLabel(basis).toLowerCase()})`,
+    units: `rates as shares of ${who} (0 to 1); change in percentage points`,
     columns: [
       { key: "name", label: "Policy" },
+      { key: "groupLabel", label: "Group" },
       { key: "baseline", label: "Current law", decimals: 4 },
       { key: "reform", label: "With the policy", decimals: 4 },
       { key: "change", label: "Change (percentage points)", decimals: 3 },
     ],
     rows: steps.map((step) =>
       step.withheld
-        ? { name: step.fullName, baseline: WITHHELD, reform: WITHHELD, change: WITHHELD }
-        : { name: step.fullName, baseline: step.baseline, reform: step.reform, change: step.change },
+        ? { name: step.fullName, groupLabel, baseline: WITHHELD, reform: WITHHELD, change: WITHHELD }
+        : { name: step.fullName, groupLabel, baseline: step.baseline, reform: step.reform, change: step.change },
     ),
     notes: [
       "Each policy is on its own against current law; the policies' own changes do not add up to the change from all of them together",

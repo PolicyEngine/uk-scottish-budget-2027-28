@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import OfficialCostingsChart, { fitName } from "./OfficialCostingsChart";
 import { approxTextWidth } from "../../utils/chartTheme";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
-import HeadlineTiles, { revenueTile } from "./HeadlineTiles";
+import HeadlineTiles, { povertyTile, revenueTile } from "./HeadlineTiles";
 import OfficialCostingsCard from "./OfficialCostingsCard";
 import OfficialDifferencePanel from "./OfficialDifferencePanel";
 import RevenueImpactCard from "./RevenueImpactCard";
@@ -134,11 +134,47 @@ describe("headline figures", () => {
     const poverty = [{ year: 2027, group: "children", basis: "ahc", change_count: null, withheld: WITHHELD }];
     render(<HeadlineTiles measures={charted} year={YEARS[0]} versus={versus} poverty={poverty} />);
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("withheld");
-    expect(screen.getByTestId("tile-child-poverty").textContent).toContain("withheld");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("withheld");
     cleanup();
     render(<HeadlineTiles measures={charted} year={YEARS[0]} />);
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("Shown once the measures are run");
-    expect(screen.getByTestId("tile-child-poverty").textContent).toContain("—");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("—");
+  });
+
+  it("counts all people in poverty when the file has them, else children", () => {
+    // Synthetic rows. A policy's own row (no count of people) comes first: the tile reads the package's
+    const poverty = (group, count, extra = {}) => ({ measure_id: "package", year: 2027, group, basis: "ahc", change_count: count, ...extra });
+    const own = { measure_id: "a", year: 2027, group: "all", basis: "ahc", baseline_rate: 0.2, reform_rate: 0.19, change_count: null };
+    const before = { ...poverty("all", -4000), basis: "bhc" };
+    const grouped = [own, before, poverty("children", -2000), poverty("all", -9000), poverty("working_age", -6000), poverty("pensioners", -1000)];
+    expect(povertyTile(grouped, YEARS[0])).toMatchObject({ who: "people", row: { group: "all", change_count: -9000 } });
+    render(<HeadlineTiles measures={charted} year={YEARS[0]} poverty={grouped} />);
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("−9,000");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("Change in the number of people in poverty");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("Relative poverty after housing costs, all the measures.");
+    cleanup();
+    // A file from before the four groups: children, as it was
+    const children = [{ ...own, group: "children" }, poverty("children", -2000)];
+    expect(povertyTile(children, YEARS[0]).who).toBe("children");
+    render(<HeadlineTiles measures={charted} year={YEARS[0]} poverty={children} />);
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("−2,000");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("Change in the number of children in poverty");
+    cleanup();
+    // All people withheld: withheld, never the children's count in its place
+    const withheld = [poverty("children", -2000), poverty("all", null, { withheld: WITHHELD })];
+    render(<HeadlineTiles measures={charted} year={YEARS[0]} poverty={withheld} />);
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("withheld");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("people in poverty");
+    expect(screen.getByTestId("tile-poverty").textContent).not.toContain("2,000");
+    cleanup();
+    // All people in the file, but not for the band's year: no figure, and still people
+    render(<HeadlineTiles measures={charted} year={YEARS[1]} poverty={grouped} />);
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("—");
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("Change in the number of people in poverty");
+    cleanup();
+    // Nothing yet: titled for people, as it will be
+    render(<HeadlineTiles measures={charted} year={YEARS[0]} />);
+    expect(screen.getByTestId("tile-poverty").textContent).toContain("Change in the number of people in poverty");
   });
 });
 

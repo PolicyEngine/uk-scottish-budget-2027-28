@@ -1,4 +1,6 @@
 import { formatShare } from "../../utils/format";
+import { isPackageRow } from "../poverty/povertyData";
+import { groupOf, resolveGroup } from "../poverty/povertyGroup";
 import { figureIn, WITHHELD } from "./revenueData";
 import { formatBnOrM } from "./moneyFormat";
 
@@ -8,7 +10,8 @@ import { formatBnOrM } from "./moneyFormat";
  * each a large number over a short label; stacked on a phone), with the
  * Scottish template's three: the selected policies' net effect on revenue,
  * the share of taxpayers paying less than in the rest of the UK, and the
- * change in children in poverty. A withheld figure reads "withheld"; a
+ * change in people in poverty (in children, in a file whose poverty table
+ * has children's rows only). A withheld figure reads "withheld"; a
  * table the model fills on the day reads "—" with a line saying so. A
  * withheld cost is left out of the revenue total and the tile says so.
  */
@@ -37,6 +40,20 @@ export function revenueTile(measures, year, placeholder) {
   return { value, withheld: shown.length === 0 && withheld > 0, sub: notes.join(" ") };
 }
 
+/**
+ * The poverty tile's row and people, as the Poverty sub-tab opens
+ * (resolveGroup): all people when the poverty table has rows for them,
+ * else children (a file from before the four groups); all people while
+ * the table is empty. The row is the package's for the year, after housing
+ * costs; a policy's own row has no count of people, so it is never read
+ * here.
+ */
+export function povertyTile(poverty, year) {
+  const group = resolveGroup(poverty);
+  const row = poverty.find((r) => r.year === year.year && r.group === group && r.basis === "ahc" && isPackageRow(r));
+  return { row, who: groupOf(group).who };
+}
+
 function Tile({ value, label, sub, withheld = false, testId }) {
   return (
     <div className="stat-tile" data-testid={testId}>
@@ -58,7 +75,8 @@ function Tile({ value, label, sub, withheld = false, testId }) {
 export default function HeadlineTiles({ measures, year, versus = [], poverty = [], placeholder = false }) {
   const revenue = revenueTile(measures, year, placeholder);
   const less = versus.find((row) => row.year === year.year && row.scenario === "with_measures");
-  const child = poverty.find((row) => row.year === year.year && row.group === "children" && row.basis === "ahc");
+  const { row: inPoverty, who } = povertyTile(poverty, year);
+  const povertyWithheld = Boolean(inPoverty && (inPoverty.withheld || inPoverty.change_count == null));
   return (
     <div className="card stat-tiles" data-testid="stat-tiles">
       <div className="stat-tiles-row" style={{ "--stat-count": 3 }}>
@@ -77,11 +95,11 @@ export default function HeadlineTiles({ measures, year, versus = [], poverty = [
           sub={less ? "With all the measures." : PENDING_LINE}
         />
         <Tile
-          testId="tile-child-poverty"
-          value={child ? (child.withheld || child.change_count == null ? WITHHELD : signedCount(child.change_count)) : "—"}
-          withheld={Boolean(child && (child.withheld || child.change_count == null))}
-          label="Change in the number of children in poverty"
-          sub={child ? "Relative poverty after housing costs, all the measures." : PENDING_LINE}
+          testId="tile-poverty"
+          value={inPoverty ? (povertyWithheld ? WITHHELD : signedCount(inPoverty.change_count)) : "—"}
+          withheld={povertyWithheld}
+          label={`Change in the number of ${who} in poverty`}
+          sub={inPoverty ? "Relative poverty after housing costs, all the measures." : PENDING_LINE}
         />
       </div>
     </div>
