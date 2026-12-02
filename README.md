@@ -8,12 +8,12 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, planned for 3 December 2
 
 - **Cost or yield** of each personal tax and benefit measure in each year from 2027-28 to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
 - **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
-- **Who gains and who loses**: average change in net income by income decile and by council tax band, and the share of people better or worse off.
+- **Who gains and who loses**: average change in net income by income decile and by age group, and the share of people better or worse off.
 - **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.
-- **Poverty**: the change in relative poverty before and after housing costs, for all people and by group (children, working-age adults, pensioners).
+- **Before the measures**: median income, income growth, the Gini coefficient (each for Scotland, beside the UK's where there is one) and poverty under current law, absolute before housing costs first.
 - **Social security**: Scottish Child Payment (including the under-one premium), carer payments and other Scottish payments the model covers.
 - **Council tax**: any payment keyed on council tax band, and a freeze or cap on bills. Bands I and J (from April 2028) are listed as not computable, with the reason.
-- **Household examples**: net income for a set of example households in 2027-28, with the rest-of-UK equivalent.
+- **Household calculator**: net income for a set of example households in 2027-28, or for your own: what changes in each tax and benefit, by policy, across earnings and beside the rest-of-UK equivalent.
 - **Method and data**: what is modelled, what is not, and why.
 
 ## Method in brief

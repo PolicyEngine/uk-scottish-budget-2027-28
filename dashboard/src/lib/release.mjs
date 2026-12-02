@@ -31,7 +31,7 @@ export const PRE_RELEASE_METADATA = {
 export const RELEASED_METADATA = {
   title: "Scottish Budget 2027-28 | PolicyEngine",
   description:
-    "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income decile and council tax band, and poverty.",
+    "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income and age, and Scottish income tax beside the rest of the UK's.",
 };
 
 export function siteMetadata(released = isReleased()) {
