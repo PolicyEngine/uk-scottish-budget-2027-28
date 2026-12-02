@@ -175,8 +175,11 @@ describe("Dashboard", () => {
     }
   });
 
-  it("marks Bands I and J as starting later", () => {
-    open("?tab=policies");
+  it("marks a measure that starts after the Budget year", () => {
+    // No measure in the template starts later, so one is made to.
+    window.history.replaceState(null, "", "/?tab=policies");
+    const measures = results.measures.map((m) => (m.status === "not-computable" ? { ...m, first_year: 2028 } : m));
+    render(<Dashboard data={{ ...results, measures }} />);
     expect(screen.getAllByText(/^From 2028-29$/).length).toBeGreaterThan(0);
   });
 });
