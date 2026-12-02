@@ -85,4 +85,4 @@ build:
 	$(LOCK) cd dashboard && bun run build
 
 smoke:
-	scripts/smoke-built-site.sh http://127.0.0.1:3000/uk/scottish-budget-2027-28 $(BANNER)
+	scripts/smoke-built-site.sh "" $(BANNER)
