@@ -58,7 +58,7 @@ function LivingPlaceholders() {
         <PlaceholderCard
           icon="bars"
           title="Growth across the distribution"
-          description="Real change in household income on the year before, by income decile, under current law."
+          description="Real change in household income on the year before across the income distribution, under current law."
         />
       </section>
       <section className="report-section charts-grid">

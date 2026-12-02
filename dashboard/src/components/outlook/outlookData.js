@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { basePath } from "../../lib/basePath.json";
 import { buildChartCsv, CSV_SOURCE } from "../../utils/chartCsv";
+import { TENTHS, listOf, ordinal } from "../living/growthGroups";
 
 export const OUTLOOK_URL = `${basePath}/data/outlook.json`;
 
@@ -113,46 +114,47 @@ export function withheldPoints(rows, lines) {
   );
 }
 
-/** The file's figures for one decile chart: {decile, value or null, withheld} for a year and basis. */
-export function decileRows(doc, year, basis) {
-  const cells = (doc?.income_growth_by_decile ?? []).filter((c) => c.year === year && c.basis === basis);
-  return Array.from({ length: 10 }, (_, i) => {
-    const cell = cells.find((c) => c.decile === i + 1);
+/**
+ * The file's figures for one year's cluster of the growth chart: {group, value or null, withheld} for a
+ * year and basis, one per income group. `groups` is the grouping (living/growthGroups.js): tenths read
+ * income_growth_by_decile, fifths income_growth_by_quintile.
+ */
+export function decileRows(doc, year, basis, groups = TENTHS) {
+  const cells = (doc?.[groups.outlookTable] ?? []).filter((c) => c.year === year && c.basis === basis);
+  return groups.numbers.map((group) => {
+    const cell = cells.find((c) => c[groups.key] === group);
     const withheld = Boolean(cell && (cell.withheld || !isValue(cell.value)));
-    return { decile: i + 1, value: cell && !withheld ? cell.value : null, withheld };
+    return { group, value: cell && !withheld ? cell.value : null, withheld };
   });
 }
 
-/** The years with any decile growth figure (the first year has none: it has no year before). */
-export const growthYears = (doc) =>
-  outlookYears(doc).filter(({ year }) => (doc?.income_growth_by_decile ?? []).some((c) => c.year === year));
+/** The years with any growth figure for the grouping (the first year has none: it has no year before). */
+export const growthYears = (doc, groups = TENTHS) =>
+  outlookYears(doc).filter(({ year }) => (doc?.[groups.outlookTable] ?? []).some((c) => c.year === year));
 
 /**
  * The growth chart's rows, one per year with a growth figure, so the years
- * sit side by side: {year, label, d1 to d10 (the decile's real change on
- * the year before, or null), points (decileRows), withheld: [deciles]}.
+ * sit side by side: {year, label, g1 to g5 or g10 (the group's real change
+ * on the year before, or null), points (decileRows), withheld: [groups]}.
  */
-export function growthRows(doc, basis) {
-  return growthYears(doc).map(({ year, label }) => {
-    const points = decileRows(doc, year, basis);
+export function growthRows(doc, basis, groups = TENTHS) {
+  return growthYears(doc, groups).map(({ year, label }) => {
+    const points = decileRows(doc, year, basis, groups);
     return {
       year,
       label,
       points,
-      ...Object.fromEntries(points.map((p) => [`d${p.decile}`, p.value])),
-      withheld: points.filter((p) => p.withheld).map((p) => p.decile),
+      ...Object.fromEntries(points.map((p) => [groups.dataKey(p.group), p.value])),
+      withheld: points.filter((p) => p.withheld).map((p) => p.group),
     };
   });
 }
 
-/** "3", "3 and 4", "3, 4 and 5". */
-const listOf = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
-
-/** "income decile 3 in 2025-26" for each year with a withheld decile, in year order. */
-export function withheldDeciles(rows) {
+/** "the 3rd tenth in 2025-26", "the 9th and 10th tenths in 2026-27": each year with a withheld group, in year order. */
+export function withheldDeciles(rows, groups = TENTHS) {
   return rows
     .filter((row) => row.withheld.length)
-    .map((row) => `income decile${row.withheld.length > 1 ? "s" : ""} ${listOf(row.withheld)} in ${row.label}`);
+    .map((row) => `the ${listOf(row.withheld.map(ordinal))} ${row.withheld.length > 1 ? groups.plural : groups.share} in ${row.label}`);
 }
 
 /** The first and last years a line has a figure: [row, row] or null. */
@@ -170,32 +172,35 @@ export function trendSentence(rows, line, format, { lead, tail = "" } = {}) {
   return `${lead ?? line.label}: ${format(first[line.key])} in ${first.label} and ${format(last[line.key])} in ${last.label}${tail}.`;
 }
 
-const tenths = (count) => (count === 1 ? "tenth" : "tenths");
-
 /**
  * The growth card's sentence: for the first and the last year shown, in how
- * many tenths real income rises and in how many it falls. Counts only,
- * never one tenth's figure; a tenth that reads 0.0% is neither, and a
- * withheld tenth is left out of the count ("of the 9 tenths shown"). A
- * year with no cell for the basis is passed over.
+ * many of the income groups (fifths or tenths) real income rises and in how
+ * many it falls. Counts only, never one group's figure; a group that reads
+ * 0.0% is neither, and a withheld group is left out of the count ("of the 9
+ * tenths shown"). A year with no cell for the basis is passed over.
+ *
+ * @param {{groups?: Object, lead?: string, format?: (value: number) => string}} [options] -
+ *   `groups`: the grouping (living/growthGroups.js); `lead`: whose growth
+ *   it is ("With the policies" on the card with the policies); `format`:
+ *   how a figure reads on the card, which decides a rise from a fall
  */
-export function growthSentence(rows, basisLabel) {
+export function growthSentence(rows, basisLabel, { groups = TENTHS, lead = "Under current law", format = formatChange } = {}) {
   const present = rows.filter((row) => row.points.some((p) => p.value !== null || p.withheld));
   if (!present.length) return null;
   const ends = present.length > 1 ? [present[0], present.at(-1)] : present;
   let named = false;
   const clauses = ends.map((row) => {
     const shown = row.points.filter((p) => p.value !== null);
-    if (!shown.length) return `in ${row.label} every tenth's figure is withheld`;
+    if (!shown.length) return `in ${row.label} every ${groups.share}'s figure is withheld`;
     // By the figure as it reads on the page, so the count agrees with the tooltip and the table
-    const up = shown.filter((p) => formatChange(p.value).startsWith("+")).length;
-    const down = shown.filter((p) => formatChange(p.value).startsWith(MINUS)).length;
+    const up = shown.filter((p) => format(p.value).startsWith("+")).length;
+    const down = shown.filter((p) => format(p.value).startsWith(MINUS)).length;
     const subject = named ? "it" : `real income ${basisLabel}`;
     named = true;
-    const of = shown.length < row.points.length ? ` of the ${shown.length} ${tenths(shown.length)} shown` : ` ${tenths(up)}`;
-    return `in ${row.label} ${subject} rises in ${up}${of} and falls in ${down}`;
+    const of = `of the ${shown.length} ${shown.length === 1 ? groups.share : groups.plural}${shown.length < row.points.length ? " shown" : ""}`;
+    return `in ${row.label} ${subject} rises in ${up} ${of} and falls in ${down}`;
   });
-  return `Under current law, ${clauses.join("; ")}.`;
+  return `${lead}, ${clauses.join("; ")}.`;
 }
 
 /** A line card's CSV: a row per year, a column per line ("withheld" where withheld). */
@@ -225,21 +230,21 @@ export function lineCsv(rows, lines, { title, units, decimals = 4, notes = [] })
   });
 }
 
-/** The growth card's CSV: a row per year and decile ("withheld" where withheld); a cell the file does not have is left out. */
-export function growthCsv(rows, { title, notes = [] }) {
+/** The growth card's CSV: a row per year and income group ("withheld" where withheld); a cell the file does not have is left out. */
+export function growthCsv(rows, { title, notes = [], groups = TENTHS }) {
   return buildChartCsv({
     title,
     units: "Real change in median income on the year before (fraction: 0.012 is 1.2%)",
     source: `${CSV_SOURCE}; current law before the Budget's measures`,
     columns: [
       { key: "label", label: "Financial year" },
-      { key: "decile", label: "Income decile" },
+      { key: "group", label: `Income ${groups.noun}` },
       { key: "value", label: "Real change", decimals: 4 },
     ],
     rows: rows.flatMap((row) =>
       row.points
         .filter((p) => p.value !== null || p.withheld)
-        .map((p) => ({ label: row.label, decile: p.decile, value: p.withheld ? WITHHELD : p.value })),
+        .map((p) => ({ label: row.label, group: p.group, value: p.withheld ? WITHHELD : p.value })),
     ),
     notes: [rows.some((row) => row.withheld.length) && "withheld: the figure rests on too few survey households to publish", ...notes].filter(Boolean),
   });
