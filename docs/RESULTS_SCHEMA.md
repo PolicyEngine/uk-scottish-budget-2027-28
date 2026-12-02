@@ -26,11 +26,11 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `route`, `route_label` | string | Route slug and its plain label |
 | `cause`, `topic`, `likelihood` | string | Ledger fields |
 | `status` | string | `placeholder`, `provisional`, `published`, `not-computable`, `ledger`, `pending` |
-| `reason` | string or null | Required when `status` is `not-computable` |
+| `reason` | string or null | Required when `status` is `not-computable`; on a `ledger` row, why a measure we can run is left out (the registry's `held`) |
 | `basis_note` | string or null | Public note; null when it would repeat `reason` |
 | `caveats` | list of strings | The data limits that leave the measure computable (`data_limits.py`, `blocks=False`); the Method tab states each one, with the measures it applies to |
 | `first_year` | int or null | First fiscal year, when after 2027-28 |
-| `placeholder`, `publish` | bool | A placeholder is never published; `published` needs `publish` |
+| `placeholder`, `publish` | bool | A placeholder is never published; `published` needs `publish` only while the sign-off switch is on (`sign_off.py`; it is off) |
 | `in_baseline` | bool | Decided before the statement, so in the baseline of every figure and never a dropdown policy: a `ledger` row, never a placeholder, with no figure and an `origin`. A statement line that restates it is recorded on it, not costed |
 | `origin`, `origin_label` | string or null | Where a baseline row was decided, and its label: `scottish_budget_2026_27` ("Scottish Budget 2026-27"), `uk_autumn_budget_2026` ("UK Autumn Budget 2026"), `uk_budget_2025` ("UK Budget 2025") or `existing_policy` ("Existing policy"). Null for the statement's own measures. `validate_results` refuses a baseline row without a known origin and label, or with a figure, and an origin on any other row |
 | `calculator` | bool | Shown with the example households |

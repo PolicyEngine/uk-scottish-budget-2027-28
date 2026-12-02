@@ -1,6 +1,6 @@
 # Event-day checklist (one page)
 
-The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RUNBOOK.md); where the two differ, the runbook wins. T+0 is the statement (time to be confirmed). Roles: the integrator generates and commits; the reconciler owns the ledger and the reconciliation; the scorer checks example households. Names go in the PR, not here.
+The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RUNBOOK.md); where the two differ, the runbook wins. T+0 is the statement (time to be confirmed). Roles: the integrator generates and commits; the reconciler owns the ledger and the reconciliation; the scorer checks example households; the integrator or the reviewer gives the go-ahead for a merge or the release. Names go in the PR, not here.
 
 | When | Who | Step |
 |---|---|---|
@@ -9,14 +9,14 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 | by T−60 | Integrator | **G0**: `uv run --extra model scottish-budget freeze` (fetches the data file as runs do), pasted into the PR |
 | T+0 | Reconciler | **G1** starts: one ledger line per statement item, route and cause |
 | T+0, only if the runs switch forecast | Integrator | If María moves the runs to the Commission's forecast: fill `forecast/sfc_december_2026.json` from its publication, switch `FORECAST_FILE`, then `make outlook` under the lock and commit `outlook.json` (or delete it to release without the outlook), all before the measures' runs (RUNBOOK, Current-law outlook) |
-| T+0 to T+10 | Integrator | Values into `reforms.py`, `placeholder=False`, unannounced placeholders deleted (never a baseline row); no measure contains another's changes (RUNBOOK, G1); commit |
+| T+0 to T+10 | Integrator | Values into `reforms.py`, `placeholder=False`, unannounced placeholders deleted (never a baseline row); no measure contains another's changes (RUNBOOK, G1); commit on the day's branch, not main |
 | T+10 to T+30 | Integrator | Under the lock, one process each: `generate --reforms ID`; then `generate --package provisional`; `combine --provisional`; commit |
 | or | Integrator | The same runs on Modal, no lock: `make modal-runs IDS="..." COUNCILS=1 PACKAGE=provisional` (after G3, `PACKAGE=final`); a run that fails there runs under the lock |
 | by T+30 | Scorer | **G2**: one hand-checked household per coded measure |
 | after G2 | Integrator | Under the lock: `make councils IDS="..."` for every computable measure; `combine --provisional`; `council-check`, read `data_outputs/council_check.md` council by council; commit. If a council run fails and cannot be re-run in time, combine with `--no-councils` (or delete `data_outputs/partials/councils/` and combine again): the file then has no council results, and the national figures go out without the map. |
 | documents | Reconciler | Fill `data_inputs/official/sfc_costings_2027_28.csv` from the costings |
 | documents | Integrator | Forecast changes: `uv run python scripts/sfc_forecasts.py WORKBOOK.xlsx --url PAGE` on the Commission's Economy figures workbook; check the diff against its headline economy forecasts table; commit |
-| documents + 30 | Reconciler | **G3**: `scottish-budget reconcile --official ...` exits 0; integrator sets `publish=True` per reconciled measure |
+| documents + 30 | Reconciler | **G3**: `scottish-budget reconcile --official ...` exits 0 (no `publish=True` step: the sign-off switch is off). A measure to leave out gets `held` (RUNBOOK, On the day, step 4) |
 | after G3 | Integrator | `generate --package final`; `combine --official data_inputs/official/sfc_costings_2027_28.csv`; `council-check`; public data checks. A council run that fails: as after G2 |
 | after G3 | Integrator | **G4**: under the lock, `cd dashboard && bun run build && bun run start`; from the repository root, `scripts/smoke-built-site.sh`; kill the server |
 | any time | Integrator | **G5** on a correction: re-run affected measures, nationally and by council (a council re-run that fails: as after G2), and the package; correct `data_inputs/official/sfc_costings_2027_28.csv` in place and commit it; `reconcile` until it exits 0; `combine --official data_inputs/official/sfc_costings_2027_28.csv` and record the costings SHA-256 it prints; new SHA; G4 again; redeploy the household calculator and check its `/api/version` names the commit |

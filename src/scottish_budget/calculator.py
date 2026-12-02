@@ -22,8 +22,9 @@ Which measures (``CALCULATOR_MEASURES`` in the environment, read by the
 service):
 
 - ``published`` (the default, and the only mode the deploy sets): the
-  measures results.json gives figures as ``published`` (signed off,
-  ``publish=True``), with ``calculator=True``. Before the day there are
+  measures results.json gives figures as ``published`` (every computable
+  measure while the sign-off switch is off; with it on, ``publish=True``
+  only), with ``calculator=True``. Before the day there are
   none, and the calculator gives current law only.
 - ``provisional``: every computable measure, signed or not, as
   ``combine --provisional`` (G2 and drills, on a local build).
@@ -85,7 +86,8 @@ def calculator_measures(mode: str = "published") -> list:
 
     ``published`` and ``provisional`` take the measures the package run
     covers in that mode (``pipeline.package_measures``: computable, and
-    signed off for the final file) that the registry shows in the
+    signed off for the final file, which needs nothing while the sign-off
+    switch is off) that the registry shows in the
     calculator (``calculator=True``) and that no data limit blocks: the
     measures ``combine`` gives figures and the example households apply
     (``pipeline.household_rows``). ``placeholder`` takes every such

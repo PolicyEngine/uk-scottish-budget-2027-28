@@ -32,7 +32,7 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
 - the rewrite of the code fingerprints (#36), which changes this file's code digests but not its figures;
 - Scottish council tax growth at outturn (#38) and the child poverty table's switch to relative poverty (#39) have landed.
 
-**Hold.** The run waits for María's go-ahead (1 December 2026). It is made on the OBR's October 2026 forecast, which the runs keep for the Budget (below).
+The run is made on the OBR's October 2026 forecast, which the runs keep for the Budget (below).
 
 ## The forecast: OBR for the Budget, the Scottish Fiscal Commission after it
 

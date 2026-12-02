@@ -1,6 +1,6 @@
 // The release switch: one build-time flag for everything that keeps the
 // page private before the Budget. A build is released only with
-// NEXT_PUBLIC_RELEASE=1, set on 3 December after the reviewer's go-ahead
+// NEXT_PUBLIC_RELEASE=1, set on 3 December after the go-ahead
 // (docs/RUNBOOK.md, "On the day", step 6). Released, the page drops the banner, the robots
 // noindex meta, the X-Robots-Tag header and the pre-release title together;
 // otherwise all four stay. A drill build (NEXT_PUBLIC_MOCK) is never
