@@ -775,24 +775,34 @@ POVERTY_PARTNER = (
 )
 
 
-def measure_poverty_rows(scored, partials) -> list[dict]:
+def measure_poverty_rows(scored, partials, package_rows) -> list[dict]:
     """Each scored measure's own child-poverty rows, to sit beside the
     package's ("which policies move poverty").
 
     ``change_count`` stays with the package. The package's change less the
     shown measures' comes close to what the others add, so one withheld
     measure could be worked out. Where a measure's row for a year and basis
-    is withheld, a second measure that moves poverty that year is withheld
-    with it (the one with the smallest change, which costs the least); if
-    no other measure moves poverty, every measure's row for that year and
-    basis is withheld, so nobody can tell that the others are nil."""
+    is withheld and the package's row for them is shown, a second measure
+    that moves poverty that year is withheld with it (the one with the
+    smallest change, which costs the least); if no other measure moves
+    poverty, every measure's row for that year and basis is withheld, so
+    nobody can tell that the others are nil.
+
+    Where the package's own row for a year and basis is withheld
+    (``package_rows``: its public rows), there is no figure to subtract
+    from, so only the measure's own row is withheld."""
     rows = []
     for m in scored:
         for row in _public(partials[m.id].get("poverty", [])):
             row = dict(row)
             row["change_count"] = None
             rows.append(row)
-    keys = sorted({(r["year"], r["basis"]) for r in rows if "withheld" in r})
+    shown = {
+        (r["year"], r["basis"]) for r in package_rows if "withheld" not in r
+    }
+    keys = sorted(
+        {(r["year"], r["basis"]) for r in rows if "withheld" in r} & shown
+    )
     for year, basis in keys:
         group = [
             i
@@ -985,7 +995,7 @@ def combine(
         growth += _public(package.get("growth_effect", []))
         scatter += _public(package.get("household_scatter", []))
         # Each measure's own child-poverty rows, beside the package's
-        poverty += measure_poverty_rows(scored, partials)
+        poverty += measure_poverty_rows(scored, partials, poverty)
     stale = stale_partials(partials, package, scored, packaged)
     if stale:
         raise CombineError(

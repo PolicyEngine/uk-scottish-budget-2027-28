@@ -350,8 +350,10 @@ def _poverty_row(measure_id, basis, base, reform, withheld=None):
 
 
 def test_each_measures_poverty_rows_sit_beside_the_packages_without_a_way_back():
-    """A withheld measure takes a partner that moves poverty with it; with
-    no such measure, every measure's row for that year and basis goes."""
+    """Where the package's row is shown, a withheld measure takes a partner
+    that moves poverty with it; with no such measure, every measure's row
+    for that year and basis goes. Where the package's own row is withheld,
+    nothing can be subtracted, so only the measure's own row is withheld."""
     from types import SimpleNamespace
 
     from scottish_budget.pipeline import POVERTY_PARTNER, measure_poverty_rows
@@ -362,7 +364,14 @@ def test_each_measures_poverty_rows_sit_beside_the_packages_without_a_way_back()
         "b": {"poverty": [_poverty_row("b", "ahc", 0.2, 0.198)]},
         "c": {"poverty": [_poverty_row("c", "ahc", 0, 0, "fewer than 3")]},
     }
-    rows = {r["measure_id"]: r for r in measure_poverty_rows(scored, partials)}
+    package = [
+        _poverty_row("package", "ahc", 0.2, 0.188),
+        _poverty_row("package", "bhc", 0.2, 0.2),
+    ]
+    rows = {
+        r["measure_id"]: r
+        for r in measure_poverty_rows(scored, partials, package)
+    }
     assert all(r["change_count"] is None for r in rows.values())
     # b moves poverty least, so it goes with c; a stays.
     assert rows["a"]["reform_rate"] == 0.19
@@ -376,11 +385,35 @@ def test_each_measures_poverty_rows_sit_beside_the_packages_without_a_way_back()
         "b": {"poverty": [_poverty_row("b", "bhc", 0.2, 0.2)]},
         "c": {"poverty": [_poverty_row("c", "bhc", 0, 0, "fewer than 3")]},
     }
-    assert all("withheld" in r for r in measure_poverty_rows(scored, still))
+    assert all(
+        "withheld" in r for r in measure_poverty_rows(scored, still, package)
+    )
     # No withheld row: nothing changes but the count.
     clean = {k: v for k, v in partials.items() if k != "c"}
-    shown = measure_poverty_rows(scored[:2], clean)
+    shown = measure_poverty_rows(scored[:2], clean, package)
     assert [r["reform_rate"] for r in shown] == [0.19, 0.198]
+    # The package's own row is withheld on both bases: there is no figure
+    # to subtract from, so a and b stay and only c is withheld.
+    hidden = [
+        _poverty_row("package", "ahc", 0, 0, "fewer than 3"),
+        _poverty_row("package", "bhc", 0, 0, "fewer than 3"),
+    ]
+    for these in (partials, still):
+        rows = {
+            r["measure_id"]: r
+            for r in measure_poverty_rows(scored, these, hidden)
+        }
+        assert "withheld" not in rows["a"]
+        assert "withheld" not in rows["b"]
+        assert rows["c"]["withheld"] == "fewer than 3"
+    # A basis is judged on its own: the package's row is withheld after
+    # housing costs and shown before them.
+    mixed = [hidden[0], package[1]]
+    after = measure_poverty_rows(scored, partials, mixed)
+    assert [r["measure_id"] for r in after if "withheld" in r] == ["c"]
+    assert all(
+        "withheld" in r for r in measure_poverty_rows(scored, still, mixed)
+    )
 
 
 def test_validation_floors_the_new_tables(template):

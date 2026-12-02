@@ -33,7 +33,7 @@ const INFO = {
   ],
   definitions: [{ ref: "relativePoverty" }, { ref: "housingCosts" }, { ref: "points" }, { ref: "ownRuns" }, { ref: "withheld" }],
   caveats: [
-    "A figure resting on too few survey households is withheld. Where one policy's figure for a year is withheld, a second policy's is withheld with it, so the figure for all the policies cannot give it back.",
+    "A figure resting on too few survey households is withheld. Where one policy's figure for a year is withheld and the figure for all the policies is shown, a second policy's is withheld with it, so the figure for all the policies cannot give it back.",
     "These figures do not add up across policies: policies interact, so their own changes need not sum to the change from all of them together.",
   ],
   method: { anchor: METHOD_ANCHORS.poverty, label: "Poverty" },

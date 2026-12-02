@@ -537,7 +537,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "By policy",
-                  `Each policy's own change in child poverty, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld, with a second policy's, so the figure for all the policies cannot give it back.`,
+                  `Each policy's own change in child poverty, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld. Where the figure for all the policies is shown for that year, a second policy's is withheld with it, so the figure for all the policies cannot give it back.`,
                 ],
               ]}
             />
