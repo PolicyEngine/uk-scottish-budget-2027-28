@@ -7,6 +7,8 @@ import { measureCategoryOf } from "../../utils/measureCategory";
 import { policyCardAnchor } from "../../utils/methodLink";
 import { policyDetail } from "../../utils/policyDetails";
 import { yearLabel } from "../../utils/displayYears";
+import PolicyChange from "./PolicyChange";
+import { whatChangesOf, whatChangesState } from "./policyParameters";
 import { isModelled, routeSentence, statusLabel, whyNotModelled } from "./policyStatus";
 import "../MeasureRowLabel.css";
 import "./PolicyCards.css";
@@ -17,7 +19,7 @@ export const HOW_IT_IS_MODELLED = "About this result";
 /** The heading of a measure's reason for being left out of the model. */
 export const WHY_NOT_MODELLED = "Why we don't model it";
 
-/** What the card's "What changes" would chart, while results.json has no parameter values. */
+/** What the card's "What changes" charts, said under the line that stands in for it before the file has the values. */
 export const WHAT_CHANGES_PENDING = "A chart of the values this measure changes, under current law and with the measure.";
 
 /**
@@ -91,12 +93,19 @@ const FACT_ICONS = { starts: CalendarCheck, status: BadgeCheck, route: Route };
  * instead, and takes `footExtra` (its official costing). Each section
  * keeps its row of the list's grid, so a row's cards line up.
  *
- * "What changes" would chart the measure's values before and after (the
- * Autumn Budget's PolicyChange); results.json carries no parameter
- * values, so it says it is not available for this analysis yet.
+ * "What changes" charts the values the measure changes, under current law
+ * and with it (PolicyChange.jsx), from the measure's `what_changes` in
+ * results.json. Without it (policyParameters.js whatChangesState): a file
+ * from before the run (`preRun`, results.json's meta.placeholder), or a
+ * measure still on placeholder figures, says the chart is shown once the
+ * measures are run; an older file with no such field says it is not
+ * available; and a run that found nothing to chart (a measure that changes
+ * a rule, not a value) leaves the block out, as either line would mislead.
+ * `years`: the policy years (meta.years, as start years), for the plot.
  */
-export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect, footExtra = null }) {
+export default function PolicyCard({ measure, budgetYear, years, preRun = false, repoUrl, onShowEffect, footExtra = null }) {
   const modelled = isModelled(measure);
+  const changes = modelled ? whatChangesState(measure, { preRun, years }) : "none";
   const category = measureCategoryOf(measure);
   const detail = policyDetail(measure);
   const pills = cardPills(measure);
@@ -168,17 +177,24 @@ export default function PolicyCard({ measure, budgetYear, repoUrl, onShowEffect,
         </dl>
       </div>
 
-      {modelled && (
+      {changes !== "none" && (
         <div className="policy-card-spec">
-          <section className="pchg" aria-label={`What changes: ${measure.name}`}>
-            <div className="pchg-head">
-              <p className="pchg-title">
-                <ArrowRightLeft size={14} aria-hidden="true" />
-                What changes
-              </p>
-            </div>
-            <NotAvailable height={112}>{WHAT_CHANGES_PENDING}</NotAvailable>
-          </section>
+          {changes === "chart" ? (
+            <PolicyChange entry={whatChangesOf(measure)} years={years} direction={measure.direction} name={measure.name} />
+          ) : (
+            <section className="pchg" aria-label={`What changes: ${measure.name}`}>
+              <div className="pchg-head">
+                <p className="pchg-title">
+                  <ArrowRightLeft size={14} aria-hidden="true" />
+                  What changes
+                </p>
+              </div>
+              {/* "pending" before the run, "not-available" for an older file */}
+              <NotAvailable kind={changes} height={112}>
+                {WHAT_CHANGES_PENDING}
+              </NotAvailable>
+            </section>
+          )}
         </div>
       )}
 

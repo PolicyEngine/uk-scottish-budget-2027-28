@@ -7,6 +7,7 @@ import { yearLabel } from "../../utils/displayYears";
 import { OPEN_VIEW_EVENT } from "../../utils/methodLink";
 import { isModelled, STATUS_LABEL, whyNotModelled } from "./policyStatus";
 import { cardFacts, cardPills, IN_BASELINE, WHAT_CHANGES_PENDING } from "./PolicyCard";
+import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
 import { COSTING_PENDING, costingPreview, costingRows } from "./OfficialCosting";
 import { BASELINE_TITLE, UNMODELLED_TITLE } from "./UnmodelledMeasures";
 
@@ -36,6 +37,11 @@ function renderView(overrides = {}) {
 }
 
 const cardOf = (id) => document.getElementById(`policy-${id}`);
+
+/** The view on the template with these measures in place of its own (and any other changes to the file). */
+function renderWith(measures, changes = {}, overrides = {}) {
+  return renderView({ data: { ...results, ...changes, measures }, catalogue: buildMeasureCatalogue(measures), ...overrides });
+}
 
 beforeEach(() => window.history.replaceState(null, "", "/?tab=policies"));
 afterEach(cleanup);
@@ -145,15 +151,101 @@ describe("Policies view", () => {
     expect(onShowEffect).toHaveBeenCalledWith(catalogue.displayable[0].id);
   });
 
-  it("says What changes is not available for this analysis yet on each modelled card", () => {
-    renderView();
+  it("says What changes is shown once the measures are run, on a file from before the run", () => {
+    // The pre-run file carries the field with no values yet (null)
+    renderWith(results.measures.map((m) => ({ ...m, what_changes: null })));
     for (const m of modelled) {
       const card = cardOf(m.id);
       expect(within(card).getByText("What changes")).toBeTruthy();
-      expect(within(card).getByText("Not available for this analysis yet")).toBeTruthy();
+      expect(within(card).getByText(PENDING)).toBeTruthy();
       expect(within(card).getByText(WHAT_CHANGES_PENDING)).toBeTruthy();
+      expect(within(card).queryByText(NOT_AVAILABLE)).toBeNull();
     }
     for (const m of notModelled) expect(within(cardOf(m.id)).queryByText("What changes")).toBeNull();
+  });
+
+  it("says What changes is not available on an older file, which has no such field", () => {
+    renderWith(results.measures.map((m) => Object.fromEntries(Object.entries(m).filter(([key]) => key !== "what_changes"))));
+    for (const m of modelled) {
+      const card = cardOf(m.id);
+      expect(within(card).getByText("What changes")).toBeTruthy();
+      expect(within(card).getByText(NOT_AVAILABLE)).toBeTruthy();
+      expect(within(card).getByText(WHAT_CHANGES_PENDING)).toBeTruthy();
+      expect(within(card).queryByText(PENDING)).toBeNull();
+    }
+  });
+
+  it("charts what each measure changes once the file has the values, and leaves the block out where there are none", () => {
+    // Synthetic entries in the contract's shape, on a file from a run: a
+    // threshold path, a rate, an amount that changes each year, and a null
+    const point = (year, before, after) => ({ key: String(year), label: yearLabel(year), year, before, after });
+    const entry = (display, label, unit, pairs) => ({
+      display,
+      rows: [{ label, unit, primary: true, points: results.meta.years.map(({ year }, i) => point(year, ...pairs[i % pairs.length])), source: null }],
+    });
+    const [threshold, rate, amount, nothing] = modelled.map((m) => m.id);
+    const charts = {
+      [threshold]: entry("path", "Top of the starter rate band, £ of income a year", "currency-GBP", [[14000, 14500], [14100, 14500]]),
+      [rate]: entry("before-after", "Intermediate rate of Scottish income tax", "/1", [[0.21, 0.22]]),
+      [amount]: entry("path", "Scottish Child Payment, £ a week for each child", "currency-GBP", [[20.3, 25], [21.05, 26.4]]),
+    };
+    renderWith(
+      results.measures.map((m) => ({ ...m, status: isModelled(m) ? "provisional" : m.status, what_changes: charts[m.id] ?? null })),
+      { meta: { ...results.meta, placeholder: false } },
+    );
+    const plotOf = (id) => within(cardOf(id)).getByRole("img");
+    expect(plotOf(threshold).getAttribute("aria-label")).toContain("Top of the starter rate band, £ of income a year. ");
+    expect(plotOf(threshold).getAttribute("aria-label")).toContain(`${yearLabel(budgetYear)}: £14,000 → £14,500 (+£500)`);
+    expect(plotOf(rate).getAttribute("aria-label")).toContain(`${yearLabel(budgetYear)}: 21% → 22%`);
+    expect(plotOf(amount).getAttribute("aria-label")).toContain(`${yearLabel(budgetYear)}: £20.30 → £25.00 (+£4.70)`);
+    for (const id of [threshold, rate, amount]) {
+      const card = cardOf(id);
+      expect(within(card).getByRole("region", { name: /^What changes: / })).toBeTruthy();
+      // One label for each policy year the file lists, however many
+      expect([...card.querySelectorAll(".pchg-year")].map((node) => node.textContent)).toEqual(results.meta.years.map((y) => yearLabel(y.year)));
+      expect(within(card).queryByTestId("pending-panel")).toBeNull();
+      expect(within(card).queryByTestId("not-available")).toBeNull();
+      expect(card.textContent, id).not.toMatch(INTERNAL);
+    }
+    // The run found nothing to chart: no block, and no line that would never come true
+    const card = cardOf(nothing);
+    expect(within(card).queryByText("What changes")).toBeNull();
+    expect(within(card).queryByTestId("pending-panel")).toBeNull();
+    expect(within(card).queryByTestId("not-available")).toBeNull();
+    expect(card.querySelector(".policy-card-spec")).toBeNull();
+  });
+
+  it("keeps the pending line for a measure still on placeholder figures in a file from a run", () => {
+    renderWith(
+      results.measures.map((m) => ({ ...m, what_changes: null })),
+      { meta: { ...results.meta, placeholder: false } },
+    );
+    const waiting = modelled.find((m) => m.status === "placeholder");
+    expect(waiting).toBeTruthy();
+    expect(within(cardOf(waiting.id)).getByText(PENDING)).toBeTruthy();
+  });
+
+  it("draws a point for each of five policy years when the file lists five", () => {
+    const years = Array.from({ length: 5 }, (_, i) => ({ year: budgetYear + i, label: yearLabel(budgetYear + i) }));
+    const what_changes = {
+      display: "before-after",
+      rows: [
+        {
+          label: "Intermediate rate of Scottish income tax",
+          unit: "/1",
+          primary: true,
+          points: years.map(({ year, label }) => ({ key: String(year), label, year, before: 0.21, after: 0.22 })),
+          source: null,
+        },
+      ],
+    };
+    renderWith(
+      results.measures.map((m) => ({ ...m, what_changes: m.id === modelled[0].id ? what_changes : null })),
+      { meta: { ...results.meta, years } },
+      { years },
+    );
+    const labels = [...cardOf(modelled[0].id).querySelectorAll(".pchg-year")].map((node) => node.textContent);
+    expect(labels).toEqual(years.map((y) => y.label));
   });
 
   it("says why each measure it does not model is left out, in the registry's words", () => {

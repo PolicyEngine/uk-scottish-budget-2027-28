@@ -6,9 +6,10 @@ import PolicyCard from "./PolicyCard";
  * each largest first: utils/measureCatalogue.jsx), as on the Autumn Budget
  * 2026 dashboard (components/PolicyCards.jsx there). Figures stay in the
  * charts: "See its effect" opens Population impact with only that measure
- * selected.
+ * selected. `years` (the policy years, as start years) and `preRun` (a
+ * file from before the model run) are for each card's "What changes".
  */
-export default function PolicyCards({ measures, budgetYear, repoUrl, onShowEffect }) {
+export default function PolicyCards({ measures, budgetYear, years, preRun = false, repoUrl, onShowEffect }) {
   if (!measures.length) return null;
   return (
     <ul className="policy-cards" data-testid="policy-cards">
@@ -17,6 +18,8 @@ export default function PolicyCards({ measures, budgetYear, repoUrl, onShowEffec
           key={measure.id}
           measure={measure}
           budgetYear={budgetYear}
+          years={years}
+          preRun={preRun}
           repoUrl={repoUrl}
           onShowEffect={onShowEffect}
         />
