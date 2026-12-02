@@ -5,6 +5,7 @@ import results from "../../test/templateResults.json";
 import MethodologyPage from "../methodology/MethodologyPage";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
 import OutlookView from "../../views/OutlookView";
+import { FIFTHS, GROUPING_PARAM, outlookGroupings } from "../living/growthGroups";
 import { LivingCards, PovertyCards, STATE_PENSION_AGE_NOTE } from "./OutlookCards";
 import {
   decileRows,
@@ -54,6 +55,8 @@ afterEach(() => {
   cleanup();
   downloads.specs.length = 0;
   tooltip.year = undefined;
+  // The fifths or tenths choice is kept in the address: each test starts without it
+  window.history.replaceState(null, "", "/");
 });
 
 // A phone: the growth chart keeps each year's cluster readable, so it is wider than its card and scrolls
@@ -122,6 +125,16 @@ const DOC = {
   ),
 };
 
+// The same file with growth by fifths beside the tenths, as the contract's income_growth_by_quintile: the
+// lowest two fifths falling and the rest rising; the second fifth's growth after housing costs in 2025-26
+// is withheld
+const fifthCells = (years) =>
+  years.flatMap((year) => ["bhc", "ahc"].flatMap((basis) => Array.from({ length: 5 }, (_, q) => ok({ year, basis, quintile: q + 1 }, q < 2 ? -0.003 : 0.008))));
+const WITH_FIFTHS = {
+  ...DOC,
+  income_growth_by_quintile: fifthCells([2025, 2026]).map((c) => (c.year === 2025 && c.basis === "ahc" && c.quintile === 2 ? held(c) : c)),
+};
+
 // The same file run to later years, as the next run will: growth for each year after `first`, the lowest
 // four deciles falling and the rest rising, nothing withheld
 const growthCells = (years) =>
@@ -157,26 +170,49 @@ describe("the outlook's data", () => {
   });
 
   it("puts the growth years side by side: a row per year, a figure per decile, the withheld null and named", () => {
-    expect(decileRows(DOC, 2025, "ahc").find((p) => p.decile === 3)).toMatchObject({ value: null, withheld: true });
+    expect(decileRows(DOC, 2025, "ahc").find((p) => p.group === 3)).toMatchObject({ value: null, withheld: true });
     const rows = growthRows(DOC, "ahc");
     // The first year has no year before, so no growth
     expect(rows.map((r) => r.label)).toEqual(["2025-26", "2026-27"]);
-    expect(rows[0]).toMatchObject({ d1: -0.004, d3: null, d10: 0.01, withheld: [3] });
-    expect(rows[1]).toMatchObject({ d3: -0.004, withheld: [] });
-    expect(withheldDeciles(rows)).toEqual(["income decile 3 in 2025-26"]);
+    expect(rows[0]).toMatchObject({ g1: -0.004, g3: null, g10: 0.01, withheld: [3] });
+    expect(rows[1]).toMatchObject({ g3: -0.004, withheld: [] });
+    expect(withheldDeciles(rows)).toEqual(["the 3rd tenth in 2025-26"]);
     // A later run adds a year: the rows follow the file, not a list of years
     expect(growthRows(docTo(2024, 2030), "bhc").map((r) => r.label)).toEqual(["2025-26", "2026-27", "2027-28", "2028-29", "2029-30", "2030-31"]);
     const two = { ...DOC, income_growth_by_decile: DOC.income_growth_by_decile.map((c) => (c.year === 2026 && c.basis === "ahc" && c.decile > 8 ? held(c) : c)) };
-    expect(withheldDeciles(growthRows(two, "ahc"))).toEqual(["income decile 3 in 2025-26", "income deciles 9 and 10 in 2026-27"]);
+    expect(withheldDeciles(growthRows(two, "ahc"))).toEqual(["the 3rd tenth in 2025-26", "the 9th and 10th tenths in 2026-27"]);
+  });
+
+  it("reads growth by fifths from its own table, and offers fifths only where the file has them", () => {
+    expect(outlookGroupings(WITH_FIFTHS)).toEqual(["fifths", "tenths"]);
+    expect(outlookGroupings(DOC)).toEqual(["tenths"]);
+    expect(outlookGroupings({ ...DOC, income_growth_by_quintile: [] })).toEqual(["tenths"]);
+    expect(outlookGroupings(null)).toEqual([]);
+    const rows = growthRows(WITH_FIFTHS, "ahc", FIFTHS);
+    expect(rows.map((r) => r.label)).toEqual(["2025-26", "2026-27"]);
+    expect(rows[0].points).toHaveLength(5);
+    expect(rows[0]).toMatchObject({ g1: -0.003, g2: null, g5: 0.008, withheld: [2] });
+    expect(rows[0].g6).toBeUndefined();
+    expect(withheldDeciles(rows, FIFTHS)).toEqual(["the 2nd fifth in 2025-26"]);
+    expect(growthSentence(rows, "after housing costs", { groups: FIFTHS })).toBe(
+      "Under current law, in 2025-26 real income after housing costs rises in 3 of the 4 fifths shown and falls in 1; in 2026-27 it rises in 3 of the 5 fifths and falls in 2.",
+    );
+    // The tenths of the same file are untouched
+    expect(growthRows(WITH_FIFTHS, "ahc")).toEqual(growthRows(DOC, "ahc"));
+    const csv = growthCsv(rows, { title: "T", groups: FIFTHS }).split("\r\n");
+    const header = csv.indexOf("Financial year,Income quintile,Real change");
+    expect(header).toBeGreaterThan(0);
+    expect(csv.slice(header + 1, header + 3)).toEqual(["2025-26,1,-0.003", "2025-26,2,withheld"]);
+    expect(csv.filter((line) => /^20\d\d-\d\d,/.test(line))).toHaveLength(10);
   });
 
   it("says in how many tenths income rises and falls in the first and the last year, never one tenth's figure", () => {
     expect(growthSentence(growthRows(DOC, "ahc"), "after housing costs")).toBe(
-      "Under current law, in 2025-26 real income after housing costs rises in 6 of the 9 tenths shown and falls in 3; in 2026-27 it rises in 6 tenths and falls in 4.",
+      "Under current law, in 2025-26 real income after housing costs rises in 6 of the 9 tenths shown and falls in 3; in 2026-27 it rises in 6 of the 10 tenths and falls in 4.",
     );
     // The first and the last of six years, not the years between
     expect(growthSentence(growthRows(docTo(2024, 2030), "bhc"), "before housing costs")).toBe(
-      "Under current law, in 2025-26 real income before housing costs rises in 6 tenths and falls in 4; in 2030-31 it rises in 6 tenths and falls in 4.",
+      "Under current law, in 2025-26 real income before housing costs rises in 6 of the 10 tenths and falls in 4; in 2030-31 it rises in 6 of the 10 tenths and falls in 4.",
     );
   });
 
@@ -185,12 +221,12 @@ describe("the outlook's data", () => {
     expect(growthSentence(growthRows({ meta: { years: YEARS } }, "ahc"), "after housing costs")).toBeNull();
     // One year of growth: that year alone
     expect(growthSentence(growthRows(docTo(2024, 2025), "ahc"), "after housing costs")).toBe(
-      "Under current law, in 2025-26 real income after housing costs rises in 6 tenths and falls in 4.",
+      "Under current law, in 2025-26 real income after housing costs rises in 6 of the 10 tenths and falls in 4.",
     );
     // Every tenth of the first year withheld
     const allHeld = { ...DOC, income_growth_by_decile: DOC.income_growth_by_decile.map((c) => (c.year === 2025 ? held(c) : c)) };
     expect(growthSentence(growthRows(allHeld, "ahc"), "after housing costs")).toBe(
-      "Under current law, in 2025-26 every tenth's figure is withheld; in 2026-27 real income after housing costs rises in 6 tenths and falls in 4.",
+      "Under current law, in 2025-26 every tenth's figure is withheld; in 2026-27 real income after housing costs rises in 6 of the 10 tenths and falls in 4.",
     );
     // A year with no cell for the basis is passed over; a tenth that reads 0.0% neither rises nor falls
     const partial = {
@@ -200,7 +236,7 @@ describe("the outlook's data", () => {
         .map((c) => (c.year === 2025 && c.basis === "bhc" && c.decile === 10 ? { ...c, value: 0.0002 } : c)),
     };
     expect(growthSentence(growthRows(partial, "bhc"), "before housing costs")).toBe(
-      "Under current law, in 2025-26 real income before housing costs rises in 5 tenths and falls in 4.",
+      "Under current law, in 2025-26 real income before housing costs rises in 5 of the 10 tenths and falls in 4.",
     );
     expect(growthSentence(growthRows({ ...DOC, income_growth_by_decile: [ok({ year: 2025, basis: "ahc", decile: 1 }, 0.01), held({ year: 2025, basis: "ahc", decile: 2 })] }, "ahc"), "after housing costs")).toBe(
       "Under current law, in 2025-26 real income after housing costs rises in 1 of the 1 tenth shown and falls in 0.",
@@ -249,7 +285,7 @@ describe("the outlook's cards", () => {
     render(<LivingCards doc={DOC} />);
     const growth = screen.getByTestId("outlook-decile-growth");
     expect(within(growth).getByRole("heading", { name: "Growth across the distribution" })).toBeTruthy();
-    expect(growth.textContent).toContain("Withheld: income decile 3 in 2025-26.");
+    expect(growth.textContent).toContain("Withheld: the 3rd tenth in 2025-26.");
     expect(screen.getByTestId("outlook-incomes").textContent).toContain(
       "Median household income after housing costs: £27,000 in 2024-25 and £28,000 in 2026-27, in 2027-28 prices.",
     );
@@ -284,13 +320,15 @@ describe("the outlook's cards", () => {
     expect(plot).toContain("2025-26");
     expect(plot).toContain("2026-27");
     expect(growth.querySelector(".chart-description").textContent).toBe(
-      "Under current law, in 2025-26 real income after housing costs rises in 6 of the 9 tenths shown and falls in 3; in 2026-27 it rises in 6 tenths and falls in 4.",
+      "Under current law, in 2025-26 real income after housing costs rises in 6 of the 9 tenths shown and falls in 3; in 2026-27 it rises in 6 of the 10 tenths and falls in 4.",
     );
     // The key is the income ramp, a swatch per decile, its ends named
     const key = within(growth).getByTestId("outlook-ramp-key");
     expect(key.textContent).toBe("Lowest tenthHighest tenth");
     expect(key.querySelectorAll(".outlook-ramp-swatches > span")).toHaveLength(10);
-    expect(within(growth).getByTestId("outlook-decile-growth-withheld").textContent).toBe("Withheld: income decile 3 in 2025-26.");
+    expect(within(growth).getByTestId("outlook-decile-growth-withheld").textContent).toBe("Withheld: the 3rd tenth in 2025-26.");
+    // The file has no growth by fifths: tenths are drawn, and there is no choice of groups
+    expect(within(growth).getByRole("button", { name: "Options: After housing costs" })).toBeTruthy();
     // The chart fits its card here, so nothing says to scroll
     expect(within(growth).queryByTestId("outlook-decile-scroll-hint")).toBeNull();
   });
@@ -303,7 +341,7 @@ describe("the outlook's cards", () => {
     fireEvent.click(within(growth).getByRole("button", { name: /^Options:/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Before housing costs" }));
     expect(growth.querySelector(".chart-description").textContent).toBe(
-      "Under current law, in 2025-26 real income before housing costs rises in 6 tenths and falls in 4; in 2031-32 it rises in 6 tenths and falls in 4.",
+      "Under current law, in 2025-26 real income before housing costs rises in 6 of the 10 tenths and falls in 4; in 2031-32 it rises in 6 of the 10 tenths and falls in 4.",
     );
   });
 
@@ -313,8 +351,8 @@ describe("the outlook's cards", () => {
     fireEvent.click(within(growth).getByRole("radio", { name: "Show as table" }));
     const table = within(growth).getByTestId("outlook-decile-table");
     const headers = within(table).getAllByRole("columnheader").map((th) => th.textContent);
-    expect(headers).toEqual(["Financial year", ...Array.from({ length: 10 }, (_, i) => `Income decile ${i + 1}`)]);
-    expect(growth.textContent).toContain("Real change on the year before, by income decile: 1 is the lowest tenth, 10 the highest.");
+    expect(headers).toEqual(["Financial year", ...Array.from({ length: 10 }, (_, i) => `Income tenth ${i + 1}`)]);
+    expect(growth.textContent).toContain("Real change on the year before, by income tenth: 1 is the lowest tenth, 10 the highest.");
     expect(within(table).getAllByRole("rowheader").map((th) => th.textContent)).toEqual(["2025-26", "2026-27"]);
     const first = within(table).getByRole("rowheader", { name: "2025-26" }).closest("tr");
     expect([...first.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["−0.4%", "−0.4%", "withheld", "−0.4%", "+1.0%", "+1.0%", "+1.0%", "+1.0%", "+1.0%", "+1.0%"]);
@@ -344,7 +382,7 @@ describe("the outlook's cards", () => {
     expect(new Set(legend.map((item) => item.color)).size).toBe(10);
     // The notes, without the page's pointer to its Caveats list
     expect(spec.exportOptions.notes).toEqual([
-      "Withheld: income decile 1 in 2028-29.",
+      "Withheld: the 1st tenth in 2028-29.",
       "From 2028-29 the State Pension age is 67 for everyone in the model, which overstates the fall in the lowest tenth's income.",
     ]);
     const csv = spec.csv().split("\r\n");
@@ -362,8 +400,8 @@ describe("the outlook's cards", () => {
     expect(tip.querySelector(".chart-tooltip-label").textContent).toBe("2025-26, real change on the year before");
     const rows = [...tip.querySelectorAll(".chart-tooltip-row")].map((row) => row.textContent);
     expect(rows).toHaveLength(10);
-    expect(rows.slice(0, 5)).toEqual(["Decile 1 (lowest)−0.4%", "Decile 2−0.4%", "Decile 3withheld", "Decile 4−0.4%", "Decile 5+1.0%"]);
-    expect(rows.at(-1)).toBe("Decile 10 (highest)+1.0%");
+    expect(rows.slice(0, 5)).toEqual(["1st tenth (lowest)−0.4%", "2nd tenth−0.4%", "3rd tenthwithheld", "4th tenth−0.4%", "5th tenth+1.0%"]);
+    expect(rows.at(-1)).toBe("10th tenth (highest)+1.0%");
   });
 
   it("scrolls the growth chart sideways inside its card where the years do not fit, and says so", () => {
@@ -371,7 +409,7 @@ describe("the outlook's cards", () => {
       render(<LivingCards doc={docTo(2024, 2030)} />);
       const growth = screen.getByTestId("outlook-decile-growth");
       expect(within(growth).getByTestId("outlook-decile-scroll-hint").textContent).toBe(
-        "Scroll sideways to see every year. Tap a year for each decile's figure.",
+        "Scroll sideways to see every year. Tap a year for each tenth's figure.",
       );
       // The scrolling plot can be reached and scrolled from the keyboard
       const scroller = within(growth).getByTestId("outlook-decile-scroll");
@@ -392,7 +430,7 @@ describe("the outlook's cards", () => {
       expect(within(growth).getByTestId("outlook-decile-scroll").contains(panel)).toBe(false);
       expect(growth.querySelector(".recharts-wrapper .chart-tooltip")).toBeNull();
       expect(panel.querySelector(".chart-tooltip-label").textContent).toBe(
-        "2025-26, real change on the year before, by income decile (1 is the lowest tenth)",
+        "2025-26, real change on the year before, by income tenth (1 is the lowest)",
       );
       const rows = [...panel.querySelectorAll(".chart-tooltip-row")].map((row) => row.textContent);
       expect(rows).toEqual(["1−0.4%", "2−0.4%", "3withheld", "4−0.4%", "5+1.0%", "6+1.0%", "7+1.0%", "8+1.0%", "9+1.0%", "10+1.0%"]);
@@ -411,6 +449,83 @@ describe("the outlook's cards", () => {
     expect(first.bars).toBe(19);
     expect(text({ year: 2026, label: "2026-27" })).toEqual(first);
     expect(text(undefined)).toEqual(first);
+  });
+
+  it("draws fifths where the file has them: five bars a year, the key, the sentence and the downloads in fifths", () => {
+    render(<LivingCards doc={WITH_FIFTHS} />);
+    const growth = screen.getByTestId("outlook-decile-growth");
+    // Two years of five fifths, less the second fifth in 2025-26
+    expect(growth.querySelectorAll("path.recharts-rectangle")).toHaveLength(9);
+    expect(growth.querySelector(".chart-description").textContent).toBe(
+      "Under current law, in 2025-26 real income after housing costs rises in 3 of the 4 fifths shown and falls in 1; in 2026-27 it rises in 3 of the 5 fifths and falls in 2.",
+    );
+    const key = within(growth).getByTestId("outlook-ramp-key");
+    expect(key.textContent).toBe("Lowest fifthHighest fifth");
+    expect(key.querySelectorAll(".outlook-ramp-swatches > span")).toHaveLength(5);
+    expect(within(growth).getByTestId("outlook-decile-growth-withheld").textContent).toBe("Withheld: the 2nd fifth in 2025-26.");
+    // The choice, fifths first, sits in the card's options
+    expect(within(growth).getByRole("button", { name: "Options: Fifths · After housing costs" })).toBeTruthy();
+    const spec = downloadOf("outlook-quintile-growth");
+    expect(spec.exportOptions.legendItems.map((item) => item.label)).toEqual(["1 Lowest fifth", "2", "3", "4", "5 Highest fifth"]);
+    const csv = spec.csv().split("\r\n");
+    expect(csv).toContain("Financial year,Income quintile,Real change");
+    expect(csv).toContain("2025-26,2,withheld");
+    // The table has a column per fifth; the words quintile and decile are only in About this chart
+    fireEvent.click(within(growth).getByRole("radio", { name: "Show as table" }));
+    const headers = within(within(growth).getByTestId("outlook-decile-table")).getAllByRole("columnheader").map((th) => th.textContent);
+    expect(headers).toEqual(["Financial year", "Income fifth 1", "Income fifth 2", "Income fifth 3", "Income fifth 4", "Income fifth 5"]);
+    expect(growth.textContent).toContain("Real change on the year before, by income fifth: 1 is the lowest fifth, 5 the highest.");
+  });
+
+  it("lists each fifth's figure for the hovered year, the withheld in words", () => {
+    tooltip.year = 0;
+    render(<LivingCards doc={WITH_FIFTHS} />);
+    const tip = screen.getByTestId("outlook-decile-growth").querySelector(".recharts-wrapper .chart-tooltip");
+    expect([...tip.querySelectorAll(".chart-tooltip-row")].map((row) => row.textContent)).toEqual([
+      "1st fifth (lowest)−0.3%",
+      "2nd fifthwithheld",
+      "3rd fifth+0.8%",
+      "4th fifth+0.8%",
+      "5th fifth (highest)+0.8%",
+    ]);
+  });
+
+  it("switches to tenths when chosen, and keeps the choice in the address for its twin", () => {
+    render(<LivingCards doc={WITH_FIFTHS} />);
+    const growth = screen.getByTestId("outlook-decile-growth");
+    fireEvent.click(within(growth).getByRole("button", { name: /^Options:/ }));
+    expect(within(screen.getByRole("dialog")).getAllByRole("radio").map((radio) => radio.textContent).slice(0, 2)).toEqual(["Fifths", "Tenths"]);
+    fireEvent.click(screen.getByRole("radio", { name: "Tenths" }));
+    expect(new URLSearchParams(window.location.search).get(GROUPING_PARAM)).toBe("tenths");
+    expect(growth.querySelectorAll("path.recharts-rectangle")).toHaveLength(19);
+    expect(within(growth).getByTestId("outlook-ramp-key").textContent).toBe("Lowest tenthHighest tenth");
+    expect(growth.querySelector(".chart-description").textContent).toContain("rises in 6 of the 9 tenths shown");
+    // Back to fifths (the options are still open): the default leaves the address
+    fireEvent.click(screen.getByRole("radio", { name: "Fifths" }));
+    expect(new URLSearchParams(window.location.search).has(GROUPING_PARAM)).toBe(false);
+    expect(growth.querySelectorAll("path.recharts-rectangle")).toHaveLength(9);
+  });
+
+  it("opens on tenths from an address that asks for them, and ignores the address where the file has no fifths", () => {
+    window.history.replaceState(null, "", `/?${GROUPING_PARAM}=tenths`);
+    render(<LivingCards doc={WITH_FIFTHS} />);
+    expect(screen.getByTestId("outlook-decile-growth").querySelectorAll("path.recharts-rectangle")).toHaveLength(19);
+    cleanup();
+    // A file with an empty table of fifths: tenths, and no choice
+    window.history.replaceState(null, "", "/");
+    render(<LivingCards doc={{ ...DOC, income_growth_by_quintile: [] }} />);
+    const growth = screen.getByTestId("outlook-decile-growth");
+    expect(growth.querySelectorAll("path.recharts-rectangle")).toHaveLength(19);
+    fireEvent.click(within(growth).getByRole("button", { name: /^Options:/ }));
+    expect(screen.queryByRole("radio", { name: "Fifths" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "Tenths" })).toBeNull();
+  });
+
+  it("words the State Pension age note for fifths without naming a tenth", () => {
+    const doc = docTo(2024, 2028);
+    render(<LivingCards doc={{ ...doc, income_growth_by_quintile: fifthCells([2025, 2026, 2027, 2028]) }} />);
+    const note = screen.getByTestId("outlook-decile-growth-pension-age").textContent;
+    expect(note).toBe("From 2028-29 the State Pension age is 67 for everyone in the model, which overstates the fall in the lowest incomes (see Caveats).");
   });
 
   it("says growth is not available where the file has none, with nothing to download", () => {
