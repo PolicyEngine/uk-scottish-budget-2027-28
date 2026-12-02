@@ -7,8 +7,11 @@ import HouseholdScatterChart, { DOT_COLOURS } from "./HouseholdScatterChart";
 import {
   LEFT_OUT_NOTE,
   LEFT_OUT_TABLE_NOTE,
+  SCATTER_DOTS,
+  aboutHouseholds,
   changeBandLabel,
   changeBands,
+  dotsSentence,
   householdsText,
   incomeBandLabel,
   isNoChange,
@@ -26,41 +29,44 @@ import "../finances/OfficialCostingsCard.css";
 import "./scatter.css";
 
 const PLOT_HEIGHT = 400;
-const LEAD = "Each dot is a group of households with similar incomes and changes.";
+// With nothing drawn (not available, pending, a notice): what the card is
+const LEAD = "How household net incomes change, by income under current law.";
+// The colours of an image download's key. On the page the key is in the
+// card's sentence (DotsLine), as on the Autumn Budget dashboard
 const KEY = [
   { kind: "gain", label: "Gain" },
   { kind: "loss", label: "Loss" },
   { kind: "none", label: "No change" },
 ];
-const SIZE_KEY = "A bigger dot is more households";
 
 /** What "no change" covers, from the no-change band's own edges. */
 function noChangeMeaning(bins) {
   const band = bins ? changeBands(bins).find(isNoChange) : null;
   if (!band) return null;
   return band.upper === -band.lower
-    ? `No change is a change of under ${pounds(band.upper)} a year either way.`
-    : `No change is a fall of under ${pounds(band.lower)} or a rise of under ${pounds(band.upper)} a year.`;
+    ? `No change, a change of under ${pounds(band.upper)} a year either way, is an unfilled ring on £0.`
+    : `No change, a fall of under ${pounds(band.lower)} or a rise of under ${pounds(band.upper)} a year, is an unfilled ring on £0.`;
 }
 
 /** The card's "About this chart", with the bands' sizes read from the file. */
 export function scatterInfo(bins) {
   return {
     shows:
-      "Households in Scotland, grouped by their net income under current law and by how much it changes, for one policy on its own or for every policy together. Each dot is one group; a bigger dot is more households.",
+      "Households in Scotland by their net income under current law and by how much it changes, for one policy on its own or for every policy together. Every dot stands for about the same number of households.",
     how: [
       bins
         ? `Households are put in bands of net income under current law, each ${pounds(bins.incomeWidth)} wide, with one open-ended band from ${pounds(bins.incomeMax)}, and in bands of change in net income.`
         : "Households are put in bands of net income under current law and in bands of change in net income.",
-      "The change bands are not all as wide, so each has one row of the same height: the labels between the rows are the bands' edges, in £ a year. An open-ended band has its own row or column past the last edge.",
-      "A dot's area is in proportion to the number of households its group stands for, rounded to the nearest 100. The smallest dots are drawn a little larger than that, so they can be seen.",
+      `The chart shares about ${SCATTER_DOTS} dots among these groups by their number of households, so each dot stands for about the same number. A dot sits within its group's two bands. Its exact place there has no meaning, and a dot is never one household.`,
+      "Right of the £0 line households gain, and left of it they lose. A dot beyond the end of the axis, or in an open-ended band of change, is an arrow at its edge.",
+      "The change axis is the same in every year. The dots are drawn afresh for each year, so a dot does not stand for the same households from one year to the next.",
       "One policy shows its own run against current law; all the policies show one run of them together. The groups do not add up across policies, so there is no chart for some of the policies but not all.",
       noChangeMeaning(bins),
     ],
     definitions: [{ ref: "netIncome" }, { ref: "ownRuns" }, { ref: "surveyHouseholds" }],
     caveats: [
       `${LEFT_OUT_NOTE}. The shares in the sentence above the chart are of the households shown.`,
-      "A place on the chart with no dot is not a group with no households: its group may be one of those left out.",
+      "A group much smaller than one dot may have no dot, so a place on the chart with no dot is not a place with no households. The table view lists every group shown.",
     ],
     method: { anchor: "disclosure", label: "Disclosure" },
   };
@@ -73,17 +79,23 @@ const NOTICES = {
     `There are no groups of households to show for ${result.run === "package" ? "all the policies together" : "this policy"} in ${yearLabel}.`,
 };
 
-function ScatterKey() {
+/** "gain" or "lose" in the card's sentence, with its dot before it: the chart's key. */
+function KeyWord({ kind, children }) {
   return (
-    <ul className="scatter-key" aria-label="Key" data-testid="scatter-key">
-      {KEY.map((item) => (
-        <li key={item.kind}>
-          <span className="scatter-key-dot" style={{ background: DOT_COLOURS[item.kind] }} aria-hidden="true" />
-          {item.label}
-        </li>
-      ))}
-      <li className="scatter-key-size">{SIZE_KEY}</li>
-    </ul>
+    <span className="scatter-key-word">
+      <span className="scatter-key-dot" style={{ background: DOT_COLOURS[kind] }} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+/** The one line on how to read the dots (scatterData.dotsSentence), carrying the key. */
+function DotsLine({ perDot }) {
+  return (
+    <span data-testid="scatter-dots-line">
+      Each dot is about {householdsText(aboutHouseholds(perDot))} households: right of the line they{" "}
+      <KeyWord kind="gain">gain</KeyWord>, left they <KeyWord kind="loss">lose</KeyWord>.
+    </span>
   );
 }
 
@@ -115,10 +127,12 @@ function ScatterTable({ cells, bins }) {
 }
 
 /**
- * Household income impacts, as on the Autumn Budget 2026 dashboard
+ * Household income impacts, drawn as on the Autumn Budget 2026 dashboard
  * (HouseholdScatter.jsx there), from results.json's household_scatter:
  * groups of households by their net income under current law and the
- * change in it, one dot each. The band's selection picks the rows: one
+ * change in it, as a cloud of equal dots, each standing for about the same
+ * number of households, with a table of every group as its other view.
+ * The band's selection picks the rows: one
  * policy its own, every scored policy the run of them all together, and
  * any other selection a short notice, as the groups do not add up across
  * policies. A group resting on too few survey households is not in the
@@ -147,9 +161,15 @@ export default function HouseholdScatterCard({ rows, bins, selected, year, onOpe
   const info = useMemo(() => scatterInfo(readBins(bins)), [bins]);
   const sentence = drawn ? scatterSentence(result.cells) : null;
   const onChart = view === "chart";
+  const dotsLine = drawn ? dotsSentence(result.perDot) : null;
 
   const description = (
     <>
+      {drawn && onChart && (
+        <>
+          <DotsLine perDot={result.perDot} />{" "}
+        </>
+      )}
       {sentence ?? LEAD}{" "}
       <a
         className="twin-link"
@@ -172,7 +192,7 @@ export default function HouseholdScatterCard({ rows, bins, selected, year, onOpe
           title,
           description: info.shows,
           legendItems: KEY.map((item) => ({ color: DOT_COLOURS[item.kind], label: item.label })),
-          notes: [`${SIZE_KEY}.`, `${LEFT_OUT_NOTE}.`],
+          notes: [dotsLine, `${LEFT_OUT_NOTE}.`],
           logo: CHART_LOGO,
           svgSelector: "svg.scatter-svg",
           // No legend inside the SVG: the whole of it is the plot
@@ -198,7 +218,6 @@ export default function HouseholdScatterCard({ rows, bins, selected, year, onOpe
       }
       chartRef={chartRef}
       actions={drawn ? <ViewToggle value={view} onChange={setView} name="the household income impacts" /> : null}
-      legend={drawn && onChart ? <ScatterKey /> : null}
       logo={published}
       info={published ? { info } : null}
       className="scatter-card"
@@ -216,14 +235,13 @@ export default function HouseholdScatterCard({ rows, bins, selected, year, onOpe
         <>
           {onChart ? (
             <HouseholdScatterChart
-              cells={result.cells}
-              bands={result.bands}
+              dots={result.dots}
               bins={result.bins}
               axis={result.axis}
-              maxHouseholds={result.maxHouseholds}
+              changeAxis={result.changeAxis}
               yearLabel={year.label}
               tooltipKey={`${year.year}-${result.measureId}`}
-              summary={`${title}. ${sentence} ${LEFT_OUT_NOTE}. The table view lists every group shown.`}
+              summary={`${title}. ${dotsLine} ${sentence} ${LEFT_OUT_NOTE}. The table view lists every group shown.`}
             />
           ) : (
             <ScatterTable cells={result.cells} bins={result.bins} />

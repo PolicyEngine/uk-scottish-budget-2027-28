@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HouseholdScatterCard, { scatterInfo } from "./HouseholdScatterCard";
-import { LEFT_OUT_NOTE, readBins } from "./scatterData";
+import { LEFT_OUT_NOTE, dotsSentence, readBins } from "./scatterData";
 import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
 import { CHART_COLOURS } from "../../utils/chartTheme";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
@@ -51,8 +51,18 @@ function renderCard(options = {}) {
   return screen.getByTestId("scatter-card");
 }
 
-const dots = (card) => [...card.querySelectorAll("circle.scatter-dot")];
+// Every dot: the circles, and the arrows of dots past the end of the axis
+const dots = (card) => [...card.querySelectorAll(".scatter-dot")];
+const circles = (card) => [...card.querySelectorAll("circle.scatter-dot")];
 const downloadButton = (card) => card.querySelector(".chart-download-button");
+// How many dots stand in each of the table's cells ("year:income band:change band")
+const dotsByCell = (card) => {
+  const counts = {};
+  for (const dot of dots(card)) counts[dot.getAttribute("data-cell")] = (counts[dot.getAttribute("data-cell")] ?? 0) + 1;
+  return counts;
+};
+const zeroLine = (card) => Number(card.querySelector("line.scatter-zero-line").getAttribute("x1"));
+const tickLabels = (card, axis) => [...card.querySelectorAll(`.scatter-${axis}-tick text`)].map((tick) => tick.textContent);
 
 describe("Household income impacts: its states", () => {
   it("is not available for a file without the table", () => {
@@ -100,88 +110,95 @@ describe("Household income impacts: its states", () => {
 });
 
 describe("Household income impacts: the chart", () => {
-  it("draws one dot per group of one policy, coloured as a gain, a loss or no change", () => {
+  it("draws about 500 equal dots for one policy, a gain and a loss in their colours and no change as a ring", () => {
     const card = renderCard();
-    const drawn = dots(card);
-    expect(drawn).toHaveLength(4);
-    const fills = Object.fromEntries(drawn.map((dot) => [dot.getAttribute("data-kind"), dot.getAttribute("fill")]));
-    expect(fills).toEqual({ gain: CHART_COLOURS.gain, loss: CHART_COLOURS.loss, none: CHART_COLOURS.noChange });
+    expect(dots(card)).toHaveLength(500);
+    // 5,800 households shown: each dot the same share of them, each cell its share of the dots
+    expect(dotsByCell(card)).toEqual({ "2027:0:3": 345, "2027:10000:4": 86, "2027:20000:2": 52, "2027:50000:6": 17 });
+    expect(new Set(circles(card).map((dot) => dot.getAttribute("r"))).size).toBe(1);
+    expect(new Set(dots(card).map((dot) => dot.getAttribute("opacity"))).size).toBe(1);
+    for (const dot of circles(card)) {
+      const kind = dot.getAttribute("data-kind");
+      if (kind === "none") {
+        expect(dot.getAttribute("fill")).toBe("none");
+        expect(dot.getAttribute("stroke")).toBe(CHART_COLOURS.noChange);
+      } else {
+        expect(dot.getAttribute("fill")).toBe(kind === "gain" ? CHART_COLOURS.gain : CHART_COLOURS.loss);
+      }
+    }
+    // 5,800 synthetic households over 500 dots: the line the data helper writes, with the key in it
+    expect(within(card).getByTestId("scatter-dots-line").textContent).toBe(
+      "Each dot is about 10 households: right of the line they gain, left they lose.",
+    );
+    expect(within(card).getByTestId("scatter-dots-line").textContent).toBe(dotsSentence(5800 / 500));
     expect(card.textContent).toContain("Of the households shown, 21% gain, 10% lose and 69% see no change.");
+    expect(card.textContent).toContain("See example households");
     expect(downloadButton(card).disabled).toBe(false);
   });
 
   it("draws the run of every policy together when all the scored policies are selected", () => {
     const card = renderCard({ selected: [A, B, C] });
-    expect(dots(card).map((dot) => Number(dot.getAttribute("data-households")))).toEqual([3800, 1500]);
+    expect(dots(card)).toHaveLength(500);
+    expect(dotsByCell(card)).toEqual({ "2027:0:3": 358, "2027:10000:4": 142 });
     expect(card.textContent).toContain("Of the households shown, 28% gain and 72% see no change.");
   });
 
   it("never draws a dot for a group the table leaves out, and says so beside the chart and in its caveats", () => {
     const card = renderCard();
-    // 5 income bands by 5 rows of change bands, and only the table's 4 groups
-    expect(card.querySelectorAll("circle.scatter-dot, circle.scatter-dot-hit")).toHaveLength(8);
-    expect(dots(card).every((dot) => Number(dot.getAttribute("data-households")) > 0)).toBe(true);
+    // 5 income bands by 7 change bands, and dots only in the table's 4 groups
+    expect(Object.keys(dotsByCell(card))).toHaveLength(4);
     expect(within(card).getByTestId("scatter-left-out-note").textContent).toBe(`${LEFT_OUT_NOTE} (disclosure).`);
     expect(scatterInfo(readBins(BINS)).caveats[0]).toContain(LEFT_OUT_NOTE);
     expect(card.querySelector("svg.scatter-svg").getAttribute("aria-label")).toContain(LEFT_OUT_NOTE);
   });
 
-  it("sizes a dot's area by its households", () => {
+  it("puts a gain right of the zero line, a loss left of it and no change on it, with income up the plot", () => {
     const card = renderCard();
-    const radius = (households) => Number(dots(card).find((dot) => dot.getAttribute("data-households") === String(households)).getAttribute("r"));
-    // 4,000 against 1,000 households: four times the area, twice the radius
-    expect(radius(4000) / radius(1000)).toBeCloseTo(2, 6);
+    const zero = zeroLine(card);
+    const at = (dot) => ({ x: Number(dot.getAttribute("cx")), y: Number(dot.getAttribute("cy")) });
+    for (const dot of circles(card)) {
+      const kind = dot.getAttribute("data-kind");
+      if (kind === "gain") expect(at(dot).x).toBeGreaterThan(zero);
+      else if (kind === "loss") expect(at(dot).x).toBeLessThan(zero);
+      else expect(at(dot).x).toBeCloseTo(zero, 6);
+    }
+    // £20,000 to £30,000 (the losses) sits above £0 to £10,000 (no change)
+    const heights = (kind) => circles(card).filter((dot) => dot.getAttribute("data-kind") === kind).map((dot) => at(dot).y);
+    expect(Math.max(...heights("loss"))).toBeLessThan(Math.min(...heights("none")));
+    // Fitted to the run's dots in both its years: losses to £100, gains to the bins' last edge
+    expect(tickLabels(card, "change")).toEqual(["−£250", "£0", "£250", "£500"]);
+    expect(tickLabels(card, "income")).toEqual(["0", "10", "20", "30", "40", "50+"]);
   });
 
-  it("puts each dot at the middle of its income band and in its change band's row, the zero row marked", () => {
+  it("draws a dot of an open-ended change band as an arrow at the end of the axis", () => {
     const card = renderCard();
-    const at = (households) => {
-      const dot = dots(card).find((d) => d.getAttribute("data-households") === String(households));
-      return { x: Number(dot.getAttribute("cx")), y: Number(dot.getAttribute("cy")) };
-    };
-    // Higher income to the right; a gain above the no-change row and a loss below it
-    expect(at(4000).x).toBeLessThan(at(1000).x);
-    expect(at(1000).x).toBeLessThan(at(600).x);
-    expect(at(600).x).toBeLessThan(at(200).x);
-    expect(at(1000).y).toBeLessThan(at(4000).y);
-    expect(at(600).y).toBeGreaterThan(at(4000).y);
-    // The no-change dot sits in the shaded row, which the axis marks £0
-    const zero = card.querySelector("rect.scatter-zero-row");
-    const [top, height] = [Number(zero.getAttribute("y")), Number(zero.getAttribute("height"))];
-    expect(at(4000).y).toBeCloseTo(top + height / 2, 6);
-    const labels = [...card.querySelectorAll("text.scatter-change-label")].map((label) => label.textContent);
-    expect(labels).toEqual(["−£100", "£100", "£500", "£0", "or more"]);
-    expect([...card.querySelectorAll(".scatter-income-tick text")].map((tick) => tick.textContent)).toEqual([
-      "£0",
-      "£10k",
-      "£20k",
-      "£30k",
-      "£40k",
-      "£50k+",
-    ]);
+    const arrows = [...card.querySelectorAll("path.scatter-dot")];
+    expect(arrows).toHaveLength(17);
+    expect(arrows.every((arrow) => arrow.getAttribute("data-cell") === "2027:50000:6" && arrow.getAttribute("data-capped") === "high")).toBe(true);
+    expect(arrows[0].getAttribute("fill")).toBe(CHART_COLOURS.gain);
   });
 
-  it("says a dot's two bands and its households in a tooltip", () => {
+  it("says a dot's group, its two bands and its households, in a tooltip", () => {
     const card = renderCard();
-    const hit = (households) =>
-      dots(card).find((dot) => dot.getAttribute("data-households") === String(households)).previousElementSibling;
-    fireEvent.mouseEnter(hit(600), { clientX: 10, clientY: 10 });
+    const dotOf = (cell) => dots(card).find((dot) => dot.getAttribute("data-cell") === cell);
+    fireEvent.mouseEnter(dotOf("2027:20000:2"), { clientX: 10, clientY: 10 });
     expect(document.querySelector(".scatter-tooltip").textContent).toBe(
       "2027-28About 600 households with income of £20,000 to £30,000 lose £1 to £100 a year.",
     );
-    fireEvent.mouseLeave(hit(600));
+    fireEvent.mouseLeave(dotOf("2027:20000:2"));
     expect(document.querySelector(".scatter-tooltip")).toBeNull();
-    // An open-ended band reads "or more", and says where its dot sits
-    fireEvent.mouseEnter(hit(200), { clientX: 10, clientY: 10 });
+    // An open-ended band reads "or more", and says why its dot is an arrow
+    fireEvent.mouseEnter(dotOf("2027:50000:6"), { clientX: 10, clientY: 10 });
     expect(document.querySelector(".scatter-tooltip").textContent).toContain(
       "About 200 households with income of £50,000 or more gain £500 or more a year.",
     );
-    expect(document.querySelector(".scatter-tooltip").textContent).toContain("An open-ended band");
+    expect(document.querySelector(".scatter-tooltip").textContent).toContain("beyond the axis");
   });
 
-  it("lists the same groups as a table, with the note in the table's words", () => {
+  it("lists every group as a table, with the note in the table's words", () => {
     const card = renderCard();
-    expect(within(card).getByTestId("scatter-key").textContent).toBe("GainLossNo changeA bigger dot is more households");
+    // The key is in the sentence: a dot before "gain" and before "lose"
+    expect(within(card).getByTestId("scatter-dots-line").querySelectorAll(".scatter-key-dot")).toHaveLength(2);
     fireEvent.click(within(card).getByRole("radio", { name: "Show as table" }));
     const lines = [...within(card).getByTestId("scatter-table").querySelectorAll("tbody tr")].map((tr) =>
       [...tr.children].map((cell) => cell.textContent),
@@ -193,21 +210,22 @@ describe("Household income impacts: the chart", () => {
       ["£50,000 or more", "£500 or more", "200"],
     ]);
     expect(card.querySelector("svg.scatter-svg")).toBeNull();
-    expect(within(card).queryByTestId("scatter-key")).toBeNull();
+    // No dots, so no line about them; the sentence stays
+    expect(within(card).queryByTestId("scatter-dots-line")).toBeNull();
+    expect(card.textContent).toContain("Of the households shown, 21% gain, 10% lose and 69% see no change.");
     expect(within(card).getByTestId("scatter-left-out-note").textContent).toContain("so the table does not list every household");
   });
 
-  it("follows the year, whichever of the file's years it is", () => {
+  it("follows the year, whichever of the file's years it is, on the run's one change axis", () => {
     const card = renderCard({ year: { year: 2031, label: "2031-32" } });
     expect(card.textContent).toContain("Household income impacts, 2031-32");
-    expect(dots(card).map((dot) => Number(dot.getAttribute("data-households")))).toEqual([4000, 900]);
-    // The rows of the change axis are the run's, the same in every year
+    expect(dotsByCell(card)).toEqual({ "2031:0:3": 408, "2031:10000:5": 92 });
+    const later = tickLabels(card, "change");
     cleanup();
-    const first = renderCard();
-    expect([...first.querySelectorAll("text.scatter-change-label")].map((label) => label.textContent)).toContain("or more");
+    expect(tickLabels(renderCard(), "change")).toEqual(later);
   });
 
-  it("fits a phone: a narrower plot with fewer income labels and every dot inside it", () => {
+  it("fits a phone: a narrower plot with every dot inside it", () => {
     const media = (query) => ({ matches: query === "(max-width: 768px)", media: query, addEventListener() {}, removeEventListener() {} });
     const spy = vi.spyOn(window, "matchMedia").mockImplementation(media);
     try {
@@ -215,15 +233,19 @@ describe("Household income impacts: the chart", () => {
       const svg = card.querySelector("svg.scatter-svg");
       const width = Number(svg.getAttribute("width"));
       expect(width).toBeLessThanOrEqual(343);
-      expect(dots(card)).toHaveLength(4);
-      for (const dot of dots(card)) {
+      expect(dots(card)).toHaveLength(500);
+      for (const dot of circles(card)) {
         const [cx, r] = [Number(dot.getAttribute("cx")), Number(dot.getAttribute("r"))];
         expect(cx - r).toBeGreaterThan(0);
         expect(cx + r).toBeLessThan(width);
       }
-      const ticks = [...card.querySelectorAll(".scatter-income-tick text")].map((tick) => tick.textContent);
-      expect(ticks.length).toBeLessThan(6);
-      expect(ticks).toContain("£50k+");
+      for (const arrow of card.querySelectorAll("path.scatter-dot")) {
+        const xs = [...arrow.getAttribute("d").matchAll(/[ML](-?[\d.]+),/g)].map((match) => Number(match[1]));
+        expect(Math.min(...xs)).toBeGreaterThan(0);
+        expect(Math.max(...xs)).toBeLessThan(width);
+      }
+      // The change labels that fit, £0 and both ends among them
+      expect(tickLabels(card, "change")).toEqual(expect.arrayContaining(["−£250", "£0", "£500"]));
     } finally {
       spy.mockRestore();
     }
@@ -234,7 +256,9 @@ describe("Household income impacts: about this chart", () => {
   it("reads the bands' sizes and what no change covers from the file", () => {
     const info = scatterInfo(readBins(BINS));
     expect(info.how[0]).toContain("each £10,000 wide, with one open-ended band from £50,000");
-    expect(info.how).toContain("No change is a change of under £1 a year either way.");
+    expect(info.how).toContain("No change, a change of under £1 a year either way, is an unfilled ring on £0.");
     expect(info.caveats).toHaveLength(2);
+    // A dot is not followed from year to year, and the card never says it is
+    expect(info.how.join(" ")).toContain("a dot does not stand for the same households from one year to the next");
   });
 });
