@@ -9,6 +9,10 @@ import pytest
 
 from scottish_budget.reconcile import ReconcileError, read_official
 
+# The rows name measures of the frozen template registry (conftest.template):
+# G1 may delete the live ones.
+pytestmark = pytest.mark.usefixtures("template")
+
 COLUMNS = [
     "measure_id",
     "year",

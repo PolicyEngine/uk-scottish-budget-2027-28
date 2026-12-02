@@ -584,7 +584,7 @@ def test_combine_reads_the_costings_file_it_is_given(day, tmp_path):
         }
 
 
-def test_the_costings_carry_the_figure_after_behaviour(tmp_path):
+def test_the_costings_carry_the_figure_after_behaviour(tmp_path, template):
     """The static figure is the one compared; the figure after behaviour
     rides beside it, None where the file has none or no such column.
     Synthetic figures, not published costings."""
