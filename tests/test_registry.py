@@ -136,11 +136,13 @@ def test_starter_basic_central_case_encoding(template):
     assert changes[f"{scale}[2].threshold"]["2027"] == 30_559 - 12_570
 
 
-def test_main_publishes_without_a_sign_off_step():
-    """The sign-off switch is off (2 December 2026): a measure that is not a
-    placeholder or a baseline row needs no ``publish=True``."""
+@pytest.mark.parametrize("required", [True, False])
+def test_the_sign_off_switch_is_one_setting(monkeypatch, required):
+    """On, a measure needs ``publish=True``; off (2 December 2026), none
+    does. Turning it on again needs no other change."""
     from scottish_budget import sign_off
     from scottish_budget.reforms import signed_off
 
-    assert sign_off.REQUIRED is False
-    assert all(signed_off(m) for m in MEASURES)
+    monkeypatch.setattr(sign_off, "REQUIRED", required)
+    for m in MEASURES:
+        assert signed_off(m) == (m.publish or not required), m.id
