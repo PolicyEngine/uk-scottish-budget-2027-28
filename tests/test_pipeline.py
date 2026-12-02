@@ -546,6 +546,20 @@ def test_validation_floors_the_new_tables(template):
             validate_results(
                 {**results, table: [{**row, "measure_id": "nobody"}]}
             )
+    # The income distribution has no measure: it is the package's two sides
+    percentile = {
+        "year": 2027,
+        "side": "reform",
+        "percentile": 50,
+        "value": 38_210,
+        "survey_households": "10–29",
+    }
+    validate_results({**results, "income_distribution": [percentile]})
+    for bad in ({"survey_households": None}, {"n_survey_households": 12}):
+        with pytest.raises(PublicationError, match="survey-household"):
+            validate_results(
+                {**results, "income_distribution": [{**percentile, **bad}]}
+            )
     with pytest.raises(PublicationError, match="left out of the table"):
         validate_results(
             {

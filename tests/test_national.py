@@ -678,3 +678,87 @@ def test_the_scatter_counts_households_by_income_and_change_band():
         (c["change_band"], c["change_band_upper"])
         for c in distribution_tables("m", base, pound)["household_scatter"]
     } == {(-1, 1)}
+
+
+def _incomes(n, change=None):
+    """``n`` rows in Scotland, two to a survey household, with equivalised
+    incomes £100 apart (£50 apart within a survey household's two rows), and
+    ``change`` added to the rows given."""
+    row = np.arange(n)
+    income = 10_000 + 50.0 * row
+    after = income.copy()
+    for rows, amount in (change or {}).items():
+        after[list(rows)] += amount
+    frame = {
+        "in_scotland": np.ones(n, dtype=bool),
+        "survey_household": row // 2,
+        "household_weight": np.full(n, 100.0),
+        "household_count_people": np.full(n, 2.0),
+    }
+    return (
+        {**frame, "equiv_comparable_net_income": income},
+        {**frame, "equiv_comparable_net_income": after},
+    )
+
+
+def _distribution(n, change=None):
+    from scottish_budget.national import income_distribution
+
+    before, after = _incomes(n, change)
+    return income_distribution(
+        {y: before for y in POLICY_YEARS}, {y: after for y in POLICY_YEARS}
+    )
+
+
+def test_a_percentile_is_the_mean_income_of_its_band():
+    """Each percentile from the 1st to the 99th, on both sides of each year:
+    the mean of the people around it, to the nearest £10, with a band of
+    survey households, never one household's income or a count."""
+    rows = _distribution(3_000)
+    assert len(rows) == 99 * 2 * len(POLICY_YEARS)
+    assert {r["side"] for r in rows} == {"baseline", "reform"}
+    assert {tuple(sorted(r)) for r in rows} == {
+        ("percentile", "side", "survey_households", "value", "year")
+    }
+    # 30 rows to a percentile, 15 survey households; the median is £84,975
+    assert {r["survey_households"] for r in rows} == {"10–29"}
+    median = [r["value"] for r in rows if r["percentile"] == 50]
+    assert all(abs(value - 84_975) <= 25 for value in median)
+    assert all(r["value"] % 10 == 0 for r in rows)
+    values = [
+        r["value"]
+        for r in rows
+        if r["side"] == "baseline" and r["year"] == POLICY_YEARS[0]
+    ]
+    assert values == sorted(values)
+
+
+def test_a_percentile_on_under_ten_survey_households_is_left_out():
+    # Ten rows to a percentile, five survey households
+    assert _distribution(1_000) == []
+
+
+def test_a_percentile_one_or_two_survey_households_move_shows_one_side():
+    """Where one or two survey households' incomes change in a band, its
+    mean with the measures less its mean under current law would be theirs:
+    the band with the measures is left out. Three change: both are shown."""
+    # Rows 1500 to 1529 are around the 50th percentile (30 rows each)
+    first = 1_500
+    for households, shown in ((1, False), (2, False), (3, True)):
+        moved = {tuple(range(first, first + 2 * households)): 20.0}
+        rows = _distribution(3_000, moved)
+        sides = {
+            r["side"]
+            for r in rows
+            if r["percentile"] == 50 and r["year"] == POLICY_YEARS[0]
+        }
+        assert "baseline" in sides
+        assert ("reform" in sides) is shown, households
+        # Every other percentile keeps both sides
+        assert (
+            sum(
+                r["side"] == "reform" and r["year"] == POLICY_YEARS[0]
+                for r in rows
+            )
+            == 98 + shown
+        )

@@ -17737,5 +17737,6 @@
   "age_impact": [],
   "gini_change": [],
   "growth_effect": [],
-  "household_scatter": []
+  "household_scatter": [],
+  "income_distribution": []
 }

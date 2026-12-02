@@ -89,6 +89,32 @@ HBAI_INCOME = {
     "bhc": "equiv_hbai_household_net_income",
     "ahc": "equiv_hbai_household_net_income_ahc",
 }
+# Where a household sits among people in Scotland: the mean equivalised
+# income of the people in each percentile's band (one percentile wide, around
+# it), as the Autumn Budget dashboard's distribution_points. Never one
+# household's income; a band on fewer survey households than
+# DISTRIBUTION_MIN_HOUSEHOLDS (CD171's advice for a frequency table, above its
+# floor of 3) is left out.
+DISTRIBUTION_PERCENTILES = tuple(range(1, 100))
+DISTRIBUTION_BAND = 1.0
+DISTRIBUTION_MIN_HOUSEHOLDS = 10
+DISTRIBUTION_ROUND = 10
+# What the survey data's household net income holds and a hand-built
+# household's never does: public spending in kind, and the business rates and
+# stamp duty the model attributes to households. Taken out, so a household of
+# the calculator can be placed on the distribution.
+NOT_IN_CALCULATOR_BENEFITS = (
+    "nhs_spending",
+    "dfe_education_spending",
+    "dft_subsidy_spending",
+)
+NOT_IN_CALCULATOR_TAXES = (
+    "business_rates",
+    "corporate_sdlt",
+    "expected_sdlt",
+    "expected_ltt",
+    "expected_lbtt",
+)
 # The household scatter's cells: £10,000 bands of net income under current
 # law (the last one open, from £100,000) by bands of change in net income.
 # The band from -£1 to £1 is "no change", as CHANGE_THRESHOLD_GBP.
@@ -122,8 +148,29 @@ SCATTER_BINS = {
 }
 
 
-def _read(sim, years) -> dict:
-    """The arrays a measure's results need, per year, for Scotland."""
+def comparable_net_income(sim, year: int) -> np.ndarray:
+    """Each household's net income as the household calculator counts it:
+    without public spending in kind and without the business rates and stamp
+    duty the model attributes to households."""
+
+    def household(name):
+        return np.asarray(
+            sim.calculate(name, year, map_to="household").values, dtype=float
+        )
+
+    income = household("household_net_income")
+    for name in NOT_IN_CALCULATOR_BENEFITS:
+        income = income - household(name)
+    for name in NOT_IN_CALCULATOR_TAXES:
+        income = income + household(name)
+    return income
+
+
+def _read(sim, years, distribution=False) -> dict:
+    """The arrays a measure's results need, per year, for Scotland; with
+    ``distribution``, also each household's income as the calculator counts
+    it, adjusted for its size and make-up (the package run's, for where a
+    household sits)."""
     out = {}
     for year in years:
         country = sim.calculate("country", year, map_to="household").values
@@ -169,6 +216,15 @@ def _read(sim, years) -> dict:
             frame[f"equiv_hbai_{basis}"] = sim.calculate(
                 name, year, map_to="person"
             ).values
+        if distribution:
+            frame["equiv_comparable_net_income"] = comparable_net_income(
+                sim, year
+            ) / np.asarray(
+                sim.calculate(
+                    "household_equivalisation_bhc", year, map_to="household"
+                ).values,
+                dtype=float,
+            )
         out[year] = frame
     return out
 
@@ -680,6 +736,83 @@ def distribution_tables(measure_id: str, base: dict, reform: dict) -> dict:
     }
 
 
+def percentile_bands(income, people) -> np.ndarray:
+    """Each household's percentile in a person-weighted income distribution
+    (the whole percentile its middle person is nearest to, 0 to 100).
+    ``people`` is each household's weight times its size; a household with
+    none is in no band (-1)."""
+    income = np.asarray(income, dtype=float)
+    people = np.asarray(people, dtype=float)
+    bands = np.full(len(income), -1)
+    keep = np.flatnonzero(people > 0)
+    if not len(keep):
+        return bands
+    order = keep[np.argsort(income[keep], kind="stable")]
+    upper = np.cumsum(people[order]) / people[order].sum() * 100
+    middle = upper - people[order] / people[order].sum() * 100 / 2
+    bands[order] = np.floor(middle / DISTRIBUTION_BAND + 0.5).astype(int)
+    return bands
+
+
+def income_distribution(base: dict, reform: dict) -> list:
+    """Percentiles of equivalised household net income among people in
+    Scotland, for each policy year: ``baseline`` ranks everyone's income
+    under current law, ``reform`` everyone's with every measure. A
+    percentile's income is the person-weighted mean of the households in its
+    band (``percentile_bands``), to the nearest £10, so it is never one
+    household's own. A band on fewer survey households than
+    ``DISTRIBUTION_MIN_HOUSEHOLDS`` is left out; so is a ``reform`` band
+    where the income of one or two survey households changes, as its gap to
+    the ``baseline`` band would rest on them. The page places a household on
+    the two curves."""
+    rows = []
+    for year in POLICY_YEARS:
+        scot = base[year]["in_scotland"]
+        source = np.asarray(base[year]["survey_household"])[scot]
+        people = (
+            np.asarray(base[year]["household_weight"], dtype=float)
+            * np.asarray(base[year]["household_count_people"], dtype=float)
+        )[scot]
+        incomes = {
+            side: np.asarray(
+                frame[year]["equiv_comparable_net_income"], dtype=float
+            )[scot]
+            for side, frame in (("baseline", base), ("reform", reform))
+        }
+        bands = {
+            side: percentile_bands(income, people)
+            for side, income in incomes.items()
+        }
+        change = incomes["reform"] - incomes["baseline"]
+        for side, income in incomes.items():
+            for percentile in DISTRIBUTION_PERCENTILES:
+                band = bands[side] == percentile
+                households = len(np.unique(source[band]))
+                if households < DISTRIBUTION_MIN_HOUSEHOLDS:
+                    continue
+                either = band | (bands["baseline"] == percentile)
+                movers = len(
+                    cell_movers(source[either], people[either], change[either])
+                )
+                if side == "reform" and 0 < movers < DISCLOSURE_FLOOR:
+                    continue
+                weight = people[band]
+                mean = float((income[band] * weight).sum() / weight.sum())
+                rows.append(
+                    {
+                        "year": year,
+                        "side": side,
+                        "percentile": percentile,
+                        "value": int(
+                            round(mean / DISTRIBUTION_ROUND)
+                            * DISTRIBUTION_ROUND
+                        ),
+                        "survey_households": support_band(households),
+                    }
+                )
+    return rows
+
+
 def run_measure(measure, dataset_path=None) -> dict:
     """One measure against its baseline (custom if the measure has one)."""
     reform = measure.reform
@@ -797,8 +930,9 @@ def _rest_of_uk_schedule(sim):
 def run_package(measures, dataset_path=None) -> dict:
     """Every scored measure together, against current law: the figures
     that do not add up across measures (winners and losers, poverty,
-    council tax bands, Scotland against the rest of the UK). Three
-    simulations, built and released one at a time."""
+    council tax bands, Scotland against the rest of the UK), and the income
+    distribution a household is placed on. Three simulations, built and
+    released one at a time."""
     from policyengine_uk.utils.scenario import Scenario
 
     scenario = None
@@ -807,11 +941,11 @@ def run_package(measures, dataset_path=None) -> dict:
         scenario = part if scenario is None else scenario + part
     sim = build_microsimulation(dataset_path, None)
     provenance = simulation_provenance(sim)
-    base = _read(sim, POLICY_YEARS)
+    base = _read(sim, POLICY_YEARS, distribution=True)
     del sim
     gc.collect()
     sim = build_microsimulation(dataset_path, scenario)
-    changed = _read(sim, POLICY_YEARS)
+    changed = _read(sim, POLICY_YEARS, distribution=True)
     del sim
     gc.collect()
     sim = build_microsimulation(
@@ -824,6 +958,7 @@ def run_package(measures, dataset_path=None) -> dict:
     out.update(distribution_tables(PACKAGE_ID, base, changed))
     out["council_tax_bands"] = by_council_tax_band(PACKAGE_ID, base, changed)
     out["scotland_vs_rest_of_uk"] = scotland_vs_rest_of_uk(base, changed, twin)
+    out["income_distribution"] = income_distribution(base, changed)
     out["measures"] = [m.id for m in measures]
     out["provenance"] = provenance
     return out

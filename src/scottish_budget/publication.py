@@ -71,6 +71,7 @@ FLOORED_TABLES = (
     "council_impact",
     "age_impact",
     "growth_effect",
+    "income_distribution",
 )
 # Scotland-wide figures whose value key is ``value`` (the Gini's change).
 HEADLINE_VALUE_TABLES = ("gini_change",)

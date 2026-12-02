@@ -342,6 +342,7 @@ def placeholder_results() -> dict:
         "gini_change": [],
         "growth_effect": [],
         "household_scatter": [],
+        "income_distribution": [],
     }
     validate_results(results)
     return results
@@ -1003,7 +1004,7 @@ def combine(
     # The package run covers every measure the file would score, including
     # those whose own run has not finished at a partial G2.
     packaged = scored + not_yet_run
-    bands, versus = [], []
+    bands, versus, distribution = [], [], []
     if package is not None:
         if sorted(package.get("measures", [])) != sorted(
             m.id for m in packaged
@@ -1020,6 +1021,7 @@ def combine(
         poverty = poverty_table(scored, partials, _public(package["poverty"]))
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
+        distribution = _public(package.get("income_distribution", []))
         ginis += _public(package.get("gini_change", []))
         growth += _public(package.get("growth_effect", []))
         scatter += _public(package.get("household_scatter", []))
@@ -1091,6 +1093,7 @@ def combine(
         "gini_change": ginis,
         "growth_effect": growth,
         "household_scatter": scatter,
+        "income_distribution": distribution,
     }
     validate_results(results)
     receipt = {
