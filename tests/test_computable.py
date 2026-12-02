@@ -13,7 +13,8 @@ import numpy as np
 import pytest
 from template_registry import TEMPLATE
 
-from scottish_budget import national, pipeline, reforms
+from scottish_budget import national, pipeline, reforms, sign_off
+from scottish_budget.calculator import calculator_measures
 from scottish_budget.models import Reform
 from scottish_budget.national import summarise
 from scottish_budget.reforms import Measure
@@ -157,6 +158,63 @@ def test_a_blocking_data_limit_keeps_a_measure_out_of_every_run(
     assert (
         row["status"] == "not-computable" and row["budgetary_impact"] is None
     )
+
+
+HELD = "Our estimate is still being checked."
+
+
+@pytest.fixture
+def held(monkeypatch):
+    """The SCP rise held out of the file, with the sign-off switch off."""
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    _registry(
+        monkeypatch,
+        _real(scp_increase={"held": HELD}, starter_basic_thresholds={}),
+    )
+    return reforms.measure("scp_increase")
+
+
+def test_a_held_measure_is_left_out_of_every_run(held, tmp_path):
+    kept = ["starter_basic_thresholds"]
+    assert [m.id for m in reforms.computable()] == kept
+    assert [m.id for m in reforms.publishable()] == kept
+    for provisional in (True, False):
+        package = pipeline.package_measures(provisional)
+        assert [m.id for m in package] == kept
+    assert [m.id for m in calculator_measures("published")] == kept
+    for run in (pipeline.run_one, pipeline.run_councils):
+        with pytest.raises(pipeline.CombineError, match="held out"):
+            run(held.id, out_dir=tmp_path)
+
+
+@pytest.mark.parametrize("has_run", [True, False])
+def test_a_held_measure_is_listed_with_its_reason_and_no_figure(
+    held, tmp_path, has_run
+):
+    """With a run from before it was held, or none: a ledger row, which the
+    page, the release check and the briefing list with its reason."""
+    _write_day(tmp_path, reforms.computable())
+    if has_run:
+        (tmp_path / f"{held.id}.json").write_text(
+            json.dumps(_partial(held.id, pipeline.partial_fingerprint(held)))
+        )
+    results, receipt = pipeline.combine(
+        out_dir=tmp_path, with_households=False
+    )
+    row = next(r for r in results["measures"] if r["id"] == held.id)
+    assert row["status"] == row["route"] == "ledger"
+    assert row["route_label"] == "Recorded, not modelled"
+    assert row["reason"] == HELD
+    assert row["budgetary_impact"] is None
+    assert receipt["measures_scored"] == ["starter_basic_thresholds"]
+    assert held.id not in receipt["placeholders_dropped"]
+
+
+def test_a_package_that_covers_a_held_measure_is_refused(held, tmp_path):
+    """The package run of G2 still has it: the final file needs another."""
+    _write_day(tmp_path, [reforms.measure("starter_basic_thresholds"), held])
+    with pytest.raises(pipeline.CombineError, match="other measures"):
+        pipeline.combine(out_dir=tmp_path, with_households=False)
 
 
 def test_a_run_that_changes_nobody_is_written_and_flagged(

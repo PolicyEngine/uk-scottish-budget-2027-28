@@ -3,7 +3,7 @@
  * to (SourceLink.jsx), as on the Autumn Budget 2026 dashboard
  * (utils/sources.js there). A source whose page does not exist yet has
  * `url: null` and is written as plain text until it does. Each link to be
- * checked before the go-ahead (docs/event-day-checklist.md).
+ * checked before release (docs/event-day-checklist.md).
  */
 export const SOURCES = {
   // The model, named in the intro

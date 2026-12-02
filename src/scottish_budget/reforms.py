@@ -5,9 +5,10 @@ every entry is a placeholder built from the probable reforms in
 docs/candidate-reforms.md. Each has ``placeholder=True`` and
 ``publish=False``, so nothing here reaches a public figure. On the day the
 integrator replaces the values with the statement's, sets
-``placeholder=False`` (G1), runs provisional figures (G2), and sets
-``publish=True`` only after G3 for that measure. Entries the statement does
-not contain are deleted.
+``placeholder=False`` (G1), runs provisional figures (G2) and the final
+file after reconciling (G3). ``publish`` matters only while the sign-off
+switch is on (``sign_off.REQUIRED``, off). Entries the statement does not
+contain are deleted.
 
 Only what the 3 December statement announces is a dropdown policy
 (María Juaristi, 1 December 2026). Decisions made before it, Scottish or
@@ -111,6 +112,10 @@ class Measure:
     """Shown in the household calculator."""
     placeholder: bool = True
     publish: bool = False
+    held: str = ""
+    """Why a measure we can run is left out of the file (public text), empty
+    for every other. It is then recorded in the ledger: never run, costed or
+    in the calculator."""
     internal_note: str = ""
     """For the integrator only: never written to results.json."""
     placeholder_sign: int = 0
@@ -735,18 +740,26 @@ def measure(measure_id: str) -> Measure:
         raise KeyError(f"No measure {measure_id!r}") from exc
 
 
+def signed_off(m: Measure) -> bool:
+    """Whether ``m`` may have figures in the final file as far as sign-off
+    goes: always with the switch off (``sign_off.REQUIRED``), otherwise
+    only with ``publish=True``."""
+    from scottish_budget import sign_off
+
+    return bool(m.publish) or not sign_off.REQUIRED
+
+
 def publishable() -> list[Measure]:
-    """Measures cleared for public figures (none in the template).
-
-    With the sign-off switch on (``sign_off.REQUIRED``), a measure needs
-    ``publish=True``; with it off, any measure that is not a placeholder.
-    """
-    from scottish_budget.sign_off import REQUIRED
-
+    """Measures cleared for public figures (none in the template): every
+    measure that is not a placeholder, a baseline row or held, and is
+    signed off (``signed_off``)."""
     return [
         m
         for m in MEASURES
-        if not m.placeholder and (m.publish or not REQUIRED)
+        if not m.placeholder
+        and not m.in_baseline
+        and not m.held
+        and signed_off(m)
     ]
 
 
@@ -761,6 +774,8 @@ def not_computable_reason(m: Measure) -> str | None:
     (``calculator.py``)."""
     if m.placeholder:
         return "it is still a placeholder"
+    if m.held:
+        return "it is held out of the file"
     if m.route not in ("dashboard-param", "dashboard-structural"):
         return f"its route is {m.route}"
     if blocking_limits(m.data_limits):

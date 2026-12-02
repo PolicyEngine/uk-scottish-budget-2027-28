@@ -13,7 +13,8 @@ blank where there is none.
 Every row must name a registry measure and a policy year, or the command
 fails. A gap over ``THRESHOLD`` (10%) needs a written reason and a cause
 class; rows that lack one are flagged and the command exits non-zero, so
-G3 is not passed until every flagged gap has a reason.
+G3 is not passed until every flagged gap has a reason. The final
+``combine`` refuses such a gap too (``pipeline.check_reconciled``).
 
 Cause guidance (docs/RUNBOOK.md, "Gap reasons at G3"): a gap against a
 costing that includes behaviour (one with no static figure), or a grant
