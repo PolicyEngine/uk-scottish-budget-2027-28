@@ -861,8 +861,9 @@ def combine(
     if stale:
         raise CombineError(
             "These partials were made from another definition of the "
-            "measure or on another forecast than the registry and the "
-            f"overlay hold now: {', '.join(stale)}. Re-run each one (the "
+            "measure, on another forecast, or by other code, floors or "
+            "policy years than the registry, the overlay and the pipeline "
+            f"hold now: {', '.join(stale)}. Re-run each one (the "
             "package with `make package MODE=provisional` for G2, "
             "`MODE=final` for the final file), then combine."
         )

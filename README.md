@@ -47,7 +47,7 @@ uv run scottish-budget generate --placeholder   # writes dashboard/public/data/r
 
 On a fresh checkout, name the extras: a bare `uv run pytest` installs the project without the dev extra and cannot find pytest. Once an environment has the extras, a bare `uv run` keeps them.
 
-Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A placeholder measure refuses to run. `make help` lists the shortcuts.
+Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A final file also needs the package run (`make package MODE=final`), which the winners and losers, poverty, council tax band and rest-of-UK tables come from. A placeholder measure refuses to run. `make help` lists the shortcuts.
 
 Dashboard (Next.js 16, React 19, Recharts, [bun](https://bun.sh)):
 

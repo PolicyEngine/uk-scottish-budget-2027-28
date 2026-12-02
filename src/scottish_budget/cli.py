@@ -52,6 +52,15 @@ def _generate(args) -> int:
         from scottish_budget.engine import check_dataset
 
         check_dataset(args.dataset, args.dataset_sha256 or DATA_BUILD.sha256)
+    if args.placeholder and (args.reforms or args.package):
+        # Else it would overwrite results.json with the pre-release file
+        # and exit 0, as if the run had happened
+        print(
+            "error: --placeholder writes the pre-release file and takes "
+            "neither --reforms nor --package: run those without it.",
+            file=sys.stderr,
+        )
+        return 2
     if args.placeholder:
         results = placeholder_results()
         path = write(results, args.out)

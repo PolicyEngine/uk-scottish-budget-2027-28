@@ -111,6 +111,17 @@ def scottish_deciles(income, weight) -> np.ndarray:
     return ranks
 
 
+def _resting(weight, change):
+    """The rows a value rests on: those with weight whose net income
+    changes by more than £1 (``CHANGE_THRESHOLD_GBP``); where none changes
+    that much, those whose income changes at all, so a value made of pennies
+    rests on the households that make it, not on everyone in the cell."""
+    present = np.asarray(weight, dtype=float) > 0
+    size = np.abs(np.asarray(change, dtype=float))
+    moved = present & (size > CHANGE_THRESHOLD_GBP)
+    return moved if moved.any() else present & (size > 0)
+
+
 def survey_households(source, weight, change) -> int:
     """The number of distinct survey households a cell's value rests on.
 
@@ -118,19 +129,26 @@ def survey_households(source, weight, change) -> int:
     once (#22). A change rests on the households with weight whose net
     income changes by more than £1 (``CHANGE_THRESHOLD_GBP``): as
     ``policyengine.disclosure`` counts support, smaller changes count for
-    nothing. A decile where two survey households gain rests on those two,
-    however many others it holds or move by pennies. Where none changes by
-    more, the value rests on every household with weight in the cell, so
+    nothing beside them. A decile where two survey households gain rests on
+    those two, however many others it holds or move by pennies. Where none
+    changes by more than £1, the value rests on those whose income changes
+    at all (one household's 50p rests on that one), and only where none
+    changes, so the value is 0, on every household with weight in the cell:
     an empty or thin cell is still withheld, never shown as 0. A row
     without weight counts for nothing.
     """
     source = np.asarray(source)
-    present = np.asarray(weight, dtype=float) > 0
-    moved = present & (
-        np.abs(np.asarray(change, dtype=float)) > CHANGE_THRESHOLD_GBP
-    )
-    rows = moved if moved.any() else present
+    rows = _resting(weight, change)
+    if not rows.any():
+        rows = np.asarray(weight, dtype=float) > 0
     return int(len(np.unique(source[rows])))
+
+
+def cell_movers(source, weight, change) -> set:
+    """The survey households a cell's value rests on, for the partner rule
+    (``remainder_partners``): as ``survey_households`` counts them, and none
+    where no income changes, since that cell's value is 0."""
+    return set(np.asarray(source)[_resting(weight, change)].tolist())
 
 
 def weakest_side(source, weight, *groups) -> int:
@@ -242,7 +260,7 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
                     ),
                 }
             )
-            movers.append(set(source[mask & moved].tolist()))
+            movers.append(cell_movers(source[mask], wd, change[mask]))
         counts = [c["n_survey_households"] for c in year_cells]
         for i in remainder_partners(counts, movers, DISCLOSURE_FLOOR):
             year_cells[i] = withhold(year_cells[i], VALUE_KEYS, PARTNER)
@@ -350,7 +368,6 @@ def by_council_tax_band(measure_id: str, base: dict, reform: dict) -> list:
         change = (r["household_net_income"] - b["household_net_income"])[scot]
         source = b["survey_household"][scot]
         band = b["council_tax_band"][scot]
-        moved = (w > 0) & (np.abs(change) > CHANGE_THRESHOLD_GBP)
         year_cells, movers = [], []
         for name in BANDS:
             mask = band == name
@@ -371,7 +388,7 @@ def by_council_tax_band(measure_id: str, base: dict, reform: dict) -> list:
                     ),
                 }
             )
-            movers.append(set(source[mask & moved].tolist()))
+            movers.append(cell_movers(source[mask], w[mask], change[mask]))
         # The bands add up to the package's change, which the measures'
         # costs come close to: a withheld band must not come back.
         counts = [c["n_survey_households"] for c in year_cells]

@@ -60,10 +60,15 @@ class ReconcileError(ValueError):
 def read_official(path) -> list[dict]:
     # utf-8-sig: Excel's "CSV UTF-8" starts the file with a byte-order mark
     with open(path, newline="", encoding="utf-8-sig") as handle:
-        rows = list(csv.DictReader(handle))
+        reader = csv.DictReader(handle)
+        rows, lines = [], []
+        for row in reader:
+            rows.append(row)
+            # The file's own line, as DictReader skips blank lines
+            lines.append(reader.line_num)
     known = {m.id for m in MEASURES}
     problems = []
-    for i, row in enumerate(rows, start=2):
+    for i, row in zip(lines, rows):
         if row.get("measure_id") not in known:
             problems.append(
                 f"line {i}: unknown measure {row.get('measure_id')!r}"
@@ -92,11 +97,11 @@ def read_official(path) -> list[dict]:
             )
     if problems:
         raise ReconcileError("; ".join(problems))
-    _check_after_behaviour(rows)
+    _check_after_behaviour(rows, lines)
     return rows
 
 
-def _check_after_behaviour(rows: list[dict]) -> None:
+def _check_after_behaviour(rows: list[dict], lines=None) -> None:
     """Refuse an official figure that is not a plain, finite number.
 
     The figure compared is official_value_bn: the Commission's static
@@ -110,7 +115,8 @@ def _check_after_behaviour(rows: list[dict]) -> None:
     """
     problems = []
     seen = {}
-    for i, row in enumerate(rows, start=2):
+    lines = lines or range(2, len(rows) + 2)
+    for i, row in zip(lines, rows):
         # The year as read_official reads it, so "2027" and "+2027" are one year
         try:
             year = int((row.get("year") or "").strip())

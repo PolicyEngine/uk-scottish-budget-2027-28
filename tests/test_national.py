@@ -2,6 +2,7 @@ import numpy as np
 
 from scottish_budget.national import (
     PARTNER,
+    cell_movers,
     remainder_partners,
     scottish_deciles,
     summarise,
@@ -145,6 +146,57 @@ def test_survey_households_count_sources_with_weight():
     assert survey_households(source, weight, [0, 0, 0, 5, 0, 0]) == 4
     assert survey_households(source, weight, np.zeros(6)) == 4
     assert survey_households([], [], []) == 0
+
+
+def test_changes_under_a_pound_rest_on_those_they_move():
+    """Max's review of #36 (Codex's case): where nobody moves by more than
+    £1, a value rests on the households whose income changes at all, not on
+    everyone with weight; only where no income changes does it rest on all
+    of them. The movers the partner rule reads are the same households."""
+    source = np.array([1, 1, 2, 3, 3, 4])
+    weight = np.array([1.0, 1.0, 1.0, 0.0, 1.0, 1.0])
+    # One household at 50p, the rest at 0: it rests on that one
+    assert survey_households(source, weight, [0.5, 0, 0, 0, 0, 0]) == 1
+    assert cell_movers(source, weight, [0.5, 0, 0, 0, 0, 0]) == {1}
+    # Everyone at pennies: all of them
+    assert survey_households(source, weight, np.full(6, 0.01)) == 4
+    assert cell_movers(source, weight, np.full(6, 0.01)) == {1, 2, 3, 4}
+    # Nobody changes: every household with weight, and no movers
+    assert survey_households(source, weight, np.zeros(6)) == 4
+    assert cell_movers(source, weight, np.zeros(6)) == set()
+    # Over £1 beside pennies: only those over £1, as before
+    assert cell_movers(source, weight, [5, 5, 0.01, 0, 0.01, 0]) == {1}
+
+
+def test_one_household_at_50p_is_withheld_with_its_cost():
+    """One Scottish household's 50p is the whole change: its decile and the
+    cost rest on one survey household and are withheld, and as no shown
+    decile has movers, every decile is withheld with it."""
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400) for y in POLICY_YEARS}
+    for frame in reform.values():
+        frame["household_net_income"][320] += 0.5  # decile 9
+    out = summarise("m", base, reform)
+    cells = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
+    assert cells[8]["withheld"] == "fewer than 3 survey households"
+    assert all(c["withheld"] == PARTNER for i, c in enumerate(cells) if i != 8)
+    assert out["budgetary_impact"][0]["value_bn"] is None
+
+
+def test_a_cell_of_pennies_needs_a_partner_like_any_other():
+    """Decile 9's only change is one household's 50p and decile 10's ten
+    households gain £5,000: the cost less decile 10 would give decile 9
+    back, so decile 10 is withheld with it. The cost rests on the ten."""
+    base = {y: _frame(400) for y in POLICY_YEARS}
+    reform = {y: _frame(400) for y in POLICY_YEARS}
+    for frame in reform.values():
+        frame["household_net_income"][320] += 0.5
+        frame["household_net_income"][list(range(360, 380, 2))] += 5_000.0
+    out = summarise("m", base, reform)
+    cells = [c for c in out["decile_impact"] if c["year"] == POLICY_YEARS[0]]
+    assert cells[8]["withheld"] == "fewer than 3 survey households"
+    assert cells[9]["withheld"] == PARTNER
+    assert out["budgetary_impact"][0]["survey_households"] == "10–29"
 
 
 def test_a_withheld_decile_cannot_come_back_from_the_cost():

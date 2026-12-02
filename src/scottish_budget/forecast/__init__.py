@@ -58,7 +58,9 @@ PENNY_HUNDREDTH = Decimal("0.0001")
 def forecast_record() -> dict:
     """The forecast file as stored: sources, notes and values."""
     return json.loads(
-        files("scottish_budget.forecast").joinpath(FORECAST_FILE).read_text()
+        files("scottish_budget.forecast")
+        .joinpath(FORECAST_FILE)
+        .read_text(encoding="utf-8")
     )
 
 

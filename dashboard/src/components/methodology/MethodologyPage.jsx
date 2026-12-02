@@ -655,8 +655,9 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               </p>
               <p className="method-rule">
                 The counts are of <Term id="surveyHouseholds">survey households</Term>: the model&apos;s data hold
-                several records for each. A change rests on those whose income changes by more than £1 a year, or, where
-                none does, on every survey household in the cell. A share needs that many on every side (those who gain, lose or see little
+                several records for each. A change rests on those whose income changes by more than £1 a year; where none
+                does, on those whose income changes at all; and only where no one&apos;s does, on every survey household in
+                the cell. A share needs that many on every side (those who gain, lose or see little
                 change), since each side can be had from the others; a side with no one in it needs none. A measure&apos;s
                 deciles add up to its cost, and its councils to Scotland&apos;s change, so the total less the cells
                 shown gives the withheld cells back together. While the survey households whose income changes in those

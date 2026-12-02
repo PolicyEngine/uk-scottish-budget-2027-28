@@ -251,7 +251,7 @@ def test_empty_values_are_not_a_baseline_change():
     )
 
 
-def test_a_baseline_modifier_alone_is_not_run():
+def test_a_baseline_modifier_alone_is_not_run(monkeypatch):
     """A custom baseline with nothing on the reform side: the package run
     and the example households score against current law, so it is not
     run (before, ``is_structural`` counted the baseline modifier)."""
@@ -267,7 +267,12 @@ def test_a_baseline_modifier_alone_is_not_run():
         ),
     )
     assert "only its baseline" in reforms.not_computable_reason(baseline_only)
-    assert baseline_only.id not in [m.id for m in reforms.computable()]
+    # In the registry, so computable() is asked about this copy
+    _registry(
+        monkeypatch,
+        tuple(baseline_only if x.id == m.id else x for x in reforms.MEASURES),
+    )
+    assert baseline_only.id not in [x.id for x in reforms.computable()]
 
 
 def test_a_council_run_follows_the_same_rule(monkeypatch, tmp_path):

@@ -22,14 +22,16 @@ sum when a part is withheld (``pipeline.council_tables``).
 
 Disclosure: council results are below region level, so every cell gets the
 explicit check, as a decile cell does. A cell rests on the distinct survey
-households whose net income changes by more than £1
-(``national.survey_households``), is withheld below the cell floor
-(``publication.DISCLOSURE_FLOOR``, 3) and shows its survey households only
-as a band. The councils add up to Scotland's change, so while the withheld
-councils' movers together are fewer than the floor, the shown council with
-the fewest movers is withheld with them (``national.remainder_partners``). A
-survey household reused in several councils counts once in each council,
-and once in the withheld councils' movers taken together.
+households whose net income changes by more than £1, or where none does,
+on those whose income changes at all (``national.survey_households``). It
+is withheld below the cell floor (``publication.DISCLOSURE_FLOOR``, 3) and
+shows its survey households only as a band. The councils add up to
+Scotland's change, so while the withheld councils' movers together are
+fewer than the floor, the shown council with the fewest movers is withheld
+with them (``national.remainder_partners``; a council's movers are those
+its value rests on, ``national.cell_movers``). A survey household reused
+in several councils counts once in each council, and once in the withheld
+councils' movers taken together.
 """
 
 import gc
@@ -44,8 +46,8 @@ from scottish_budget.engine import (
     survey_household_ids,
 )
 from scottish_budget.national import (
-    CHANGE_THRESHOLD_GBP,
     PARTNER,
+    cell_movers,
     remainder_partners,
     survey_households,
 )
@@ -118,7 +120,6 @@ def council_cells(measure_id: str, base: dict, reform: dict) -> list[dict]:
                 "the council figures would not be numbers."
             )
         source = np.asarray(b["survey_household"])
-        moved = (w > 0) & (np.abs(change) > CHANGE_THRESHOLD_GBP)
         year_cells, movers = [], []
         for code, name in COUNCILS:
             mask = council == code
@@ -153,7 +154,7 @@ def council_cells(measure_id: str, base: dict, reform: dict) -> list[dict]:
                     ),
                 }
             )
-            movers.append(set(source[mask & moved].tolist()))
+            movers.append(cell_movers(source[mask], wm, change[mask]))
         counts = [c["n_survey_households"] for c in year_cells]
         for i in remainder_partners(counts, movers, DISCLOSURE_FLOOR):
             year_cells[i] = withhold(year_cells[i], VALUE_KEYS, PARTNER)
