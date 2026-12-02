@@ -125,6 +125,11 @@
   color: var(--pe-gray-700);
 }
 
+/* A note under the basis's facts: clear of the last one */
+.method-card .method-facts + .method-lead {
+  margin: 16px 0 0;
+}
+
 .method-card .method-lead + .method-list {
   margin-top: 0;
 }
