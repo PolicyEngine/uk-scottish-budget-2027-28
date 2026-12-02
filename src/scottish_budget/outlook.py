@@ -109,6 +109,75 @@ PERSON_TYPES = {
     "pensioners": "PENSIONER",
 }
 GROUPS = ("all", *PERSON_TYPES)
+# Poverty by group, as the Autumn Budget 2026 dashboard's outlook splits it
+# (uk_budget_data.living_standards.projections): tenure and family type
+# divide all people; two more divide children. ``of`` is the group in
+# ``poverty`` that a split divides.
+TENURE = {
+    "OWNED_OUTRIGHT": "owned_outright",
+    "OWNED_WITH_MORTGAGE": "mortgage",
+    "RENT_FROM_COUNCIL": "social_rent",
+    "RENT_FROM_HA": "social_rent",
+    "RENT_PRIVATELY": "private_rent",
+}
+POVERTY_SPLITS = (
+    {
+        "id": "tenure",
+        "label": "Tenure",
+        "of": "all",
+        "groups": (
+            ("owned_outright", "Outright owners"),
+            ("mortgage", "Mortgage holders"),
+            ("social_rent", "Social renters"),
+            ("private_rent", "Private renters"),
+        ),
+    },
+    {
+        "id": "family_type",
+        "label": "Family type",
+        "of": "all",
+        "groups": (
+            ("lone_parent", "People in lone-parent families"),
+            (
+                "couple_with_children",
+                "People in couple families with children",
+            ),
+            ("single_no_children", "Single adults without children"),
+            ("couple_no_children", "Couples without children"),
+            ("pensioner", "People in pensioner families"),
+        ),
+    },
+    {
+        "id": "children_by_parents",
+        "label": "Children: lone parent or couple",
+        "of": "children",
+        "groups": (
+            ("lone_parent", "Children in lone-parent families"),
+            ("couple", "Children in couple families"),
+        ),
+    },
+    {
+        "id": "children_by_number",
+        "label": "Children by number of children",
+        "of": "children",
+        "groups": (
+            ("one_child", "Children in one-child families"),
+            ("two_children", "Children in two-child families"),
+            (
+                "three_plus_children",
+                "Children in families with three or more children",
+            ),
+        ),
+    },
+)
+# A split is published only when every one of its groups rests on this many
+# survey households in every year: a smaller group's rate moves by points
+# when one or two households cross the line (María Juaristi, 2 December
+# 2026).
+SPLIT_MIN_HOUSEHOLDS = 30
+# Growth is given for tenths and for fifths of people (a fifth is two
+# tenths); each has its own table.
+GROWTH_GROUPINGS = {"decile": 10, "quintile": 5}
 # Depth: shares of the UK median income after housing costs.
 DEPTH_PERCENTS = (40, 50, 60)
 # The forecast's price indices (gov.economic_assumptions.indices.obr).
@@ -125,9 +194,6 @@ SYNTHETIC_NOTICE = (
     "Synthetic figures for testing the page, not results from the data."
 )
 VALUE = ("value",)
-CHANGE_REASON = (
-    "its change from the year before rests on fewer than %d survey households"
-)
 PARTNER_REASON = (
     "withheld with another group, so the total cannot give it back"
 )
@@ -184,6 +250,80 @@ def changing(source, weight, now, before, mask=None) -> int:
     return survey_count(source, weight, moved)
 
 
+def family_arrays(benunit, child, kind) -> dict:
+    """Each person's benefit unit: its dependent children, its adults and
+    whether a pensioner is in it."""
+    _, index = np.unique(np.asarray(benunit), return_inverse=True)
+    size = np.bincount(index)
+    children = np.bincount(index, weights=np.asarray(child, dtype=float))
+    pensioners = np.bincount(
+        index,
+        weights=(np.asarray(kind) == PERSON_TYPES["pensioners"]).astype(float),
+    )
+    return {
+        "bu_children": children[index].astype(int),
+        "bu_adults": (size - children)[index].astype(int),
+        "bu_has_pensioner": pensioners[index] > 0,
+    }
+
+
+def split_groups(a: dict) -> dict:
+    """Each split's groups, as masks over the people in ``a``. A person in
+    none of a split's groups (a benefit unit with no adult) is left out of
+    that split."""
+    child = np.asarray(a["type"]) == PERSON_TYPES["children"]
+    children = np.asarray(a["bu_children"])
+    adults = np.asarray(a["bu_adults"])
+    pensioner = np.asarray(a["bu_has_pensioner"], dtype=bool)
+    tenure = np.array([TENURE.get(t, "") for t in a["tenure"]], dtype=object)
+    return {
+        "tenure": {g: tenure == g for g in dict.fromkeys(TENURE.values())},
+        "family_type": {
+            "lone_parent": ~pensioner & (children > 0) & (adults == 1),
+            "couple_with_children": ~pensioner
+            & (children > 0)
+            & (adults >= 2),
+            "single_no_children": ~pensioner & (children == 0) & (adults == 1),
+            "couple_no_children": ~pensioner & (children == 0) & (adults >= 2),
+            "pensioner": pensioner,
+        },
+        "children_by_parents": {
+            "lone_parent": child & (adults == 1),
+            "couple": child & (adults >= 2),
+        },
+        "children_by_number": {
+            "one_child": child & (children == 1),
+            "two_children": child & (children == 2),
+            "three_plus_children": child & (children >= 3),
+        },
+    }
+
+
+def poverty_by_group(a: dict) -> dict:
+    """Each split's groups on each poverty measure: the rate, ``n`` (the
+    fewer survey households in or out of poverty) and ``size`` (the survey
+    households the group rests on)."""
+    w = np.asarray(a["weight"], dtype=float)
+    src = np.asarray(a["source"])
+    out = {}
+    for split, groups in split_groups(a).items():
+        out[split] = {}
+        for measure in POVERTY_VARIABLES:
+            flag = np.asarray(a[measure], dtype=bool)
+            cells = {}
+            for g, mask in groups.items():
+                people = float(w[mask].sum())
+                cells[g] = {
+                    "rate": float(w[mask & flag].sum()) / people
+                    if people > 0
+                    else None,
+                    "n": weakest_side(src, w, mask & flag, mask & ~flag),
+                    "size": survey_count(src, w, mask),
+                }
+            out[split][measure] = cells
+    return out
+
+
 def depth_slices(income, line):
     """Below 40%, 40% to 50%, 50% to 60% and above 60% of ``line``: the
     slices the nested depth shares can be subtracted into."""
@@ -199,8 +339,8 @@ def year_figures(a: dict, uk_median_ahc: float, before: dict | None = None):
     """One year's exact figures for the people in Scotland.
 
     ``a`` holds person arrays: ``weight``, ``source`` (survey household),
-    ``type`` (hbai_person_type), ``eq_bhc``, ``eq_ahc`` and the poverty
-    flags. ``before`` is the year before's arrays, in the same order (one
+    ``type`` (hbai_person_type), ``eq_bhc``, ``eq_ahc``, the poverty flags,
+    ``tenure`` and each person's benefit unit (``family_arrays``). ``before`` is the year before's arrays, in the same order (one
     simulation, so the same people), for the changing-status counts. Each
     figure carries ``n``, the fewest survey households on any side it
     rests on, and a rate also ``n_changing``.
@@ -215,6 +355,7 @@ def year_figures(a: dict, uk_median_ahc: float, before: dict | None = None):
         "median_income": {},
         "gini": {},
         "decile_medians": {},
+        "quintile_medians": {},
         "poverty": {},
     }
     for basis in BASES:
@@ -235,6 +376,21 @@ def year_figures(a: dict, uk_median_ahc: float, before: dict | None = None):
                 }
             )
         out["decile_medians"][basis] = cells
+        # A fifth is two tenths: 1 and 2, 3 and 4, ...
+        fifth = (decile + 1) // 2
+        cells = []
+        for q in range(1, 6):
+            mask = (fifth == q) & (w > 0)
+            cells.append(
+                {
+                    "quintile": q,
+                    "value": wmedian(income[mask], w[mask])
+                    if mask.any()
+                    else None,
+                    "n": survey_count(src, w, mask),
+                }
+            )
+        out["quintile_medians"][basis] = cells
     for measure in POVERTY_VARIABLES:
         flag = np.asarray(a[measure], dtype=bool)
         cells = {}
@@ -270,6 +426,7 @@ def year_figures(a: dict, uk_median_ahc: float, before: dict | None = None):
         }
         for i, pct in enumerate(DEPTH_PERCENTS)
     }
+    out["poverty_by_group"] = poverty_by_group(a)
     return out
 
 
@@ -303,6 +460,13 @@ def person_arrays(sim, year):
     }
     for measure, name in POVERTY_VARIABLES.items():
         a[measure] = np.asarray(calc(name), dtype=bool)[scotland]
+    # For poverty by group: tenure, and each person's benefit unit.
+    a["tenure"] = np.asarray(calc("tenure_type").astype(str))[scotland]
+    a |= family_arrays(
+        np.asarray(calc("person_benunit_id"))[scotland],
+        np.asarray(calc("is_hbai_dependent_child"), dtype=bool)[scotland],
+        a["type"],
+    )
     return a
 
 
@@ -443,16 +607,19 @@ def public_stale_reasons(meta: dict) -> list[str]:
 # --- stage 2: the public file (no engine) -----------------------------------
 
 
-def _withhold_changes(cells, floor):
-    """Withhold a rate whose change from the year before rests on one or
-    two survey households (0 means nothing changed, which reveals no one)."""
-    out = []
+def _without_change_counts(cells):
+    """Drop ``n_changing``, the count of survey households whose status
+    changes from the year before: it is never published and no longer
+    withholds a figure. Differences between a figure's years are not a
+    disclosure concern (María Juaristi, 1 December 2026), and each year's
+    rate still needs the floor on both sides. A precaution here withheld a
+    rate whose change rested on one or two survey households; on the first
+    data run (2 December) it withheld a large share of the poverty rates,
+    whole years among them, so it is gone. The run still records the count
+    in the projections, which are never committed."""
     for cell in cells:
-        moved = cell.pop("n_changing", None)
-        if "withheld" not in cell and moved is not None and 0 < moved < floor:
-            cell = withhold(cell, VALUE, CHANGE_REASON % floor)
-        out.append(cell)
-    return out
+        cell.pop("n_changing", None)
+    return cells
 
 
 def _partners(cells, keys=("year", "measure")):
@@ -473,7 +640,7 @@ def _floored(cells, floor):
     """``n`` becomes the exact count ``apply_floor`` reads, then a band."""
     for cell in cells:
         cell["n_survey_households"] = cell.pop("n")
-    return apply_floor(_withhold_changes(cells, floor), floor, keys=VALUE)
+    return apply_floor(_without_change_counts(cells), floor, keys=VALUE)
 
 
 def public_problems(doc: dict) -> list[str]:
@@ -485,7 +652,7 @@ def public_problems(doc: dict) -> list[str]:
             continue
         floor = (
             DISCLOSURE_FLOOR
-            if table == "income_growth_by_decile"
+            if table.startswith("income_growth_by_")
             else HEADLINE_FLOOR
         )
         for i, cell in enumerate(cells):
@@ -543,30 +710,30 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
         for y in YEARS
         for b in BASES
     ]
-    growth = []
-    for y in YEARS[1:]:
-        for b in BASES:
-            pairs = zip(
-                year(y)["decile_medians"][b], year(y - 1)["decile_medians"][b]
-            )
-            for now, before in pairs:
-                value = None
-                if now["value"] and before["value"]:
-                    value = round(
-                        real(now["value"], y, b)
-                        / real(before["value"], y - 1, b)
-                        - 1,
-                        4,
+    growth = {grouping: [] for grouping in GROWTH_GROUPINGS}
+    for grouping, cells in growth.items():
+        medians = f"{grouping}_medians"
+        for y in YEARS[1:]:
+            for b in BASES:
+                pairs = zip(year(y)[medians][b], year(y - 1)[medians][b])
+                for now, before in pairs:
+                    value = None
+                    if now["value"] and before["value"]:
+                        value = round(
+                            real(now["value"], y, b)
+                            / real(before["value"], y - 1, b)
+                            - 1,
+                            4,
+                        )
+                    cells.append(
+                        {
+                            "year": y,
+                            "basis": b,
+                            grouping: now[grouping],
+                            "value": value,
+                            "n": min(now["n"], before["n"]),
+                        }
                     )
-                growth.append(
-                    {
-                        "year": y,
-                        "basis": b,
-                        "decile": now["decile"],
-                        "value": value,
-                        "n": min(now["n"], before["n"]),
-                    }
-                )
     inequality = [
         {
             "year": y,
@@ -611,13 +778,60 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
                     "n_changing": cell["n_changing"],
                 }
             )
+    # Poverty by group: a split only where every group is large enough in
+    # every year, so a split is whole or absent.
+    splits, by_group = [], []
+    for split in POVERTY_SPLITS:
+        cells = {
+            (y, measure, g): year(y)["poverty_by_group"][split["id"]][measure][
+                g
+            ]
+            for y in YEARS
+            for measure in POVERTY_VARIABLES
+            for g, _ in split["groups"]
+        }
+        if min(c["size"] for c in cells.values()) < SPLIT_MIN_HOUSEHOLDS:
+            continue
+        splits.append(
+            {
+                "id": split["id"],
+                "label": split["label"],
+                "of": split["of"],
+                "groups": [
+                    {"id": g, "label": label} for g, label in split["groups"]
+                ],
+            }
+        )
+        by_group += [
+            {
+                "year": y,
+                "measure": measure,
+                "split": split["id"],
+                "group": g,
+                "value": None if c["rate"] is None else round(c["rate"], 4),
+                "n": c["n"],
+            }
+            for (y, measure, g), c in cells.items()
+        ]
     doc = {
-        "meta": _public_meta(run_meta, generated_at),
+        "meta": {
+            **_public_meta(run_meta, generated_at),
+            "poverty_splits": splits,
+        },
         "median_income": _floored(income, HEADLINE_FLOOR),
-        "income_growth_by_decile": _floored(growth, DISCLOSURE_FLOOR),
+        "income_growth_by_decile": _floored(
+            growth["decile"], DISCLOSURE_FLOOR
+        ),
+        "income_growth_by_quintile": _floored(
+            growth["quintile"], DISCLOSURE_FLOOR
+        ),
         "inequality": _floored(inequality, HEADLINE_FLOOR),
         "poverty": _partners(_floored(poverty, HEADLINE_FLOOR)),
         "people_in_poverty": _partners(_floored(people, HEADLINE_FLOOR)),
+        "poverty_by_group": _partners(
+            _floored(by_group, HEADLINE_FLOOR),
+            keys=("year", "measure", "split"),
+        ),
         "poverty_depth_ahc": _partners(
             _floored(depth, HEADLINE_FLOOR), keys=("year",)
         ),
@@ -674,6 +888,7 @@ def _public_meta(run_meta: dict, generated_at: str | None) -> dict:
         "floors": {
             "disclosure_floor": DISCLOSURE_FLOOR,
             "headline_floor": HEADLINE_FLOOR,
+            "split_floor": SPLIT_MIN_HOUSEHOLDS,
         },
         "projections_generated_at": run_meta.get("generated_at"),
         "generated_at": generated_at or _now(),

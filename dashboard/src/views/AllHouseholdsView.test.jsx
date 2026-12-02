@@ -77,17 +77,21 @@ describe("All households", () => {
       cell("package", 20000, -100, -1, 500),
     ];
     const data = { ...results, meta: { ...results.meta, scatter_bins }, household_scatter };
-    const drawn = () => screen.getByTestId("scatter-card").querySelectorAll("circle.scatter-dot");
-    // One policy: its own groups
+    const drawn = () => [...screen.getByTestId("scatter-card").querySelectorAll(".scatter-dot")];
+    // The groups the dots stand in
+    const groups = () => new Set(drawn().map((dot) => dot.getAttribute("data-cell"))).size;
+    // One policy: about 500 dots, in its own groups
     renderView([first], years[0], data);
-    expect(drawn()).toHaveLength(2);
+    expect(drawn()).toHaveLength(500);
+    expect(groups()).toBe(2);
     expect(within(screen.getByTestId("scatter-card")).getByTestId("scatter-left-out-note").textContent).toMatch(
       /^Groups resting on too few survey households are left out, so the dots do not show every household/,
     );
     cleanup();
     // Every policy: the groups of the run of them all together
     renderView(catalogue.displayable, years[0], data);
-    expect(drawn()).toHaveLength(3);
+    expect(drawn()).toHaveLength(500);
+    expect(groups()).toBe(3);
     cleanup();
     // Some of the policies: a notice and no chart, as the groups do not add up
     renderView([second, third], years[0], data);

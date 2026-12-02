@@ -39,6 +39,7 @@ def _frame(n, change=0.0, poverty=0, rows_per_survey_household=1):
         "equiv_household_net_income": 20_000 + 100 * rng,
         "household_count_people": np.full(n, 2.0),
         "is_hbai_dependent_child": np.tile([False, True], n),
+        "hbai_person_type": np.tile(["WORKING_AGE_ADULT", "CHILD"], n),
         "in_relative_poverty_bhc": np.full(2 * n, poverty),
         "in_relative_poverty_ahc": np.full(2 * n, poverty),
     }
@@ -296,8 +297,20 @@ def test_poverty_rests_on_the_children_whose_status_changes():
     for frame in reform.values():
         for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][[1, 5]] = 0
-    for row in summarise("m", base, reform)["poverty"]:
-        assert row["change_count"] is None and "withheld" in row
+    rows = summarise("m", base, reform)["poverty"]
+    # Each basis has a row for all people and for each of HBAI's groups.
+    assert [r["group"] for r in rows[:4]] == [
+        "all",
+        "children",
+        "working_age",
+        "pensioners",
+    ]
+    for row in rows:
+        if row["group"] in ("all", "children"):
+            assert row["change_count"] is None and "withheld" in row
+        if row["group"] == "working_age":
+            # No adult is poor or changes: a nil change, shown.
+            assert row["change_count"] == 0 and row["reform_rate"] == 0
     # Ten change status: shown.
     for frame in reform.values():
         for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
@@ -370,6 +383,8 @@ def test_child_poverty_on_two_survey_households_is_withheld():
         for name in ("in_relative_poverty_bhc", "in_relative_poverty_ahc"):
             frame[name][[1, 5]] = 0
     for row in summarise("m", base, reform)["poverty"]:
+        if row["group"] not in ("all", "children"):
+            continue
         assert row["change_count"] is None and row["reform_rate"] is None
         assert row["baseline_rate"] is None and "withheld" in row
     # Nobody moves, but only one survey household's child is not poor.
@@ -379,21 +394,32 @@ def test_child_poverty_on_two_survey_households_is_withheld():
             frame[name][1] = 0
     row = summarise("m", base, base)["poverty"][0]
     assert row["baseline_rate"] is None and "withheld" in row
-    # Twenty children leave poverty: shown.
-    row = summarise(
+    # Twenty children leave poverty, with their twenty parents: shown.
+    rows = summarise(
         "m",
         {y: _frame(40, poverty=1) for y in POLICY_YEARS},
         {y: _frame(40, poverty=0) for y in POLICY_YEARS},
-    )["poverty"][0]
-    assert row["change_count"] == -2000
-    assert row["survey_households"] == "10–29"
+    )["poverty"]
+    counts = {r["group"]: r["change_count"] for r in rows[:4]}
+    assert counts == {
+        "all": -4000,
+        "children": -2000,
+        "working_age": -2000,
+        # Nobody is a pensioner: a group with no people is withheld.
+        "pensioners": None,
+    }
+    assert rows[1]["survey_households"] == "10–29"
 
 
 def test_summarise_counts_children_lifted_out_of_poverty():
     base = {y: _frame(40, poverty=1) for y in POLICY_YEARS}
     reform = {y: _frame(40, poverty=0) for y in POLICY_YEARS}
     out = summarise("m", base, reform)
-    row = [p for p in out["poverty"] if p["basis"] == "bhc"][0]
+    row = [
+        p
+        for p in out["poverty"]
+        if p["basis"] == "bhc" and p["group"] == "children"
+    ][0]
     assert row["baseline_rate"] == 1.0 and row["reform_rate"] == 0.0
     assert row["change_count"] == -20 * 100
 
@@ -493,13 +519,27 @@ def test_the_gini_falls_and_low_deciles_grow_most_under_a_flat_gain():
     growth = {
         (r["year"], r["decile"]): r["value"]
         for r in out["growth_effect"]
-        if r["basis"] == "bhc"
+        if r["basis"] == "bhc" and "decile" in r
     }
     # The first year takes the whole lift; a flat £50 is worth most to the
     # lowest decile.
     assert growth[(first, 1)] > growth[(first, 10)] > 0
     # The same lift in the next year changes nothing in that year's growth.
     assert all(growth[(second, d)] == 0 for d in range(1, 11))
+    # The same by fifth: a row has a tenth or a fifth, never both, and a
+    # fifth's effect lies between its two tenths'.
+    fifths = {
+        (r["year"], r["quintile"]): r["value"]
+        for r in out["growth_effect"]
+        if r["basis"] == "bhc" and "quintile" in r
+    }
+    assert len(fifths) == 5 * len(POLICY_YEARS)
+    assert not any(
+        "decile" in r and "quintile" in r for r in out["growth_effect"]
+    )
+    assert growth[(first, 1)] > fifths[(first, 1)] > growth[(first, 2)]
+    assert fifths[(first, 1)] > fifths[(first, 5)] > 0
+    assert all(fifths[(second, q)] == 0 for q in range(1, 6))
 
 
 def test_a_change_on_two_survey_households_is_withheld_in_every_new_table():
@@ -512,10 +552,12 @@ def test_a_change_on_two_survey_households_is_withheld_in_every_new_table():
     assert all(c["avg_change_gbp"] is None for c in out["age_impact"])
     assert all("withheld" in c for c in out["age_impact"])
     assert all(r["value"] is None for r in out["gini_change"])
-    lowest = [r for r in out["growth_effect"] if r["decile"] == 1]
+    lowest = [r for r in out["growth_effect"] if r.get("decile") == 1]
     assert lowest and all(r["value"] is None for r in lowest)
+    lowest_fifth = [r for r in out["growth_effect"] if r.get("quintile") == 1]
+    assert lowest_fifth and all(r["value"] is None for r in lowest_fifth)
     # A decile nobody's change falls in still shows its nil effect.
-    top = [r for r in out["growth_effect"] if r["decile"] == 10]
+    top = [r for r in out["growth_effect"] if r.get("decile") == 10]
     assert all(r["value"] == 0 for r in top)
     # The scatter has no cell for the two that move: only "no change" ones.
     assert out["household_scatter"]

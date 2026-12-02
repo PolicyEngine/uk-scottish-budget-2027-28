@@ -244,6 +244,7 @@ def _frame(n=400, change=0.0):
         "equiv_household_net_income": 20_000 + 100 * rows,
         "household_count_people": np.full(n, 2.0),
         "is_hbai_dependent_child": np.tile([False, True], n),
+        "hbai_person_type": np.tile(["WORKING_AGE_ADULT", "CHILD"], n),
         "in_relative_poverty_bhc": np.zeros(2 * n),
         "in_relative_poverty_ahc": np.zeros(2 * n),
     }

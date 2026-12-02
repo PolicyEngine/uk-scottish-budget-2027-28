@@ -22,25 +22,28 @@ import {
 import { chartMotion } from "../../utils/chartMotion";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import { formatShare } from "../../utils/format";
-
-// A change in the number of children, signed with a true minus, as the headline tile has it
-const signedCount = (value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("en-GB")}`;
-import { BASES, basisLabel, formatPoints, povertyCsv, povertyPoints, povertySentence } from "./povertyData";
+import { BASES, basisLabel, formatPoints, povertyCsv, povertyPoints, povertySentence, shareInPoverty } from "./povertyData";
+import { GROUPS_DEFINITION, groupOf, groupOption, offeredGroups, resolveGroup, usePovertyGroupParam } from "./povertyGroup";
 import { useBasisParam } from "../../utils/basisParam";
 import "./poverty.css";
+
+// A change in the number of people, signed with a true minus, as the headline tile has it
+const signedCount = (value) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("en-GB")}`;
 
 // The address keeps the choice when it is not the default (?poverty=bhc)
 export const POVERTY_BASIS_PARAM = "poverty";
 
-const INFO = {
-  shows:
-    "The change in the share of children in Scotland in relative poverty, with every measure together, in each year; the band's year is the darker bar.",
+/** "Change in the poverty rate" for all people (the Autumn Budget's title), "… among children" and so on for a group. */
+export const povertyRateTitle = (group) => `Change in the poverty rate${groupOf(group).among}`;
+
+const info = (group, grouped) => ({
+  shows: `The change in the share of ${groupOf(group).who} in Scotland in relative poverty, with every measure together, in each year; the band's year is the darker bar.`,
   how: [
     "One run of every measure together against current law: poverty changes do not add across measures, so they do not follow the policy selection.",
     "A fall in poverty is drawn in the gain colour, a rise in the loss colour.",
   ],
-  definitions: [{ ref: "relativePoverty" }, { ref: "housingCosts" }, { ref: "points" }, { ref: "withheld" }],
-};
+  definitions: [{ ref: "relativePoverty" }, { ref: "housingCosts" }, { ref: "points" }, grouped && GROUPS_DEFINITION, { ref: "withheld" }],
+});
 
 /**
  * The short year labels a phone needs when the full ones would touch: with
@@ -87,21 +90,28 @@ function PovertyTooltip({ active, payload }) {
 }
 
 /**
- * Child poverty, every measure together, in the Autumn Budget dashboard's
+ * Poverty, every measure together, in the Autumn Budget dashboard's
  * poverty card style (its SummaryMetricChart): the change in the rate by
  * year, the band's year full strength and the others faded, with before or
- * after housing costs in its Options; under it the band's year's figures
- * (current law, with the measures, children). The Scottish template's
- * child poverty table, drawn as a card. Shown once the model has run.
+ * after housing costs and the people (all people, children, working-age
+ * adults, pensioners: the groups the file has rows for) in its Options;
+ * under it the band's year's figures (current law, with the measures,
+ * people of the group). The poverty line is relative poverty: the file
+ * has no absolute poverty, so the Autumn Budget's choice of line is not
+ * offered. Shown once the model has run.
  */
-export default function ChildPovertyCard({ rows = [], years, year, basis: givenBasis, onBasisChange }) {
+export default function PovertyRateCard({ rows = [], years, year, basis: givenBasis, onBasisChange, group: givenGroup, onGroupChange }) {
   const chartRef = useRef(null);
   const narrow = useNarrowViewport();
-  // The view may hold the choice, so the card under this one follows it (PovertyView); alone, the card holds its own
+  // The view may hold the choices, so the card under this one follows them (PovertyView); alone, the card holds its own
   const [ownBasis, setOwnBasis] = useBasisParam(POVERTY_BASIS_PARAM);
   const basis = givenBasis ?? ownBasis;
   const setBasis = onBasisChange ?? setOwnBasis;
-  const points = povertyPoints(rows, years, basis);
+  const [ownGroup, setOwnGroup] = usePovertyGroupParam();
+  const group = resolveGroup(rows, givenGroup ?? ownGroup);
+  const setGroup = onGroupChange ?? setOwnGroup;
+  const { Who, slug } = groupOf(group);
+  const points = povertyPoints(rows, years, basis, group);
   const published = points.some((p) => !p.missing);
   const current = points.find((p) => p.year === year.year);
   const withheld = new Set(points.filter((p) => p.withheld).map((p) => p.label));
@@ -115,10 +125,10 @@ export default function ChildPovertyCard({ rows = [], years, year, basis: givenB
     const zero = Number(text) === 0;
     return `${zero ? "" : value < 0 ? "−" : "+"}${text}`;
   };
-  const title = "Change in the child poverty rate";
+  const title = povertyRateTitle(group);
   const controls = (
     <ControlBar
-      name="Change in the child poverty rate"
+      name={title}
       options={[
         {
           label: "Housing costs",
@@ -126,28 +136,26 @@ export default function ChildPovertyCard({ rows = [], years, year, basis: givenB
           onChange: setBasis,
           options: BASES,
         },
+        groupOption(rows, group, setGroup),
       ]}
     />
   );
   const tiles = current && !current.missing && [
-    { key: "baseline", label: "Children in poverty, current law", value: current.withheld ? "withheld" : formatShare(current.baseline) },
-    { key: "reform", label: "Children in poverty, with the measures", value: current.withheld ? "withheld" : formatShare(current.reform) },
-    { key: "count", label: "Children in poverty, change", value: current.withheld ? "withheld" : signedCount(current.count) },
+    { key: "baseline", label: `${Who} in poverty, current law`, value: current.withheld ? "withheld" : formatShare(current.baseline) },
+    { key: "reform", label: `${Who} in poverty, with the measures`, value: current.withheld ? "withheld" : formatShare(current.reform) },
+    { key: "count", label: `${Who} in poverty, change`, value: current.withheld ? "withheld" : signedCount(current.count) },
   ];
   return (
     <ChartCard
       icon="users"
       title={title}
-      description={
-        povertySentence(current, basis) ??
-        `The change in the share of children in relative poverty ${basisLabel(basis).toLowerCase()}, every measure together.`
-      }
+      description={povertySentence(current, basis) ?? `The change in ${shareInPoverty(group, basis)}, every measure together.`}
       controls={controls}
       download={
         published
           ? {
               chartRef,
-              name: `child-poverty-${basis}`,
+              name: `poverty-rate-${slug}-${basis}`,
               exportOptions: { title: `${title} (relative poverty), ${basisLabel(basis).toLowerCase()}`, logo: CHART_LOGO },
               csv: () => povertyCsv(points, basis),
             }
@@ -155,8 +163,8 @@ export default function ChildPovertyCard({ rows = [], years, year, basis: givenB
       }
       downloadDisabledReason="Nothing to download until the model has run"
       chartRef={chartRef}
-      info={published ? { info: INFO } : null}
-      testId="child-poverty-card"
+      info={published ? { info: info(group, offeredGroups(rows).length > 1) } : null}
+      testId="poverty-rate-card"
     >
       {published ? (
         <>

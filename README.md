@@ -10,7 +10,7 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, planned for 3 December 2
 - **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
 - **Who gains and who loses**: average change in net income by income decile and by council tax band, and the share of people better or worse off.
 - **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.
-- **Poverty**: the change in relative child poverty before and after housing costs.
+- **Poverty**: the change in relative poverty before and after housing costs, for all people and by group (children, working-age adults, pensioners).
 - **Social security**: Scottish Child Payment (including the under-one premium), carer payments and other Scottish payments the model covers.
 - **Council tax**: any payment keyed on council tax band, and a freeze or cap on bills. Bands I and J (from April 2028) are listed as not computable, with the reason.
 - **Household examples**: net income for a set of example households in 2027-28, with the rest-of-UK equivalent.

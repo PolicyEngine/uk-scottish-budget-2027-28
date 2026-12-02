@@ -73,7 +73,7 @@
     {
       "id": "starter_basic_thresholds",
       "name": "Starter and basic rate thresholds raised",
-      "description": "Top of the starter band to £17,116 and top of the basic band to £30,559, both held to 2031-32.",
+      "description": "Top of the starter band to £17,116 and top of the basic band to £30,559, held to 2030-31; in 2031-32 both rise with the personal allowance.",
       "route": "dashboard-param",
       "route_label": "Modelled",
       "cause": "parameter",

@@ -7,6 +7,16 @@
 // household: nothing here draws, counts or implies a figure for a cell the
 // table does not hold.
 //
+// The chart is drawn as the Autumn Budget 2026 dashboard draws its own
+// (PolicyEngine/uk-autumn-budget-dashboard-2026, src/utils/
+// householdScatter.js): the cells as a cloud of about 500 equal dots, each
+// standing for about the same number of households, with the change in net
+// income across and household income up (panelDots, fitChangeAxis,
+// clampToAxis). That file bands every year's households by their income in
+// one basis year, so its dots follow a group from year to year; this table
+// bands each year on that year's own income, so each year's cells share
+// out that year's dots and a dot is not followed across years.
+//
 // The cells do not add up across policies. One selected policy reads its own
 // rows; every scored policy selected reads the "package" rows (one run of
 // them all together); any other selection has no chart.
@@ -131,12 +141,6 @@ export function incomeBandLabel(lower, bins) {
 }
 
 /**
- * Where a cell sits on the income axis, in £: the middle of its band; the
- * open-ended band half a band's width past its edge.
- */
-export const incomeMiddle = (lower, bins) => Math.min(lower, bins.incomeMax) + bins.incomeWidth / 2;
-
-/**
  * Which rows a selection reads. Exactly one policy: its own rows. Every
  * scored policy (each measure with rows in the table) among two or more
  * selected: the package rows. Anything else: none, as the cells do not add
@@ -169,7 +173,7 @@ const edgeOf = (value) => (value === null || value === undefined ? null : typeof
  * bins', since a file that breaks the contract cannot be placed.
  *
  * @returns {Array<{key: string, year: number, income: number, incomeOpen: boolean,
- *   x: number, band: number, lower: number|null, upper: number|null,
+ *   band: number, lower: number|null, upper: number|null,
  *   kind: "gain"|"loss"|"none", open: "lower"|"upper"|null, households: number}>|null}
  */
 export function placeCells(rows, bins) {
@@ -187,7 +191,6 @@ export function placeCells(rows, bins) {
       year: row.year,
       income,
       incomeOpen: isOpenIncome(income, bins),
-      x: incomeMiddle(income, bins),
       band: band.index,
       lower: band.lower,
       upper: band.upper,
@@ -199,31 +202,12 @@ export function placeCells(rows, bins) {
   return cells;
 }
 
-/**
- * The change bands the plot gives a row to: from the lowest to the highest
- * band that holds a cell (in any year of the run, so the rows stay put as
- * the year changes), and always the no-change band with one band either
- * side of it.
- */
-export function shownBands(bands, cells) {
-  if (cells.length === 0) return bands;
-  const used = cells.map((cell) => cell.band);
-  let low = Math.min(...used);
-  let high = Math.max(...used);
-  const zero = bands.findIndex(isNoChange);
-  if (zero >= 0) {
-    low = Math.min(low, zero - 1);
-    high = Math.max(high, zero + 1);
-  }
-  return bands.slice(Math.max(0, low), Math.min(bands.length - 1, high) + 1);
-}
-
 const INCOME_STEPS = [1000, 2000, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000];
 
 /**
  * The income axis, linear in £: from £0 (or the lowest band, if below it)
- * to one band's width past the start of the open-ended band, with ticks at
- * a round step up to that start.
+ * to one band's width past the start of the open-ended band (the room its
+ * dots take), with ticks at a round step up to that start.
  *
  * @returns {{domain: [number, number], ticks: number[]}}
  */
@@ -236,62 +220,267 @@ export function incomeAxis(bins, cells) {
   return { domain: [low, bins.incomeMax + bins.incomeWidth], ticks };
 }
 
-/** An income tick: "£20k", "£0", and "£100k+" at the start of the open-ended band. */
+/** An income tick, in £ thousands: "20", "0", and "100+" at the start of the open-ended band. */
 export function incomeTick(value, bins) {
-  const size = Math.abs(value);
-  const text = size >= 1000 && size % 1000 === 0 ? `£${amount(size / 1000)}k` : `£${amount(size)}`;
-  return `${value < 0 ? MINUS : ""}${text}${bins && value === bins.incomeMax ? "+" : ""}`;
+  return `${value < 0 ? MINUS : ""}${amount(Math.abs(value) / 1000)}${bins && value === bins.incomeMax ? "+" : ""}`;
 }
 
-// Below this row height (px) a label at every edge would touch its neighbour
-const EDGE_LABEL_HEIGHT = 14;
-// Room a row needs for a label at its middle between the labels at its edges
-const MIDDLE_LABEL_HEIGHT = 26;
+/** A change tick: "−£500", "£0", "£2.5k". */
+export function changeTick(value) {
+  const size = Math.abs(value);
+  return `${value < 0 ? MINUS : ""}${size >= 1000 ? `£${size / 1000}k` : `£${size}`}`;
+}
 
 /**
- * The change axis's labels, for rows of `rowHeight` px. The plot gives each
- * band one row of the same height, so the axis is not linear in £: the
- * label between two rows is the edge they share. The no-change row reads
- * "£0" at its middle, in place of its own edges when they are within £1 of
- * zero; an open-ended row reads "or more" or "or less". `at` counts rows
- * from the foot of the plot (1.5 is the middle of the second row).
- *
- * @param {ReturnType<typeof changeBands>} bands - The rows, lowest first
- * @returns {Array<{at: number, text: string, type: "edge"|"zero"|"open"}>}
+ * Dots in the cloud. The Autumn Budget dashboard's first scatter drew 500
+ * households, sampled in proportion to their weight, so each dot stood for
+ * about the same number of households; its cloud of groups keeps that
+ * density, and so does this one.
  */
-export function changeAxisLabels(bands, rowHeight) {
-  const labels = [];
-  const count = bands.length;
-  const zero = bands.findIndex(isNoChange);
-  const zeroBand = zero >= 0 ? bands[zero] : null;
-  const hidden = (edge) => Boolean(zeroBand) && (edge === zeroBand.lower || edge === zeroBand.upper) && Math.abs(edge) <= 1;
-  const every = Math.max(1, Math.ceil(EDGE_LABEL_HEIGHT / rowHeight));
-  // Counted out from the no-change row, so the edges nearest it keep their labels
-  const kept = (i) => (zero < 0 ? i % every === 0 : i <= zero ? (zero - i) % every === 0 : (i - zero - 1) % every === 0);
-  for (let i = 0; i <= count; i += 1) {
-    const edge = i < count ? bands[i].lower : bands[count - 1].upper;
-    if (edge === null || hidden(edge) || !kept(i)) continue;
-    labels.push({ at: i, text: signedPounds(edge), type: "edge" });
+export const SCATTER_DOTS = 500;
+
+/** Households each dot stands for: every cell's households over the dots. */
+export function householdsPerDot(cells, total = SCATTER_DOTS) {
+  return cells.reduce((sum, cell) => sum + cell.households, 0) / total;
+}
+
+/**
+ * Households a dot stands for, as the card says them: to the nearest 1,000
+ * from 1,000 up (as on the Autumn Budget dashboard), and to the nearest
+ * 100, 10 or 1 below, never 0.
+ */
+export function aboutHouseholds(perDot) {
+  const step = perDot >= 1000 ? 1000 : perDot >= 100 ? 100 : perDot >= 10 ? 10 : 1;
+  return Math.max(step, Math.round(perDot / step) * step);
+}
+
+/** The card's one line on how to read the dots, the Autumn Budget card's own. */
+export const dotsSentence = (perDot) =>
+  `Each dot is about ${householdsText(aboutHouseholds(perDot))} households: right of the line they gain, left they lose.`;
+
+// A small seeded generator (mulberry32), so the dots sit in the same places
+// on every render and in every download
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  bands.forEach((band, i) => {
-    if (isNoChange(band)) {
-      const edgesHidden = hidden(band.lower) && hidden(band.upper);
-      if (edgesHidden || rowHeight >= MIDDLE_LABEL_HEIGHT) labels.push({ at: i + 0.5, text: "£0", type: "zero" });
-    } else if (band.open && rowHeight >= MIDDLE_LABEL_HEIGHT) {
-      labels.push({ at: i + 0.5, text: band.open === "upper" ? "or more" : "or less", type: "open" });
+  return h >>> 0;
+}
+
+const householdsIn = (cells) => cells.reduce((sum, cell) => sum + cell.households, 0);
+
+/**
+ * How many of `total` dots each group gets: in proportion to its households
+ * (largest remainder), as a weighted sample of `total` households would
+ * give on average. The dots add up to `total` exactly; a group too small
+ * for half a dot may get none, as such a sample would mostly miss it.
+ *
+ * @param {Array<{key: string, households: number}>} groups
+ * @returns {number[]} one count per group, in the order given
+ */
+export function allocateDots(groups, total = SCATTER_DOTS) {
+  const households = householdsIn(groups);
+  if (!(households > 0)) return groups.map(() => 0);
+  const quotas = groups.map((group) => (group.households / households) * total);
+  const counts = quotas.map(Math.floor);
+  let left = total - counts.reduce((sum, n) => sum + n, 0);
+  const order = groups
+    .map((group, i) => ({ i, rest: quotas[i] - counts[i], key: group.key }))
+    .sort((a, b) => b.rest - a.rest || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  for (const { i } of order) {
+    if (left <= 0) break;
+    counts[i] += 1;
+    left -= 1;
+  }
+  return counts;
+}
+
+/** The cells of each income band, lowest band first, each band's cells from the largest loss to the largest gain. */
+function byIncomeBand(cells) {
+  const rows = new Map();
+  for (const cell of cells) {
+    if (!rows.has(cell.income)) rows.set(cell.income, []);
+    rows.get(cell.income).push(cell);
+  }
+  for (const row of rows.values()) row.sort((a, b) => a.band - b.band);
+  return [...rows.entries()].sort(([a], [b]) => a - b);
+}
+
+/**
+ * One year's cells as a cloud of `total` equal dots (the Autumn Budget
+ * dashboard's panelDots, with the year's own cells as its basis). Each
+ * income band gets its share of the dots by its households (allocateDots).
+ * The band's k-th of n dots stands at the (k + ½)/n weighted quantile of
+ * the band's changes: it finds the cell holding that quantile, and its
+ * place across that cell's change band is set by how far into the cell's
+ * households the quantile falls, blended with a fixed jitter of its own.
+ * Its income is a fixed place in its band (the open-ended band: within one
+ * band's width past its edge). So a dot is never a household: it carries
+ * its cell, and its place within the cell is arbitrary.
+ *
+ * A dot only ever stands in a cell the table holds, on that cell's side of
+ * zero: a no-change cell's dots sit on £0. A dot in an open-ended change
+ * band has no place in £; it is marked `edge` and drawn at the end of the
+ * axis (clampToAxis). A cell much smaller than a dot may get no dot at all:
+ * the table view lists every cell.
+ *
+ * @param {Array<Object>} cells - One year's cells (placeCells)
+ * @param {{incomeWidth: number, incomeMax: number}} bins
+ * @returns {Array<{key: string, income: number, change: number,
+ *   edge: "lower"|"upper"|null, cell: Object}>} in a fixed order
+ */
+export function panelDots(cells, bins, { total = SCATTER_DOTS } = {}) {
+  const rows = byIncomeBand(cells);
+  const counts = allocateDots(
+    rows.map(([income, row]) => ({ key: String(income), households: householdsIn(row) })),
+    total,
+  );
+  const dots = [];
+  rows.forEach(([income, row], index) => {
+    const n = counts[index];
+    const weight = householdsIn(row);
+    const height = isOpenIncome(income, bins) ? bins.incomeWidth : Math.min(bins.incomeWidth, bins.incomeMax - income);
+    for (let k = 0; k < n; k += 1) {
+      const key = `${income}:${k}`;
+      const random = seeded(hash(key));
+      const place = income + random() * height;
+      const jitter = random();
+      const target = ((k + 0.5) / n) * weight;
+      let before = 0;
+      let cell = row[row.length - 1];
+      for (const candidate of row) {
+        if (target < before + candidate.households) {
+          cell = candidate;
+          break;
+        }
+        before += candidate.households;
+      }
+      const into = Math.min(1, Math.max(0, (target - before) / cell.households));
+      let change = 0;
+      if (cell.open) change = cell.open === "upper" ? cell.lower : cell.upper;
+      else if (cell.kind !== "none") change = cell.lower + ((into + jitter) / 2) * (cell.upper - cell.lower);
+      dots.push({ key, income: place, change, edge: cell.open, cell });
     }
   });
-  return labels;
+  return dots;
+}
+
+// Tick steps the fitted change axis may use, in £
+const CHANGE_STEPS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
+// Room past the farthest dot on each side, as a share of its reach, so no
+// dot is drawn on the axis edge
+const CHANGE_PAD = 0.05;
+// A side is cut short only when a few far changes would squash the rest:
+// its farthest dot is more than CHANGE_CAP_RATIO times the side's
+// CHANGE_CAP_QUANTILE percentile. It then stops at that percentile, and the
+// dots beyond are drawn as arrows at the edge (clampToAxis).
+export const CHANGE_CAP_QUANTILE = 0.98;
+const CHANGE_CAP_RATIO = 2;
+// Fewer dots than this on a side: always show them all
+const CHANGE_CAP_MIN_DOTS = 20;
+
+/**
+ * The widest change axis, in £: the lowest and the highest change edge of
+ * the bins, past which the bands are open-ended.
+ */
+export const changeLimits = (bins) => [Math.min(0, bins.changeEdges[0]), Math.max(0, bins.changeEdges[bins.changeEdges.length - 1])];
+
+function quantile(sorted, q) {
+  if (sorted.length === 0) return 0;
+  return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))];
+}
+
+/** How far one side of the axis reaches: from its dots' sizes, ascending, and never past `limit`. */
+function sideReach(sizes, limit) {
+  if (sizes.length === 0) return { reach: 0, capped: false };
+  const farthest = sizes[sizes.length - 1];
+  const percentile = quantile(sizes, CHANGE_CAP_QUANTILE);
+  const squashed = sizes.length >= CHANGE_CAP_MIN_DOTS && percentile > 0 && farthest > CHANGE_CAP_RATIO * percentile;
+  const reach = Math.min(squashed ? percentile : farthest, limit);
+  return { reach, capped: farthest > reach };
 }
 
 /**
- * A dot's radius in px: its area in proportion to its households, the
- * largest group of the run at `maxRadius`, and never under `minRadius`, so
- * a small group can still be seen and pointed at.
+ * The change axis fitted to the dots (the Autumn Budget dashboard's
+ * fitChangeAxis): each side reaches past its farthest dot by a little room
+ * (CHANGE_PAD), always including £0, rounded out to a tick step chosen for
+ * about four to six ticks, and never wider than the bins' outer edges. Only
+ * when a few far changes would squash the rest does a side stop short, at
+ * the 98th percentile of that side's dots; clampToAxis then draws the dots
+ * beyond (and those in the open-ended bands) as arrows at the edge. A side
+ * with no dots gets half a step of room, so dots at zero are not cut.
+ *
+ * @param {Array<{change: number, edge: "lower"|"upper"|null}>} dots
+ * @param {{changeEdges: number[]}} bins
+ * @returns {{domain: [number, number], ticks: number[], capped: {low: boolean, high: boolean}}}
  */
-export function dotRadius(households, maxHouseholds, maxRadius, minRadius = 2) {
-  if (!(households > 0) || !(maxHouseholds > 0)) return 0;
-  return Math.max(Math.min(minRadius, maxRadius), maxRadius * Math.sqrt(Math.min(1, households / maxHouseholds)));
+export function fitChangeAxis(dots, bins) {
+  const [lowLimit, highLimit] = changeLimits(bins);
+  const finite = dots.filter((dot) => !dot.edge).map((dot) => dot.change);
+  const ascending = (a, b) => a - b;
+  const low = sideReach(finite.filter((change) => change < 0).map((change) => -change).sort(ascending), -lowLimit);
+  const high = sideReach(finite.filter((change) => change > 0).sort(ascending), highLimit);
+  const lowEdge = dots.some((dot) => dot.edge === "lower");
+  const highEdge = dots.some((dot) => dot.edge === "upper");
+  // An open-ended band's dots lie past the last edge: with no other dots on
+  // that side, the side reaches its limit
+  const lowReach = lowEdge && low.reach === 0 ? -lowLimit : low.reach;
+  const highReach = highEdge && high.reach === 0 ? highLimit : high.reach;
+  const lowData = -Math.min(lowReach * (1 + CHANGE_PAD), -lowLimit);
+  const highData = Math.min(highReach * (1 + CHANGE_PAD), highLimit);
+  const range = Math.max(highData - lowData, CHANGE_STEPS[0]);
+  const step = CHANGE_STEPS.find((candidate) => range / candidate <= 5) ?? CHANGE_STEPS[CHANGE_STEPS.length - 1];
+  const lowEnd = Math.max(lowLimit, Math.floor(lowData / step) * step);
+  const highEnd = Math.min(highLimit, Math.ceil(highData / step) * step);
+  const ticks = [];
+  for (let k = Math.ceil(lowEnd / step - 1e-9); k * step <= highEnd + 1e-9; k += 1) ticks.push(k * step || 0);
+  return {
+    domain: [lowEnd === 0 ? -step / 2 : lowEnd, highEnd === 0 ? step / 2 : highEnd],
+    ticks,
+    capped: { low: low.capped || lowEdge, high: high.capped || highEdge },
+  };
+}
+
+/**
+ * The change axis for one run, fitted once across all its years: the dots
+ * of every year (each placed as panelDots places them) pooled, then
+ * fitChangeAxis. Kept while the year changes, so the years read on one scale.
+ *
+ * @param {Array<Array<Object>>} yearCells - Each year's cells
+ */
+export function fitChangeAxisAcrossYears(yearCells, bins) {
+  return fitChangeAxis(
+    yearCells.flatMap((cells) => panelDots(cells, bins)),
+    bins,
+  );
+}
+
+/**
+ * Dots beyond the fitted axis, and dots in the open-ended change bands,
+ * placed at the axis edge and marked `clamped` ("low" or "high": drawn as
+ * an arrow pointing out, and said so in the tooltip), so every dot stays
+ * on the plot without one far change setting the scale for all. Every
+ * other dot sits inside the axis.
+ */
+export function clampToAxis(dots, [low, high]) {
+  return dots.map((dot) => {
+    if (dot.edge === "lower" || (!dot.edge && dot.change < low)) return { ...dot, clamped: "low", change: low };
+    if (dot.edge === "upper" || (!dot.edge && dot.change > high)) return { ...dot, clamped: "high", change: high };
+    return dot;
+  });
 }
 
 /**
@@ -303,9 +492,10 @@ export function dotRadius(households, maxHouseholds, maxRadius, minRadius = 2) {
  * - "notice": rows, but none for this selection or year. `reason` is
  *   "empty" (no policy selected), "selection" (some but not all policies)
  *   or "no-rows";
- * - "cells": the year's cells, with what stays the same across the run's
- *   years: the rows of the change axis, the income axis and the largest
- *   group (so a dot's size compares between years).
+ * - "cells": the year's cells (the table view and the file list every one),
+ *   the dots drawn for them and the households each dot stands for, with
+ *   what stays the same across the run's years: the income axis and the
+ *   change axis.
  *
  * @param {Object} options
  * @param {Array<Object>|undefined} options.rows - results.json household_scatter
@@ -328,15 +518,21 @@ export function scatterView({ rows, bins, selectedIds, allIds = [], year }) {
   if (!all) return { kind: "not-available" };
   const cells = all.filter((cell) => cell.year === year);
   if (cells.length === 0) return { kind: "notice", reason: "no-rows", run: choice.kind };
+  const years = [...new Set(all.map((cell) => cell.year))];
+  const changeAxis = fitChangeAxisAcrossYears(
+    years.map((each) => all.filter((cell) => cell.year === each)),
+    read,
+  );
   return {
     kind: "cells",
     run: choice.kind,
     measureId: choice.measureId,
     cells,
     bins: read,
-    bands: shownBands(changeBands(read), all),
     axis: incomeAxis(read, all),
-    maxHouseholds: Math.max(...all.map((cell) => cell.households)),
+    changeAxis,
+    dots: clampToAxis(panelDots(cells, read), changeAxis.domain),
+    perDot: householdsPerDot(cells),
   };
 }
 
@@ -374,8 +570,8 @@ export function scatterSentence(cells) {
 }
 
 /**
- * A dot's tooltip: "About 12,300 households with income of £20,000 to
- * £30,000 lose £50 to £100 a year."
+ * A dot's tooltip, its group in one sentence: "About 12,300 households
+ * with income of £20,000 to £30,000 lose £50 to £100 a year."
  */
 export function cellSentence(cell, bins) {
   return `About ${householdsText(cell.households)} households with income of ${incomeBandLabel(cell.income, bins)} ${changePhrase(cell)}.`;

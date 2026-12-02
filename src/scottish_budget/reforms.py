@@ -148,6 +148,12 @@ def _flat(value):
     A frozen threshold can fall below a baseline that rises with inflation:
     the basic band's top, held at £30,559, does from 2029-30, so that
     placeholder raises tax there.
+
+    An income tax threshold is entered above the personal allowance, which
+    is frozen at £12,570 to 2030-31 and rises in 2031-32 on the forecast. A
+    threshold held flat here keeps its band top to 2030-31 and rises with
+    the allowance in 2031-32; a band top frozen in cash for 2031-32 too
+    needs that year's allowance taken off (``_years``).
     """
     return {str(year): value for year in POLICY_YEARS}
 
@@ -159,7 +165,8 @@ MEASURES: tuple[Measure, ...] = (
             name="Starter and basic rate thresholds raised",
             description=(
                 "Top of the starter band to £17,116 and top of the basic "
-                "band to £30,559, both held to 2031-32."
+                "band to £30,559, held to 2030-31; in 2031-32 both rise with "
+                "the personal allowance."
             ),
             parameter_changes={
                 **threshold_change(f"{SCOT_RATES}[1].threshold", _flat(4_546)),

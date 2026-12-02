@@ -47,15 +47,15 @@ Microcosm is built from 2024-25 survey data and projected to each policy year on
 
 ## Measures
 
-Each measure is a parameter change or a hand-written modifier against current law (`src/scottish_budget/reforms.py`, `src/scottish_budget/measures/`). Income tax thresholds are entered above the personal allowance: a starter band top of £17,116 encodes as 4,546. A measure with its own baseline (`baseline_parameter_changes`) is scored against that baseline.
+Each measure is a parameter change or a hand-written modifier against current law (`src/scottish_budget/reforms.py`, `src/scottish_budget/measures/`). Income tax thresholds are entered above the personal allowance: a starter band top of £17,116 encodes as 4,546. The allowance is frozen at £12,570 to 2030-31 and rises in 2031-32 on the forecast, so a value held flat above it gives a higher band top in that year. A measure with its own baseline (`baseline_parameter_changes`) is scored against that baseline.
 
 A measure that acts only through an input the data lack is published as not computable, with the reason, and never as £0 (`data_limits.py`). A measure the model cannot represent yet is held as `needs-pe-uk-first` (`model_limits.py`).
 
 ## Distribution
 
-Deciles are Scottish deciles of equivalised household net income: households in Scotland ranked against each other, weighted by people. Percentage changes are the change in net income over baseline net income in each decile. Winners and losers, child poverty (before and after housing costs) and council tax bands come from one run of all scored measures together, because they do not add up across measures.
+Deciles are Scottish deciles of equivalised household net income: households in Scotland ranked against each other, weighted by people. Percentage changes are the change in net income over baseline net income in each decile. Winners and losers, poverty (before and after housing costs) and council tax bands come from one run of all scored measures together, because they do not add up across measures.
 
-Child poverty is relative poverty: household income below 60% of the median in the same year (`in_relative_poverty_bhc` and `in_relative_poverty_ahc`). Scotland's statutory child poverty targets also use absolute poverty, below 60% of the 2010-11 median held in real terms; the model has it (`in_absolute_poverty_fye2011_bhc` and `_ahc`), but the dashboard does not show it.
+Poverty is relative poverty: household income below 60% of the median in the same year (`in_relative_poverty_bhc` and `in_relative_poverty_ahc`). It is given for all people in Scotland and for children, working-age adults and pensioners (HBAI's groups, `hbai_person_type`, which add up to all people). Scotland has about 300 survey households with children in the data, so one point of the child poverty rate is about three of them: a change in child poverty smaller than that is usually withheld, and the figure for all people rests on more households. Scotland's statutory child poverty targets also use absolute poverty, below 60% of the 2010-11 median held in real terms; the model has it (`in_absolute_poverty_fye2011_bhc` and `_ahc`), but the dashboard does not show it.
 
 ## Rest-of-UK comparison
 

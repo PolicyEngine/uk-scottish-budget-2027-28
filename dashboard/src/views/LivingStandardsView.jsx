@@ -16,8 +16,11 @@ export const LIVING_BASIS_PARAM = "living";
  * (gini_change). Its twin, without the policies, is on the Pre-measures
  * forecast. Neither table adds up across policies, so each card shows one
  * policy or all of them (utils/selectionRun.js). The two cards share one
- * choice of before or after housing costs. A file without a table says it
- * is not available for this analysis yet; an empty table is pending.
+ * choice of before or after housing costs. The growth card draws every
+ * policy year, by fifths or tenths of incomes (a choice it shares with its
+ * twin, components/living/growthGroups.js), so it does not follow the Year
+ * pill; the inequality card words the pill's year. A file without a table
+ * says it is not available for this analysis yet; an empty table is pending.
  *
  * @param {Object} props
  * @param {Object} props.data - results.json
@@ -39,7 +42,7 @@ export default function LivingStandardsView({ data, year, years = [], selected =
         <GrowthWithPoliciesCard
           rows={data?.growth_effect}
           selected={selected}
-          year={year}
+          years={years}
           outlook={outlook}
           outlookPending={given === undefined && loaded.status === "loading"}
           basis={basis}

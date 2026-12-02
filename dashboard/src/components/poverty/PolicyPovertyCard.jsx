@@ -10,34 +10,47 @@ import { CHART_LOGO } from "../../utils/chartLogo";
 import { MethodLink } from "../../utils/methodLink";
 import { shortNameOf } from "../../utils/policyDetails";
 import { BASES, basisLabel, formatPoints } from "./povertyData";
+import { GROUPS_DEFINITION, groupOf, groupOption, offeredGroups, resolveGroup } from "./povertyGroup";
 import {
   WITHHELD,
   hasPolicyRows,
   pointDecimals,
   policyPovertyCsv,
+  policyPovertyName,
   policyPovertyRows,
   policyPovertySentence,
 } from "./policyPovertyData";
 import "./PolicyPovertyCard.css";
 
-export const POLICY_POVERTY_FALLBACK = "The change in the child poverty rate from each selected policy on its own, largest first.";
+/** "Which policies move poverty" for all people (the Autumn Budget's title), "… among children" and so on for a group. */
+export const policyPovertyTitle = (group) => `Which policies move poverty${groupOf(group).among}`;
+
+/** The card's sentence when it has none of its own: what the card shows, for the group. */
+export const policyPovertyFallback = (group) =>
+  `The change in the poverty rate${groupOf(group).among} from each selected policy on its own, largest first.`;
 
 const MINUS = "−";
 
-const INFO = {
-  shows:
-    "The change in the share of children in Scotland in relative poverty from each selected policy on its own, in the band's year, largest first; then from all the policies together.",
+const info = (group, grouped) => ({
+  shows: `The change in the share of ${groupOf(group).who} in Scotland in relative poverty from each selected policy on its own, in the band's year, largest first; then from all the policies together.`,
   how: [
     "Each policy's bar is one run of the model: that policy on its own against current law. The last bar is one run of every policy together.",
     "A fall in poverty is drawn in the gain colour, a rise in the loss colour; the bar for all the policies together is darker.",
   ],
-  definitions: [{ ref: "relativePoverty" }, { ref: "housingCosts" }, { ref: "points" }, { ref: "ownRuns" }, { ref: "withheld" }],
+  definitions: [
+    { ref: "relativePoverty" },
+    { ref: "housingCosts" },
+    { ref: "points" },
+    grouped && GROUPS_DEFINITION,
+    { ref: "ownRuns" },
+    { ref: "withheld" },
+  ],
   caveats: [
-    "A figure resting on too few survey households is withheld. Where one policy's figure for a year is withheld, a second policy's is withheld with it, so the figure for all the policies cannot give it back.",
+    "A figure resting on too few survey households is withheld. Where one policy's figure for a year is withheld and the figure for all the policies is shown, a second policy's is withheld with it, so the figure for all the policies cannot give it back.",
     "These figures do not add up across policies: policies interact, so their own changes need not sum to the change from all of them together.",
   ],
   method: { anchor: METHOD_ANCHORS.poverty, label: "Poverty" },
-};
+});
 
 /**
  * The axis under the rows: the round ticks whose labels fit the track's
@@ -60,13 +73,13 @@ function TrackTicks({ ticks, domain, format, pos }) {
 }
 
 /**
- * Which policies move child poverty, as on the Autumn Budget 2026
- * dashboard (its MeasuresPovertyCard): each selected policy's own change
- * in the child poverty rate in the band's year as a bar from zero, largest
- * first, then all the policies together as a darker, taller bar under a
- * rule. Nothing is added up: each row reads one run. A withheld row reads
- * "withheld" and has no bar. Before or after housing costs follows the
- * card above (PovertyView holds the choice).
+ * Which policies move poverty, as on the Autumn Budget 2026 dashboard (its
+ * MeasuresPovertyCard): each selected policy's own change in the poverty
+ * rate of one group of people in the band's year as a bar from zero,
+ * largest first, then all the policies together as a darker, taller bar
+ * under a rule. Nothing is added up: each row reads one run. A withheld
+ * row reads "withheld" and has no bar. Before or after housing costs and
+ * the people follow the card above (PovertyView holds the choices).
  *
  * @param {Object} props
  * @param {Array<Object>|undefined} props.rows - results.json poverty: absent in an older file, empty before the model has run
@@ -74,28 +87,32 @@ function TrackTicks({ ticks, domain, format, pos }) {
  * @param {{year: number, label: string}} props.year
  * @param {"ahc"|"bhc"} props.basis
  * @param {(basis: string) => void} props.onBasisChange
+ * @param {string} [props.group] - The group asked for; the file's default when it has no rows for it
+ * @param {(group: string) => void} props.onGroupChange
  */
 export default function PolicyPovertyCard(props) {
   const { rows, year } = props;
-  const title = `Which policies move child poverty, ${year.label}`;
-  // No table, or a table with the package's rows only: an older file
-  if (!Array.isArray(rows) || rows.length === 0 || !hasPolicyRows(rows)) {
+  const group = resolveGroup(rows, props.group);
+  const title = `${policyPovertyTitle(group)}, ${year.label}`;
+  // No table, or a table with the package's rows only for these people: an older file
+  if (!Array.isArray(rows) || rows.length === 0 || !hasPolicyRows(rows, group)) {
     return (
       <PlaceholderCard
         icon="bars"
         title={title}
-        description={POLICY_POVERTY_FALLBACK}
+        description={policyPovertyFallback(group)}
         kind={Array.isArray(rows) && rows.length === 0 ? "pending" : "not-available"}
         testId="poverty-policies-card"
       />
     );
   }
-  return <PolicyCard {...props} title={title} />;
+  return <PolicyCard {...props} group={group} title={title} />;
 }
 
-function PolicyCard({ rows, selected = [], year, basis = "ahc", onBasisChange = () => {}, title }) {
+function PolicyCard({ rows, selected = [], year, basis = "ahc", onBasisChange = () => {}, group, onGroupChange = () => {}, title }) {
   const chartRef = useRef(null);
-  const read = policyPovertyRows(rows, selected, year.year, basis);
+  const { poverty, slug } = groupOf(group);
+  const read = policyPovertyRows(rows, selected, year.year, basis, group);
   const steps = [...read.policies, ...(read.together ? [read.together] : [])];
   const changes = steps.filter((step) => !step.withheld).map((step) => step.change);
   const decimals = pointDecimals(changes);
@@ -117,19 +134,22 @@ function PolicyCard({ rows, selected = [], year, basis = "ahc", onBasisChange = 
   const hasRows = read.policies.length > 0;
   const sentence = hasRows ? policyPovertySentence(read, { yearLabel: year.label, basis, decimals }) : null;
   const controls = (
-    <ControlBar name="Which policies move child poverty" options={[{ label: "Housing costs", value: basis, onChange: onBasisChange, options: BASES }]} />
+    <ControlBar
+      name={policyPovertyTitle(group)}
+      options={[{ label: "Housing costs", value: basis, onChange: onBasisChange, options: BASES }, groupOption(rows, group, onGroupChange)]}
+    />
   );
   return (
     <ChartCard
       icon="bars"
       title={title}
-      description={sentence ?? POLICY_POVERTY_FALLBACK}
+      description={sentence ?? policyPovertyFallback(group)}
       controls={controls}
       download={
         hasRows
           ? {
               chartRef,
-              name: `child-poverty-by-policy-${basis}-${year.year}`,
+              name: `poverty-by-policy-${slug}-${basis}-${year.year}`,
               exportOptions: { title: `${title} (${line})`, logo: CHART_LOGO },
               csv: () => policyPovertyCsv(read, { yearLabel: year.label, basis }),
             }
@@ -138,19 +158,19 @@ function PolicyCard({ rows, selected = [], year, basis = "ahc", onBasisChange = 
       downloadDisabledReason={selected.length ? "Nothing to download for this year" : "Select a policy"}
       chartRef={chartRef}
       testId="poverty-policies-card"
-      info={{ info: INFO }}
+      info={{ info: info(group, offeredGroups(rows).length > 1) }}
     >
       {!hasRows ? (
         <div className="plot-empty" style={{ minHeight: 220 }} role="status" data-testid="poverty-policies-empty">
           <p>
             {selected.length
-              ? `None of the selected policies has a child poverty figure for ${year.label}.`
-              : "Select one or more policies to see each one's own change in child poverty."}
+              ? `None of the selected policies has a ${poverty} figure for ${year.label}.`
+              : `Select one or more policies to see each one's own change in ${poverty}.`}
           </p>
         </div>
       ) : (
         <div className="pp-wrap">
-          <div className="pp" role="table" aria-label={`Change in the child poverty rate by policy, ${year.label}`} data-testid="poverty-policies-rows">
+          <div className="pp" role="table" aria-label={policyPovertyName(group, year.label)} data-testid="poverty-policies-rows">
             {steps.map((step, index) => {
               const left = Math.min(pos(0), pos(step.change ?? 0));
               const width = Math.max(Math.abs(pos(step.change ?? 0) - pos(0)), 0.6);
@@ -201,15 +221,16 @@ function PolicyCard({ rows, selected = [], year, basis = "ahc", onBasisChange = 
         <div data-testid="poverty-withheld-note">
           <Note>
             Withheld: {held.length === read.policies.length ? "each selected policy's own change" : held.map((step) => step.name).join("; ")}. A
-            figure resting on too few survey households is withheld, and where one policy&apos;s figure for a year is withheld so is
-            every other policy&apos;s (<MethodLink anchor="disclosure">disclosure</MethodLink>).
+            figure resting on too few survey households is withheld. Where the figure for all the policies is shown, other
+            policies&apos; figures are withheld with it, so that it cannot be worked out (
+            <MethodLink anchor="disclosure">disclosure</MethodLink>).
           </Note>
         </div>
       )}
       {hasRows && read.absent.length > 0 && (
         <div data-testid="poverty-absent-note">
           <Note>
-            No child poverty figure for {year.label}: {read.absent.map((measure) => shortNameOf(measure)).join("; ")}.
+            No {poverty} figure for {year.label}: {read.absent.map((measure) => shortNameOf(measure)).join("; ")}.
           </Note>
         </div>
       )}

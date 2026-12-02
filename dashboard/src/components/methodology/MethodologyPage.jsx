@@ -195,7 +195,11 @@ function outlookLine(outlook) {
   const floor = meta.floors?.disclosure_floor;
   return `Incomes and poverty in Scotland under current law, before any measure, from one run of the baseline on the ${
     meta.forecast?.vintage ?? "OBR"
-  } forecast${span}: median income in ${meta.price_base ?? "the Budget year's"} prices, growth by income decile and the Gini coefficient; relative poverty (below 60% of the UK median income, as the Scottish Government measures it) before and after housing costs, by group, and its depth after housing costs.${
+  } forecast${span}: median income in ${meta.price_base ?? "the Budget year's"} prices, growth by fifth and by tenth of people by income, and the Gini coefficient; relative poverty (below 60% of the UK median income, as the Scottish Government measures it) before and after housing costs, by group, and its depth after housing costs.${
+    (meta.poverty_splits ?? []).length
+      ? ` Poverty is also split by ${meta.poverty_splits.map((split) => split.label.toLowerCase()).join("; ")}: a split is shown only when every one of its groups rests on ${meta.floors?.split_floor ?? 30} or more survey households in every year, because a smaller group's rate moves by points when one or two households cross the line.`
+      : ""
+  }${
     floor ? ` A figure resting on fewer than ${floor} survey households is withheld.` : ""
   } It is not re-run with the measures.`;
 }
@@ -524,20 +528,25 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               ]}
             />
           </Topic>
-          <Topic id={METHOD_ANCHORS.poverty} title="Poverty" preview="Child poverty · Before and after housing costs">
+          <Topic id={METHOD_ANCHORS.poverty} title="Poverty" preview="People in poverty · By group · Before and after housing costs">
             <FactList
               items={[
                 [
-                  "Child poverty",
+                  "People in poverty",
                   <>
-                    <Term id="relativePoverty">Relative poverty</Term> among children in Scotland,{" "}
-                    <Term id="housingCosts">before and after housing costs</Term>, from the run of every measure
-                    together.
+                    <Term id="relativePoverty">Relative poverty</Term> among all people in Scotland, and among
+                    children, working-age adults and pensioners (the groups of Households Below Average Income, which
+                    add up to all people), <Term id="housingCosts">before and after housing costs</Term>, from the run
+                    of every measure together.
                   </>,
                 ],
                 [
+                  "Small changes",
+                  `A change in poverty is shown only when ${meta.headline_floor ?? meta.disclosure_floor} or more survey households change status. Scotland has about 300 survey households with children in the data, so one point of the child poverty rate is about three of them: a smaller change in child poverty is usually withheld. The figure for all people rests on more households, so it shows smaller changes.`,
+                ],
+                [
                   "By policy",
-                  `Each policy's own change in child poverty, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld, with a second policy's, so the figure for all the policies cannot give it back.`,
+                  `Each policy's own change in poverty, for the same groups, from that policy's run against current law. The policies' changes do not add up to the change from all of them together. Where one policy's figure for a year rests on fewer than ${meta.headline_floor ?? meta.disclosure_floor} survey households it is withheld. Two sums could give it back, so more figures are withheld with it. The three groups add up to all people: where one group's figure is withheld and the figure for all people is shown, the other two groups' are withheld. Where the figure for all the policies is shown, a second policy's is withheld, so the figure for all the policies cannot give the first back.`,
                 ],
               ]}
             />
@@ -584,11 +593,11 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Household scatter",
-                  `Households in Scotland in groups: by net income under current law, in bands of £10,000, and by the change in their net income. A dot is one group, and its size is the number of households, to the nearest 100. A group resting on fewer than ${meta.disclosure_floor} survey households is left out. The groups do not add up across policies, so the chart shows one policy on its own, or every policy together from one run.`,
+                  `Households in Scotland in groups: by net income under current law, in bands of £10,000, and by the change in their net income. The chart shares about 500 dots among the groups by their number of households, each to the nearest 100, so every dot stands for about the same number of households. The table lists every group. A group resting on fewer than ${meta.disclosure_floor} survey households is left out. The groups do not add up across policies, so the chart shows one policy on its own, or every policy together from one run.`,
                 ],
                 [
                   "Living standards",
-                  "The change the policies make to the Gini coefficient of household income, and to each income decile's real income growth on the year before. Each figure comes from one run of the model: one policy on its own against current law, or every policy together, so the figures do not add up across policies. Growth under current law is the Pre-measures forecast's, and growth with the policies is that growth with the policies' effect applied to it.",
+                  "The change the policies make to the Gini coefficient of household income, and to the real income growth on the year before of each fifth, or each tenth, of people by income. A tenth of Scotland's sample is small, so its growth is uneven from year to year: the chart shows fifths first. Each figure comes from one run of the model: one policy on its own against current law, or every policy together, so the figures do not add up across policies. Growth under current law is the Pre-measures forecast's, and growth with the policies is that growth with the policies' effect applied to it.",
                 ],
               ]}
             />
@@ -715,7 +724,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
             <div data-testid="disclosure-rules">
               <p className="method-rule">
                 Decile and council tax band cells resting on fewer than {meta.disclosure_floor} survey households are
-                withheld, and so are Scotland-wide figures (a measure&apos;s cost, winners and losers, child poverty, and
+                withheld, and so are Scotland-wide figures (a measure&apos;s cost, winners and losers, poverty, and
                 taxpayers compared with the rest of the UK) resting on fewer than {meta.headline_floor}.
               </p>
               <p className="method-rule">

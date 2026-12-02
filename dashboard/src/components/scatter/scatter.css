@@ -1,6 +1,7 @@
 /* Household income impacts (HouseholdScatterCard.jsx): the hand-drawn plot,
-   its key, its tooltip and its table view. Colours are tokens only
-   (docs/COLOURS.md); the dots take theirs from chartTheme.js. */
+   the key in its sentence, its tooltip and its table view, as on the
+   Autumn Budget dashboard (HouseholdScatterTemplate.css there). Colours are
+   tokens only (docs/COLOURS.md); the dots take theirs from chartTheme.js. */
 
 /* The plot: the tooltip's anchor, and never wider than its card */
 .scatter-plot {
@@ -15,19 +16,13 @@
   font-family: inherit;
 }
 
-/* The pointer meets the hit circle, not the dot drawn over it */
+/* The dot under the pointer, at full strength among its neighbours */
 .scatter-dot {
-  pointer-events: none;
-}
-
-.scatter-dot-hit {
   cursor: default;
 }
 
-.scatter-dot-hit:hover + .scatter-dot {
-  stroke: var(--c-ink);
-  stroke-width: 1.5;
-  fill-opacity: 1;
+.scatter-dot:hover {
+  opacity: 1;
 }
 
 /* The tooltip: one sentence, so it wraps as text rather than as rows */
@@ -35,35 +30,20 @@
   line-height: 1.45;
 }
 
-/* The key under the plot: gain, loss, no change, and what a dot's size is */
-.scatter-key {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--fs-caption);
-  line-height: 1.5;
-  color: var(--pe-gray-600);
-}
-
-.scatter-key li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* The key in the sentence: a dot before "gain" and "lose", kept on one
+   line with its word */
+.scatter-key-word {
+  white-space: nowrap;
 }
 
 .scatter-key-dot {
-  flex: 0 0 auto;
-  width: 10px;
-  height: 10px;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
   border-radius: 50%;
-}
-
-.scatter-key-size {
-  color: var(--pe-gray-500);
+  vertical-align: 0.05em;
+  opacity: 0.8;
 }
 
 /* The table view lists every group shown: it scrolls inside the plot's
