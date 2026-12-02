@@ -568,6 +568,29 @@ def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
     ]
 
 
+def check_reconciled(results: dict, official) -> None:
+    """Refuse a final file with a gap over 10% against the official costings
+    that they give no reason and cause for (G3). It compares the figures
+    being written, so no report can be out of date. Without a costings file,
+    or a row for a measure, there is nothing to compare."""
+    if not Path(official).exists():
+        return
+    from scottish_budget.reconcile import (
+        read_official,
+        reconcile,
+        unreasoned,
+    )
+
+    gaps = unreasoned(reconcile(results, read_official(official)))
+    if gaps:
+        listed = ", ".join(f"{g['measure_id']} {g['year']}" for g in gaps)
+        raise CombineError(
+            f"Gaps over 10% without a reason and a cause (G3): {listed}. Give "
+            f"each one both in {repo_path(official)}, or hold the measure out "
+            "(`held`), then combine."
+        )
+
+
 def partial_fingerprint(m) -> dict:
     """What a run of ``m`` is made from: its definition, the forecast, and
     the code that computes and floors its figures."""
@@ -1074,6 +1097,8 @@ def combine(
         "income_distribution": distribution,
     }
     validate_results(results)
+    if not provisional:
+        check_reconciled(results, official)
     receipt = {
         "package_run": package is not None,
         **git_identity(),

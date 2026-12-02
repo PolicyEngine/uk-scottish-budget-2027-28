@@ -720,6 +720,50 @@ def test_a_named_costings_file_must_exist(day, tmp_path):
         pipeline.choose_costings(missing, tmp_path / "receipt.json")
 
 
+@pytest.mark.parametrize(
+    "value, reason, cause, refused",
+    [
+        (-0.5, "", "", True),
+        (-0.5, "Why.", "", True),
+        (-0.5, "", "basis", True),
+        (-0.5, "Why.", "basis", False),
+        (-0.105, "", "", False),
+    ],
+)
+def test_the_final_file_refuses_an_unexplained_gap(
+    day, monkeypatch, value, reason, cause, refused
+):
+    """G3's rule, on the figures being written (-0.1 here): a gap over 10%
+    needs a reason and a cause. A provisional file, which G3 reads, is never
+    refused. Synthetic figures, not published costings."""
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    both = ["starter_basic_thresholds", "scp_increase"]
+    (day / "package.json").write_text(json.dumps(_package(both)))
+    path = day / "costings.csv"
+    path.write_text(
+        "measure_id,year,official_value_bn,official_source,basis,reason,"
+        "cause\n"
+        f"starter_basic_thresholds,2027,{value},SFC,static,{reason},{cause}\n"
+    )
+
+    def combine(provisional):
+        return pipeline.combine(
+            provisional=provisional,
+            out_dir=day,
+            with_households=False,
+            official=path,
+        )
+
+    combine(provisional=True)
+    if refused:
+        with pytest.raises(
+            pipeline.CombineError, match="starter_basic_thresholds 2027"
+        ):
+            combine(provisional=False)
+    else:
+        combine(provisional=False)
+
+
 def test_the_receipt_records_no_local_directory(day):
     from pathlib import Path
 
