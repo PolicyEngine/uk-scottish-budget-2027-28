@@ -124,9 +124,6 @@ SYNTHETIC_NOTICE = (
     "Synthetic figures for testing the page, not results from the data."
 )
 VALUE = ("value",)
-CHANGE_REASON = (
-    "its change from the year before rests on fewer than %d survey households"
-)
 PARTNER_REASON = (
     "withheld with another group, so the total cannot give it back"
 )
@@ -442,16 +439,19 @@ def public_stale_reasons(meta: dict) -> list[str]:
 # --- stage 2: the public file (no engine) -----------------------------------
 
 
-def _withhold_changes(cells, floor):
-    """Withhold a rate whose change from the year before rests on one or
-    two survey households (0 means nothing changed, which reveals no one)."""
-    out = []
+def _without_change_counts(cells):
+    """Drop ``n_changing``, the count of survey households whose status
+    changes from the year before: it is never published and no longer
+    withholds a figure. Differences between a figure's years are not a
+    disclosure concern (María Juaristi, 1 December 2026), and each year's
+    rate still needs the floor on both sides. A precaution here withheld a
+    rate whose change rested on one or two survey households; on the first
+    data run (2 December) it withheld a large share of the poverty rates,
+    whole years among them, so it is gone. The run still records the count
+    in the projections, which are never committed."""
     for cell in cells:
-        moved = cell.pop("n_changing", None)
-        if "withheld" not in cell and moved is not None and 0 < moved < floor:
-            cell = withhold(cell, VALUE, CHANGE_REASON % floor)
-        out.append(cell)
-    return out
+        cell.pop("n_changing", None)
+    return cells
 
 
 def _partners(cells, keys=("year", "measure")):
@@ -472,7 +472,7 @@ def _floored(cells, floor):
     """``n`` becomes the exact count ``apply_floor`` reads, then a band."""
     for cell in cells:
         cell["n_survey_households"] = cell.pop("n")
-    return apply_floor(_withhold_changes(cells, floor), floor, keys=VALUE)
+    return apply_floor(_without_change_counts(cells), floor, keys=VALUE)
 
 
 def public_problems(doc: dict) -> list[str]:

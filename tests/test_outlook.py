@@ -149,25 +149,25 @@ def test_the_public_file_is_floored_banded_and_in_budget_year_prices():
     )
 
 
-def test_a_change_from_the_year_before_on_two_households_is_withheld():
+def test_a_change_from_the_year_before_never_withholds_a_rate():
+    """Differences between a figure's years are not a disclosure concern
+    (María Juaristi, 1 December 2026). A rate whose change from the year
+    before rests on two survey households is shown, as each year's rate
+    clears the floor on both sides, and the count of those households is
+    never in the file. (A precaution withheld such rates until the first
+    data run, where it removed whole years of poverty rates.)"""
     flipped = richest(2)
     doc = outlook.build_outlook(projections(flip_year=2028, flipped=flipped))
-    for year in (2028, 2029):  # into poverty in 2028, out again in 2029
+    for year in (2027, 2028, 2029):  # into poverty in 2028, out again in 2029
         cells = [
             c
             for table in ("poverty", "people_in_poverty")
             for c in doc[table]
             if c["year"] == year and c["measure"] == "relative_ahc"
         ]
-        assert cells and all("withheld" in c for c in cells)
-        assert all(c["value"] is None for c in cells)
-        assert all(c["survey_households"] is None for c in cells)
-    kept = [
-        c
-        for c in doc["poverty"]
-        if c["year"] == 2027 and c["measure"] == "relative_ahc"
-    ]
-    assert kept and not any("withheld" in c for c in kept)
+        assert cells and not any("withheld" in c for c in cells), year
+        assert all(c["value"] is not None for c in cells), year
+    assert "n_changing" not in json.dumps(doc)
 
 
 def test_stale_or_incomplete_projections_are_refused(monkeypatch):
