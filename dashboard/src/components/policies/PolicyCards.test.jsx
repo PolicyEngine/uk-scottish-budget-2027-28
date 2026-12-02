@@ -83,8 +83,10 @@ describe("Policies view", () => {
   });
 
   it("flags a measure that starts after the Budget year, and one already in current law", () => {
-    renderView();
-    const later = results.measures.filter((m) => m.first_year);
+    // The file need not carry a measure that starts later, so one is made to
+    const measures = results.measures.map((m) => (m.id === notModelled[0].id ? { ...m, first_year: budgetYear + 1 } : m));
+    renderView({ data: { ...results, measures }, catalogue: buildMeasureCatalogue(measures) });
+    const later = measures.filter((m) => m.first_year);
     expect(later.length).toBeGreaterThan(0);
     for (const m of later) {
       expect(within(cardOf(m.id)).getByText(`From ${yearLabel(m.first_year)}`)).toBeTruthy();

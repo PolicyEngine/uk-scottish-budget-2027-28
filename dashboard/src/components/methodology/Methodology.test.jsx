@@ -117,10 +117,13 @@ describe("Methodology view", () => {
   });
 
   it("never calls one thing both current law not modelled and a Budget measure", () => {
-    // The placeholder file still carries both as Budget measures
-    const ids = results.measures.filter((m) => !m.in_baseline).map((m) => m.id);
-    expect(ids).toEqual(expect.arrayContaining(["council_tax_bands_i_j", "energy_payment_bands_a_d"]));
-    render(<MethodologyPage meta={results.meta} measures={buildMeasureCatalogue(results.measures).measures} />);
+    // Both are made Budget measures here, whether or not the file carries them (the baseline plan takes them out)
+    const made = [
+      { id: "council_tax_bands_i_j", name: "Council tax Bands I and J", status: "not-computable" },
+      { id: "energy_payment_bands_a_d", name: "Household energy payment", status: "not-computable" },
+    ];
+    const measures = [...results.measures.filter((m) => !made.some((x) => x.id === m.id)), ...made];
+    render(<MethodologyPage meta={results.meta} measures={buildMeasureCatalogue(measures).measures} />);
     const line = [...document.querySelectorAll("dt, dd, li, p")].find((el) => el.textContent.startsWith("Child Winter Heating Payment"));
     expect(line.textContent).not.toMatch(/Bands I and J|£100/);
     // And a decision made before the Budget is not listed with the Budget measures that have no figures
