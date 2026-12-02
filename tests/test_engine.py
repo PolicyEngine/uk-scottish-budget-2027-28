@@ -13,6 +13,8 @@ dropdown measure restates the baseline, which a restating line fails.
 """
 
 import datetime as dt
+import functools
+import json
 import math
 
 import pytest
@@ -67,13 +69,14 @@ def _measure_code(module, name):
     return getattr(found, name)
 
 
-def test_every_preset_runs_on_the_pinned_release():
-    for key, preset in presets().items():
-        situation = situation_for(preset)
-        out = calculate(situation, preset["year"])
-        assert out["household_net_income"] > 0, key
-        twin = calculate(rest_of_uk_twin(situation), preset["year"])
-        assert twin["household_net_income"] > 0, key
+@pytest.mark.parametrize("key", presets())
+def test_every_preset_runs_on_the_pinned_release(key):
+    preset = presets()[key]
+    situation = situation_for(preset)
+    out = calculate(situation, preset["year"])
+    assert out["household_net_income"] > 0
+    twin = calculate(rest_of_uk_twin(situation), preset["year"])
+    assert twin["household_net_income"] > 0
 
 
 def test_pensioner_preset_is_the_full_new_state_pension():
@@ -146,13 +149,30 @@ def _capped_family(rent, region="SCOTLAND", year=YEAR, tenure=None):
     }
 
 
+@functools.lru_cache(maxsize=2)
+def _simulated(situation):
+    """The simulation of a situation on the baseline (``with_forecast``),
+    the situation as JSON, its people in order. Building one is nearly all
+    it costs, so checks that read several variables of it share it."""
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import with_forecast
+
+    return Simulation(
+        situation=json.loads(situation), scenario=with_forecast(None)
+    )
+
+
 def _baseline(situation, variable, year=YEAR, scenario=None):
     """``variable`` for each entity on the baseline (``with_forecast``)."""
     from policyengine_uk import Simulation
 
     from scottish_budget.forecast import with_forecast
 
-    sim = Simulation(situation=situation, scenario=with_forecast(scenario))
+    if scenario is None:
+        sim = _simulated(json.dumps(situation))
+    else:
+        sim = Simulation(situation=situation, scenario=with_forecast(scenario))
     return [float(x) for x in sim.calculate(variable, year)]
 
 
@@ -642,11 +662,7 @@ def test_income_tax_curve_compares_scotland_with_the_rest_of_the_uk():
 
 
 def _uc_and_scp(situation):
-    from policyengine_uk import Simulation
-
-    from scottish_budget.forecast import with_forecast
-
-    sim = Simulation(situation=situation, scenario=with_forecast(None))
+    sim = _simulated(json.dumps(situation))
     return (
         float(sim.calculate("universal_credit", YEAR).sum()),
         float(sim.calculate("scottish_child_payment", YEAR).sum()),
