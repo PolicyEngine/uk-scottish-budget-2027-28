@@ -12,9 +12,10 @@ writes a receipt beside it.
 
 - ``combine(provisional=True)`` (G2): every computed measure with
   ``placeholder=False`` gets its figures, with status ``provisional``.
-- ``combine()`` (G4): only measures signed off (``publish=True``) get
-  figures, with status ``published``; computed but unsigned measures are
-  listed as ``provisional`` with no figures.
+- ``combine()`` (G4): every computed measure gets figures, with status
+  ``published``. With the sign-off switch on (``sign_off.REQUIRED``, off)
+  only measures with ``publish=True`` do, and the others are listed as
+  ``provisional`` with no figures.
 
 Council results run apart, one measure at a time, on the local-area file
 (``scottish-budget generate --councils --reforms ID``), into
@@ -72,6 +73,7 @@ from scottish_budget.reforms import (
     Measure,
     measure,
     not_computable_reason,
+    signed_off,
 )
 from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
 
@@ -136,6 +138,8 @@ def _status(m: Measure) -> tuple[str, str | None]:
         return "pending", "The model cannot represent this measure yet."
     if m.placeholder:
         return "placeholder", None
+    if m.held:
+        return "ledger", m.held
     if not_computable_reason(m) is not None:
         # Out of placeholder but nothing to run (G1 not finished, or only a
         # baseline change): no partial is expected and no figure is shown,
@@ -151,6 +155,8 @@ def _status(m: Measure) -> tuple[str, str | None]:
 
 def _measure_row(m: Measure) -> dict:
     status, reason = _status(m)
+    # A held measure is a ledger row, whatever route it would run on.
+    route = "ledger" if status == "ledger" else m.route
     figures = None
     if status == "placeholder":
         figures = [
@@ -168,8 +174,8 @@ def _measure_row(m: Measure) -> dict:
         "id": m.id,
         "name": m.reform.name,
         "description": m.reform.description,
-        "route": m.route,
-        "route_label": ROUTE_LABELS[m.route],
+        "route": route,
+        "route_label": ROUTE_LABELS[route],
         "cause": m.cause,
         "topic": m.topic,
         "likelihood": m.likelihood,
@@ -425,10 +431,11 @@ OFFICIAL_COSTINGS = (
 
 def package_measures(provisional: bool) -> list[Measure]:
     """The measures the package run covers: every computable measure for
-    G2, the signed-off ones for the final file."""
+    G2, the signed-off ones for the final file (all of them while the
+    sign-off switch is off)."""
     from scottish_budget.reforms import computable
 
-    return [m for m in computable() if provisional or m.publish]
+    return [m for m in computable() if provisional or signed_off(m)]
 
 
 def run_package(
@@ -574,6 +581,29 @@ def official_costings(path=OFFICIAL_COSTINGS) -> list[dict]:
         }
         for row in read_official(path)
     ]
+
+
+def check_reconciled(results: dict, official) -> None:
+    """Refuse a final file with a gap over 10% against the official costings
+    that they give no reason and cause for (G3). It compares the figures
+    being written, so no report can be out of date. Without a costings file,
+    or a row for a measure, there is nothing to compare."""
+    if not Path(official).exists():
+        return
+    from scottish_budget.reconcile import (
+        read_official,
+        reconcile,
+        unreasoned,
+    )
+
+    gaps = unreasoned(reconcile(results, read_official(official)))
+    if gaps:
+        listed = ", ".join(f"{g['measure_id']} {g['year']}" for g in gaps)
+        raise CombineError(
+            f"Gaps over 10% without a reason and a cause (G3): {listed}. Give "
+            f"each one both in {repo_path(official)}, or hold the measure out "
+            "(`held`), then combine."
+        )
 
 
 def partial_fingerprint(m) -> dict:
@@ -962,7 +992,7 @@ def combine(
                 raise CombineError(
                     f"{m.id} is computable but has no partial: run it first."
                 )
-            signed = m.publish
+            signed = signed_off(m)
             if signed and not provisional:
                 row["status"] = "published"
             if signed or provisional:
@@ -1045,7 +1075,7 @@ def combine(
             "status": status,
             "placeholder": False,
             "notice": (
-                "Provisional figures, not signed off."
+                "Provisional figures."
                 if provisional
                 else "PolicyEngine estimates of the Scottish Budget 2027-28."
             ),
@@ -1082,6 +1112,8 @@ def combine(
         "income_distribution": distribution,
     }
     validate_results(results)
+    if not provisional:
+        check_reconciled(results, official)
     receipt = {
         "package_run": package is not None,
         **git_identity(),

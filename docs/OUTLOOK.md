@@ -10,7 +10,7 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
 
 | Command | What it does | Engine |
 |---|---|---|
-| `make outlook` | One current-law simulation on the certified bundle, read year by year for Scotland (stage 1), saved to `data_outputs/outlook/projections.json`; then the public file (stage 2) | Heavy: the lock, about 4 minutes and 19 GB at peak (2 December 2026, on a 32 GB Mac, reading seven years to 2030-31; with 2031-32 it reads eight, so time it again) |
+| `make outlook` | One current-law simulation on the certified bundle, read year by year for Scotland (stage 1), saved to `data_outputs/outlook/projections.json`; then the public file (stage 2) | Heavy: the lock, about 4 minutes (on 2 December 2026, on a 32 GB Mac: 4 minutes and 19 GB at peak reading seven years to 2030-31; 4 minutes 10 seconds and 17.5 GB reading eight, to 2031-32, `docs/RUNBOOK.md`) |
 | `make outlook-file` | The public file from the saved projections only | None, seconds |
 
 - `data_outputs/` is git-ignored. The projections hold exact figures and exact survey-household counts and are never committed.
@@ -32,7 +32,7 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
 - the rewrite of the code fingerprints (#36), which changes this file's code digests but not its figures;
 - Scottish council tax growth at outturn (#38) and the child poverty table's switch to relative poverty (#39) have landed.
 
-**Hold.** The run waits for María's go-ahead (1 December 2026). It is made on the OBR's October 2026 forecast, which the runs keep for the Budget (below).
+The run is made on the OBR's October 2026 forecast, which the runs keep for the Budget (below).
 
 ## The forecast: OBR for the Budget, the Scottish Fiscal Commission after it
 
