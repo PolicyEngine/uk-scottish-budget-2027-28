@@ -428,8 +428,10 @@ def calculate(
     """
     from policyengine_uk import Simulation
 
+    from scottish_budget.engine import deepen_recursion_limit
     from scottish_budget.forecast import with_forecast
 
+    deepen_recursion_limit()
     if not isinstance(reforms, (list, tuple)):
         reforms = (reforms,)
     benefits = CLAIMABLE if not claims else _benefits(not_claimed)
@@ -549,7 +551,10 @@ def income_tax_curve(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
     import numpy as np
     from policyengine_uk import Simulation
 
+    from scottish_budget.engine import deepen_recursion_limit
     from scottish_budget.forecast import with_forecast
+
+    deepen_recursion_limit()
 
     def tax(scottish, scenario):
         sim = Simulation(
