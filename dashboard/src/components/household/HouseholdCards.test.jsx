@@ -185,8 +185,8 @@ describe("an example's card", () => {
     draw();
     const card = cardOf("Single adult, test");
     expect(tipOf(card.querySelector(".household-card-tags"))).toBe("Also in 2027-28: Beta payment raised (+£9).");
-    expect(tipOf(card.querySelector(".household-card-figure"))).toBe("Change in net income in 2027-28 with the measures");
-    expect(tipOf(card.querySelector(".household-card-position"))).toBe("Income percentile among people in Scotland, 2027-28, with the measures");
+    expect(tipOf(card.querySelector(".household-card-figure"))).toBe("Change in net income in 2027-28 with the policies");
+    expect(tipOf(card.querySelector(".household-card-position"))).toBe("Income percentile among people in Scotland, 2027-28, with the policies");
     // Two chips or fewer: nothing more to say
     expect(tipOf(cardOf("Pensioner, test").querySelector(".household-card-tags"))).toBeNull();
   });
@@ -384,9 +384,9 @@ describe("the Enter your own household banner", () => {
     expect(banner().getAttribute("aria-controls")).toBe("form");
   });
 
-  it("names the measures, not the Budget, while the figures are not the final ones", () => {
+  it("names the policies, not the Budget, while the figures are not the final ones", () => {
     draw({ provisional: true });
-    expect(banner().querySelector(".household-yours-lead").textContent).toBe("See how the measures change your income, in about a minute.");
+    expect(banner().querySelector(".household-yours-lead").textContent).toBe("See how the policies change your income, in about a minute.");
   });
 
   it("offers to hide your answers while the form is open, and to change them once calculated, with the result", () => {

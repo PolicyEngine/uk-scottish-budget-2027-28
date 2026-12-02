@@ -162,7 +162,7 @@ export function YearBars({ series, year }) {
 /** A small strip with a dot where the example sits, and its percentile. */
 function PositionStrip({ place, yearLabel }) {
   return (
-    <Tip content={`Income percentile among people in Scotland, ${yearLabel}, with the measures`}>
+    <Tip content={`Income percentile among people in Scotland, ${yearLabel}, with the policies`}>
       <span className="household-card-position">
         <span className="household-card-position-track" aria-hidden="true">
           <span className="household-card-position-dot" style={{ left: `${place.at}%` }} />
@@ -209,7 +209,7 @@ function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onCh
         <span className="household-card-name">{household.label}</span>
       </button>
       <span className="household-card-result">
-        <Tip content={`Change in net income in ${yearLabel} with the measures`}>
+        <Tip content={`Change in net income in ${yearLabel} with the policies`}>
           <span className={`household-card-figure ${word ? "is-muted" : toneOf(household.change)}`} id={idOf("result")}>
             {word ? figureText(household.change, { placeholder }) : <ChangeFigure change={household.change} />}
           </span>
@@ -394,8 +394,8 @@ function YourHouseholdCard({ selected, formOpen, formId, change, provisional, li
   const calculated = Number.isFinite(change);
   const open = live ? (calculated ? "Change your answers" : "Enter your household") : "See the questions";
   const close = live ? "Hide your answers" : "Hide the questions";
-  // While they are provisional, they are the measures, not the Budget
-  const lead = `${provisional ? "See how the measures change your income" : "See how the Budget changes your income"}, in about a minute.`;
+  // While they are provisional, they are the policies, not the Budget
+  const lead = `${provisional ? "See how the policies change your income" : "See how the Budget changes your income"}, in about a minute.`;
   return (
     <button
       type="button"

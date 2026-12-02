@@ -408,7 +408,7 @@ describe("Household calculator, with the calculator's service", () => {
   it("opens a live form: answers start at typical values and every field can be changed", () => {
     stubService(() => reply(200, answer()));
     const form = openForm();
-    expect(screen.getByTestId("household-yours").textContent).toContain("See how the measures change your income, in about a minute.");
+    expect(screen.getByTestId("household-yours").textContent).toContain("See how the policies change your income, in about a minute.");
     expect(form.textContent).not.toContain(NOT_AVAILABLE_NOTICE);
     expect(salaryBox(form).value).toBe("35000");
     for (const field of form.querySelectorAll(".household-field input, .household-field select")) expect(field.disabled).toBe(false);
