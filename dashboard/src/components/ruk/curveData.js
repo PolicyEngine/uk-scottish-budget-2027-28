@@ -1,6 +1,7 @@
-// The income tax curve's data (results.json income_tax_curve): a single
-// adult's income tax at each £1,000 of gross earnings, in Scotland under
-// current law and with the measures, and on the rest-of-UK schedule.
+// The income tax curve's data (results.json income_tax_curve, a single
+// adult's, and income_tax_curves, one per household type): income tax at
+// each £1,000 of income, in Scotland under current law and with the
+// measures, and on the rest-of-UK schedule.
 import { buildChartCsv } from "../../utils/chartCsv";
 
 /**
@@ -24,13 +25,22 @@ export function curveRows(rows) {
   });
 }
 
-/** The CSV of the gap and the marginal rates, by earnings. */
-export function curveCsv(rows, yearLabel) {
+/** The single adult's curve as one of the household types, for a file with that one alone. */
+export const curveOf = (rows) => ({
+  id: "single_earner",
+  label: "Single adult, earnings",
+  description: "A single adult with earnings only",
+  income_label: "Gross earnings (£ a year)",
+  rows,
+});
+
+/** The CSV of the gap and the marginal rates, by income, for a household type (a single adult with earnings unless given). */
+export function curveCsv(rows, yearLabel, curve = curveOf(rows)) {
   return buildChartCsv({
-    title: `Income tax in Scotland and the rest of the UK, single adult, ${yearLabel}`,
+    title: `Income tax in Scotland and the rest of the UK: ${curve.label.charAt(0).toLowerCase()}${curve.label.slice(1)}, ${yearLabel}`,
     units: "£ a year (gap); per cent (marginal rates)",
     columns: [
-      { key: "gross", label: "Gross earnings (£ a year)", decimals: 0 },
+      { key: "gross", label: curve.income_label, decimals: 0 },
       { key: "gap_now", label: "Scotland minus rest of UK, current law", decimals: 2 },
       { key: "gap_after", label: "Scotland minus rest of UK, with the measures", decimals: 2 },
       { key: "rate_scotland", label: "Marginal rate, Scotland with the measures (%)", decimals: 1 },

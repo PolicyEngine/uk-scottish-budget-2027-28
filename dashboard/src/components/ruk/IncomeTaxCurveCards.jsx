@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartCard from "../ChartCard";
+import ControlBar from "../ControlBar";
 import NotAvailable from "../NotAvailable";
 import SeriesToggle from "../SeriesToggle";
 import ChartTooltip, { TOOLTIP_PROPS } from "../ChartTooltip";
@@ -19,7 +20,7 @@ import {
 } from "../../utils/chartTheme";
 import { chartMotion } from "../../utils/chartMotion";
 import { CHART_LOGO } from "../../utils/chartLogo";
-import { curveCsv, curveRows } from "./curveData";
+import { curveCsv, curveOf, curveRows } from "./curveData";
 
 const pounds = (value) => `£${Math.round(Math.abs(value)).toLocaleString("en-GB")}`;
 const earnings = (value) => (value >= 1000 ? `£${Math.round(value / 1000)}k` : `£${value}`);
@@ -34,11 +35,14 @@ const RATE_SERIES = [
   { key: "rate_ruk", label: "Rest of UK", colour: CHART_COLOURS.reference, dash: REFERENCE_DASH },
 ];
 
-const GAP_INFO = {
-  shows:
-    "For a single adult with earnings only, how much more (above zero) or less (below zero) income tax they pay in Scotland than on the rest-of-UK schedule, at each £1,000 of earnings.",
-  how: ["Income tax worked out on both schedules for the same person; National Insurance is the same in both and is left out."],
-};
+/** The gap card's "About this chart", for the household drawn. */
+const gapInfo = (curve) => ({
+  shows: `For the household chosen (${curve.description.charAt(0).toLowerCase()}${curve.description.slice(1)}), how much more (above zero) or less (below zero) income tax it pays in Scotland than on the rest-of-UK schedule, at each £1,000 of income.`,
+  how: [
+    "Income tax worked out on both schedules for the same people and income, added up over the household's adults. National Insurance is the same in both and is left out, and so are benefits.",
+    "Options has the household types: one adult or two, earnings, a pension or rent.",
+  ],
+});
 
 const RATE_INFO = {
   shows: "The income tax rate on each extra pound of earnings for a single adult, in Scotland with the measures and on the rest-of-UK schedule.",
@@ -58,7 +62,7 @@ function earningsTicks(rows) {
 }
 
 /** One line chart of the curve: lines toggled by SeriesToggle, zero line, earnings axis. */
-function CurveChart({ data, series, shown, hovered, yFormat, unit, step = false, signed = false }) {
+function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLabel, step = false, signed = false }) {
   const narrow = useNarrowViewport();
   const values = data.flatMap((row) => series.filter((s) => shown.includes(s.key)).map((s) => row[s.key])).filter(Number.isFinite);
   const yTicksFormat = (value) => (signed && value < 0 ? `−${yFormat(value)}` : yFormat(value));
@@ -77,7 +81,7 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, step = false,
           axisLine={AXIS_LINE}
           tickLine={false}
           height={44}
-          label={{ value: "Gross earnings (£ a year)", position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
+          label={{ value: xLabel, position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
         />
         <YAxis
           tickFormatter={yTicksFormat}
@@ -96,7 +100,7 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, step = false,
               showZero
               showPlus={signed}
               format={(value) => yFormat(value)}
-              labelFormat={(gross) => `Earnings ${pounds(gross)} a year`}
+              labelFormat={(gross) => `${tipLabel} ${pounds(gross)} a year`}
             />
           }
         />
@@ -122,7 +126,26 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, step = false,
 }
 
 /** A curve card: its lines' toggle as the key, the chart, the CSV and image downloads. Also drawn by the Household calculator (household/ExampleEarningsCards.jsx). */
-export function CurveCard({ id, icon, title, description, data, series, yFormat, unit, info, step, signed, csv, name, testId }) {
+export function CurveCard({
+  id,
+  icon,
+  title,
+  imageTitle = title,
+  description,
+  data,
+  series,
+  yFormat,
+  unit,
+  xLabel = "Gross earnings (£ a year)",
+  tipLabel = "Earnings",
+  info,
+  step,
+  signed,
+  csv,
+  name,
+  controls = null,
+  testId,
+}) {
   const chartRef = useRef(null);
   const [shown, setShown] = useState(series.map((s) => s.key));
   const [hovered, setHovered] = useState(null);
@@ -133,10 +156,11 @@ export function CurveCard({ id, icon, title, description, data, series, yFormat,
       title={title}
       description={description}
       chartRef={chartRef}
+      controls={controls}
       testId={testId}
       download={
         data.length
-          ? { chartRef, name, exportOptions: { title, logo: CHART_LOGO, legendItems: series.map((s) => ({ color: s.colour, label: s.label, type: "line" })) }, csv }
+          ? { chartRef, name, exportOptions: { title: imageTitle, logo: CHART_LOGO, legendItems: series.map((s) => ({ color: s.colour, label: s.label, type: "line" })) }, csv }
           : null
       }
       downloadDisabledReason="Nothing to download until the model has run"
@@ -144,7 +168,7 @@ export function CurveCard({ id, icon, title, description, data, series, yFormat,
       info={data.length ? { info } : null}
     >
       {data.length ? (
-        <CurveChart data={data} series={series} shown={shown} hovered={hovered} yFormat={yFormat} unit={unit} step={step} signed={signed} />
+        <CurveChart data={data} series={series} shown={shown} hovered={hovered} yFormat={yFormat} unit={unit} xLabel={xLabel} tipLabel={tipLabel} step={step} signed={signed} />
       ) : (
         <NotAvailable kind="pending" height={340} />
       )}
@@ -155,31 +179,57 @@ export function CurveCard({ id, icon, title, description, data, series, yFormat,
 /**
  * The Scottish template's income tax curve as two Autumn Budget dashboard
  * line cards, side by side in a charts grid: Scotland minus the rest of the
- * UK by earnings (current law and with the measures), and the marginal
- * rates. A single adult in the Budget year; shown once the model has run.
+ * UK by income (current law and with the measures), for the household type
+ * chosen in its Options, and a single adult's marginal rates by earnings.
+ * The Budget year; shown once the model has run.
  *
  * @param {Object} props
- * @param {Array<Object>} props.rows - results.json income_tax_curve
+ * @param {Array<Object>} props.rows - results.json income_tax_curve: a single adult's
+ * @param {Array<Object>} [props.curves] - results.json income_tax_curves: one per household type
  * @param {string} props.yearLabel - The Budget year's label
  */
-export default function IncomeTaxCurveCards({ rows = [], yearLabel }) {
+export default function IncomeTaxCurveCards({ rows = [], curves = [], yearLabel }) {
+  const [chosen, setChosen] = useState(null);
   const data = curveRows(rows);
+  const types = curves.length ? curves : [curveOf(rows)];
+  const curve = types.find((type) => type.id === chosen) ?? types[0];
+  const gap = curveRows(curve.rows);
   const csv = () => curveCsv(data, yearLabel);
+  const gapTitle = `Income tax in Scotland minus the rest of the UK, ${yearLabel}`;
   return (
     <div className="charts-grid" data-testid="income-tax-curve">
       <CurveCard
         id="curve-gap"
         icon="scale"
-        title={`Income tax in Scotland minus the rest of the UK, ${yearLabel}`}
-        description="A single adult with earnings only: above zero, they pay more income tax in Scotland than on the rest-of-UK schedule."
-        data={data}
+        title={gapTitle}
+        imageTitle={types.length > 1 ? `${gapTitle}: ${curve.label}` : gapTitle}
+        description={`${curve.description}: above zero, more income tax in Scotland than on the rest-of-UK schedule.`}
+        data={gap}
         series={GAP_SERIES}
         yFormat={pounds}
         unit="Difference (£ a year)"
-        info={GAP_INFO}
+        xLabel={curve.income_label}
+        tipLabel={curve.income_label.replace(/ \(£ a year\).*$/, "")}
+        info={gapInfo(curve)}
         signed
-        csv={csv}
-        name={`income-tax-gap-${yearLabel}`}
+        csv={() => curveCsv(gap, yearLabel, curve)}
+        name={`income-tax-gap-${curve.id.replace(/_/g, "-")}-${yearLabel}`}
+        controls={
+          types.length > 1 ? (
+            <ControlBar
+              name={gapTitle}
+              options={[
+                {
+                  label: "Household",
+                  value: curve.id,
+                  onChange: setChosen,
+                  stacked: types.length > 3,
+                  options: types.map((type) => ({ value: type.id, label: type.label })),
+                },
+              ]}
+            />
+          ) : null
+        }
         testId="curve-gap-card"
       />
       <CurveCard
