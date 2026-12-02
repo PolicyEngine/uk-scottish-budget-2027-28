@@ -1,0 +1,58 @@
+{
+  "package_run": true,
+  "git_sha": "ee17c4d7bfd73be030c1a376d38e80530d484e62",
+  "clean_tree": false,
+  "generated_at": "2026-12-02T17:07:41+00:00",
+  "versions": {
+    "policyengine": "6.20.3",
+    "policyengine-uk": "2.179.2",
+    "policyengine-core": "3.34.10"
+  },
+  "pinned_dataset": {
+    "build": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
+    "sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
+    "repo_id": "policyengine/populace-uk-private",
+    "repo_type": "dataset",
+    "path": "releases/microcosm-uk-2024-25-national/uk-frs-calibration-attempt-20261122T100732Z-b891aa69/microcosm_uk_2024_25.h5",
+    "revision": "a80a4bf70ab4ffeac77357fe0633d3cee4ce7401",
+    "policyengine": "6.20.3",
+    "policyengine_uk": "2.179.2",
+    "policyengine_core": "3.34.10",
+    "label": "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3"
+  },
+  "dataset": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
+  "dataset_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
+  "measures_scored": [
+    "starter_basic_thresholds",
+    "intermediate_rate_plus_1p",
+    "scottish_property_income_rates",
+    "scp_increase",
+    "council_tax_freeze",
+    "carer_supplement_increase",
+    "young_parent_top_up",
+    "lbtt_ads_increase"
+  ],
+  "not_yet_run": [],
+  "changes_nobody": [],
+  "placeholders_dropped": [],
+  "council_runs": {
+    "measures": [
+      "starter_basic_thresholds",
+      "intermediate_rate_plus_1p",
+      "scottish_property_income_rates",
+      "scp_increase",
+      "council_tax_freeze",
+      "carer_supplement_increase",
+      "young_parent_top_up",
+      "lbtt_ads_increase"
+    ],
+    "without_council_results": [],
+    "local_area_dataset": "uk-local-candidate-f100-s42-20261123T075147Z-7081d968",
+    "local_area_dataset_sha256": "cf1c98acd76467cd8421df67820e49c9e8bfc4b4f64eb0af27adf88994d63a15"
+  },
+  "official_costings": {
+    "path": "data_inputs/official/sfc_costings_2027_28.csv",
+    "sha256": "53bd68d04aeb81abda2fe01a376e3728d80926d7cdef7e65b2c7ad6f8c17f739"
+  },
+  "results_sha256": "47952ec6a76749488c3721852e00584a5b3c4e026835264cc2412d239e79462e"
+}
