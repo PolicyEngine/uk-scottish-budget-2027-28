@@ -347,8 +347,10 @@ MEASURES: tuple[Measure, ...] = (
             "Baseline row: the forecast overlay's CURRENT_POLICY switches "
             "the release's contributed reform on from 2027 to 2031, "
             "under_one UNDER_ONE_WEEKLY. If the statement sets the start "
-            "date or another standard rate, recompute those there; a "
-            "higher premium is a new measure."
+            "date, change UNDER_ONE_SHARE_OF_2027 there. Another standard "
+            "rate does not touch the overlay: it is scp_increase, with "
+            "every year of under_one beside it (RUNBOOK). A higher premium "
+            "is a new measure."
         ),
         in_baseline=True,
         origin="scottish_budget_2026_27",
@@ -476,7 +478,7 @@ MEASURES: tuple[Measure, ...] = (
         internal_note=(
             "Baseline row: no DHP variable, so the forecast overlay's "
             "current_policy_modifiers runs measures/benefit_cap_mitigation.py "
-            "(DHP eligibility for each benefit unit, up to the rent, take-up "
+            "(DHP eligibility for each benefit unit, up to its own rent, take-up "
             "1.0, from 2024) in every run. No modifier here: it would pay "
             "it twice."
         ),

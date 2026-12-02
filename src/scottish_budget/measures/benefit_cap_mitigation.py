@@ -6,10 +6,19 @@ mitigation pays each capped Scottish family that qualifies for a DHP its
 benefit cap reduction, times ``take_up``. A family qualifies if it gets
 Housing Benefit, or Universal Credit that includes an amount for rent
 (Scottish DHP guidance, para 4.1), checked for each benefit unit before
-the household's payment is summed. With ``limit_to_rent`` the payment is
-no more than the household's rent: in benefit cap cases a DHP goes up to
-the amount the cap removed or the total housing costs, whichever is lower
-(para 8.2). It is paid through ``ebr_council_tax_rebate`` (counted in
+the household's payment is summed. With ``limit_to_rent`` each family's
+payment is no more than its own rent: in benefit cap cases a DHP goes up
+to the amount the cap removed or the total housing costs, whichever is
+lower (para 8.2), less any Housing Benefit already paid towards them, to
+avoid paying twice (para 8.3). A family's rent is ``benunit_rent``: its
+share of the household's rent, and what its members pay the householder
+as boarders or lodgers. Its Housing Benefit is what it gets after the
+cap's own reduction, so a family capped through Housing Benefit keeps
+the whole of its mitigation, and a family capped through Universal
+Credit whose rent Housing Benefit meets in full (temporary accommodation)
+gets none. The limit is set for each family before the household's
+payment is summed, because the household's own rent is nil where a
+capped family lodges with a homeowner. It is paid through ``ebr_council_tax_rebate`` (counted in
 household benefits and net income on every release), the host the energy
 payment modifier also uses; each modifier adds to the value before it, so
 both can apply together.
@@ -28,8 +37,8 @@ def benefit_cap_mitigation(
     sim, take_up=1.0, start_year=2027, limit_to_rent=False
 ):
     """Pay ``take_up`` times the benefit cap reduction of each benefit unit
-    that qualifies for a DHP to Scottish homes, no more than their rent
-    with ``limit_to_rent``."""
+    that qualifies for a DHP to Scottish homes, no more than that benefit
+    unit's own rent less its Housing Benefit with ``limit_to_rent``."""
     if not 0 <= take_up <= 1:
         raise ValueError("take_up is a share between 0 and 1")
     import numpy as np
@@ -50,15 +59,22 @@ def benefit_cap_mitigation(
             (benunit("universal_credit_pre_benefit_cap", period) > 0)
             & (benunit("uc_housing_costs_element", period) > 0)
         )
-        reduction = household.sum(
-            person("is_benunit_head", period)
-            * qualifies
-            * benunit("benefit_cap_reduction", period)
-        )
+        reduction = benunit("benefit_cap_reduction", period)
         if limit_to_rent:
-            rent = np.maximum(household("rent", period), 0)
-            reduction = np.minimum(reduction, rent)
-        return current + in_scotland * reduction * take_up
+            # Each family's own rent, not the household's: a family that
+            # lodges with a homeowner pays rent in a household with none.
+            # Less the Housing Benefit it is paid towards that rent (after
+            # the cap's own reduction), which a DHP must not pay again.
+            unmet = np.maximum(
+                benunit("benunit_rent", period)
+                - benunit("housing_benefit", period),
+                0,
+            )
+            reduction = np.minimum(reduction, unmet)
+        payment = household.sum(
+            person("is_benunit_head", period) * qualifies * reduction
+        )
+        return current + in_scotland * payment * take_up
 
     replace_formula(sim, "ebr_council_tax_rebate", formula)
     return sim

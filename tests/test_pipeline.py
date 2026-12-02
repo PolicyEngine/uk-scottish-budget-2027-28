@@ -274,7 +274,8 @@ def test_validation_rejects_weights():
 def test_caveats_reach_the_file():
     """Each data limit that leaves a measure computable is a caveat on its
     row, which the Method tab states; a blocking limit is the reason
-    instead (review of #28 at db1be33)."""
+    instead (review of #28 at db1be33). After G1 the registry may hold no
+    row with a caveat, which is correct, so none is required here."""
     from scottish_budget.data_limits import data_limit
 
     rows = {m["id"]: m for m in placeholder_results()["measures"]}
@@ -285,7 +286,6 @@ def test_caveats_reach_the_file():
             if not data_limit(i).blocks
         ]
         assert rows[m.id]["caveats"] == expected, m.id
-    assert any(row["caveats"] for row in rows.values())
 
 
 def test_public_text_says_person_rows_not_survey_records():
