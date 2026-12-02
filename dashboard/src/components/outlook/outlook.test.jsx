@@ -256,16 +256,23 @@ describe("the outlook's cards", () => {
     expect(screen.getByTestId("outlook-inequality").textContent).toContain("The Gini coefficient after housing costs: 0.330");
   });
 
-  it("draws poverty, its depth and who is in it, with the withheld named and in the table", () => {
+  it("draws poverty, its depth and its change by group, with the withheld named and in the table", () => {
     render(<PovertyCards doc={DOC} />);
     expect(screen.getByTestId("outlook-poverty").textContent).toContain("People in Scotland in relative poverty after housing costs: 20.0% in 2024-25");
-    const who = screen.getByTestId("outlook-who");
-    expect(within(who).getByTestId("outlook-who-withheld").textContent).toBe("Withheld: Children, 2025-26.");
-    fireEvent.click(within(who).getByRole("radio", { name: "Show as table" }));
-    const table = within(who).getByTestId("outlook-who-table");
-    const row = within(table).getByRole("rowheader", { name: "2025-26" }).closest("tr");
-    expect(within(row).getAllByText("withheld")).toHaveLength(2);
-    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toContain("Children: people in poverty");
+    // Change in poverty by group (povertyByGroup.test.jsx has its own tests) compares the file's first and
+    // last year; children's rate is withheld in 2025-26, so it is named once that year is one of the two
+    const groups = screen.getByTestId("outlook-poverty-groups");
+    expect(within(groups).getByRole("heading", { name: "Change in poverty by group" })).toBeTruthy();
+    expect(within(groups).queryByTestId("outlook-poverty-groups-withheld")).toBeNull();
+    fireEvent.click(within(groups).getByRole("button", { name: /^Options:/ }));
+    fireEvent.click(within(screen.getByText("From").closest(".control-bar-group")).getByRole("radio", { name: "2025-26" }));
+    expect(within(groups).getByTestId("outlook-poverty-groups-withheld").textContent).toBe("Withheld: Children, 2025-26.");
+    fireEvent.click(within(groups).getByRole("radio", { name: "Show as table" }));
+    const table = within(groups).getByTestId("outlook-poverty-groups-table");
+    const row = within(table).getByRole("rowheader", { name: "Children" }).closest("tr");
+    // The rate, the change from it and the people in poverty that year
+    expect(within(row).getAllByText("withheld")).toHaveLength(3);
+    expect(within(table).getAllByRole("columnheader").map((th) => th.textContent)).toContain("People in poverty, 2025-26");
   });
 
   it("draws growth across the distribution with its years side by side, a bar per decile, none for a withheld cell", () => {

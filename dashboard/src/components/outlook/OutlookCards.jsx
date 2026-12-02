@@ -7,6 +7,7 @@ import { TOOLTIP_PROPS } from "../ChartTooltip";
 import NotAvailable from "../NotAvailable";
 import Note from "../Note";
 import "./Outlook.css";
+import PovertyByGroupCard from "./PovertyByGroupCard";
 import SeriesToggle from "../SeriesToggle";
 import ViewToggle from "../ViewToggle";
 import UnitLabel from "../households/UnitLabel";
@@ -18,7 +19,6 @@ import {
   CHART_COLOURS,
   GRID_PROPS,
   HOVER_CURSOR,
-  REFERENCE_DASH,
   SERIES_COLOURS,
   TICK_STYLE,
   axisWidth,
@@ -611,13 +611,6 @@ export function LivingCards({ doc }) {
   );
 }
 
-const GROUPS = [
-  { value: "children", label: "Children", colour: SERIES_COLOURS[0] },
-  { value: "working_age", label: "Working-age adults", colour: SERIES_COLOURS[1] },
-  { value: "pensioners", label: "Pensioners", colour: SERIES_COLOURS[3] },
-  { value: "all", label: "Everyone", colour: SERIES_COLOURS[4], dash: REFERENCE_DASH },
-];
-
 const DEPTH_LINES = [
   { key: "d60", label: "Below 60% of the UK median", colour: SERIES_COLOURS[0], match: { measure: "below_60_pc_of_uk_median" } },
   { key: "d50", label: "Below 50%", colour: SERIES_COLOURS[1], match: { measure: "below_50_pc_of_uk_median" } },
@@ -626,17 +619,14 @@ const DEPTH_LINES = [
 
 const PEOPLE = { table: "people_in_poverty", label: "people in poverty", format: (v) => `${formatPeople(v)} people` };
 
-/** Poverty under current law: over time, its depth after housing costs, and who is in it. */
+/** Poverty under current law: over time, its depth after housing costs, and its change by group (PovertyByGroupCard). */
 export function PovertyCards({ doc }) {
-  const [basis, setBasis] = useState("ahc");
   const povertyLines = [
     { key: "ahc", label: "After housing costs", colour: SERIES_COLOURS[0], match: { measure: "relative_ahc", group: "all" }, extra: PEOPLE },
     { key: "bhc", label: "Before housing costs", colour: SERIES_COLOURS[3], dash: BEFORE_DASH, match: { measure: "relative_bhc", group: "all" }, extra: PEOPLE },
   ];
   const povertyRows = lineRows(doc, "poverty", povertyLines);
   const depthRows = lineRows(doc, "poverty_depth_ahc", DEPTH_LINES);
-  const groupLines = GROUPS.map((g) => ({ key: g.value, label: g.label, colour: g.colour, dash: g.dash, match: { measure: `relative_${basis}`, group: g.value }, extra: PEOPLE }));
-  const groupRows = lineRows(doc, "poverty", groupLines);
   const shareAxis = (rows, lines) => divergingAxis([0, ...rows.flatMap((r) => lines.map((l) => r[l.key])).filter((v) => v !== null)]);
   const poverty = "relative poverty (below 60% of the UK median income)";
   return (
@@ -681,26 +671,7 @@ export function PovertyCards({ doc }) {
           csvSpec={{ units: "Share of people (fraction)", decimals: 4 }}
           testId="outlook-depth"
         />
-        <OutlookLineCard
-          id="outlook-who"
-          icon="users"
-          title="Who is in poverty"
-          description={trendSentence(groupRows, groupLines[0], formatShare, { lead: `Children in relative poverty ${basisWords(basis)}` })}
-          doc={doc}
-          rows={groupRows}
-          lines={groupLines}
-          format={formatShare}
-          yTick={pctTick}
-          unit="Share of the group (%)"
-          axis={shareAxis(groupRows, groupLines)}
-          controls={<ControlBar name="Who is in poverty" options={[{ label: "Housing costs", value: basis, onChange: setBasis, options: BASES }]} />}
-          info={{
-            shows: `Relative poverty ${basisWords(basis)} for children, working-age adults and pensioners in Scotland, under current law, with the number of people in each group.`,
-            how: ["Groups as Households Below Average Income defines them."],
-          }}
-          csvSpec={{ units: "Share of the group (fraction); people in thousands", decimals: 4 }}
-          testId="outlook-who"
-        />
+        <PovertyByGroupCard doc={doc} shared={sharedInfo(doc)} />
       </section>
     </>
   );

@@ -104,7 +104,11 @@ function PovertyPlaceholders() {
       </section>
       <section className="report-section charts-grid">
         <PlaceholderCard icon="users" title="Depth of poverty (AHC)" description="How far below the poverty line incomes fall." />
-        <PlaceholderCard icon="users" title="Who is in poverty" description="Poverty rates for children, working-age adults and pensioners." />
+        <PlaceholderCard
+          icon="users"
+          title="Change in poverty by group"
+          description="The share of each group in relative poverty in two years, under current law."
+        />
       </section>
     </>
   );
