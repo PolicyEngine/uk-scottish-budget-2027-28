@@ -84,9 +84,26 @@ Also, for each measure id: measure.ID (what it changes), note.ID and gap.ID
 
 <!-- Optional. one or two sentences on the path, or delete -->
 
-## baseline_assumptions
+## cap_mitigation
 
-<!-- the baseline's assumptions as decided for the final run: the under-one premium's start date and benefit cap mitigation take-up, from METHOD, Baseline -->
+<!-- the baseline's benefit cap mitigation as decided for the final run, from METHOD, Baseline -->
+
+assume, in the baseline from 2024-25, that a Discretionary Housing Payment
+makes up {{given:27%}} of each eligible capped family's benefit cap reduction,
+or of the rent it still has to meet if that is lower. At that share the
+modelled cost in 2025-26 matches the
+[{{given:£5.4 million councils spent of a £9.5 million budget}}](https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2025-to-31-march-2026/pages/expenditure-compared-to-estimated-funding-required-for-2025-26/).
+It is a share of the payment, not of the families, so poverty and decile
+figures for capped families are approximate. The example households show the
+full amount, if the council awards it
+
+## under_one_premium
+
+<!-- Optional. the start date the baseline gives the under-one premium, from METHOD, Baseline, or delete if the statement sets it -->
+
+assume the Scottish Child Payment premium for children under one, which has no
+start date yet, is paid for half of 2027-28, the timing the Scottish Fiscal
+Commission's costing of it implies, and in full in each later year
 
 ## limits
 

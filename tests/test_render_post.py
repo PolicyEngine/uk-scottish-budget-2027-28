@@ -1227,6 +1227,25 @@ def test_a_figure_from_a_document_is_marked_as_given(files, written, capsys):
     )
 
 
+def test_the_committed_sentences_state_the_baselines_assumptions():
+    """As METHOD does: a change to either constant has to change these."""
+    from scottish_budget.forecast import (
+        CAP_MITIGATION_TAKE_UP,
+        UNDER_ONE_SHARE_OF_2027,
+    )
+
+    slots = ("cap_mitigation", "under_one_premium")
+    written = rp.read_prose((ROOT / "post/prose.md").read_text())
+    prose = "".join(f"## {s}\n\n{written[s]}\n\n" for s in slots)
+    text = article(results(), prose)
+    bullets = [x for x in text.splitlines() if x.startswith("- assume")]
+    assert len(bullets) == 2 and all(x.endswith(";") for x in bullets)
+    cap, premium = bullets
+    assert f"makes up {CAP_MITIGATION_TAKE_UP:.0%} of each" in cap
+    assert "[£5.4 million councils spent of a £9.5 million budget](" in cap
+    assert UNDER_ONE_SHARE_OF_2027 == 0.5 and "half of 2027-28" in premium
+
+
 def test_a_provisional_article_says_so_itself(files, written, capsys):
     """Without its posts.json entry, as --out writes it."""
     files(provisional(results()), CSV)
