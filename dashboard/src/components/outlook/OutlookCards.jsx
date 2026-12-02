@@ -624,7 +624,7 @@ export function LivingCards({ doc }) {
           format={formatGini}
           yTick={(v) => v.toFixed(2)}
           unit="Gini coefficient"
-          axis={levelAxis(giniValues, 0.01)}
+          axis={levelAxis(giniValues, 0.02)}
           info={{
             shows: "The Gini coefficient of equivalised household net income in Scotland and in the UK, before and after housing costs, under current law: 0 is equal incomes, 1 is all income to one person.",
             how: ["People, each household counted once per member, as Households Below Average Income does. The UK line is everyone in the UK, Scotland included."],
