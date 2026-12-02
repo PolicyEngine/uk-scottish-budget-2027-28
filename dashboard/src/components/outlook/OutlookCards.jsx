@@ -706,7 +706,7 @@ export function PovertyCards({ doc }) {
           id="outlook-depth"
           icon="users"
           title="Depth of poverty"
-          subject={housingWords(measure)}
+          subject={words}
           description={trendSentence(depthRows, depth[1], formatShare, { lead: `People below half of ${medianWords(measure)}, ${housingWords(measure)}` })}
           doc={doc}
           rows={depthRows}
