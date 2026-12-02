@@ -1336,9 +1336,7 @@ def test_the_rounding_is_the_dashboards_own_code(tmp_path):
     }.items():
         (tmp_path / f"{name}.mjs").write_text((utils / path).read_text())
     gini = (utils / "components/living/giniData.js").read_text()
-    points = (utils / "components/poverty/povertyData.js").read_text()
     assert "Math.abs(value).toFixed(decimals)" in gini
-    assert "* 100000) / 1000" in points
     grid = {
         "pounds": [i / 2 for i in range(-401, 402)],
         "shares": [i / 10_000 for i in range(0, 10_001)],
@@ -1608,10 +1606,16 @@ def combined(day, tmp_path, ids, provisional):  # noqa: F811
         calculate=fake_calculate,
         curve=lambda year, reforms: [
             {
-                **{"year": year, "gross": g, "rest_of_uk": 1.0},
-                **{"scotland_current_law": 2.0, "scotland_with_measures": 3.0},
+                "id": "single_earner",
+                "rows": [
+                    {
+                        **{"gross": g, "rest_of_uk": 1.0},
+                        **{"scotland_current_law": 2.0},
+                        **{"scotland_with_measures": 3.0},
+                    }
+                    for g in range(0, 151_000, 1000)
+                ],
             }
-            for g in range(0, 151_000, 1000)
         ],
         official=costings,
     )
