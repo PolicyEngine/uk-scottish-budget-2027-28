@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from conftest import part_of
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -50,6 +51,26 @@ def test_a_newer_push_never_cancels_the_engine_checks_on_main():
         "|| github.run_id }}",
         "cancel-in-progress": True,
     }
+
+
+def test_the_engine_checks_run_in_parts_that_cover_every_test():
+    job = _load("engine.yml")["jobs"]["engine"]
+    shards = job["strategy"]["matrix"]["shard"]
+    assert shards == list(range(1, len(shards) + 1))
+    # The job's own count of parts, so adding one to the list is enough
+    assert (
+        "--shard ${{ matrix.shard }}/${{ strategy.job-total }}"
+        in (job["steps"][-1]["run"])
+    )
+    for tests in (list(range(61)), list(range(2))):
+        parts = [part_of(tests, f"{i}/{len(shards)}") for i in shards]
+        assert sorted(sum(parts, [])) == tests
+
+
+@pytest.mark.parametrize("shard", ["0/4", "5/4", "4", "a/b", ""])
+def test_a_part_that_does_not_exist_is_refused(shard):
+    with pytest.raises(pytest.UsageError, match="I/N"):
+        part_of([1, 2, 3], shard)
 
 
 def test_the_household_api_deploys_from_main_when_the_calculator_changes():

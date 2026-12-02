@@ -1,9 +1,9 @@
 name: Engine checks
 
-# The household situations on the pinned release take 23 to 48 minutes, so
-# a pull request runs them only when it changes what they test: the
-# package, the tests, the pins, the shared JSON the package reads, or the
-# inputs. Every push to main runs them in full; run by hand otherwise. No
+# The household situations on the pinned release are slow, so a pull
+# request runs them only when it changes what they test: the package, the
+# tests, the pins, the shared JSON the package reads, or the inputs. Every
+# push to main runs them in full; run by hand otherwise. No
 # check is required on main, so a skipped run does not block a merge.
 on:
   pull_request:
@@ -30,12 +30,17 @@ permissions:
 
 jobs:
   engine:
-    name: Engine checks (household situations on the pinned release)
+    name: >-
+      Engine checks (household situations on the pinned release),
+      part ${{ matrix.shard }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    # 23 to 30 minutes at the start of December 2026, and 48 on #49's branch
-    # on 2 December, before its tests of the examples' shared run. A job past
-    # its limit is cancelled, so the limit leaves room.
-    timeout-minutes: 90
+    # In one job they took 44 to 60 minutes on 2 December 2026. The parts
+    # are the same tests, each in exactly one part (tests/conftest.py).
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v6
       - uses: astral-sh/setup-uv@v8.1.0
@@ -44,4 +49,6 @@ jobs:
       - name: Install with the model extra (lockfile must be current)
         run: uv sync --locked --extra dev --extra model
       - name: Presets, modifiers and placeholder signs on the pinned engine
-        run: uv run pytest -m engine
+        run: >-
+          uv run pytest -m engine
+          --shard ${{ matrix.shard }}/${{ strategy.job-total }}
