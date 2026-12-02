@@ -6,7 +6,15 @@
 // otherwise all four stay. A drill build (NEXT_PUBLIC_MOCK) is never
 // released, so setting both fails the build, and check-public-files.mjs
 // refuses a released build whose results.json isn't the published file.
-// Open Graph, Twitter and canonical tags are still to add before release.
+// A released page also says where it lives (canonical) and what a link
+// preview shows (Open Graph and Twitter), from its title and description.
+// There is no preview image yet: the social card is still to come.
+import basePathConfig from "./basePath.json" with { type: "json" };
+
+// policyengine.org, where the app's zone route serves this page.
+export const SITE_URL = "https://policyengine.org";
+// The page's one address, whichever host serves it.
+export const CANONICAL_URL = `${SITE_URL}${basePathConfig.basePath}`;
 
 export function isReleased(
   release = process.env.NEXT_PUBLIC_RELEASE,
@@ -28,10 +36,23 @@ export const PRE_RELEASE_METADATA = {
   robots: { index: false, follow: false, nocache: true },
 };
 
+const RELEASED_TITLE = "Scottish Budget 2027-28 | PolicyEngine";
+const RELEASED_DESCRIPTION =
+  "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income decile and council tax band, and child poverty.";
+
 export const RELEASED_METADATA = {
-  title: "Scottish Budget 2027-28 | PolicyEngine",
-  description:
-    "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income decile and council tax band, and child poverty.",
+  title: RELEASED_TITLE,
+  description: RELEASED_DESCRIPTION,
+  alternates: { canonical: CANONICAL_URL },
+  openGraph: {
+    type: "website",
+    siteName: "PolicyEngine",
+    locale: "en_GB",
+    url: CANONICAL_URL,
+    title: RELEASED_TITLE,
+    description: RELEASED_DESCRIPTION,
+  },
+  twitter: { card: "summary", title: RELEASED_TITLE, description: RELEASED_DESCRIPTION },
 };
 
 export function siteMetadata(released = isReleased()) {

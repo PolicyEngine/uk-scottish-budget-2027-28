@@ -9,8 +9,9 @@
 #   dashboard/src/lib/basePath.json
 #   banner prefix: text the banner must start with (MOCK for a drill build),
 #   or RELEASE for a released build (NEXT_PUBLIC_RELEASE=1): then the page
-#   must be indexable (no noindex meta or header), carry no banner and have
-#   the released title, and results.json's meta must be final
+#   must be indexable (no noindex meta or header), carry no banner, have the
+#   released title and name its canonical address, and results.json's meta
+#   must be final
 # Needs node, as the build does: it reads the titles from
 # dashboard/src/lib/release.mjs, and the base path and results.json's meta
 # as JSON.
@@ -31,6 +32,8 @@ title_of() {
 }
 RELEASED_TITLE=$(title_of RELEASED_METADATA)
 PRE_RELEASE_TITLE=$(title_of PRE_RELEASE_METADATA)
+# The page's one address, as a released page names it
+CANONICAL=$(node --input-type=module -e 'const m = await import(process.argv[1]); console.log(m.CANONICAL_URL)' "$RELEASE_MJS")
 
 failures=0
 body=$(mktemp)
@@ -65,6 +68,10 @@ for tab in "${TABS[@]}"; do
     fi
     if [ "$title" != "$RELEASED_TITLE" ]; then
       echo "FAIL $url: the title is not the released one ($title)"
+      failures=$((failures + 1))
+    fi
+    if ! grep -q "<link rel=\"canonical\" href=\"$CANONICAL\"" "$body"; then
+      echo "FAIL $url: the canonical address is not $CANONICAL"
       failures=$((failures + 1))
     fi
     if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
