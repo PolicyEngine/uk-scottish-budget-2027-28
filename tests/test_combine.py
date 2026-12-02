@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from scottish_budget import pipeline
+from scottish_budget import partials, pipeline
 from scottish_budget.publication import validate_results
 from scottish_budget.years import POLICY_YEARS
 
@@ -827,6 +827,73 @@ def test_council_results_need_every_scored_measure(day):
         pipeline.CombineError, match="None for: starter_basic_thresholds"
     ):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
+
+
+def test_combine_puts_back_a_council_set_left_aside(day):
+    """A process killed between the two renames of a swap leaves the set aside
+    and no folder: combine reads the set, never a file without councils."""
+    from scottish_budget.data_build import LOCAL_AREA
+
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        _write_council(day, _council_partial(measure_id))
+    (day / pipeline.COUNCIL_FOLDER).rename(day / ".councils.abc.old")
+    results, _ = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    assert results["council_impact"]
+    assert results["meta"]["local_area_dataset"] == LOCAL_AREA.id
+    assert not (day / ".councils.abc.old").exists()
+
+
+def test_combine_says_when_a_council_set_cannot_be_put_back(day):
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        _write_council(day, _council_partial(measure_id))
+    (day / pipeline.COUNCIL_FOLDER).rename(day / ".councils.abc.old")
+    # A local run made the folder again, with one of the two.
+    _write_council(day, _council_partial("scp_increase"))
+    with pytest.raises(partials.RecoveryPending, match="set aside in"):
+        pipeline.combine(provisional=True, out_dir=day, with_households=False)
+    assert (day / ".councils.abc.old").exists()
+
+
+def test_a_national_only_combine_leaves_the_council_partials_unread(day):
+    """``combine --no-councils``: an incomplete set of council partials, which
+    combine refuses, holds back nothing else."""
+    _write_council(day, _council_partial("scp_increase"))
+    results, receipt = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        with_households=False,
+        with_councils=False,
+    )
+    validate_results(results)
+    assert results["council_impact"] == []
+    assert results["meta"]["local_area_dataset"] is None
+    assert receipt["council_runs"]["measures"] == []
+    assert receipt["council_runs"]["without_council_results"] == [
+        "starter_basic_thresholds",
+        "scp_increase",
+    ]
+
+
+def test_combine_no_councils_from_the_command_line(day, repo, capsys):
+    from scottish_budget import cli
+
+    _write_council(day, _council_partial("scp_increase"))
+    out = repo / "site" / "results.json"
+    command = [
+        "combine",
+        "--provisional",
+        "--no-households",
+        "--partial-dir",
+        str(day),
+        "--out",
+        str(out),
+    ]
+    assert cli.main(command) == 1
+    assert "council run for every scored measure" in capsys.readouterr().err
+    assert cli.main([*command, "--no-councils"]) == 0
+    assert json.loads(out.read_text())["council_impact"] == []
 
 
 def test_the_final_file_shows_signed_off_measures_by_council_only(day):
