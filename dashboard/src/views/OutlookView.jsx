@@ -28,7 +28,7 @@ export const OUTLOOK_SUB_TABS = [
 const SUB_TAB_VALUES = OUTLOOK_SUB_TABS.map((tab) => tab.value);
 const ID_PREFIX = "outlook";
 
-function LivingPanel({ onOpenTab, outlook, year }) {
+function LivingPanel({ onOpenTab, outlook }) {
   return (
     <div className="results-container">
       <SectionHeading
@@ -43,7 +43,7 @@ function LivingPanel({ onOpenTab, outlook, year }) {
         }
       />
       {outlook ? (
-        <LivingCards doc={outlook} yearLabel={year?.label} />
+        <LivingCards doc={outlook} />
       ) : (
         <LivingPlaceholders />
       )}

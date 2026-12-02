@@ -127,9 +127,32 @@ export function decileRows(doc, year, basis) {
 export const growthYears = (doc) =>
   outlookYears(doc).filter(({ year }) => (doc?.income_growth_by_decile ?? []).some((c) => c.year === year));
 
-/** The year to show: the one chosen in the title band if the file has it, else the latest. */
-export function pickYear(years, label) {
-  return years.find((y) => y.label === label) ?? years.at(-1) ?? null;
+/**
+ * The growth chart's rows, one per year with a growth figure, so the years
+ * sit side by side: {year, label, d1 to d10 (the decile's real change on
+ * the year before, or null), points (decileRows), withheld: [deciles]}.
+ */
+export function growthRows(doc, basis) {
+  return growthYears(doc).map(({ year, label }) => {
+    const points = decileRows(doc, year, basis);
+    return {
+      year,
+      label,
+      points,
+      ...Object.fromEntries(points.map((p) => [`d${p.decile}`, p.value])),
+      withheld: points.filter((p) => p.withheld).map((p) => p.decile),
+    };
+  });
+}
+
+/** "3", "3 and 4", "3, 4 and 5". */
+const listOf = (items) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+
+/** "income decile 3 in 2025-26" for each year with a withheld decile, in year order. */
+export function withheldDeciles(rows) {
+  return rows
+    .filter((row) => row.withheld.length)
+    .map((row) => `income decile${row.withheld.length > 1 ? "s" : ""} ${listOf(row.withheld)} in ${row.label}`);
 }
 
 /** The first and last years a line has a figure: [row, row] or null. */
@@ -147,15 +170,32 @@ export function trendSentence(rows, line, format, { lead, tail = "" } = {}) {
   return `${lead ?? line.label}: ${format(first[line.key])} in ${first.label} and ${format(last[line.key])} in ${last.label}${tail}.`;
 }
 
-/** The decile card's sentence: how many deciles gain and lose in the year, never a single decile's figure alone. */
-export function decileSentence(points, yearLabel, basisLabel) {
-  const shown = points.filter((p) => p.value !== null);
-  const withheld = points.filter((p) => p.withheld).length;
-  const held = withheld ? ` ${withheld} of the 10 ${withheld === 1 ? "is" : "are"} withheld.` : "";
-  if (!shown.length) return withheld ? `In ${yearLabel}, every decile's figure is withheld.` : null;
-  const up = shown.filter((p) => Math.abs(p.value) >= 0.0005 && p.value > 0).length;
-  const down = shown.filter((p) => Math.abs(p.value) >= 0.0005 && p.value < 0).length;
-  return `In ${yearLabel}, under current law, real income ${basisLabel} rises in ${up} of the ${shown.length} deciles shown and falls in ${down}.${held}`;
+const tenths = (count) => (count === 1 ? "tenth" : "tenths");
+
+/**
+ * The growth card's sentence: for the first and the last year shown, in how
+ * many tenths real income rises and in how many it falls. Counts only,
+ * never one tenth's figure; a tenth that reads 0.0% is neither, and a
+ * withheld tenth is left out of the count ("of the 9 tenths shown"). A
+ * year with no cell for the basis is passed over.
+ */
+export function growthSentence(rows, basisLabel) {
+  const present = rows.filter((row) => row.points.some((p) => p.value !== null || p.withheld));
+  if (!present.length) return null;
+  const ends = present.length > 1 ? [present[0], present.at(-1)] : present;
+  let named = false;
+  const clauses = ends.map((row) => {
+    const shown = row.points.filter((p) => p.value !== null);
+    if (!shown.length) return `in ${row.label} every tenth's figure is withheld`;
+    // By the figure as it reads on the page, so the count agrees with the tooltip and the table
+    const up = shown.filter((p) => formatChange(p.value).startsWith("+")).length;
+    const down = shown.filter((p) => formatChange(p.value).startsWith(MINUS)).length;
+    const subject = named ? "it" : `real income ${basisLabel}`;
+    named = true;
+    const of = shown.length < row.points.length ? ` of the ${shown.length} ${tenths(shown.length)} shown` : ` ${tenths(up)}`;
+    return `in ${row.label} ${subject} rises in ${up}${of} and falls in ${down}`;
+  });
+  return `Under current law, ${clauses.join("; ")}.`;
 }
 
 /** A line card's CSV: a row per year, a column per line ("withheld" where withheld). */
@@ -185,17 +225,22 @@ export function lineCsv(rows, lines, { title, units, decimals = 4, notes = [] })
   });
 }
 
-/** The decile card's CSV. */
-export function decileCsv(points, { title, notes = [] }) {
+/** The growth card's CSV: a row per year and decile ("withheld" where withheld); a cell the file does not have is left out. */
+export function growthCsv(rows, { title, notes = [] }) {
   return buildChartCsv({
     title,
     units: "Real change in median income on the year before (fraction: 0.012 is 1.2%)",
     source: `${CSV_SOURCE}; current law before the Budget's measures`,
     columns: [
+      { key: "label", label: "Financial year" },
       { key: "decile", label: "Income decile" },
       { key: "value", label: "Real change", decimals: 4 },
     ],
-    rows: points.map((p) => ({ decile: p.decile, value: p.withheld ? WITHHELD : p.value })),
-    notes: [points.some((p) => p.withheld) && "withheld: the figure rests on too few survey households to publish", ...notes].filter(Boolean),
+    rows: rows.flatMap((row) =>
+      row.points
+        .filter((p) => p.value !== null || p.withheld)
+        .map((p) => ({ label: row.label, decile: p.decile, value: p.withheld ? WITHHELD : p.value })),
+    ),
+    notes: [rows.some((row) => row.withheld.length) && "withheld: the figure rests on too few survey households to publish", ...notes].filter(Boolean),
   });
 }
