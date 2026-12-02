@@ -1,3 +1,5 @@
+// Before the parts' own, so a part's rule wins over the page's
+import "./HouseholdResult.css";
 import { useMemo } from "react";
 import { PlaceholderCard } from "../ChartCard";
 import SectionHeading from "../SectionHeading";
@@ -9,9 +11,8 @@ import WhereYouSit from "./WhereYouSit";
 import { mostlyFromEstimatedCouncilTax } from "./basedOn";
 import { ABSENT, PENDING, READY } from "./exampleDetail";
 import { PLACEHOLDER } from "./householdFigures";
-import { headlineTotals, policyRows } from "./singleYear";
 import { positionFor } from "./incomePlace";
-import "./HouseholdResult.css";
+import { headlineTotals, policyRows } from "./singleYear";
 
 // The waterfall's split by policy, and the table's, from the split's state
 const WATERFALL_SPLIT = { [READY]: "ready", loading: "pending" };

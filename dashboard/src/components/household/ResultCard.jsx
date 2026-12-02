@@ -6,11 +6,11 @@ import { prefersReducedMotion } from "../../utils/chartMotion";
 import { scrollBelowBars } from "../../utils/pageScroll";
 import AboutResult from "./AboutResult";
 import NetIncomeWaterfall, { WaterfallTitle } from "./NetIncomeWaterfall";
-import { WITHHELD, toneOf } from "./householdFigures";
+import { PLACEHOLDER, WITHHELD, toneOf } from "./householdFigures";
+import { PENDING_REASON, PERCENTILE_DEFINITION, positionSummary, shortPlace, signedPct, tenthTotals } from "./incomePlace";
 import { decileOf } from "./incomePosition";
 import { MINUS, money, signedMoney } from "./singleYear";
 import useCountUp from "./useCountUp";
-import { PENDING_REASON, PERCENTILE_DEFINITION, positionSummary, shortPlace, signedPct, tenthTotals } from "./incomePlace";
 
 // The twin changes only the income tax schedule: it keeps every Scottish
 // payment and runs with the measures (household.rest_of_uk_twin), so the
@@ -19,6 +19,23 @@ const TWIN_NOTE = "Only the income tax schedule changes: every Scottish payment 
 // A difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500
 const TWIN_TIP =
   "Your net income less the same household's on the rest-of-UK income tax schedule, both with the policies in force. It is a difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500.";
+
+/** The change tile's line: the year and how many policies, a link to the waterfall's split of them. */
+function ChangeNote({ answer, waterfallId }) {
+  const count = answer.included.length;
+  if (count > 0) {
+    return (
+      <>
+        {`In ${answer.yearLabel}, with `}
+        <a className="result-policies-link" href={`#${waterfallId}`} onClick={(event) => scrollToPart(event, waterfallId)}>
+          {`${count} ${count === 1 ? "policy" : "policies"}`}
+        </a>
+      </>
+    );
+  }
+  // None, or an older file that does not say which
+  return answer.byPolicy ? "No policy in this analysis applies in the household calculator" : `In ${answer.yearLabel}`;
+}
 
 /** "+£88", "−£12" or "No change", from whole pounds. */
 const signedPounds = (value) => (value === 0 ? "No change" : `${value > 0 ? "+" : MINUS}${money(Math.abs(value))}`);
@@ -121,10 +138,11 @@ function ResultTiles({ answer, totals, word, place, data, changeValue, changeNot
   // From the unrounded net income, as the card below, so the two agree
   const share = totals && net.before > 0 ? (net.change / net.before) * 100 : null;
   const percentile = percentileTile(place, answer);
-  const twin = !word && restOfUk.gap !== null ? twinTile(restOfUk.gap) : null;
+  // While the measures wait, so does the twin with them in force
+  const twin = word !== PLACEHOLDER && restOfUk.gap !== null ? twinTile(restOfUk.gap) : null;
   const line = useMemo(() => tenthLine(place, answer, data), [place, answer, data]);
   return (
-    <div className="forecast-tiles position-tiles result-tiles">
+    <div className="forecast-tiles result-tiles">
       <ResultTile
         id="change"
         icon={Wallet}
@@ -166,13 +184,17 @@ function ResultTiles({ answer, totals, word, place, data, changeValue, changeNot
   );
 }
 
-/** The change, counted up as the result arrives; one element, so it reads (and copies) once. */
+/**
+ * The change, counted up from £0 as the result arrives; one element, so it
+ * reads (and copies) once. "No change" only at its end, never in passing
+ * (the Autumn Budget's count starts on it).
+ */
 function ChangeValue({ change }) {
   const shown = Math.round(useCountUp(change, { fromZero: true }));
   const counting = shown !== change;
   return (
     <span className="result-change-value" aria-busy={counting || undefined}>
-      {signedPounds(counting ? shown : change)}
+      {counting ? signedMoney(shown) : signedPounds(change)}
     </span>
   );
 }
@@ -199,7 +221,6 @@ function ChangeValue({ change }) {
  */
 export default function ResultCard({ answer, totals, word, place, data, bars, split, foot = null, items, caution = false, waterfallId }) {
   const { yearLabel } = answer;
-  const count = answer.included.length;
   const pending = place.status === "pending";
   const tone = totals ? (totals.change > 0 ? "is-gain" : totals.change < 0 ? "is-loss" : "is-zero") : "";
   return (
@@ -211,20 +232,7 @@ export default function ResultCard({ answer, totals, word, place, data, bars, sp
         place={place}
         data={data}
         changeValue={totals ? <ChangeValue change={totals.change} /> : word}
-        changeNote={
-          !totals ? (
-            pending ? PENDING_REASON : nbsp
-          ) : count === 0 ? (
-            "No policy in this analysis applies in the household calculator"
-          ) : (
-            <>
-              {`In ${yearLabel}, with `}
-              <a className="result-policies-link" href={`#${waterfallId}`} onClick={(event) => scrollToPart(event, waterfallId)}>
-                {`${count} ${count === 1 ? "policy" : "policies"}`}
-              </a>
-            </>
-          )
-        }
+        changeNote={totals ? <ChangeNote answer={answer} waterfallId={waterfallId} /> : pending ? PENDING_REASON : nbsp}
       />
       <div className="result-card-body">
         {totals ? (

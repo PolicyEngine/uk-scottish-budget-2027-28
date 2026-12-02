@@ -58,10 +58,14 @@ describe("an example's row as the page's answer", () => {
       { id: "council_tax", label: "Council tax", group: "tax", change: -48 },
       { id: "council_tax_benefit", label: "Council Tax Reduction", group: "benefit", change: -48 },
     ];
-    const rows = [EXAMPLE.by_measure[0], { id: "beta", name: "Beta freeze", change: 0, programmes: offset }, ...EXAMPLE.by_measure.slice(2)];
-    const [, beta] = exampleToAnswer({ ...EXAMPLE, by_measure: rows }).byPolicy.measures;
-    expect(beta.status).toBe("not_affected");
-    expect(beta.programmes).toEqual(offset);
+    const beta = (change) => {
+      const rows = [EXAMPLE.by_measure[0], { id: "beta", name: "Beta freeze", change, programmes: offset }, ...EXAMPLE.by_measure.slice(2)];
+      return exampleToAnswer({ ...EXAMPLE, by_measure: rows }).byPolicy.measures[1];
+    };
+    expect(beta(0)).toMatchObject({ status: "not_affected", programmes: offset });
+    // A penny is the rounding of each net income
+    expect(beta(-0.01).status).toBe("not_affected");
+    expect(beta(-0.03).status).toBe("affected");
   });
 
   it("has the sweep: the points, the rates, both sets of parts and the household's own point", () => {

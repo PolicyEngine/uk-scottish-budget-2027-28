@@ -3,7 +3,7 @@
 // results.json. The table and the earnings charts are tested with their own
 // components; here only what they are given.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { NOT_AVAILABLE, PENDING as PENDING_LINE } from "../NotAvailable";
 import { DATA, DETAIL_KEYS, EXAMPLE, MEASURES, OLDER, reducedMotion, without } from "../../test/householdResultFixture";
 import templateResults from "../../test/templateResults.json";
@@ -114,6 +114,16 @@ describe("An example household's result", () => {
     show({ ...EXAMPLE, reform_net_income: 1000, change: -19455.6 });
     expect(card().className).toContain("is-loss");
     expect(tile("percentile")).toMatchObject({ value: "Bottom 1%", line: "Down from 43rd under current law" });
+  });
+
+  it("counts the change up from zero, unless the reader asks for less motion", async () => {
+    vi.stubGlobal("matchMedia", (query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} }));
+    show();
+    const value = card().querySelector(".result-change-value");
+    expect(value.textContent).toBe("£0");
+    expect(value.getAttribute("aria-busy")).toBe("true");
+    await waitFor(() => expect(value.textContent).toBe("+£108"));
+    expect(value.getAttribute("aria-busy")).toBeNull();
   });
 
   it("links the number of policies to the waterfall, which steps through them", () => {
@@ -254,6 +264,8 @@ describe("A result from an older file", () => {
       ["With the policies", "£20,564"],
     ]);
     expect(card().textContent).toContain("Each policy's part is not available for this analysis yet.");
+    // How many policies is not in the file either
+    expect(tile("change").line).toBe("In 2027-28");
     expect(within(result).getAllByTestId("not-available")).toHaveLength(5);
     // Who lives there is not in the file
     expect(tile("percentile").line).toBe("Who lives in this household is not known.");
@@ -284,6 +296,7 @@ describe("A result with parts missing", () => {
     expect(tile("change").value).toBe("withheld");
     expect(tile("share").value).toBe("—");
     expect(tile("percentile").value).toBe("—");
+    expect(tile("rest-of-uk").value).toBe("+£45");
     expect(card().querySelector(".waterfall-row")).toBeNull();
     expect(result.textContent).not.toMatch(/NaN|No change/);
     cleanup();

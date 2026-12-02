@@ -44,12 +44,12 @@
   margin-top: 20px;
 }
 
-.household-results .single-year-card {
+.single-year-card {
   padding: var(--card-padding);
   min-width: 0;
 }
 
-.household-results .single-year-quiet {
+.single-year-quiet {
   margin: 12px 0 0;
   font-size: var(--fs-small);
   line-height: 1.55;

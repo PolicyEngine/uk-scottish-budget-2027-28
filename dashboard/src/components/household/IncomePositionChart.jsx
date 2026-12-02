@@ -221,7 +221,8 @@ function medianAnchors(median, x) {
  */
 function MedianTicks({ anchors, x, top, plotH, width, lines = true }) {
   return anchors.map((a) => {
-    const atEdge = x(a.value) > width - 46;
+    // About 3px either side of the line for each letter of an 11px name
+    const atEdge = x(a.value) + a.label.length * 3 > width;
     const label = { x: atEdge ? width : x(a.value), textAnchor: atEdge ? "end" : "middle" };
     return (
       <g key={a.label}>

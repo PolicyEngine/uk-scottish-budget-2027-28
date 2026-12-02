@@ -42,8 +42,9 @@ function programme(row, group) {
 
 const programmesOf = (rows) => (isRows(rows, isProgramme) ? rows.map((row) => programme(row, row.group)) : null);
 
-// Under half a penny is no change: each amount is rounded to the penny
-const moves = (value) => Math.abs(value) >= 0.005;
+// Each net income is rounded to the penny, so a change of a penny or two in
+// one can be rounding alone (singleYear.js SAME_CHANGE)
+const isRounding = (change) => Math.abs(change) < 0.025;
 const isMoved = (row) => typeof row.id === "string" && typeof row.label === "string" && isNumber(row.change);
 
 /**
@@ -66,7 +67,7 @@ function byPolicyOf(rows, interaction, net, count) {
         id: row.id,
         name: row.name ?? null,
         change: row.change,
-        status: moves(row.change) ? "affected" : "not_affected",
+        status: isRounding(row.change) ? "not_affected" : "affected",
         note: row.note ?? null,
         noteKind: row.note_kind ?? null,
         programmes,
@@ -190,7 +191,7 @@ export function exampleToAnswer(row) {
  * change itself, and what it moves is what changes.
  */
 function wholeAsSplit(measures, net, programmes) {
-  const moved = programmes && programmes.filter((row) => moves(row.change));
+  const moved = programmes && programmes.filter((row) => Math.abs(row.change) >= 0.005);
   return byPolicyOf(
     measures.map(({ id, name }) => ({ id, name, change: net.change, programmes: moved })),
     0,
