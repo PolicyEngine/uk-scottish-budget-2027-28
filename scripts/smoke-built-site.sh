@@ -2,7 +2,8 @@
 # Check a served build of the dashboard (scaled down from the Autumn Budget
 # repo's script): every tab answers 200 under the base path, the page
 # carries the robots noindex meta and the X-Robots-Tag header, the banner is
-# on the page, and results.json is served.
+# on the page, and results.json is served. A local build's root must lead to
+# the page (elsewhere the root can be another site's, as policyengine.org's).
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
 #   default (or "") http://127.0.0.1:3000 and the base path in
@@ -116,6 +117,20 @@ elif [ "$BANNER_PREFIX" = RELEASE ] && ! node -e '
 else
   echo "ok   $SITE/data/results.json"
 fi
+
+ROOT="${SITE%"$BASE_PATH"}"
+case "$ROOT" in
+  http://127.0.0.1:* | http://localhost:*)
+    code=$(fetch "$ROOT/")
+    location=$(grep -i '^location:' "$headers" | head -1 | tr -d '\r' | sed -e 's/^[^:]*: *//' || true)
+    if [ "$code" != 307 ] || { [ "$location" != "$BASE_PATH" ] && [ "$location" != "$SITE" ]; }; then
+      echo "FAIL $ROOT/: HTTP $code to ${location:-nowhere}, not a redirect to $BASE_PATH"
+      failures=$((failures + 1))
+    else
+      echo "ok   $ROOT/ -> $location"
+    fi
+    ;;
+esac
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed"
