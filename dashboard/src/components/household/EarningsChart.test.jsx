@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import EarningsChart, { pointerOnPlot, poundsShort, ticksToDomain, tipPlacement } from "./EarningsChart";
+import EarningsChart, { ownPoint, pointerOnPlot, poundsShort, ticksToDomain, tipPlacement, valueAt } from "./EarningsChart";
 import { layerLegendItems, layerRows, layersInUse, stackLayers } from "./netIncomeParts";
 import { CHART_COLOURS, divergingAxis } from "../../utils/chartTheme";
 import { RATE_PARTS } from "./marginalRateParts";
@@ -97,6 +97,37 @@ describe("EarningsChart", () => {
     chooseOption(container, "Change");
     expect(sentence()).toBe("At your £35,000 salary, the policies add about £100 a year to your household's net income, about the same at every salary.");
     expect(you()).toBe("You: +£100");
+  });
+
+  it("marks You at the answer's own point, not at a reading between two steps of the sweep", () => {
+    // A salary inside the step where the Scottish Child Payment stops: the
+    // line between the two steps is £1,200 below the household's own income
+    const family = familySweep(33400);
+    expect(ownPoint(family, 33400)).toEqual({ before: family.own.before, after: family.own.after, change: family.own.after - family.own.before });
+    expect(ownPoint(family, 30000)).toBeNull();
+    expect(ownPoint({ ...family, own: null }, 33400)).toBeNull();
+    expect(ownPoint(family, null)).toBeNull();
+    const between = valueAt(family.points, 33400, "after");
+    expect(family.own.after - between).toBeGreaterThan(1000);
+
+    const { container } = render(<EarningsChart sweep={family} salary={33400} yearLabel="2027-28" />);
+    const sentence = () => container.querySelector(".chart-description").textContent;
+    const pounds = (value) => `£${(Math.round(value / 10) * 10).toLocaleString("en-GB")}`;
+    expect(you()).toBe(`You: ${pounds(family.own.after)}`);
+    expect(sentence()).toContain(`about ${pounds(family.own.after)} a year with the policies`);
+    chooseOption(container, "Both");
+    expect(you()).toBe(`You: ${pounds(family.own.before)} → ${pounds(family.own.after)}`);
+    // The allowance (+£100) and the payment (+£200): the reading between the steps gives +£220
+    chooseOption(container, "Change");
+    expect(you()).toBe("You: +£300");
+    expect(sentence()).toContain("the policies add about £300 a year");
+  });
+
+  it("reads another salary than the answer's own off the line", () => {
+    const family = familySweep(25000);
+    render(<EarningsChart sweep={family} salary={33400} yearLabel="2027-28" />);
+    const between = valueAt(family.points, 33400, "after");
+    expect(you()).toBe(`You: £${(Math.round(between / 10) * 10).toLocaleString("en-GB")}`);
   });
 
   it("without the parts, change: the gain and loss key, the change alone in the tooltip", () => {
