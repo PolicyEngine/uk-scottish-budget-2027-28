@@ -9,7 +9,7 @@ matter (issue #1):
   0639b9c7; it uprates the carer supplement but has none of the Budget 2026
   measures;
 - 2.170.2 and later: the Budget 2026 measures (Pension Tax Allowance,
-  household energy payment, 24/44/49 property rates). policyengine.py
+  Household Energy Payment, 24/44/49 property rates). policyengine.py
   6.17.2 pins 2.174.1 with Microcosm eeb6093e (this repo's pair until 13
   November 2026); from 13 to 26 November the repo ran 2.177.7 with build
   6f918b81, outside any policyengine.py release. It now runs the bundle in
@@ -51,7 +51,7 @@ MODEL_LIMITS: tuple[ModelLimit, ...] = (
     ),
     ModelLimit(
         "energy_payment_england_only",
-        "The £100 household energy payment exists from 2.170.2, for "
+        "The £100 Household Energy Payment exists from 2.170.2, for "
         "England only, and is £0 from 2027-04-06; its countries list "
         "cannot take a parameter change. Worked round by "
         "measures/energy_payment_scotland.py on every release.",

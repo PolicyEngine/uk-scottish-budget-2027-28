@@ -220,7 +220,7 @@ const CURRENT_LAW_NOT_MODELLED = [
   { name: "Job Start Payment" },
   { name: "the Carer Additional Person Payment" },
   { name: "council tax Bands I and J (from 2028)", id: "council_tax_bands_i_j" },
-  { name: "the £100 council tax credit (paid in 2026-27)", id: "energy_payment_bands_a_d" },
+  { name: "the £100 Household Energy Payment (a council tax rebate, paid in 2026-27)", id: "energy_payment_bands_a_d" },
 ];
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 function currentLawNotModelled(measures) {

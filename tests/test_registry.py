@@ -136,6 +136,44 @@ def test_starter_basic_central_case_encoding(template):
     assert changes[f"{scale}[2].threshold"]["2027"] == 30_559 - 12_570
 
 
+def _paths(m):
+    paths = set(m.reform.parameter_changes or {})
+    if m.reform.parameter_changes_factory is not None:
+        try:
+            paths |= set(m.reform.parameter_changes_factory())
+        except ImportError:  # no engine here: one factory a topic
+            paths.add(f"factory:{m.topic}")
+    return paths
+
+
+def _clashes(measures):
+    live = [m for m in measures if not m.placeholder and not m.in_baseline]
+    return [
+        (a.id, b.id)
+        for i, a in enumerate(live)
+        for b in live[i + 1 :]
+        if _paths(a) & _paths(b)
+    ]
+
+
+def test_no_two_live_measures_set_the_same_parameter():
+    """Alternatives (thresholds raised or frozen; council tax freeze or
+    cap) set the same paths: at G1 one of each pair is deleted. Added
+    together, the later would replace the earlier unseen."""
+    from dataclasses import replace
+
+    assert not _clashes(MEASURES)
+    # The check sees the known pairs (whichever are still in the registry).
+    ids = {m.id for m in MEASURES}
+    pairs = {
+        ("starter_basic_thresholds", "starter_basic_thresholds_frozen"),
+        ("council_tax_freeze", "council_tax_cap"),
+    }
+    expected = {pair for pair in pairs if set(pair) <= ids}
+    switched_on = [replace(m, placeholder=False) for m in MEASURES]
+    assert expected <= set(_clashes(switched_on))
+
+
 @pytest.mark.parametrize("required", [True, False])
 def test_the_sign_off_switch_is_one_setting(monkeypatch, required):
     """On, a measure needs ``publish=True``; off (2 December 2026), none

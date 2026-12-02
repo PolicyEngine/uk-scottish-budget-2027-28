@@ -28,6 +28,49 @@ def test_placeholder_file_is_flagged_everywhere(template):
     assert not any(m["publish"] for m in results["measures"])
 
 
+def test_a_placeholder_has_no_figure_before_its_first_year(
+    template, monkeypatch
+):
+    """A measure that starts after the Budget year shows zero before it,
+    as a run would (its values equal current law's), in the £bn row and
+    the decile and council cells alike."""
+    import dataclasses
+
+    from scottish_budget import pipeline, reforms
+
+    later = tuple(
+        dataclasses.replace(m, first_year=2029)
+        if m.id == "starter_basic_thresholds"
+        else m
+        for m in template
+    )
+    monkeypatch.setattr(reforms, "MEASURES", later)
+    monkeypatch.setattr(reforms, "_BY_ID", {m.id: m for m in later})
+    monkeypatch.setattr(pipeline, "MEASURES", later)
+    results = placeholder_results()
+    (row,) = [
+        m for m in results["measures"] if m["id"] == "starter_basic_thresholds"
+    ]
+    assert row["status"] == "placeholder"
+    by_year = {f["year"]: f["value_bn"] for f in row["budgetary_impact"]}
+    assert by_year[2027] == by_year[2028] == 0.0
+    assert all(by_year[y] < 0 for y in by_year if y >= 2029)
+    for key in ("decile_impact", "council_impact"):
+        cells = [
+            c
+            for c in results[key]
+            if c["measure_id"] == "starter_basic_thresholds"
+        ]
+        assert cells, key
+        for c in cells:
+            change = c["avg_change_gbp"]
+            if c["year"] < 2029:
+                assert change in (0.0, None), (key, c)
+        assert any(c["avg_change_gbp"] for c in cells if c["year"] >= 2029), (
+            key
+        )
+
+
 def test_baseline_rows_name_their_origin_and_carry_no_figure():
     from scottish_budget.reforms import ORIGINS
 
@@ -143,9 +186,13 @@ def test_placeholder_signs_follow_the_measure():
     for row in placeholder_results()["measures"]:
         from scottish_budget.reforms import measure
 
-        sign = measure(row["id"]).placeholder_sign
+        m = measure(row["id"])
         for f in row["budgetary_impact"] or []:
-            assert f["value_bn"] * sign > 0, row["id"]
+            if m.first_year and f["year"] < m.first_year:
+                # Zero before the measure applies
+                assert f["value_bn"] == 0, row["id"]
+            else:
+                assert f["value_bn"] * m.placeholder_sign > 0, row["id"]
 
 
 def test_placeholder_households_say_who_they_are_and_no_result():
