@@ -814,61 +814,110 @@ POVERTY_PARTNER = (
     "withheld with another policy's figure, so the whole package's figure "
     "cannot give one back"
 )
+GROUP_PARTNER = (
+    "withheld with another group's figure, so the figure for all people "
+    "cannot give one back"
+)
+# HBAI's three groups add up to all people.
+POVERTY_PARTS = ("children", "working_age", "pensioners")
 
 
-def measure_poverty_rows(scored, partials, package_rows) -> list[dict]:
-    """Each scored measure's own child-poverty rows, to sit beside the
-    package's ("which policies move poverty").
+def poverty_table(scored, partials, package_rows) -> list[dict]:
+    """The package's poverty rows, then each scored measure's own ("which
+    policies move poverty"), with no way back to a withheld one.
 
-    ``change_count`` stays with the package. The package's change less the
-    shown measures' comes close to what the others add, so one withheld
-    measure could be worked out. Where a measure's row for a year and basis
-    is withheld and the package's row for them is shown, a second measure
-    that moves poverty that year is withheld with it (the one with the
-    smallest change, which costs the least); if no other measure moves
-    poverty, every measure's row for that year and basis is withheld, so
-    nobody can tell that the others are nil.
+    A row is one run (the package, or a measure alone), year, basis and
+    group: all people in Scotland, or one of HBAI's three groups, which add
+    up to them. ``change_count`` stays with the package. A row is withheld
+    by its own floor in its run (``national.summarise``); two sums could
+    still give one back, so more rows go here, until neither can:
 
-    Where the package's own row for a year and basis is withheld
-    (``package_rows``: its public rows), there is no figure to subtract
-    from, so only the measure's own row is withheld."""
-    rows = []
+    - Within a run, the three groups add up to all people. Where one
+      group's row is withheld and the run's row for all people is shown,
+      the other two groups' rows are withheld with it.
+    - Across runs, the package's change less the shown measures' comes
+      close to what the others add. Where a measure's row for a year, basis
+      and group is withheld and the package's row for them is shown, a
+      second measure that moves poverty there is withheld with it (the one
+      with the smallest change, which costs the least); if no other measure
+      moves poverty there, every measure's row for them is withheld, so
+      nobody can tell that the others are nil.
+
+    Where the total a sum would start from is itself withheld (the run's
+    row for all people, or the package's row), there is no figure to
+    subtract from, so nothing more is withheld. A row withheld by one rule
+    can open the other sum (a group withheld beside a thin one is alone in
+    its own column), so the first rule is applied, then the second to one
+    column, and so on until nothing changes: every column with a withheld
+    row then has two or more, and where one of them is thin, another that
+    moves poverty. Partials from before the
+    groups (child rows only) have no row for all people: only the second
+    rule applies to them."""
+    rows = [dict(row) for row in package_rows]
     for m in scored:
         for row in _public(partials[m.id].get("poverty", [])):
             row = dict(row)
             row["change_count"] = None
             rows.append(row)
-    shown = {
-        (r["year"], r["basis"]) for r in package_rows if "withheld" not in r
-    }
-    keys = sorted(
-        {(r["year"], r["basis"]) for r in rows if "withheld" in r} & shown
-    )
-    for year, basis in keys:
-        group = [
-            i
-            for i, r in enumerate(rows)
-            if r["year"] == year
-            and r["basis"] == basis
-            and "withheld" not in r
-        ]
-        movers = [
-            i
-            for i in group
-            if rows[i]["reform_rate"] != rows[i]["baseline_rate"]
-        ]
+
+    def held(i):
+        return "withheld" in rows[i]
+
+    def step(i):
+        return abs(rows[i]["reform_rate"] - rows[i]["baseline_rate"])
+
+    # As the runs left them: the rows under their own floor, and the shown
+    # rows that move poverty (each rests on enough households that change).
+    thin = {i for i in range(len(rows)) if held(i)}
+    moves = {i for i in range(len(rows)) if i not in thin and step(i) > 0}
+    runs, columns = {}, {}
+    for i, row in enumerate(rows):
+        group = str(row.get("group"))
+        run = (row["measure_id"], row["year"], row["basis"])
+        runs.setdefault(run, {})[group] = i
+        column = columns.setdefault(
+            (row["year"], row["basis"], group), {"package": None, "own": []}
+        )
+        if row["measure_id"] == PACKAGE_ID:
+            column["package"] = i
+        else:
+            column["own"].append(i)
+    while True:
+        for groups in runs.values():
+            total = groups.get("all")
+            parts = [groups[g] for g in POVERTY_PARTS if g in groups]
+            if total is None or held(total):
+                continue
+            if any(held(i) for i in parts):
+                for i in parts:
+                    if not held(i):
+                        rows[i] = withhold(
+                            rows[i], HEADLINE_KEYS, GROUP_PARTNER
+                        )
+        unsafe = []
+        for key, column in columns.items():
+            package = column["package"]
+            hidden = [i for i in column["own"] if held(i)]
+            shown = [i for i in column["own"] if not held(i)]
+            if package is None or held(package) or not hidden or not shown:
+                continue
+            # Safe once the package's figure less the shown rows is a sum
+            # of two or more rows that no thin row makes up alone: a
+            # withheld row that moves poverty rests on enough households.
+            has_thin = bool(thin.intersection(hidden))
+            if len(hidden) > 1 and (
+                not has_thin or moves.intersection(hidden)
+            ):
+                continue
+            movers = [i for i in shown if i in moves]
+            # A column with a thin row first, then one that a single
+            # mover can cover: the fewest rows are lost that way.
+            unsafe.append((not has_thin, not movers, key, movers, shown))
+        if not unsafe:
+            break
+        *_, movers, shown = min(unsafe, key=lambda column: column[:3])
         partners = (
-            [
-                min(
-                    movers,
-                    key=lambda i: (
-                        abs(rows[i]["reform_rate"] - rows[i]["baseline_rate"]),
-                        i,
-                    ),
-                )
-            ]
-            if movers
-            else group
+            [min(movers, key=lambda i: (step(i), i))] if movers else shown
         )
         for i in partners:
             rows[i] = withhold(rows[i], HEADLINE_KEYS, POVERTY_PARTNER)
@@ -1035,14 +1084,13 @@ def combine(
         # Winners and losers, poverty and the rest do not add up across
         # measures, so they come from the package run only.
         winners = _public(package["winners_losers"])
-        poverty = _public(package["poverty"])
+        # The package's poverty rows and each measure's own, beside them
+        poverty = poverty_table(scored, partials, _public(package["poverty"]))
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
         ginis += _public(package.get("gini_change", []))
         growth += _public(package.get("growth_effect", []))
         scatter += _public(package.get("household_scatter", []))
-        # Each measure's own child-poverty rows, beside the package's
-        poverty += measure_poverty_rows(scored, partials, poverty)
     stale = stale_partials(partials, package, scored, packaged)
     if stale:
         raise CombineError(
