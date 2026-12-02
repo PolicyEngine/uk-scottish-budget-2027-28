@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBnOrM, formatSignedBnOrM, shownBn } from "./moneyFormat";
+import { formatBnOrM, formatMillionsTick, formatSignedBnOrM, shownBn } from "./moneyFormat";
 
 // Synthetic amounts in £bn
 describe("money in £m and £bn", () => {
@@ -30,5 +30,15 @@ describe("money in £m and £bn", () => {
     expect(formatSignedBnOrM(-0.003)).toBe("−£3m");
     expect(formatSignedBnOrM(0.0001)).toBe("£0");
     expect(formatSignedBnOrM(null)).toBe("—");
+  });
+
+  it("labels an axis in £ million, whatever the size of the measure", () => {
+    expect(formatMillionsTick(0)).toBe("£0");
+    expect(formatMillionsTick(0.05)).toBe("£50m");
+    expect(formatMillionsTick(-0.15)).toBe("−£150m");
+    expect(formatMillionsTick(0.30000000000000004)).toBe("£300m");
+    expect(formatMillionsTick(-0.0015)).toBe("−£1.5m");
+    expect(formatMillionsTick(0.0005)).toBe("£0.5m");
+    expect(formatMillionsTick(1.25)).toBe("£1,250m");
   });
 });

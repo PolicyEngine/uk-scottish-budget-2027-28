@@ -129,7 +129,7 @@ export default function OfficialCostingsCard({ costings = [], measures, year, pl
           value: scale,
           onChange: setScale,
           options: [
-            { value: "bn", label: "£bn" },
+            { value: "bn", label: "£m" },
             { value: "pct", label: "Our estimate as % of the official costing" },
           ],
         },

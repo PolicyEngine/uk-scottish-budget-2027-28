@@ -15,14 +15,22 @@ import { formatBnOrM, formatSignedBnOrM } from "./moneyFormat";
 
 const isValue = (value) => typeof value === "number" && Number.isFinite(value);
 
-// Ours within this of the official costing reads as close, in £bn. The
-// Autumn Budget dashboard used £0.2bn for UK measures; Scottish measures
-// are an order of magnitude smaller, so £20m (an open decision for review).
-export const CLOSE_BN = 0.02;
+// Ours within this share of the official costing reads as close: the
+// threshold reconcile holds every gap to (src/scottish_budget/reconcile.py
+// THRESHOLD), so the page and the reconciliation call the same gaps large
+// (María Juaristi, 2 December 2026). Before, any gap up to £20m read as
+// close, which most Scottish measures are whatever their size.
+export const CLOSE_SHARE = 0.1;
+
+/** Whether ours is within CLOSE_SHARE of the official costing (equal to it, where that is zero). */
+export function isClose(pe, official) {
+  if (typeof pe !== "number" || typeof official !== "number" || !Number.isFinite(pe) || !Number.isFinite(official)) return false;
+  if (official === 0) return pe === 0;
+  return Math.abs(pe - official) <= CLOSE_SHARE * Math.abs(official) + 1e-12;
+}
 
 // Under this the official costing has no meaningful % (and none at zero),
 // in £bn: the Autumn Budget dashboard's £50m, scaled to Scottish measures
-// as CLOSE_BN is
 export const MIN_PCT_BASE = 0.005;
 
 export const COMPARISON_TITLE = "How our estimates compare with the Scottish Fiscal Commission's costings";
@@ -125,7 +133,7 @@ const keep = (text) => text.replace("−", "−⁠");
 
 /**
  * The card's one sentence: how many of the paired measures we put within
- * CLOSE_BN of the official costing, and where the two are furthest apart.
+ * CLOSE_SHARE of the official costing, and where the two are furthest apart.
  * Descriptive only. Null with nothing paired. A withheld estimate is never
  * paired, and the sentence counts it apart.
  */
@@ -141,13 +149,14 @@ export function comparisonSentence(rows) {
   }
   // Ranked and counted on the difference the chart and table show
   const gap = (row) => Math.abs(shownDifference(row.pe, row.official));
-  const close = paired.filter((row) => gap(row) <= CLOSE_BN + 1e-9).length;
+  const close = paired.filter((row) => isClose(row.pe, row.official)).length;
+  const share = `${Math.round(CLOSE_SHARE * 100)}%`;
   const largest = paired.reduce((best, row) => (gap(row) > gap(best) ? row : best));
   const all = paired.length;
   const lead =
     close === all
-      ? `For all ${all} policies compared our static estimate is within ${keep(formatBn(CLOSE_BN))} of ${costing}`
-      : `For ${close} of the ${all} policies compared our static estimate is within ${keep(formatBn(CLOSE_BN))} of ${costing}`;
+      ? `For all ${all} policies compared our static estimate is within ${share} of ${costing}`
+      : `For ${close} of the ${all} policies compared our static estimate is within ${share} of ${costing}`;
   if (formatBn(largest.pe) === formatBn(largest.official)) return `${lead}${heldText}.`;
   return `${lead}; the largest gap is ${largest.name} (${keep(formatBn(largest.pe))} vs ${keep(formatBn(largest.official))})${heldText}.`;
 }

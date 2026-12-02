@@ -7,7 +7,7 @@ import HeadlineTiles, { revenueTile } from "./HeadlineTiles";
 import OfficialCostingsCard from "./OfficialCostingsCard";
 import OfficialDifferencePanel from "./OfficialDifferencePanel";
 import RevenueImpactCard from "./RevenueImpactCard";
-import { basisKind, comparisonCsv, comparisonRows, comparisonSentence, shownDifference } from "./officialCostings";
+import { basisKind, comparisonCsv, comparisonRows, comparisonSentence, isClose, shownDifference } from "./officialCostings";
 import { laterRevenueNote, revenueChartData, revenueCsv, revenueSentence, withheldFigures } from "./revenueData";
 
 afterEach(cleanup);
@@ -264,6 +264,23 @@ describe("the comparison's arithmetic", () => {
     ].map((r) => ({ ...r, peWithheld: false }));
     // +£3m and +£4m as shown, so the second is the largest gap
     expect(comparisonSentence(rows)).toContain("the largest gap is Second");
+  });
+
+  it("calls an estimate close only within 10% of the costing, as reconcile does", () => {
+    // Synthetic: a £20m rule called every one of these close
+    expect(isClose(-0.0195, -0.018)).toBe(true); // 8.3%
+    expect(isClose(-0.005, -0.009)).toBe(false); // £4m apart, but 44%
+    expect(isClose(0.047, 0.033)).toBe(false); // 42%
+    expect(isClose(0.164, 0.154)).toBe(true); // 6.5%
+    expect(isClose(0, 0)).toBe(true);
+    expect(isClose(0.001, 0)).toBe(false);
+    expect(isClose(null, 0.1)).toBe(false);
+    const rows = [
+      { name: "First", pe: -0.0195, official: -0.018 },
+      { name: "Second", pe: -0.005, official: -0.009 },
+      { name: "Third", pe: 0.164, official: 0.154 },
+    ].map((r) => ({ ...r, peWithheld: false }));
+    expect(comparisonSentence(rows)).toMatch(/^For 2 of the 3 policies compared our static estimate is within 10% of the Commission's costing; the largest gap is Third/);
   });
 
   it("reads the basis cell's first word", () => {

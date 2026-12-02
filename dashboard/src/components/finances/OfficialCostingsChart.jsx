@@ -5,6 +5,7 @@ import useElementWidth from "../../hooks/useElementWidth";
 import { SVG_LABEL_INDENT, SvgMeasureLabel } from "../MeasureRowLabel";
 import { FloatingTooltip, TooltipRows, useFloatingTooltip } from "./FloatingTooltip";
 import { formatBn, formatDifference, pctOfOfficial, rowDecimals, shownDifference, MIN_PCT_BASE } from "./officialCostings";
+import { formatMillionsTick } from "./moneyFormat";
 import { WITHHELD } from "./revenueData";
 import "./OfficialCostingsChart.css";
 
@@ -16,7 +17,7 @@ import "./OfficialCostingsChart.css";
  * for the official costing, a neutral line between them, and the
  * difference (ours minus official) at the right. Every second row sits on
  * a faint band; the hovered, focused or selected row's band is stronger.
- * Scale "bn" plots £bn; "pct" plots ours as a % of the official costing.
+ * Scale "bn" plots the amounts (held in £bn, axis in £ million); "pct" plots ours as a % of the official costing.
  *
  * A withheld estimate of ours has no dot and reads "Ours withheld", and
  * its difference reads "withheld": it is never differenced.
@@ -43,8 +44,7 @@ const halo = (background) => ({ stroke: background, strokeWidth: 4, strokeLinejo
 function formatTick(value, scale) {
   const rounded = Math.round(value * 1000) / 1000;
   if (scale === "pct") return `${rounded < 0 ? MINUS : ""}${Math.abs(rounded)}%`;
-  if (rounded === 0) return "£0";
-  return `${rounded < 0 ? MINUS : ""}£${Math.abs(rounded)}bn`;
+  return formatMillionsTick(value);
 }
 
 /** Ticks with a 1/2/5 step, always including zero. */

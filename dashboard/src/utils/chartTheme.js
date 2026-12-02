@@ -795,15 +795,16 @@ export function fiscalYearTicks(years, plotWidth, { base } = {}) {
 }
 
 /**
- * The fewest decimal places, from `min` to `max`, at which every tick reads
- * differently: 1 for ticks 0.1 apart, 2 for ticks 0.02 apart. A small axis
- * (one measure's change in net income, in %) otherwise repeats labels, such
- * as "0.0%, 0.0%, 0.1%, 0.1%".
+ * The fewest decimal places, from `min` to `max`, at which every tick is
+ * exact: 1 for ticks 0.1 or 0.5 apart, 2 for ticks 0.25 apart, 3 for ticks
+ * 0.025 apart. Fewer would repeat labels ("0.0%, 0.0%, 0.1%, 0.1%") or put
+ * a rounded label on an even gridline ("−1.3, −1.0, −0.8" for ticks 0.25
+ * apart: Max Ghenis's review of 2 December 2026).
  */
 export function tickDecimals(ticks, min = 0, max = 3) {
+  const exact = (decimals) => ticks.every((tick) => Math.abs(tick - Number(tick.toFixed(decimals))) < 1e-9);
   for (let decimals = min; decimals < max; decimals += 1) {
-    const shown = new Set(ticks.map((tick) => Number(tick.toFixed(decimals))));
-    if (shown.size === ticks.length) return decimals;
+    if (exact(decimals)) return decimals;
   }
   return max;
 }

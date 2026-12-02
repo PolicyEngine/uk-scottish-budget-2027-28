@@ -49,3 +49,19 @@ export function formatSignedBnOrM(value, decimals = 1) {
   const rounded = Math.abs(value) < 1 ? Math.round(value * 1000) / 1000 : roundTo(value, decimals);
   return words(rounded, decimals, rounded < 0 ? MINUS : "+");
 }
+
+/**
+ * An axis tick in £ million, from an amount in £bn: £0, £50m, −£150m,
+ * £0.5m. Scottish measures run from under £1m to a few hundred £m, so an
+ * axis in £bn read "£0.05bn" and "−£0.0015bn" (María Juaristi, 2 December
+ * 2026). Whole millions carry no decimals; a finer tick keeps what it needs.
+ */
+export function formatMillionsTick(valueBn) {
+  if (!isValue(valueBn)) return "";
+  // To the nearest £1,000, which clears float residue from the axis steps
+  const millions = Math.round(valueBn * 1e6) / 1e3;
+  if (millions === 0) return "£0";
+  const abs = Math.abs(millions);
+  const text = Number.isInteger(abs) ? abs.toLocaleString("en-GB") : String(parseFloat(abs.toFixed(3)));
+  return `${millions < 0 ? MINUS : ""}£${text}m`;
+}

@@ -96,7 +96,7 @@ export function revenueSentence(net, yearText, withheldCount = 0) {
 // picture round. It names the year and the direction only, never a figure.
 // The Autumn Budget dashboard called a later year clear at £100m, for UK
 // measures. Scottish measures are an order of magnitude smaller, so £10m
-// (as officialCostings.js scales CLOSE_BN; an open decision for review).
+// (an open decision for review).
 const CLEAR_REVENUE_CHANGE = 0.01;
 const sign = (r) => (r > 0 ? "gain" : r < 0 ? "loss" : "none");
 const revenueRounded = (net) => (Math.abs(net) < BALANCE_BN ? 0 : net);

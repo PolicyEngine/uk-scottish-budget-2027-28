@@ -56,6 +56,14 @@ const BASIS_LINES = (match) => [
   { key: "bhc", label: "Before housing costs", colour: SERIES_COLOURS[3], dash: BEFORE_DASH, match: { ...match, basis: "bhc" } },
 ];
 
+// The State Pension age rises from 66 to 67 between 2026 and 2028. The model's people keep the ages they have in
+// the data, so in 2028-29 everyone aged 66 is under it at once: on the first data run of the baseline (2 December
+// 2026) that was almost the whole fall in the lowest tenth's income that year.
+export const STATE_PENSION_AGE_CAVEAT =
+  "The State Pension age rises from 66 to 67 between 2026 and 2028. The model applies it to the people in its data as they are: someone aged 66 loses the State Pension, and their work and other claims stay the same. In practice the change comes in by date of birth and people respond, so the model overstates the fall in the lowest incomes, most of all in 2028-29.";
+export const STATE_PENSION_AGE_NOTE =
+  "From 2028-29 the State Pension age is 67 for everyone in the model, which overstates the fall in the lowest tenth's income (see Caveats).";
+
 /** What every outlook card's "About this chart" shares: the baseline, the forecast, the floor. */
 function sharedInfo(doc) {
   const forecast = doc?.meta?.forecast?.vintage;
@@ -64,6 +72,7 @@ function sharedInfo(doc) {
       "Current law, before any measure in the Scottish Budget 2027-28: the decisions made before 3 December are in it.",
       forecast ? `Projected on the ${forecast} forecast; a later forecast would move these figures.` : null,
       "A figure resting on too few survey households is withheld.",
+      STATE_PENSION_AGE_CAVEAT,
     ].filter(Boolean),
     sources: [{ label: "PolicyEngine UK microsimulation", note: doc?.meta?.label }],
     method: { anchor: METHOD_ANCHORS.forecastFeed, label: "The pre-measures forecast" },

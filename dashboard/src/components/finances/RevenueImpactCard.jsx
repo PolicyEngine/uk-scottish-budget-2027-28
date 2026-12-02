@@ -9,7 +9,7 @@ import Note from "../Note";
 import TitleIcon from "../TitleIcon";
 import { TOOLTIP_PROPS, signedChange, useKeyboardFocus } from "../ChartTooltip";
 import { ChartUnitLabel, SelectedYearShade } from "./chartParts";
-import { formatBnOrM } from "./moneyFormat";
+import { formatBnOrM, formatMillionsTick } from "./moneyFormat";
 import {
   laterRevenueNote,
   revenueChartData,
@@ -163,7 +163,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
       ...data.map((p) => keys.reduce((sum, key) => (sign * (p[key] ?? 0) > 0 ? sum + Math.abs(p[key]) : sum), 0)),
     );
   const { domain, ticks } = divergingAxis([extent(1), -extent(-1)]);
-  const tickText = (value) => (value === 0 ? "£0bn" : `${value < 0 ? "−" : ""}£${Math.abs(value)}bn`);
+  const tickText = formatMillionsTick;
   const yWidth = axisWidth(ticks, tickText);
 
   // The dashboard's bar style (rounded outer ends), and no shape at all for
@@ -190,7 +190,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
       notes: withheld.length
         ? [`Withheld, so not drawn and left out of the net change: ${withheld.map((e) => `${shortNameOf(e.measure)}, ${e.label}`).join("; ")}.`]
         : [],
-      description: "Change in Scottish Government revenue each year, £bn. Above zero raises revenue; below zero is a cost.",
+      description: "Change in Scottish Government revenue each year, £ million. Above zero raises revenue; below zero is a cost.",
       legendItems: [
         ...drawn.map((measure) => ({
           color: measure.color,
@@ -214,7 +214,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
             <span className="title-text">{CHART_TITLE}</span>
           </h3>
           <p className="chart-description" data-testid="revenue-sentence">
-            {sentence ?? "Change in Scottish Government revenue each year, £bn. Above zero raises revenue; below zero is a cost."}
+            {sentence ?? "Change in Scottish Government revenue each year, £ million. Above zero raises revenue; below zero is a cost."}
             {later && <span className="later-years-note"> {later}</span>}
           </p>
         </div>
@@ -301,7 +301,7 @@ export default function RevenueImpactCard({ measures, years, selectedYear, meta 
                 {...chartMotion()}
               />
               <ReferenceLine y={0} stroke={CHART_COLOURS.zeroLine} strokeWidth={1} />
-              <ChartUnitLabel text="Impact (£bn)" />
+              <ChartUnitLabel text="Impact (£m)" />
             </ComposedChart>
           )}
         </div>
