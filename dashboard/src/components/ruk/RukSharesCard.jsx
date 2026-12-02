@@ -8,9 +8,9 @@ import { formatShare } from "../../utils/format";
 import "./RukSharesCard.css";
 
 export const RUK_OUTCOMES = [
-  { key: "share_paying_less", label: "Pay less in Scotland", color: CHART_COLOURS.gain },
-  { key: "share_same", label: "About the same", color: CHART_COLOURS.noChange },
-  { key: "share_paying_more", label: "Pay more in Scotland", color: CHART_COLOURS.loss },
+  { key: "share_paying_less", label: "Pay less in Scotland", shortLabel: "Pay less", color: CHART_COLOURS.gain },
+  { key: "share_same", label: "About the same", shortLabel: "Same", color: CHART_COLOURS.noChange },
+  { key: "share_paying_more", label: "Pay more in Scotland", shortLabel: "Pay more", color: CHART_COLOURS.loss },
 ];
 
 // Each row compares the two sides' income tax: which Scottish rules it uses is
