@@ -4,8 +4,8 @@ import ChartCard, { PlaceholderCard } from "../ChartCard";
 import ControlBar from "../ControlBar";
 import { TOOLTIP_PROPS } from "../ChartTooltip";
 import UnitLabel from "../households/UnitLabel";
-import { YearTick, shortYearLabels } from "../poverty/PovertyRateCard";
-import { BASES } from "../poverty/povertyData";
+import { YearTick, shortYearLabels } from "./YearTick";
+import { BASES } from "./housingCosts";
 import {
   AXIS_LINE,
   CHART_COLOURS,

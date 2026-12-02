@@ -6,7 +6,13 @@ import dataclasses
 import math
 
 import pytest
-from calculator_helpers import stand_in
+from calculator_helpers import (
+    EACH_MEASURE,
+    SCHEDULE,
+    TOGETHER,
+    calculate_stand_in,
+    stand_in,
+)
 from pydantic import ValidationError
 
 from scottish_budget import calculator, pipeline, reforms
@@ -19,16 +25,18 @@ from scottish_budget.calculator import (
     council_tax_spec,
     household_impact,
     household_situation,
+    programme_changes,
 )
 from scottish_budget.household import (
     FIGURES,
-    SCOTTISH_TAX_INPUT,
+    GROUP_SIGNS,
     SCP_CLAIM_INPUT,
     UC_CLAIM_INPUT,
     estimated_council_tax,
-    household_figures,
     scotland_average_council_tax,
 )
+from scottish_budget.household_examples import example_rows
+from scottish_budget.sweep import NET_INCOME_PARTS, SWEEP_POINTS
 from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
 
 
@@ -259,40 +267,146 @@ def test_the_answer_has_the_examples_five_figures_and_adds_up(registry):
     assert answer["year"] == BUDGET_YEAR and answer["year_label"] == "2027-28"
 
 
-def test_the_calculator_and_the_examples_compute_figures_alike(registry):
-    # The same household through pipeline.household_rows' function and
-    # through the service gives the same five figures.
-    request = HouseholdImpactRequest(household={"children": [{"age": 2}]})
-    situation = household_situation(request.household, request.year)
-    measures = calculator_measures("provisional")
-
-    def calculate(people, year, reforms_=()):
-        return stand_in(
-            {
-                "situation": people,
-                "year": year,
-                "measures": [r.id for r in reforms_],
-            }
+def test_the_headline_answer_has_the_programmes_and_the_sweep(registry):
+    answer = household_impact(
+        HouseholdImpactRequest(), "provisional", Runner(run_one=stand_in)
+    )
+    figures = answer["figures"]
+    sides = {"baseline": "baseline_net_income", "reform": "reform_net_income"}
+    for side, figure in sides.items():
+        # Income and benefits, less taxes and pension contributions
+        total = sum(
+            GROUP_SIGNS[row["group"]] * row[side]
+            for row in answer["programmes"]
         )
+        assert round(total, 2) == figures[figure]
+        assert answer["sweep"]["own_point"][side] == figures[figure]
+    sweep = answer["sweep"]
+    assert sweep["variable"] == "employment_income"
+    assert sweep["person"] == "first_adult"
+    assert sweep["own_point"]["employment_income"] == 35_000
+    assert len(sweep["points"]) == SWEEP_POINTS
+    assert sweep["net_income_parts"]["parts"] == list(NET_INCOME_PARTS)
 
-    from_examples = household_figures(
-        situation, request.year, [m.reform for m in measures], calculate
+
+def test_the_twin_is_in_the_run_with_the_measures(registry):
+    answer = household_impact(
+        HouseholdImpactRequest(), "provisional", Runner(run_one=stand_in)
+    )
+    figures = answer["figures"]
+    assert figures["scotland_minus_rest_of_uk"] == -SCHEDULE
+    assert figures["change"] == 2 * EACH_MEASURE + TOGETHER
+
+
+def test_the_calculator_and_the_examples_agree(registry):
+    # The same household through the service and as an example, from the
+    # same stand-in runs: the five figures and every part of the result
+    request = HouseholdImpactRequest(
+        household={"children": [{"age": 2}], "council_tax": 1_500},
+        include=["by_measure"],
+    )
+    preset = {
+        "label": "The household",
+        "short": "It",
+        "description": "Who they are",
+        "icon": "users",
+        "year": request.year,
+        "situation": household_situation(request.household, request.year),
+        "council_tax": 1_500,
+    }
+    (row,) = example_rows(
+        {"it": preset},
+        calculator_measures("provisional"),
+        calculate=calculate_stand_in,
     )
     answer = household_impact(request, "provisional", Runner(run_one=stand_in))
-    assert answer["figures"] == from_examples
+    assert answer["figures"] == {key: row[key] for key in FIGURES}
+    for part in (
+        "measures",
+        "programmes",
+        "by_measure",
+        "interaction",
+        "sweep",
+    ):
+        assert answer[part] == row[part], part
 
 
-def test_taxes_and_benefits_leave_out_what_the_household_has_none_of(
-    registry,
-):
+def test_programmes_leave_out_what_the_household_has_none_of(registry):
     answer = household_impact(
         HouseholdImpactRequest(), "provisional", Runner(run_one=stand_in)
     )
     rows = {row["id"]: row for row in answer["programmes"]}
-    assert list(rows) == ["income_tax", "child_benefit"]
+    assert list(rows) == ["employment_income", "income_tax", "child_benefit"]
     tax = rows["income_tax"]
-    assert tax["change"] == round(tax["reform"] - tax["baseline"], 2)
+    assert set(tax) == {
+        "id",
+        "label",
+        "group",
+        "kind",
+        "baseline",
+        "reform",
+        "change",
+        "children",
+    }
+    assert tax["group"] == tax["kind"] == "tax"
+    assert tax["change"] == round(tax["reform"] - tax["baseline"], 2) < 0
+    # A part the household has none of is left out too
+    (earnings,) = tax["children"]
+    assert earnings["id"] == "earned_income_tax"
+    assert set(earnings) == {"id", "label", "baseline", "reform", "change"}
     assert rows["child_benefit"]["change"] == 0
+
+
+def run_of(net, **values):
+    """A run's answer with one row for each of ``values``, its group first:
+    ``tax_income_tax=10.0``."""
+    return {
+        "household_net_income": net,
+        "programmes": [
+            {
+                "id": name.partition("_")[2],
+                "label": name,
+                "group": name.partition("_")[0],
+                "kind": name.partition("_")[0],
+                "value": value,
+                "children": [],
+            }
+            for name, value in values.items()
+        ],
+    }
+
+
+def total(rows, side):
+    return round(sum(GROUP_SIGNS[row["group"]] * row[side] for row in rows), 2)
+
+
+def test_the_rows_add_up_to_net_income_to_the_penny():
+    # Each rounds down by four tenths of a penny: on their own they would
+    # come to a penny less than net income
+    before = run_of(30.012, income_a=10.004, income_b=10.004, benefit_c=10.004)
+    after = run_of(40.014, income_a=10.004, income_b=10.004, benefit_c=20.006)
+    rows = programme_changes(before, after)
+    assert total(rows, "baseline") == 30.01
+    assert total(rows, "reform") == 40.01
+    # What the measures do not move is the same on both sides, and the
+    # changes add up to the change in net income
+    assert [row["change"] for row in rows] == [0, 0, 10.0]
+    # A tax a penny out moves the other way
+    taxed = run_of(
+        89.984, income_a=100.0, tax_b=5.008, tax_c=5.008, pension_d=0.0
+    )
+    rows = programme_changes(taxed, taxed)
+    assert [row["id"] for row in rows] == ["a", "b", "c"]
+    assert total(rows, "baseline") == 89.98
+    assert sum(row["change"] for row in rows) == 0
+
+
+def test_a_row_only_one_side_counts_is_nothing_on_the_other():
+    before = run_of(100.0, income_a=110.0, tax_b=10.0)
+    after = run_of(105.0, income_a=110.0, tax_c=5.0)
+    rows = {row["id"]: row for row in programme_changes(before, after)}
+    assert rows["b"]["reform"] == 0 and rows["b"]["change"] == -10
+    assert rows["c"]["baseline"] == 0 and rows["c"]["change"] == 5
 
 
 def test_each_measure_and_the_interaction_add_up_to_the_change(registry):
@@ -308,7 +422,17 @@ def test_each_measure_and_the_interaction_add_up_to_the_change(registry):
     ]
     total = sum(row["change"] for row in rows) + answer["interaction"]
     assert total == pytest.approx(answer["figures"]["change"], abs=0.01)
-    assert answer["interaction"] != 0
+    assert answer["interaction"] == TOGETHER
+    # The rows each measure moves, by the measure's own change
+    for row in rows:
+        assert row["programmes"] == [
+            {
+                "id": "income_tax",
+                "label": "Income Tax",
+                "group": "tax",
+                "change": -EACH_MEASURE,
+            }
+        ]
 
 
 def test_one_measure_is_its_own_effect_without_another_run(registry):
@@ -323,28 +447,36 @@ def test_one_measure_is_its_own_effect_without_another_run(registry):
         "published",
         Runner(run_one=counting),
     )
-    assert answer["by_measure"] == [
-        {
-            "id": "starter_basic_thresholds",
-            "name": registry[0].reform.name,
-            "change": answer["figures"]["change"],
-        }
-    ]
+    (row,) = answer["by_measure"]
+    assert row["id"] == "starter_basic_thresholds"
+    assert row["name"] == registry[0].reform.name
+    assert row["change"] == answer["figures"]["change"]
+    assert [moved["id"] for moved in row["programmes"]] == ["income_tax"]
     assert answer["interaction"] == 0
-    assert len(seen) == 3
+    assert seen == [[], ["starter_basic_thresholds"]]
 
 
-def test_with_no_measures_the_answer_is_current_law(template):
+def test_with_no_measures_the_answer_is_current_law_from_one_run(template):
+    seen = []
+
+    def counting(job):
+        seen.append(job)
+        return stand_in(job)
+
     answer = household_impact(
         HouseholdImpactRequest(include=["by_measure"]),
         "published",
-        Runner(run_one=stand_in),
+        Runner(run_one=counting),
     )
     assert answer["measures"] == []
     figures = answer["figures"]
     assert figures["change"] == 0
     assert figures["reform_net_income"] == figures["baseline_net_income"]
+    assert figures["scotland_minus_rest_of_uk"] == -SCHEDULE
     assert answer["by_measure"] == [] and answer["interaction"] == 0
+    assert all(point["change"] == 0 for point in answer["sweep"]["points"])
+    (job,) = seen
+    assert job["twin"] and job["sweep"]
 
 
 def test_placeholder_answers_say_so(registry):
@@ -368,23 +500,33 @@ def test_a_page_expecting_other_measures_is_refused(registry):
         assert refused.value.expected == sorted(expected)
 
 
-def test_the_rest_of_uk_twin_differs_only_by_the_tax_schedule(registry):
+def test_the_answer_is_one_run_a_side_and_one_a_measure(registry):
     jobs = []
 
     def recording(job):
         jobs.append(job)
         return stand_in(job)
 
+    runner = Runner(run_one=recording)
+    household_impact(HouseholdImpactRequest(), "provisional", runner)
+    # Current law, and the measures with the rest-of-UK twin: each with the
+    # household across earnings
+    before, after = jobs
+    assert before["measures"] == [] and before["sweep"]
+    assert not before["twin"]
+    assert after["measures"] == ["starter_basic_thresholds", "scp_increase"]
+    assert after["sweep"] and after["twin"]
+    assert before["situation"] == after["situation"]
+    # The split asks for the two again (kept) and for each measure alone
     household_impact(
-        HouseholdImpactRequest(), "provisional", Runner(run_one=recording)
+        HouseholdImpactRequest(include=["by_measure"]), "provisional", runner
     )
-    base, reform, twin = jobs
-    assert base["measures"] == []
-    assert reform["measures"] == twin["measures"] != []
-    y = str(BUDGET_YEAR)
-    for name, person in twin["situation"]["people"].items():
-        assert person.pop(SCOTTISH_TAX_INPUT) == {y: False}
-    assert twin["situation"] == reform["situation"]
+    alone = jobs[2:]
+    assert [job["measures"] for job in alone] == [
+        ["starter_basic_thresholds"],
+        ["scp_increase"],
+    ]
+    assert not any(job.get("sweep") or job.get("twin") for job in alone)
 
 
 def test_every_run_starts_from_the_bill_entered(registry):
@@ -402,7 +544,7 @@ def test_every_run_starts_from_the_bill_entered(registry):
         Runner(run_one=recording),
     )
     assert all(job["council_tax"] == {"bill": 1_500} for job in jobs)
-    assert len(jobs) == 5  # the three runs and one per measure
+    assert len(jobs) == 4  # the two sides and one per measure
     assert answer["council_tax"] == {
         "year_label": "2026-27",
         "bill": 1_500,

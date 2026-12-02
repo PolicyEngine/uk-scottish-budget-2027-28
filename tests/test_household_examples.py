@@ -1,39 +1,37 @@
-"""An example household's full result without the engine: its shape, how
-each measure's part and the interaction add up, the earnings sweep, and
-the kept copy (a hit runs nothing; anything it rests on changing is a
-miss). ``household.calculate`` is replaced by a stand-in whose figures are
-arithmetic, never model output."""
+"""The example households' results without the engine: their shape, how
+each measure's part and the interaction add up, the sweep, the policy
+years, and the kept runs (a hit runs nothing; anything a side rests on
+changing is a miss, for that side alone). ``household.calculate`` is
+replaced by a stand-in whose figures are arithmetic, never model output."""
 
 import dataclasses
 import json
 
 import pytest
-from calculator_helpers import same_household
-from calculator_helpers import stand_in as service_stand_in
 
 from scottish_budget import fingerprint, household_examples
-from scottish_budget.calculator import (
-    HouseholdImpactRequest,
-    Runner,
-    calculator_measures,
-    household_impact,
-)
 from scottish_budget.household import (
+    EXAMPLE_ICONS,
+    FIGURES,
+    FULL_NEW_STATE_PENSION_2027,
+    SCOTTISH_TAX_INPUT,
     SCP_CLAIM_INPUT,
     UC_CLAIM_INPUT,
-    earnings_grid,
     first_adult,
+    in_years,
     presets,
 )
 from scottish_budget.household_examples import (
     DETAIL_FIELDS,
-    detail_digest,
-    example_detail,
+    FIXED_FIELDS,
+    example_rows,
     pending_detail,
+    pending_rows,
 )
 from scottish_budget.measure_templates import threshold_change
 from scottish_budget.models import Reform
 from scottish_budget.reforms import SCP, Measure
+from scottish_budget.sweep import SWEEP_POINTS, sweep_grid
 from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
 
 # The examples are for the Budget year; the registry holds however many
@@ -42,10 +40,11 @@ YEAR = BUDGET_YEAR
 Y = str(YEAR)
 # What the stand-in gives: net income rises 70p for each £1 of the first
 # person's pay and £100 for each measure, and £7 more when two or more
-# measures are in force together
+# measures are in force together; each later year is worth £10 more
 TAKE_HOME = 0.7
 EACH_MEASURE = 100.0
 TOGETHER = 7.0
+EACH_YEAR = 10.0
 
 
 def a_measure(measure_id: str, weekly: float = 40.0, **fields) -> Measure:
@@ -85,38 +84,45 @@ class StandIn:
         self.runs.append(
             {
                 "situation": situation,
+                "year": year,
                 "measures": ids,
                 "pay": pay,
                 "bill": council_tax_bill,
-                "programmes": bool(wanted.get("programmes")),
             }
         )
         net = 10_000.0 + TAKE_HOME * pay + EACH_MEASURE * len(ids)
+        net += EACH_YEAR * (year - YEAR)
         if len(ids) > 1:
             net += TOGETHER
         out = {"household_net_income": net, "income_tax": 0.0}
         if wanted.get("programmes"):
+            tax = 0.3 * pay - EACH_MEASURE * len(ids)
+            rows = {
+                "employment_income": ("income", pay),
+                "income_tax": ("tax", tax),
+                "tv_licence": ("tax", 0.0),
+                "child_benefit": ("benefit", net - pay + tax),
+            }
             out["programmes"] = [
                 {
-                    "id": "income_tax",
-                    "label": "Income tax",
-                    "kind": "tax",
-                    "value": 0.3 * pay - EACH_MEASURE * len(ids),
-                },
-                {
-                    "id": "tv_licence",
-                    "label": "TV licence",
-                    "kind": "tax",
-                    "value": 0.0,
-                },
-                {
-                    "id": "child_benefit",
-                    "label": "Child benefit",
-                    "kind": "benefit",
-                    "value": 1_300.0,
-                },
+                    "id": name,
+                    "label": name,
+                    "group": group,
+                    "kind": group,
+                    "value": value,
+                    "children": [],
+                }
+                for name, (group, value) in rows.items()
             ]
         return out
+
+    def sides(self):
+        """The runs a side each (the measures in force)."""
+        seen = []
+        for run in self.runs:
+            if run["measures"] not in seen:
+                seen.append(run["measures"])
+        return seen
 
 
 @pytest.fixture
@@ -124,37 +130,86 @@ def preset():
     return presets(YEAR)["single_25k"]
 
 
+def row_of(preset, measures, calculate=None, **extra):
+    (row,) = example_rows(
+        {"one": preset}, measures, calculate=calculate or StandIn(), **extra
+    )
+    return row
+
+
 # --- The shape ----------------------------------------------------------
 
 
-def test_a_detail_holds_the_contracts_fields(preset):
+def test_a_row_holds_the_contracts_fields(preset):
     one, two = a_measure("one"), a_measure("two")
-    detail = example_detail(preset, [one, two], calculate=StandIn())
-    assert tuple(detail) == DETAIL_FIELDS
-    assert detail["measures"] == [
+    row = row_of(preset, [one, two])
+    assert tuple(row) == (
+        "id",
+        "label",
+        *FIXED_FIELDS,
+        "year",
+        *FIGURES,
+        *DETAIL_FIELDS,
+    )
+    assert row["id"] == "one" and row["year"] == YEAR
+    assert row["measures"] == [
         {"id": "one", "name": "Measure one", "placeholder": False},
         {"id": "two", "name": "Measure two", "placeholder": False},
     ]
     # A tax or benefit the household has none of on either side is left out
-    assert [row["id"] for row in detail["programmes"]] == [
+    assert [p["id"] for p in row["programmes"]] == [
+        "employment_income",
         "income_tax",
         "child_benefit",
     ]
-    tax = detail["programmes"][0]
-    assert set(tax) == {"id", "label", "kind", "baseline", "reform", "change"}
-    assert tax["kind"] == "tax"
-    assert tax["change"] == round(tax["reform"] - tax["baseline"], 2) == -200
-    assert [set(row) for row in detail["by_measure"]] == [
-        {"id", "name", "change"}
+    assert [set(part) for part in row["by_measure"]] == [
+        {"id", "name", "change", "programmes"}
     ] * 2
-    assert isinstance(detail["interaction"], float)
+    assert isinstance(row["interaction"], float)
+    assert set(row["sweep"]) == {
+        "variable",
+        "person",
+        "points",
+        "marginal_rates",
+        "own_point",
+        "net_income_parts",
+        "marginal_rate_parts",
+    }
     # Everything in it can be written to results.json as it is
-    assert json.loads(json.dumps(detail, allow_nan=False)) == detail
+    assert json.loads(json.dumps(row, allow_nan=False)) == row
+
+
+def test_the_card_says_who_the_household_is(preset):
+    row = row_of(preset, [])
+    assert row["short"] == "Single, £25k"
+    assert row["description"] == "Aged 35, working, home in council tax band C"
+    assert row["icon"] == "briefcase"
+    assert row["people"] == {"adults": 1, "child_ages": []}
+    assert row["earnings"] == 25_000.0
+    couple = row_of(presets(YEAR)["couple_two_children_uc"], [])
+    assert couple["people"] == {"adults": 2, "child_ages": [4, 7]}
+    assert couple["earnings"] == 18_000.0
+    pensioner = row_of(presets(YEAR)["pensioner_full_state_pension"], [])
+    assert pensioner["earnings"] == 0.0
+
+
+def test_every_examples_card_text_is_short_and_names_no_measure():
+    from scottish_budget.reforms import MEASURES
+
+    for key, preset in presets(YEAR).items():
+        assert 0 < len(preset["short"]) <= 22, key
+        assert 0 < len(preset["description"]) <= 70, key
+        assert "\n" not in preset["description"], key
+        assert preset["icon"] in EXAMPLE_ICONS, key
+        for m in MEASURES:
+            assert m.reform.name.lower() not in preset["description"].lower()
+    shorts = [preset["short"] for preset in presets(YEAR).values()]
+    assert len(set(shorts)) == len(shorts)
 
 
 def test_the_council_tax_is_the_examples_bill_as_the_service_gives_one(preset):
-    detail = example_detail(preset, [a_measure("one")], calculate=StandIn())
-    assert detail["council_tax"] == {
+    row = row_of(preset, [a_measure("one")])
+    assert row["council_tax"] == {
         "year_label": "2026-27",
         "bill": preset["council_tax"],
         "basis": "scotland",
@@ -164,17 +219,22 @@ def test_the_council_tax_is_the_examples_bill_as_the_service_gives_one(preset):
         "band": "C",
     }
     couple = presets(YEAR)["couple_two_children_uc"]
-    of_two = example_detail(couple, [], calculate=StandIn())["council_tax"]
+    of_two = row_of(couple, [])["council_tax"]
     assert of_two["single_person_discount"] == 0.0 and of_two["band"] == "B"
     # A preset with no bill has no council tax to describe
     no_bill = {k: v for k, v in preset.items() if k != "council_tax"}
-    assert example_detail(no_bill, [], calculate=StandIn())["council_tax"] is (
-        None
-    )
+    assert row_of(no_bill, [])["council_tax"] is None
 
 
-def test_a_row_before_the_run_holds_every_field_as_null():
+def test_a_row_before_the_run_says_who_it_is_and_nothing_else(preset):
     assert pending_detail() == dict.fromkeys(DETAIL_FIELDS)
+    (row,) = pending_rows({"one": preset})
+    run = row_of(preset, [])
+    assert tuple(row) == tuple(run)
+    for field in ("id", "label", "year", *FIXED_FIELDS):
+        assert row[field] == run[field], field
+    for field in (*FIGURES, *DETAIL_FIELDS):
+        assert row[field] is None, field
 
 
 # --- Each measure's part -------------------------------------------------
@@ -182,134 +242,99 @@ def test_a_row_before_the_run_holds_every_field_as_null():
 
 def test_each_measure_and_the_interaction_add_up_to_the_change(preset):
     calculate = StandIn()
-    detail = example_detail(
-        preset, [a_measure("one"), a_measure("two")], calculate=calculate
-    )
-    assert detail["by_measure"] == [
-        {"id": "one", "name": "Measure one", "change": EACH_MEASURE},
-        {"id": "two", "name": "Measure two", "change": EACH_MEASURE},
+    row = row_of(preset, [a_measure("one"), a_measure("two")], calculate)
+    assert [
+        (part["id"], part["name"], part["change"])
+        for part in row["by_measure"]
+    ] == [
+        ("one", "Measure one", EACH_MEASURE),
+        ("two", "Measure two", EACH_MEASURE),
     ]
     # The change (£207) less the measures' own parts (£100 each)
-    assert detail["interaction"] == TOGETHER
-    # Current law and the measures together, with their taxes and
-    # benefits, then one run for each measure by itself, all at the
-    # example's own pay
-    first = calculate.runs[:4]
-    assert [run["measures"] for run in first] == [
-        [],
-        ["one", "two"],
-        ["one"],
-        ["two"],
-    ]
-    assert [run["programmes"] for run in first] == [True, True, False, False]
-    assert {run["pay"] for run in first} == {25_000}
+    assert row["change"] == 2 * EACH_MEASURE + TOGETHER
+    assert row["interaction"] == TOGETHER
+    # Each part comes with the rows it moves
+    for part in row["by_measure"]:
+        assert part["programmes"] == [
+            {
+                "id": "income_tax",
+                "label": "income_tax",
+                "group": "tax",
+                "change": -EACH_MEASURE,
+            }
+        ]
+    # A side each: current law, the measures together, each by itself
+    assert calculate.sides() == [[], ["one", "two"], ["one"], ["two"]]
 
 
 def test_one_measure_is_its_own_effect_without_another_run(preset):
     calculate = StandIn()
-    detail = example_detail(preset, [a_measure("one")], calculate=calculate)
-    assert detail["by_measure"] == [
-        {"id": "one", "name": "Measure one", "change": EACH_MEASURE}
-    ]
-    assert detail["interaction"] == 0
-    # Current law and the measure with their taxes and benefits, then the
-    # two sweeps: no run of the measure alone
-    own_pay = [run for run in calculate.runs if run["programmes"]]
-    assert len(own_pay) == 2
-    assert len(calculate.runs) == 2 + 2 * len(earnings_grid())
+    row = row_of(preset, [a_measure("one")], calculate)
+    (part,) = row["by_measure"]
+    assert part["id"] == "one" and part["change"] == EACH_MEASURE
+    assert [moved["id"] for moved in part["programmes"]] == ["income_tax"]
+    assert row["interaction"] == 0
+    assert calculate.sides() == [[], ["one"]]
 
 
 def test_without_a_measure_nothing_changes_and_current_law_runs_once(preset):
     calculate = StandIn()
     hidden = a_measure("hidden", calculator=False)
-    detail = example_detail(preset, [hidden], calculate=calculate)
+    row = row_of(preset, [hidden], calculate)
     # A measure the calculator does not show is not applied
-    assert detail["measures"] == [] and detail["by_measure"] == []
-    assert detail["interaction"] == 0
-    assert all(row["change"] == 0 for row in detail["programmes"])
-    assert all(p["baseline"] == p["reform"] for p in detail["earnings_curve"])
-    assert all(run["measures"] == [] for run in calculate.runs)
-    assert len(calculate.runs) == 1 + len(earnings_grid())
-
-
-def test_the_arithmetic_is_the_services(registry):
-    # The same household through the service and as an example: the
-    # measures, the taxes and benefits, each measure's part and the
-    # interaction are the same, from the same stand-in.
-    preset = presets(YEAR)["couple_two_children_uc"]
-    measures = calculator_measures("provisional")
-    assert len(measures) == 2
-
-    def calculate(
-        situation, year, reforms=(), council_tax_bill=None, **wanted
-    ):
-        return service_stand_in(
-            {
-                "situation": situation,
-                "year": year,
-                "measures": [reform.id for reform in reforms],
-                "programmes": wanted.get("programmes", False),
-                "council_tax": {"bill": council_tax_bill},
-            }
-        )
-
-    detail = example_detail(preset, measures, calculate=calculate)
-    answer = household_impact(
-        HouseholdImpactRequest(
-            year=YEAR, household=same_household(preset), include=["by_measure"]
-        ),
-        "provisional",
-        Runner(run_one=service_stand_in),
-    )
-    for part in ("measures", "programmes", "by_measure", "interaction"):
-        assert detail[part] == answer[part], part
-    assert answer["interaction"] != 0
-    assert set(answer["council_tax"]) <= set(detail["council_tax"])
+    assert row["measures"] == [] and row["by_measure"] == []
+    assert row["change"] == 0 and row["interaction"] == 0
+    assert all(p["change"] == 0 for p in row["programmes"])
+    assert all(point["change"] == 0 for point in row["sweep"]["points"])
+    assert all(y["by_measure"] == {} for y in row["by_year"])
+    assert calculate.sides() == [[]]
+    # One side: itself, its twin, the sweep (its own earnings, £200 more
+    # and the points) and the policy years
+    assert len(calculate.runs) == 2 + 2 + SWEEP_POINTS + len(POLICY_YEARS)
 
 
 # --- Across earnings -----------------------------------------------------
 
 
-def test_the_curve_runs_from_nothing_to_150000_in_5000_steps(preset):
-    detail = example_detail(
-        preset, [a_measure("one"), a_measure("two")], calculate=StandIn()
+def test_the_sweep_runs_from_nothing_to_150000_or_twice_the_earnings(preset):
+    row = row_of(preset, [a_measure("one"), a_measure("two")])
+    points = row["sweep"]["points"]
+    assert [p["employment_income"] for p in points] == [
+        2_500.0 * i for i in range(61)
+    ]
+    for p in points:
+        assert p["baseline"] == 10_000 + TAKE_HOME * p["employment_income"]
+        assert p["change"] == 2 * EACH_MEASURE + TOGETHER
+    high = presets(YEAR)["single_100k"]
+    assert row_of(high, [])["sweep"]["points"][-1]["employment_income"] == (
+        200_000
     )
-    curve = detail["earnings_curve"]
-    assert [point["gross"] for point in curve] == list(
-        range(0, 150_001, 5_000)
-    )
-    assert len(curve) == 31
-    for point in curve:
-        assert set(point) == {"gross", "baseline", "reform"}
-        assert point["baseline"] == 10_000 + TAKE_HOME * point["gross"]
-        assert point["reform"] - point["baseline"] == pytest.approx(
-            2 * EACH_MEASURE + TOGETHER
-        )
 
 
 def test_the_sweep_varies_the_first_adults_pay_and_nothing_else():
     preset = presets(YEAR)["couple_two_children_uc"]
     calculate = StandIn()
-    example_detail(preset, [a_measure("one")], calculate=calculate)
+    row_of(preset, [a_measure("one")], calculate)
     assert first_adult(preset["situation"], YEAR) == "adult_1"
-    swept = calculate.runs[2:]
-    assert sorted({run["pay"] for run in swept}) == earnings_grid()
+    given = in_years(preset, POLICY_YEARS)
+    swept = {run["pay"] for run in calculate.runs if run["year"] == YEAR}
+    assert swept == {*sweep_grid(18_000), 18_000, 18_200}
     for run in calculate.runs:
         people = run["situation"]["people"]
-        # The second adult and the children are as the example has them
-        assert {
-            name: person
-            for name, person in people.items()
-            if name != "adult_1"
-        } == {
-            name: person
-            for name, person in preset["situation"]["people"].items()
-            if name != "adult_1"
-        }
-        assert (
-            run["situation"]["households"]
-            == (preset["situation"]["households"])
-        )
+        twin = any(SCOTTISH_TAX_INPUT in p for p in people.values())
+        for name, person in people.items():
+            others = {
+                k: v
+                for k, v in person.items()
+                if k not in (SCOTTISH_TAX_INPUT, "employment_income")
+            }
+            expected = dict(given["people"][name])
+            pay = expected.pop("employment_income", None)
+            assert others == expected
+            if name != "adult_1":
+                assert person.get("employment_income") == pay
+        assert twin == (SCOTTISH_TAX_INPUT in people["adult_1"])
+        assert run["situation"]["households"] == given["households"]
         # Every run starts from the example's own 2026-27 bill
         assert run["bill"] == preset["council_tax"]
     # The example itself is left as it was
@@ -321,43 +346,56 @@ def test_the_sweep_varies_the_first_adults_pay_and_nothing_else():
 def test_an_example_that_does_not_claim_keeps_that_in_every_run():
     preset = {**presets(YEAR)["lone_parent_under_one"], "claims": False}
     calculate = StandIn()
-    example_detail(preset, [a_measure("one")], calculate=calculate)
+    row_of(preset, [a_measure("one")], calculate)
+    never = {str(y): False for y in POLICY_YEARS}
     for run in calculate.runs:
         unit = run["situation"]["benunits"]["benunit"]
-        assert unit[UC_CLAIM_INPUT] == {Y: False}
-        assert run["situation"]["people"]["baby"][SCP_CLAIM_INPUT] == {
-            Y: False
-        }
+        assert unit[UC_CLAIM_INPUT] == never
+        assert run["situation"]["people"]["baby"][SCP_CLAIM_INPUT] == never
 
 
-def test_a_sweep_of_its_own_is_used_as_given(preset):
-    seen = []
+# --- The policy years ----------------------------------------------------
 
-    def sweep(situation, year, reforms=(), council_tax_bill=None):
-        seen.append(([reform.id for reform in reforms], council_tax_bill))
-        return [1_000.0 + len(reforms)] * len(earnings_grid())
 
-    calculate = StandIn()
-    detail = example_detail(
-        preset, [a_measure("one")], calculate=calculate, sweep=sweep
-    )
-    assert seen == [
-        ([], preset["council_tax"]),
-        (["one"], preset["council_tax"]),
-    ]
-    assert len(calculate.runs) == 2
-    assert detail["earnings_curve"][3] == {
-        "gross": 15_000,
-        "baseline": 1_000.0,
-        "reform": 1_001.0,
+def test_the_same_household_in_each_policy_year(preset):
+    one, two = a_measure("one"), a_measure("two")
+    row = row_of(preset, [one, two])
+    years = row["by_year"]
+    assert [y["year"] for y in years] == list(POLICY_YEARS)
+    for y in years:
+        assert y["baseline"] == 27_500.0 + EACH_YEAR * (y["year"] - YEAR)
+        assert y["change"] == round(y["reform"] - y["baseline"], 2)
+        assert y["change"] == 2 * EACH_MEASURE + TOGETHER
+        assert y["by_measure"] == {"one": EACH_MEASURE, "two": EACH_MEASURE}
+    # The Budget year is the row's own
+    assert years[0]["baseline"] == row["baseline_net_income"]
+    assert years[0]["reform"] == row["reform_net_income"]
+    # One measure: its own change is the change
+    (first, *_) = row_of(preset, [one])["by_year"]
+    assert first["by_measure"] == {"one": first["change"]}
+
+
+def test_amounts_are_the_same_every_year_but_the_full_state_pension():
+    pensioner = presets(YEAR)["pensioner_full_state_pension"]
+    later = {y: 13_000.0 + y for y in POLICY_YEARS}
+    situation = in_years(pensioner, POLICY_YEARS, later.__getitem__)
+    person = situation["people"]["pensioner"]
+    assert person["age"] == {str(y): 70 for y in POLICY_YEARS}
+    assert person["state_pension"] == {
+        str(y): FULL_NEW_STATE_PENSION_2027 if y == YEAR else later[y]
+        for y in POLICY_YEARS
     }
-    with pytest.raises(ValueError):
-        example_detail(
-            preset, [], calculate=StandIn(), sweep=lambda *a, **k: [1.0]
-        )
+    household = situation["households"]["household"]
+    assert household["members"] == ["pensioner"]
+    assert household["council_tax_band"] == {str(y): "D" for y in POLICY_YEARS}
+    # Another amount is a cash amount, the same every year
+    carer = in_years(presets(YEAR)["carer_part_time"], POLICY_YEARS, None)
+    assert carer["people"]["carer"]["carer_support_payment"] == {
+        str(y): 4_200 for y in POLICY_YEARS
+    }
 
 
-# --- The kept copy --------------------------------------------------------
+# --- The kept runs --------------------------------------------------------
 
 
 @pytest.fixture
@@ -368,57 +406,73 @@ def cache(tmp_path):
 def test_the_same_example_again_is_returned_with_no_run(preset, cache):
     measures = [a_measure("one"), a_measure("two")]
     calculate = StandIn()
-    first = example_detail(
-        preset, measures, calculate=calculate, cache_path=cache
-    )
+    first = row_of(preset, measures, calculate, cache_path=cache)
     runs = len(calculate.runs)
     assert runs > 0 and cache.is_file()
-    again = example_detail(
-        preset, measures, calculate=calculate, cache_path=cache
-    )
+    again = row_of(preset, measures, calculate, cache_path=cache)
     assert len(calculate.runs) == runs
-    # The same detail, key for key in the same order: results.json is
-    # written the same whether the detail was computed or kept
+    # The same row, key for key in the same order: results.json is written
+    # the same whether the runs were computed or kept
     assert json.dumps(again) == json.dumps(first)
     # Equal measures built again are the same measures
     rebuilt = [a_measure("one"), a_measure("two")]
-    example_detail(preset, rebuilt, calculate=calculate, cache_path=cache)
+    row_of(preset, rebuilt, calculate, cache_path=cache)
     assert len(calculate.runs) == runs
 
 
-def test_a_changed_measure_is_computed_again(preset, cache):
+def test_a_changed_measure_runs_its_own_sides_again(preset, cache):
     calculate = StandIn()
 
-    def detail(*measures):
+    def sides(*measures):
         before = len(calculate.runs)
-        example_detail(
-            preset, list(measures), calculate=calculate, cache_path=cache
-        )
-        return len(calculate.runs) > before
+        row_of(preset, list(measures), calculate, cache_path=cache)
+        new = StandIn()
+        new.runs = calculate.runs[before:]
+        return new.sides()
 
-    one, two = a_measure("one"), a_measure("two")
-    assert detail(one, two) is True
-    assert detail(one, two) is False
-    # Another value, another name, another order, one fewer, and a measure
-    # now marked a placeholder
-    assert detail(a_measure("one", weekly=45.0), two) is True
-    renamed = dataclasses.replace(
-        one, reform=one.reform.model_copy(update={"name": "Renamed"})
-    )
-    assert detail(renamed, two) is True
-    assert detail(two, one) is True
-    assert detail(one) is True
-    assert detail(dataclasses.replace(one, placeholder=True), two) is True
+    one, two, other = a_measure("one"), a_measure("two"), a_measure("other")
+    assert sides(one, two) == [[], ["one", "two"], ["one"], ["two"]]
+    assert sides(one, two) == []
+    # Another value: the package and the measure, not the other measure
+    # nor current law
+    assert sides(a_measure("one", weekly=45.0), two) == [
+        ["one", "two"],
+        ["one"],
+    ]
+    # Another order is another package of the same measures
+    assert sides(two, one) == [["two", "one"]]
+    # One more measure
+    assert sides(one, two, other) == [["one", "two", "other"], ["other"]]
+    # One fewer: alone, it is the package too
+    assert sides(one) == [["one"]]
     # Each is kept beside the others: going back runs nothing
-    assert detail(one, two) is False
-    assert detail(one) is False
-    assert len(json.loads(cache.read_text())) == 6
+    assert sides(one, two) == [] and sides(one) == []
+
+
+def test_a_renamed_measure_shows_its_name_without_a_run(preset, cache):
+    calculate = StandIn()
+    one, two = a_measure("one"), a_measure("two")
+    row_of(preset, [one, two], calculate, cache_path=cache)
+    runs = len(calculate.runs)
+    renamed = dataclasses.replace(
+        one,
+        reform=one.reform.model_copy(update={"name": "Renamed"}),
+        placeholder=True,
+    )
+    row = row_of(preset, [renamed, two], calculate, cache_path=cache)
+    assert len(calculate.runs) == runs
+    assert row["measures"][0] == {
+        "id": "one",
+        "name": "Renamed",
+        "placeholder": True,
+    }
+    assert row["by_measure"][0]["name"] == "Renamed"
 
 
 def test_a_changed_forecast_is_computed_again(preset, cache, monkeypatch):
     calculate = StandIn()
     measures = [a_measure("one")]
-    example_detail(preset, measures, calculate=calculate, cache_path=cache)
+    row_of(preset, measures, calculate, cache_path=cache)
     runs = len(calculate.runs)
     stored = fingerprint.forecast_parameter_changes()
     path = next(iter(stored))
@@ -428,10 +482,10 @@ def test_a_changed_forecast_is_computed_again(preset, cache, monkeypatch):
         patch.setattr(
             fingerprint, "forecast_parameter_changes", lambda: changed
         )
-        example_detail(preset, measures, calculate=calculate, cache_path=cache)
+        row_of(preset, measures, calculate, cache_path=cache)
         assert len(calculate.runs) == 2 * runs
     # Back on the forecast it was kept under, it is a hit again
-    example_detail(preset, measures, calculate=calculate, cache_path=cache)
+    row_of(preset, measures, calculate, cache_path=cache)
     assert len(calculate.runs) == 2 * runs
 
 
@@ -443,9 +497,7 @@ def test_another_engine_other_code_or_another_household_is_computed_again(
 
     def ran(example=preset):
         before = len(calculate.runs)
-        example_detail(
-            example, measures, calculate=calculate, cache_path=cache
-        )
+        row_of(example, measures, calculate, cache_path=cache)
         return len(calculate.runs) > before
 
     assert ran() is True
@@ -463,16 +515,16 @@ def test_another_engine_other_code_or_another_household_is_computed_again(
     assert ran({**preset, "claims": False}) is True
     assert ran({**preset, "council_tax": preset["council_tax"] + 1}) is True
     assert ran(presets(YEAR + 1)["single_25k"]) is True
+    # What its card says rests on no run
+    assert ran({**preset, "description": "Another line"}) is False
     assert ran() is False
 
 
-def test_the_code_digest_reads_the_modules_that_compute_a_detail(monkeypatch):
+def test_the_code_digest_reads_the_modules_that_run_a_side(monkeypatch):
     before = household_examples.code_fingerprint()
     assert before == household_examples.code_fingerprint()
-    assert "scottish_budget.household_examples" in (
-        household_examples.CODE_MODULES
-    )
-    assert "scottish_budget.calculator" in household_examples.CODE_MODULES
+    assert "scottish_budget.household" in household_examples.CODE_MODULES
+    assert "scottish_budget.sweep" in household_examples.CODE_MODULES
     monkeypatch.setattr(
         household_examples,
         "CODE_MODULES",
@@ -481,24 +533,30 @@ def test_the_code_digest_reads_the_modules_that_compute_a_detail(monkeypatch):
     assert household_examples.code_fingerprint() != before
 
 
-def test_a_stand_ins_detail_is_never_kept_as_the_engines(
+def test_a_stand_ins_runs_are_never_kept_as_the_engines(
     preset, tmp_path, monkeypatch
 ):
     real = tmp_path / "real" / "household_examples.json"
     monkeypatch.setattr(household_examples, "CACHE_PATH", real)
     measures = [a_measure("one")]
-    # No path given: a stand-in's detail is not kept at all
-    example_detail(preset, measures, calculate=StandIn())
+    # No path given: a stand-in's runs are not kept at all
+    row_of(preset, measures, StandIn())
     assert not real.exists()
-    # Given the engine's own file, it is kept under another digest
-    example_detail(preset, measures, calculate=StandIn(), cache_path=real)
-    applied = [m for m in measures if m.calculator]
-    assert list(json.loads(real.read_text())) == [
-        detail_digest(preset, applied, "stand-in")
-    ]
-    assert detail_digest(preset, applied, "stand-in") != detail_digest(
-        preset, applied, "engine"
-    )
+    # Given the engine's own file, they are kept under other digests
+    calls = []
+
+    def recorded(households, year, in_force, calculator="engine"):
+        calls.append((households, year, in_force, calculator))
+        return digest(households, year, in_force, calculator)
+
+    digest = household_examples.side_digest
+    monkeypatch.setattr(household_examples, "side_digest", recorded)
+    row_of(preset, measures, StandIn(), cache_path=real)
+    assert {call[3] for call in calls} == {"stand-in"}
+    kept = set(json.loads(real.read_text()))
+    for households, year, in_force, _ in calls:
+        assert digest(households, year, in_force, "stand-in") in kept
+        assert digest(households, year, in_force, "engine") not in kept
 
 
 def test_a_file_that_cannot_be_read_is_computed_again_and_replaced(
@@ -508,28 +566,21 @@ def test_a_file_that_cannot_be_read_is_computed_again_and_replaced(
     cache.write_text("{ not json", encoding="utf-8")
     calculate = StandIn()
     measures = [a_measure("one")]
-    detail = example_detail(
-        preset, measures, calculate=calculate, cache_path=cache
-    )
-    (entry,) = json.loads(cache.read_text()).values()
-    assert entry == {"label": preset["label"], "detail": detail}
-    # An entry that lacks a field is not returned
+    row = row_of(preset, measures, calculate, cache_path=cache)
     kept = json.loads(cache.read_text())
-    for body in kept.values():
-        del body["detail"]["earnings_curve"]
+    assert [entry["measures"] for entry in kept.values()] == [[], ["one"]]
+    # An entry without a run for each household is not returned
+    for entry in kept.values():
+        entry["runs"] = []
     cache.write_text(json.dumps(kept), encoding="utf-8")
     runs = len(calculate.runs)
-    again = example_detail(
-        preset, measures, calculate=calculate, cache_path=cache
-    )
-    assert len(calculate.runs) > runs and again == detail
+    again = row_of(preset, measures, calculate, cache_path=cache)
+    assert len(calculate.runs) == 2 * runs and again == row
 
 
 def test_the_file_is_written_whole_or_not_at_all(preset, cache, monkeypatch):
     calculate = StandIn()
-    example_detail(
-        preset, [a_measure("one")], calculate=calculate, cache_path=cache
-    )
+    row_of(preset, [a_measure("one")], calculate, cache_path=cache)
     whole = cache.read_text()
     # Only the file itself is left beside it
     assert [p.name for p in cache.parent.iterdir()] == [cache.name]
@@ -539,8 +590,20 @@ def test_the_file_is_written_whole_or_not_at_all(preset, cache, monkeypatch):
 
     monkeypatch.setattr(household_examples.os, "replace", fails)
     with pytest.raises(OSError):
-        example_detail(
-            preset, [a_measure("two")], calculate=calculate, cache_path=cache
-        )
+        row_of(preset, [a_measure("two")], calculate, cache_path=cache)
     assert cache.read_text() == whole
     assert [p.name for p in cache.parent.iterdir()] == [cache.name]
+
+
+def test_every_example_runs_together_one_side_at_a_time(cache):
+    # The whole set: every example in each side, in order
+    calculate = StandIn()
+    everyone = presets(YEAR)
+    rows = example_rows(
+        everyone, [a_measure("one")], calculate, cache_path=cache
+    )
+    assert [row["id"] for row in rows] == list(everyone)
+    assert calculate.sides() == [[], ["one"]]
+    for entry in json.loads(cache.read_text()).values():
+        assert len(entry["runs"]) == len(everyone)
+    assert example_rows({}, [a_measure("one")], calculate) == []

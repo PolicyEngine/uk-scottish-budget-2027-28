@@ -1,0 +1,40 @@
+/* RukSharesCard.jsx: what is compared with what, above the share rows, and
+   each row's own side under its name. */
+.ruk-compare {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: var(--row-radius);
+  background: var(--pe-gray-50);
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+}
+
+.ruk-compare-item dt {
+  color: var(--pe-gray-900);
+  font-weight: 600;
+}
+
+.ruk-compare-item dd {
+  margin: 2px 0 0;
+  color: var(--pe-gray-600);
+}
+
+.ruk-row-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.ruk-row-side {
+  color: var(--pe-gray-600);
+  font-size: var(--fs-micro);
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .ruk-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

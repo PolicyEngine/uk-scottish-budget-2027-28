@@ -1,9 +1,9 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { cloneElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import ScotlandRukView from "./ScotlandRukView";
-import RukSharesCard, { rukCsv, rukRows } from "../components/ruk/RukSharesCard";
+import RukSharesCard, { rukCsv, rukRows, rukSentence } from "../components/ruk/RukSharesCard";
 import IncomeTaxCurveCards from "../components/ruk/IncomeTaxCurveCards";
 import { curveCsv, curveRows } from "../components/ruk/curveData";
 import { PENDING } from "../components/NotAvailable";
@@ -24,7 +24,7 @@ describe("Scotland and the rest of the UK", () => {
   it("has its two sections, each card pending while results.json has no rows", () => {
     render(<ScotlandRukView data={results} year={years[0]} years={years} />);
     const titles = [...document.querySelectorAll(".section-heading h2")].map((h) => h.textContent);
-    expect(titles).toEqual(["Scotland and the rest of the UK", "Income tax by earnings"]);
+    expect(titles).toEqual(["Scotland and the rest of the UK", "Income tax by income"]);
     for (const id of ["ruk-card", "curve-gap-card", "curve-rates-card"]) {
       expect(within(screen.getByTestId(id)).getByText(PENDING)).toBeTruthy();
     }
@@ -37,6 +37,8 @@ describe("Scotland and the rest of the UK", () => {
     expect(within(table).getAllByText("withheld")).toHaveLength(4);
     expect(table.textContent).not.toMatch(/\d%/);
     expect(rukCsv(rukRows(rows, 2027), 2027)).toContain("With the measures,withheld,withheld,withheld");
+    // A withheld share is never put into words
+    expect(rukSentence(rukRows(rows, 2027))).toBeNull();
   });
 
   it("shows current law and the measures, with about the same the rest", () => {
@@ -47,7 +49,15 @@ describe("Scotland and the rest of the UK", () => {
     render(<RukSharesCard rows={rows} year={years[0]} />);
     const table = screen.getByTestId("ruk-rows");
     const names = [...table.querySelectorAll("[role=rowheader]")].map((n) => n.textContent);
-    expect(names).toEqual(["Current law", "With the measures"]);
+    // Each row says which of Scotland's rules it compares
+    expect(names).toEqual(["Current lawScotland's rules before the Budget", "With the measuresScotland's rules with every measure"]);
+    // What is compared with what is said above the bars, and in the card's sentence
+    const card = screen.getByTestId("ruk-card");
+    expect([...card.querySelectorAll(".ruk-compare dt")].map((dt) => dt.textContent)).toEqual(["Who", "What we compare", "The two rows"]);
+    expect(card.textContent).toContain(
+      "With the measures, 50.0% of Scottish income taxpayers pay less income tax than they would on the same income in the rest of the UK (50.0% under current law), and 50.0% pay more (25.0% under current law).",
+    );
+    expect(within(table).getByText("Pay less in Scotland")).toBeTruthy();
     expect(within(table).getAllByText("25.0%")).toHaveLength(2);
     expect(within(table).getAllByText("0.0%")).toHaveLength(1);
   });
@@ -77,5 +87,31 @@ describe("income tax curve", () => {
       expect(card.querySelector(".series-toggle")).toBeTruthy();
       expect(card.querySelectorAll(".recharts-line").length).toBe(2);
     }
+  });
+
+  it("offers the household types the file has on the gap card, with their own axis, and none from a file with the single adult alone", () => {
+    const curves = [
+      { id: "single_earner", label: "Single adult, earnings", description: "A single adult with earnings only", income_label: "Gross earnings", rows },
+      {
+        id: "pensioner",
+        label: "Single pensioner",
+        description: "A single pensioner with the full new State Pension and a private pension.",
+        income_label: "Private pension",
+        rows: rows.map((r) => ({ ...r, scotland_with_measures: r.scotland_with_measures + 30 })),
+      },
+    ];
+    render(<IncomeTaxCurveCards rows={rows} curves={curves} yearLabel="2027-28" />);
+    const gap = screen.getByTestId("curve-gap-card");
+    const rates = screen.getByTestId("curve-rates-card");
+    expect(gap.textContent).toContain("A single adult with earnings only: above zero, more income tax in Scotland than on the rest-of-UK schedule.");
+    expect(within(rates).queryByRole("button", { name: /^Options:/ })).toBeNull();
+    fireEvent.click(within(gap).getByRole("button", { name: /^Options:/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Single pensioner" }));
+    expect(gap.textContent).toContain("A single pensioner with the full new State Pension and a private pension: above zero");
+    expect(gap.textContent).toContain("Private pension (£ a year)");
+    expect(curveCsv(curveRows(curves[1].rows), "2027-28", curves[1])).toContain("single pensioner, 2027-28");
+    cleanup();
+    render(<IncomeTaxCurveCards rows={rows} yearLabel="2027-28" />);
+    expect(within(screen.getByTestId("curve-gap-card")).queryByRole("button", { name: /^Options:/ })).toBeNull();
   });
 });

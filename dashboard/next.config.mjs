@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 // One source for the base path: the components read the same file for plain
-// <img src> URLs. Planned address only: nothing deploys from this repository.
+// <img src> URLs.
 import basePathConfig from "./src/lib/basePath.json" with { type: "json" };
 import { robotsHeaders } from "./src/lib/release.mjs";
 
@@ -18,6 +18,11 @@ const nextConfig = {
   // X-Robots-Tag "noindex, nofollow".
   async headers() {
     return robotsHeaders();
+  },
+  // Nothing else answers at the root of the app's own hosts, and Vercel's
+  // links open it: send it to the page.
+  async redirects() {
+    return [{ source: "/", destination: basePath, basePath: false, permanent: false }];
   },
 };
 

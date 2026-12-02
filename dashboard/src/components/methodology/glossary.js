@@ -33,6 +33,11 @@ export const GLOSSARY = {
     term: "Income deciles",
     meaning: "Ten groups of households in Scotland, ranked by equivalised household net income, each holding a tenth of the people.",
   },
+  absolutePoverty: {
+    term: "Absolute poverty",
+    meaning: "Income below 60% of the 2024-25 median household income, held constant in real terms, as in Households Below Average Income.",
+    sources: { "Households Below Average Income": "dwp_hbai" },
+  },
   relativePoverty: {
     term: "Relative poverty",
     meaning: "Income below 60% of the year's median household income, one of the four measures in Scotland's child poverty targets.",

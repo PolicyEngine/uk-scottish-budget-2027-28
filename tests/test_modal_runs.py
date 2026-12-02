@@ -407,7 +407,7 @@ def test_one_failed_run_leaves_the_others_written(runs, send):
     """A container that raised comes back as its exception, in its place."""
     answers = answers_for(runs)
     answers[NATIONAL, SIGNED] = RunFailed("CombineError: an invented refusal")
-    answers[COUNCILS, UNSIGNED] = TimeoutError("over its 2700 s")
+    answers[COUNCILS, UNSIGNED] = TimeoutError("over its 5400 s")
     report, said = send(runs, answers)
     failed = {run.name: error for run, error in report.failed.items()}
     assert failed == {
@@ -913,7 +913,7 @@ def test_the_dry_run_plans_and_checks_and_sends_nothing(
     assert limits.APP_NAME in out and limits.DATASET_VOLUME in out
     assert "national file, local-area file" in out
     assert (
-        "2 CPU, 32 GiB (16 GiB for a council run), 45 minutes at most, no "
+        "2 CPU, 32 GiB (16 GiB for a council run), 90 minutes at most, no "
         "retries, at most 16 at once (at most 432 GiB of memory)" in out
     )
     assert "check: git tree clean at " in out
@@ -1186,7 +1186,7 @@ def pinned_here(monkeypatch):
 
 
 def test_the_guards_of_a_run(app):
-    """2 CPU, 32 GiB (16 for a council run), 45 minutes, no retries, at most
+    """2 CPU, 32 GiB (16 for a council run), 90 minutes, no retries, at most
     16 containers over the three functions, and one run to a container."""
     runs = {
         name: app.app.functions[name].options
@@ -1201,7 +1201,7 @@ def test_the_guards_of_a_run(app):
     assert limits.PEAK_MEMORY_GIB == 11 * 32 + 5 * 16
     for options in runs.values():
         assert options["cpu"] == 2.0
-        assert options["timeout"] == 45 * 60
+        assert options["timeout"] == 90 * 60
         assert options["retries"] == 0
         assert options["single_use_containers"] is True
         assert "secrets" not in options

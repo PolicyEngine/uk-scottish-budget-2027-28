@@ -2,10 +2,9 @@ import { scrollBelowBars } from "../utils/pageScroll";
 
 /**
  * The link from a sub-tab to its twin in the other view: Population
- * impact's Living standards and Poverty (with the selected measures) and
- * Pre-measures forecast's sub-tabs of the same names (without the
- * measures). A real link, so it opens in a new tab too; a plain click
- * switches the view in place.
+ * impact's Living standards (with the selected measures) and Pre-measures
+ * forecast's sub-tab of the same name (without the measures). A real link,
+ * so it opens in a new tab too; a plain click switches the view in place.
  *
  * @param {Object} props
  * @param {string} props.tab - The view to open ("dashboard" or "outlook")

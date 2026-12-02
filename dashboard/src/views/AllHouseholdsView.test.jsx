@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import AllHouseholdsView from "./AllHouseholdsView";
 import WinnersLosersCard, { winnersCsv, winnersRows } from "../components/households/WinnersLosersCard";
-import CouncilTaxBandsCard, { bandCsv, bandRows } from "../components/households/CouncilTaxBandsCard";
 import { decileCsv, decileList, decilePoints, decileRows, decileSentence, leftOutBlocks } from "../components/households/decileData";
 import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
@@ -36,7 +35,7 @@ describe("All households", () => {
   it("has the Autumn Budget sections, in order, with the decile pair's anchor", () => {
     renderView();
     const titles = [...document.querySelectorAll(".section-heading h2")].map((h) => h.textContent);
-    expect(titles).toEqual(["By area", "By income", "Who gains and who loses", "By council tax band"]);
+    expect(titles).toEqual(["By area", "By income", "Who gains and who loses"]);
     expect(document.getElementById("deciles")).toBeTruthy();
   });
 
@@ -127,7 +126,8 @@ describe("All households", () => {
     expect(card.textContent).toContain(`Impact by income decile, ${years[0].label}`);
     expect(results.winners_losers).toHaveLength(0);
     expect(within(screen.getByTestId("winners-card")).getByText(PENDING)).toBeTruthy();
-    expect(within(screen.getByTestId("bands-card")).getByText(PENDING)).toBeTruthy();
+    // The council tax band card was dropped (María Juaristi, 2 December 2026)
+    expect(screen.queryByTestId("bands-card")).toBeNull();
   });
 
   it("leaves a withheld block out of its decile and names it, while the other policies' bars stay", () => {
@@ -258,42 +258,5 @@ describe("winners and losers", () => {
     expect(within(table).getAllByText("25.0%")).toHaveLength(4);
     expect(within(table).getAllByText("50.0%")).toHaveLength(2);
     expect(table.querySelector(".share-row.is-focus").textContent).toContain(years[1].label);
-  });
-});
-
-describe("council tax bands", () => {
-  it("is pending while results.json has no band cells", () => {
-    render(<CouncilTaxBandsCard cells={[]} year={years[0]} />);
-    expect(screen.getByText(PENDING)).toBeTruthy();
-  });
-
-  it("writes a withheld band as withheld in its CSV", () => {
-    const cells = [
-      { measure_id: "package", year: 2027, band: "A", avg_change_gbp: 12.5, survey_households: "30+" },
-      { measure_id: "package", year: 2027, band: "H", avg_change_gbp: null, survey_households: null, withheld: WITHHELD },
-    ];
-    const rows = bandRows(cells, 2027);
-    expect(rows.map((r) => r.withheld)).toEqual([false, true]);
-    const lines = bandCsv(rows, 2027).trim().split(/\r\n/);
-    expect(lines.slice(-2)).toEqual(["A,12.5", "H,withheld"]);
-    render(<CouncilTaxBandsCard cells={cells} year={years[0]} />);
-    expect(screen.queryByText(PENDING)).toBeNull();
-    // The note names the withheld band (synthetic cells, not results)
-    expect(screen.getByTestId("bands-withheld-note").textContent).toMatch(/^Withheld: band H\. A withheld band rests on too few/);
-  });
-
-  it("on a phone, marks a withheld band short and explains the mark", () => {
-    const cells = [
-      { measure_id: "package", year: 2027, band: "A", avg_change_gbp: 12.5, survey_households: "30+" },
-      { measure_id: "package", year: 2027, band: "B", avg_change_gbp: null, survey_households: null, withheld: WITHHELD },
-    ];
-    const media = (query) => ({ matches: query === "(max-width: 768px)", media: query, addEventListener() {}, removeEventListener() {} });
-    const spy = vi.spyOn(window, "matchMedia").mockImplementation(media);
-    try {
-      render(<CouncilTaxBandsCard cells={cells} year={years[0]} />);
-      expect(screen.getByTestId("bands-withheld-note").textContent).toMatch(/^Withheld \(marked –\): band B\./);
-    } finally {
-      spy.mockRestore();
-    }
   });
 });

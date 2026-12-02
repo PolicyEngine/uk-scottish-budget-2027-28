@@ -25,12 +25,16 @@ Two stages, as the Autumn Budget 2026 dashboard's living-standards outlook
 
 Measures. Incomes follow HBAI: equivalised household net income before and
 after housing costs, with the person as the unit (each household counted
-once per member). Relative poverty is policyengine-uk's
-``in_relative_poverty_bhc`` and ``in_relative_poverty_ahc``: below 60% of
-the UK median, as the Scottish Government measures it. Depth is the share
-of people in Scotland below 40%, 50% and 60% of the UK median income after
-housing costs. Deciles rank people in Scotland against each other
-(``national.scottish_deciles``), as the rest of the dashboard does.
+once per member). Absolute poverty is policyengine-uk's ``in_poverty_bhc``
+and ``in_poverty_ahc``: below 60% of the 2024-25 UK median, held constant
+in real terms. Relative poverty is ``in_relative_poverty_bhc`` and
+``in_relative_poverty_ahc``: below 60% of the year's UK median, as the
+Scottish Government measures it. The page opens on absolute poverty before
+housing costs (María Juaristi, 2 December 2026), as the Autumn Budget
+dashboard does. Depth is the share of people in Scotland below 40%, 50% and
+60% of the same median. Deciles rank people in Scotland against each other
+(``national.scottish_deciles``), as the rest of the dashboard does. Median
+income and the Gini coefficient are also given for the UK, for comparison.
 
 Disclosure. Every figure needs 3 survey households (not Microcosm rows) on
 each side it rests on: a rate on the people in and out of poverty, a decile
@@ -99,9 +103,17 @@ INCOME_VARIABLES = {
     "ahc": "equiv_hbai_household_net_income_ahc",
 }
 POVERTY_VARIABLES = {
+    "absolute_bhc": "in_poverty_bhc",
+    "absolute_ahc": "in_poverty_ahc",
     "relative_bhc": "in_relative_poverty_bhc",
     "relative_ahc": "in_relative_poverty_ahc",
 }
+# The absolute lines: 60% of the 2024-25 median, held in real terms.
+ABSOLUTE_LINES = {
+    "bhc": "poverty_threshold_bhc",
+    "ahc": "poverty_threshold_ahc",
+}
+POVERTY_LINE_SHARE = 0.6
 # hbai_person_type: each person in one group, as HBAI counts them.
 PERSON_TYPES = {
     "children": "CHILD",
@@ -178,7 +190,7 @@ SPLIT_MIN_HOUSEHOLDS = 30
 # Growth is given for tenths and for fifths of people (a fifth is two
 # tenths); each has its own table.
 GROWTH_GROUPINGS = {"decile": 10, "quintile": 5}
-# Depth: shares of the UK median income after housing costs.
+# Depth: shares of the median income each poverty measure is drawn from.
 DEPTH_PERCENTS = (40, 50, 60)
 # The forecast's price indices (gov.economic_assumptions.indices.obr).
 PRICE_INDICES = {
@@ -324,10 +336,45 @@ def poverty_by_group(a: dict) -> dict:
     return out
 
 
-def depth_slices(income, line):
-    """Below 40%, 40% to 50%, 50% to 60% and above 60% of ``line``: the
+def poverty_by_depth(a: dict, before: dict | None = None) -> dict:
+    """For each poverty measure, the shares of people below 40%, 50% and 60%
+    of the median it is drawn from (``a["poverty_median"]``: the year's UK
+    median, or 2024-25's held in real terms). The shares are nested, so each
+    rests on the weakest slice between them (``depth_slices``)."""
+    w = np.asarray(a["weight"], dtype=float)
+    src = np.asarray(a["source"])
+    out = {}
+    for measure in POVERTY_VARIABLES:
+        eq = f"eq_{measure.rsplit('_', 1)[1]}"
+        below, slices = depth_slices(
+            np.asarray(a[eq], dtype=float), a["poverty_median"][measure]
+        )
+        n_slices = weakest_side(src, w, *slices)
+        prior = None
+        if before is not None:
+            prior, _ = depth_slices(
+                np.asarray(before[eq], dtype=float),
+                before["poverty_median"][measure],
+            )
+        out[measure] = {
+            f"below_{pct}": {
+                "rate": float(w[below[i]].sum() / w.sum()),
+                "n": n_slices,
+                "n_changing": (
+                    None
+                    if prior is None
+                    else changing(src, w, below[i], prior[i])
+                ),
+            }
+            for i, pct in enumerate(DEPTH_PERCENTS)
+        }
+    return out
+
+
+def depth_slices(income, median):
+    """Below 40%, 40% to 50%, 50% to 60% and above 60% of ``median``: the
     slices the nested depth shares can be subtracted into."""
-    cuts = [line * pct / 100 for pct in DEPTH_PERCENTS]
+    cuts = [median * pct / 100 for pct in DEPTH_PERCENTS]
     below = [income < cut for cut in cuts]
     slices = [below[0]]
     slices += [below[i] & ~below[i - 1] for i in range(1, len(below))]
@@ -335,12 +382,15 @@ def depth_slices(income, line):
     return below, slices
 
 
-def year_figures(a: dict, uk_median_ahc: float, before: dict | None = None):
-    """One year's exact figures for the people in Scotland.
+def year_figures(a: dict, before: dict | None = None):
+    """One year's exact figures for the people in Scotland, and the UK's
+    median income and Gini coefficient (``a["uk"]``, ``uk_figures``).
 
     ``a`` holds person arrays: ``weight``, ``source`` (survey household),
     ``type`` (hbai_person_type), ``eq_bhc``, ``eq_ahc``, the poverty flags,
-    ``tenure`` and each person's benefit unit (``family_arrays``). ``before`` is the year before's arrays, in the same order (one
+    ``tenure`` and each person's benefit unit (``family_arrays``), and the
+    median each poverty measure is drawn from (``poverty_median``).
+    ``before`` is the year before's arrays, in the same order (one
     simulation, so the same people), for the changing-status counts. Each
     figure carries ``n``, the fewest survey households on any side it
     rests on, and a rate also ``n_changing``.
@@ -408,55 +458,68 @@ def year_figures(a: dict, uk_median_ahc: float, before: dict | None = None):
                 ),
             }
         out["poverty"][measure] = cells
-    income = np.asarray(a["eq_ahc"], dtype=float)
-    below, slices = depth_slices(income, uk_median_ahc)
-    n_slices = weakest_side(src, w, *slices)
-    prior = None
-    if before is not None:
-        prior, _ = depth_slices(
-            np.asarray(before["eq_ahc"], dtype=float), before["uk_median_ahc"]
-        )
-    out["depth_ahc"] = {
-        f"below_{pct}": {
-            "rate": float(w[below[i]].sum() / w.sum()),
-            "n": n_slices,
-            "n_changing": (
-                None if prior is None else changing(src, w, below[i], prior[i])
-            ),
-        }
-        for i, pct in enumerate(DEPTH_PERCENTS)
-    }
+    out["depth"] = poverty_by_depth(a, before)
     out["poverty_by_group"] = poverty_by_group(a)
+    out["uk"] = a["uk"]
     return out
+
+
+def uk_figures(incomes: dict, weight, source) -> dict:
+    """The UK's median income and Gini coefficient, before and after housing
+    costs, over all people."""
+    n = survey_count(source, weight)
+    return {
+        "median_income": {
+            basis: {"value": wmedian(incomes[basis], weight), "n": n}
+            for basis in BASES
+        },
+        "gini": {
+            basis: {"value": gini(incomes[basis], weight), "n": n}
+            for basis in BASES
+        },
+    }
 
 
 # --- stage 1: the run (engine, heavy) ---------------------------------------
 
 
 def person_arrays(sim, year):
-    """The arrays ``year_figures`` reads, for the people in Scotland, and
-    the UK median income after housing costs (all people, as the relative
-    line uses the UK median)."""
+    """The arrays ``year_figures`` reads, for the people in Scotland, the
+    UK's own figures (``uk_figures``), and the median each poverty measure
+    is drawn from: the year's UK median (all people) for the relative
+    measures, and the 2024-25 one held in real terms for the absolute ones
+    (the engine's line over 60%)."""
     from scottish_budget.engine import survey_household_ids
 
     def calc(name):
         return sim.calculate(name, year, map_to="person").values
 
     weight = np.asarray(calc("person_weight"), dtype=float)
-    eq_ahc = np.asarray(calc(INCOME_VARIABLES["ahc"]), dtype=float)
-    uk_median_ahc = wmedian(eq_ahc, weight)
+    source = np.asarray(survey_household_ids(sim, year, map_to="person"))
+    incomes = {
+        basis: np.asarray(calc(name), dtype=float)
+        for basis, name in INCOME_VARIABLES.items()
+    }
     scotland = np.asarray(calc("country") == "SCOTLAND")
+    uk = uk_figures(incomes, weight, source)
     a = {
         "weight": weight[scotland],
-        "source": np.asarray(survey_household_ids(sim, year, map_to="person"))[
-            scotland
-        ],
+        "source": source[scotland],
         "type": np.asarray(calc("hbai_person_type").astype(str))[scotland],
-        "eq_bhc": np.asarray(calc(INCOME_VARIABLES["bhc"]), dtype=float)[
-            scotland
-        ],
-        "eq_ahc": eq_ahc[scotland],
-        "uk_median_ahc": uk_median_ahc,
+        "eq_bhc": incomes["bhc"][scotland],
+        "eq_ahc": incomes["ahc"][scotland],
+        "uk": uk,
+        "poverty_median": {
+            # The same line for everyone in a year
+            f"absolute_{basis}": float(
+                np.asarray(calc(name), dtype=float).max() / POVERTY_LINE_SHARE
+            )
+            for basis, name in ABSOLUTE_LINES.items()
+        }
+        | {
+            f"relative_{basis}": uk["median_income"][basis]["value"]
+            for basis in BASES
+        },
     }
     for measure, name in POVERTY_VARIABLES.items():
         a[measure] = np.asarray(calc(name), dtype=bool)[scotland]
@@ -494,7 +557,7 @@ def run_projections(dataset_path=None, log=print) -> dict:
     before = None
     for year in YEARS:
         a = person_arrays(sim, year)
-        figures = year_figures(a, a["uk_median_ahc"], before)
+        figures = year_figures(a, before)
         figures["price_index"] = {
             basis: float(getattr(indices, name)(f"{year}-01-01"))
             for basis, name in PRICE_INDICES.items()
@@ -700,16 +763,36 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
     def real(value, y, basis):
         return value * base[basis] / year(y)["price_index"][basis]
 
-    income = [
-        {
-            "year": y,
-            "basis": b,
-            "value": round(real(year(y)["median_income"][b]["value"], y, b)),
-            "n": year(y)["median_income"][b]["n"],
-        }
-        for y in YEARS
-        for b in BASES
-    ]
+    def median_rows(figures):
+        return [
+            {
+                "year": y,
+                "basis": b,
+                "value": round(
+                    real(figures(y)["median_income"][b]["value"], y, b)
+                ),
+                "n": figures(y)["median_income"][b]["n"],
+            }
+            for y in YEARS
+            for b in BASES
+        ]
+
+    def gini_rows(figures):
+        return [
+            {
+                "year": y,
+                "basis": b,
+                "measure": "gini",
+                "value": round(figures(y)["gini"][b]["value"], 4),
+                "n": figures(y)["gini"][b]["n"],
+            }
+            for y in YEARS
+            for b in BASES
+        ]
+
+    def uk(y):
+        return year(y)["uk"]
+
     growth = {grouping: [] for grouping in GROWTH_GROUPINGS}
     for grouping, cells in growth.items():
         medians = f"{grouping}_medians"
@@ -734,17 +817,6 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
                             "n": min(now["n"], before["n"]),
                         }
                     )
-    inequality = [
-        {
-            "year": y,
-            "basis": b,
-            "measure": "gini",
-            "value": round(year(y)["gini"][b]["value"], 4),
-            "n": year(y)["gini"][b]["n"],
-        }
-        for y in YEARS
-        for b in BASES
-    ]
     poverty, people = [], []
     for y in YEARS:
         for measure in POVERTY_VARIABLES:
@@ -767,17 +839,19 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
                 people.append({**common, "value": round(cell["people"] / 1e3)})
     depth = []
     for y in YEARS:
-        for pct in DEPTH_PERCENTS:
-            cell = year(y)["depth_ahc"][f"below_{pct}"]
-            depth.append(
-                {
-                    "year": y,
-                    "measure": f"below_{pct}_pc_of_uk_median",
-                    "value": round(cell["rate"], 4),
-                    "n": cell["n"],
-                    "n_changing": cell["n_changing"],
-                }
-            )
+        for measure in POVERTY_VARIABLES:
+            for pct in DEPTH_PERCENTS:
+                cell = year(y)["depth"][measure][f"below_{pct}"]
+                depth.append(
+                    {
+                        "year": y,
+                        "measure": measure,
+                        "line": pct,
+                        "value": round(cell["rate"], 4),
+                        "n": cell["n"],
+                        "n_changing": cell["n_changing"],
+                    }
+                )
     # Poverty by group: a split only where every group is large enough in
     # every year, so a split is whole or absent.
     splits, by_group = [], []
@@ -818,23 +892,23 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
             **_public_meta(run_meta, generated_at),
             "poverty_splits": splits,
         },
-        "median_income": _floored(income, HEADLINE_FLOOR),
+        "median_income": _floored(median_rows(year), HEADLINE_FLOOR),
+        "median_income_uk": _floored(median_rows(uk), HEADLINE_FLOOR),
         "income_growth_by_decile": _floored(
             growth["decile"], DISCLOSURE_FLOOR
         ),
         "income_growth_by_quintile": _floored(
             growth["quintile"], DISCLOSURE_FLOOR
         ),
-        "inequality": _floored(inequality, HEADLINE_FLOOR),
+        "inequality": _floored(gini_rows(year), HEADLINE_FLOOR),
+        "inequality_uk": _floored(gini_rows(uk), HEADLINE_FLOOR),
         "poverty": _partners(_floored(poverty, HEADLINE_FLOOR)),
         "people_in_poverty": _partners(_floored(people, HEADLINE_FLOOR)),
         "poverty_by_group": _partners(
             _floored(by_group, HEADLINE_FLOOR),
             keys=("year", "measure", "split"),
         ),
-        "poverty_depth_ahc": _partners(
-            _floored(depth, HEADLINE_FLOOR), keys=("year",)
-        ),
+        "poverty_depth": _partners(_floored(depth, HEADLINE_FLOOR)),
     }
     problems = public_problems(doc)
     if problems:
@@ -871,7 +945,15 @@ def _public_meta(run_meta: dict, generated_at: str | None) -> dict:
             "bhc": "the forecast's consumer price index",
             "ahc": "the forecast's consumer price index after housing costs",
         },
-        "poverty_line": "60% of the UK median equivalised household income",
+        "poverty_lines": {
+            "absolute": (
+                "60% of the 2024-25 UK median equivalised household income, "
+                "held constant in real terms"
+            ),
+            "relative": (
+                "60% of the year's UK median equivalised household income"
+            ),
+        },
         "forecast": {
             "vintage": record.get("vintage"),
             "source_url": record.get("source_url"),

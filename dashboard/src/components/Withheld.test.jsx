@@ -6,10 +6,8 @@ import HeadlineTiles from "./finances/HeadlineTiles";
 import OfficialCostingsCard from "./finances/OfficialCostingsCard";
 import { revenueChartData, revenueCsv } from "./finances/revenueData";
 import { figureText } from "./household/householdFigures";
-import CouncilTaxBandsCard, { bandCsv, bandRows } from "./households/CouncilTaxBandsCard";
 import WinnersLosersCard from "./households/WinnersLosersCard";
 import { decileCsv, decilePoints } from "./households/decileData";
-import PovertyRateCard from "./poverty/PovertyRateCard";
 import RukSharesCard from "./ruk/RukSharesCard";
 
 // happy-dom lays nothing out, so a ResponsiveContainer measures 0 wide and
@@ -60,21 +58,11 @@ describe("withheld figures", () => {
     expect(table.textContent).not.toContain("100.0%");
   });
 
-  it("shows a withheld child poverty row", () => {
-    const rows = [
-      { year: 2027, group: "children", basis: "ahc", baseline_rate: null, reform_rate: null, change_count: null, survey_households: null, withheld: WITHHELD },
-    ];
-    render(<PovertyRateCard rows={rows} years={YEARS} year={YEAR} />);
-    expect(within(screen.getByTestId("poverty-tiles")).getAllByText("withheld")).toHaveLength(3);
-  });
-
   it("leaves a withheld cost out of the revenue total and says so", () => {
     const versus = [{ year: 2027, scenario: "with_measures", share_paying_less: null, withheld: WITHHELD }];
-    const poverty = [{ year: 2027, group: "children", basis: "ahc", change_count: null, withheld: WITHHELD }];
-    render(<HeadlineTiles measures={MEASURES.displayable} year={YEAR} versus={versus} poverty={poverty} />);
+    render(<HeadlineTiles measures={MEASURES.displayable} year={YEAR} versus={versus} />);
     expect(screen.getByTestId("stat-tiles").textContent).toContain("Leaves out 1 withheld figure.");
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("withheld");
-    expect(screen.getByTestId("tile-poverty").textContent).toContain("withheld");
   });
 
   it("marks a withheld cost beside the official costing", () => {
@@ -125,13 +113,6 @@ describe("withheld figures", () => {
     expect(only[0].withheld).toBe(true);
     expect(only[0].netChange).toBeNull();
     expect(decileCsv(only, alone, { metric: "avg_change_gbp", year: 2027 })).toMatch(/^1,withheld,withheld$/m);
-  });
-
-  it("marks a withheld council tax band in the card's CSV", () => {
-    const cells = [{ measure_id: "package", year: 2027, band: "H", avg_change_gbp: null, survey_households: null, withheld: WITHHELD }];
-    expect(bandCsv(bandRows(cells, 2027), 2027)).toContain("withheld");
-    render(<CouncilTaxBandsCard cells={cells} year={YEAR} />);
-    expect(screen.getAllByText(/withheld/).length).toBeGreaterThan(0);
   });
 
   it("writes an example household's missing figure as withheld, and a placeholder as Placeholder", () => {

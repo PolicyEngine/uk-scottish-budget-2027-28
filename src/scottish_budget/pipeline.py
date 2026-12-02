@@ -277,23 +277,11 @@ def _placeholder_council_cells(rows: list[dict]) -> list[dict]:
 
 
 def _placeholder_households() -> list[dict]:
-    """Preset labels only: every value is null until the model runs."""
-    from scottish_budget.household_examples import pending_detail
+    """Who each example household is: every result is null until the model
+    runs."""
+    from scottish_budget.household_examples import pending_rows
 
-    return [
-        {
-            "id": key,
-            "label": preset["label"],
-            "year": preset["year"],
-            "baseline_net_income": None,
-            "reform_net_income": None,
-            "change": None,
-            "rest_of_uk_net_income": None,
-            "scotland_minus_rest_of_uk": None,
-            **pending_detail(),
-        }
-        for key, preset in presets().items()
-    ]
+    return pending_rows(presets())
 
 
 def _years_meta() -> list[dict]:
@@ -336,12 +324,14 @@ def placeholder_results() -> dict:
         "official_costings": [],
         "households": _placeholder_households(),
         "income_tax_curve": [],
+        "income_tax_curves": [],
         # Filled by the measure and package runs: the page says so until
         # then (an empty table reads "shown once the measures are run").
         "age_impact": [],
         "gini_change": [],
         "growth_effect": [],
         "household_scatter": [],
+        "income_distribution": [],
     }
     validate_results(results)
     return results
@@ -857,42 +847,17 @@ def poverty_table(scored, partials, package_rows) -> list[dict]:
 
 
 def household_rows(measures, calculate=None) -> list[dict]:
-    """Each preset and its rest-of-UK twin, current law and with the
-    measures (``household.calculate``; injectable for tests), and the
-    detail the example's card shows (``household_examples.example_detail``,
-    kept between runs in ``data_outputs/household_examples.json``)."""
-    from scottish_budget.household import calculate as engine_calculate
-    from scottish_budget.household import household_figures, situation_for
-    from scottish_budget.household_examples import example_detail
+    """Each example household's row (``household_examples.example_rows``):
+    current law and the measures, its rest-of-UK twin, and what its card
+    and its result show, from one simulation a policy side, kept between
+    runs in ``data_outputs/household_examples.json``. ``calculate`` is a
+    stand-in for ``household.calculate``, for tests."""
+    from scottish_budget.household_examples import example_rows
 
-    calculate = calculate or engine_calculate
-    # The household calculator's service applies the same measures
-    # (calculator.calculator_measures) through the same household_figures.
-    reforms = [m.reform for m in measures if m.calculator]
-    rows = []
-    for key, preset in presets().items():
-        year = preset["year"]
-        # A preset marked "claims": False does not claim UC or SCP; one with
-        # "not_claiming": ["scp"] claims UC but not SCP.
-        situation = situation_for(preset)
-        rows.append(
-            {
-                "id": key,
-                "label": preset["label"],
-                "year": year,
-                **household_figures(
-                    situation,
-                    year,
-                    reforms,
-                    calculate,
-                    council_tax_bill=preset.get("council_tax"),
-                ),
-                # Given the measures, not their reforms: it keeps the
-                # calculator's itself, and names each one.
-                **example_detail(preset, measures, calculate=calculate),
-            }
-        )
-    return rows
+    # Given the measures, not their reforms: it keeps those the calculator
+    # shows itself (the household calculator's service applies the same:
+    # calculator.calculator_measures), and names each one.
+    return example_rows(presets(), measures, calculate)
 
 
 def _scatter_bins() -> dict:
@@ -902,13 +867,18 @@ def _scatter_bins() -> dict:
     return dict(SCATTER_BINS)
 
 
-def income_tax_curve_rows(measures, curve=None) -> list[dict]:
-    """Income tax by gross earnings for the Budget year (injectable)."""
-    from scottish_budget.household import income_tax_curve
+def income_tax_curve_tables(measures, curve=None) -> tuple[list, list]:
+    """Income tax by income for the Budget year: the single adult's rows
+    (``income_tax_curve``) and every household type's curve
+    (``income_tax_curves``). ``curve`` is a stand-in for
+    ``household.income_tax_curves``, for tests."""
+    from scottish_budget.household import income_tax_curves, single_earner_rows
     from scottish_budget.years import BUDGET_YEAR
 
-    curve = curve or income_tax_curve
-    return curve(BUDGET_YEAR, [m.reform for m in measures])
+    curves = (curve or income_tax_curves)(
+        BUDGET_YEAR, [m.reform for m in measures]
+    )
+    return single_earner_rows(curves, BUDGET_YEAR), curves
 
 
 def combine(
@@ -1003,7 +973,7 @@ def combine(
     # The package run covers every measure the file would score, including
     # those whose own run has not finished at a partial G2.
     packaged = scored + not_yet_run
-    bands, versus = [], []
+    bands, versus, distribution = [], [], []
     if package is not None:
         if sorted(package.get("measures", [])) != sorted(
             m.id for m in packaged
@@ -1020,6 +990,7 @@ def combine(
         poverty = poverty_table(scored, partials, _public(package["poverty"]))
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
+        distribution = _public(package.get("income_distribution", []))
         ginis += _public(package.get("gini_change", []))
         growth += _public(package.get("growth_effect", []))
         scatter += _public(package.get("household_scatter", []))
@@ -1050,6 +1021,9 @@ def combine(
         changes = what_changes_rows(kept, parameters)
         for row in rows:
             row["what_changes"] = changes.get(row["id"])
+    curve_rows, curves = (
+        income_tax_curve_tables(scored, curve) if with_households else ([], [])
+    )
     status = "provisional" if provisional else "published"
     results = {
         "meta": {
@@ -1084,13 +1058,13 @@ def combine(
         "households": (
             household_rows(scored, calculate) if with_households else []
         ),
-        "income_tax_curve": (
-            income_tax_curve_rows(scored, curve) if with_households else []
-        ),
+        "income_tax_curve": curve_rows,
+        "income_tax_curves": curves,
         "age_impact": ages,
         "gini_change": ginis,
         "growth_effect": growth,
         "household_scatter": scatter,
+        "income_distribution": distribution,
     }
     validate_results(results)
     receipt = {

@@ -42,7 +42,10 @@
       "bhc": "the forecast's consumer price index",
       "ahc": "the forecast's consumer price index after housing costs"
     },
-    "poverty_line": "60% of the UK median equivalised household income",
+    "poverty_lines": {
+      "absolute": "60% of the 2024-25 UK median equivalised household income, held constant in real terms",
+      "relative": "60% of the year's UK median equivalised household income"
+    },
     "forecast": {
       "vintage": "OBR EFO October 2026",
       "source_url": "https://obr.uk/efo/economic-and-fiscal-outlook-october-2026/",
@@ -57,16 +60,16 @@
     "dataset_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
     "label": "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3",
     "fingerprints": {
-      "projections_code": "b1a6c52cf51e8dba9ec99fbd48743162bd3aae9d45154ef5ace63ca7221eaf94",
-      "public_code": "0278dc7e502afebf92837f6de404dd37fea1cdf738087cdece5cd353c8792a29"
+      "projections_code": "1ce45a18b11d07e44fd986f6fbb85a97a0b35be3d578abffe866ece0a8f9b84b",
+      "public_code": "467e20eb0e1f4cbfcbe636386ad8f6dd0b8be5407177964434c13186ce74ed39"
     },
     "floors": {
       "disclosure_floor": 3,
       "headline_floor": 3,
       "split_floor": 30
     },
-    "projections_generated_at": "2026-12-02T16:55:28+00:00",
-    "generated_at": "2026-12-02T16:59:38+00:00",
+    "projections_generated_at": "2026-12-02T18:32:59+00:00",
+    "generated_at": "2026-12-02T18:38:38+00:00",
     "poverty_splits": [
       {
         "id": "tenure",
@@ -249,6 +252,104 @@
       "year": 2031,
       "basis": "ahc",
       "value": 37311,
+      "survey_households": "30+"
+    }
+  ],
+  "median_income_uk": [
+    {
+      "year": 2024,
+      "basis": "bhc",
+      "value": 42589,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "basis": "ahc",
+      "value": 36744,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "basis": "bhc",
+      "value": 42548,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "basis": "ahc",
+      "value": 36595,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "value": 42601,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "value": 36650,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "value": 42178,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "value": 36058,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "value": 42122,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
+      "value": 35885,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "bhc",
+      "value": 41973,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "value": 35694,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "bhc",
+      "value": 42006,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "ahc",
+      "value": 35702,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "value": 42097,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "ahc",
+      "value": 35753,
       "survey_households": "30+"
     }
   ],
@@ -1840,7 +1941,177 @@
       "survey_households": "30+"
     }
   ],
+  "inequality_uk": [
+    {
+      "year": 2024,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3079,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3474,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3075,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3497,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3053,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3479,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3056,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3491,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3051,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3496,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3054,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3508,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3059,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3521,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "measure": "gini",
+      "value": 0.3068,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "ahc",
+      "measure": "gini",
+      "value": 0.3538,
+      "survey_households": "30+"
+    }
+  ],
   "poverty": [
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.1426,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1899,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.1248,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1565,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.1523,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1941,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1465,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 0.1325,
+      "survey_households": "30+"
+    },
     {
       "year": 2024,
       "measure": "relative_bhc",
@@ -1895,6 +2166,62 @@
       "measure": "relative_ahc",
       "group": "pensioners",
       "value": 0.1512,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.141,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1918,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.1234,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1508,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.1518,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1962,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1481,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 0.123,
       "survey_households": "30+"
     },
     {
@@ -1955,6 +2282,62 @@
     },
     {
       "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.1346,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1571,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.1245,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1468,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.1502,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1778,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1504,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 0.1237,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
       "measure": "relative_bhc",
       "group": "all",
       "value": 0.1487,
@@ -2007,6 +2390,62 @@
       "measure": "relative_ahc",
       "group": "pensioners",
       "value": 0.1376,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.1373,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1571,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.127,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1538,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.1528,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1796,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1533,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 0.1253,
       "survey_households": "30+"
     },
     {
@@ -2067,6 +2506,62 @@
     },
     {
       "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.137,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1571,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.1301,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1418,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.1548,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1804,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1582,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 0.1172,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
       "measure": "relative_bhc",
       "group": "all",
       "value": 0.1462,
@@ -2117,6 +2612,62 @@
     {
       "year": 2028,
       "measure": "relative_ahc",
+      "group": "pensioners",
+      "value": 0.1195,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.1373,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1629,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.1309,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1348,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.157,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1796,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1612,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
       "group": "pensioners",
       "value": 0.1195,
       "survey_households": "30+"
@@ -2179,6 +2730,62 @@
     },
     {
       "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.1362,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1607,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.1303,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1327,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.1531,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1727,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1577,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 0.1174,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
       "measure": "relative_bhc",
       "group": "all",
       "value": 0.1431,
@@ -2231,6 +2838,62 @@
       "measure": "relative_ahc",
       "group": "pensioners",
       "value": 0.1165,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 0.1357,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 0.1607,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 0.13,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 0.1311,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 0.1525,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 0.1727,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 0.1572,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 0.1158,
       "survey_households": "30+"
     },
     {
@@ -2293,6 +2956,62 @@
   "people_in_poverty": [
     {
       "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 788,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 187,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 433,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 168,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 842,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 192,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 508,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 142,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
       "measure": "relative_bhc",
       "group": "all",
       "value": 841,
@@ -2345,6 +3064,62 @@
       "measure": "relative_ahc",
       "group": "pensioners",
       "value": 162,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 782,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 190,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 430,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 163,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 843,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 194,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 516,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 133,
       "survey_households": "30+"
     },
     {
@@ -2405,6 +3180,62 @@
     },
     {
       "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 748,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 156,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 437,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 155,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 835,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 176,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 528,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 131,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
       "measure": "relative_bhc",
       "group": "all",
       "value": 827,
@@ -2457,6 +3288,62 @@
       "measure": "relative_ahc",
       "group": "pensioners",
       "value": 145,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 764,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 156,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 451,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 158,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 851,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 178,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 544,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 128,
       "survey_households": "30+"
     },
     {
@@ -2517,6 +3404,62 @@
     },
     {
       "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 764,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 156,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 465,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 142,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 863,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 180,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 566,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 118,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
       "measure": "relative_bhc",
       "group": "all",
       "value": 815,
@@ -2567,6 +3510,62 @@
     {
       "year": 2028,
       "measure": "relative_ahc",
+      "group": "pensioners",
+      "value": 120,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 767,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 162,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 469,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 136,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 877,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 179,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 578,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
       "group": "pensioners",
       "value": 120,
       "survey_households": "30+"
@@ -2629,6 +3628,62 @@
     },
     {
       "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 763,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 161,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 468,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 134,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 858,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 173,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 567,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 118,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
       "measure": "relative_bhc",
       "group": "all",
       "value": 802,
@@ -2681,6 +3736,62 @@
       "measure": "relative_ahc",
       "group": "pensioners",
       "value": 118,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "all",
+      "value": 762,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "children",
+      "value": 161,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "working_age",
+      "value": 468,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "group": "pensioners",
+      "value": 133,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "all",
+      "value": 856,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "children",
+      "value": 173,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "working_age",
+      "value": 566,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "group": "pensioners",
+      "value": 117,
       "survey_households": "30+"
     },
     {
@@ -2743,6 +3854,70 @@
   "poverty_by_group": [
     {
       "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1223,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0437,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2835,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2382,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.0835,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0465,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3248,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3386,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
       "measure": "relative_bhc",
       "split": "tenure",
       "group": "owned_outright",
@@ -2803,6 +3978,70 @@
       "split": "tenure",
       "group": "private_rent",
       "value": 0.3435,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1234,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0439,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2753,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2346,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.0818,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0496,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3215,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3367,
       "survey_households": "30+"
     },
     {
@@ -2871,6 +4110,70 @@
     },
     {
       "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1267,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0416,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2445,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2293,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.0835,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0502,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3037,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3442,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
       "measure": "relative_bhc",
       "split": "tenure",
       "group": "owned_outright",
@@ -2931,6 +4234,70 @@
       "split": "tenure",
       "group": "private_rent",
       "value": 0.352,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1325,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0425,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2456,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2316,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.0881,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0513,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3036,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3501,
       "survey_households": "30+"
     },
     {
@@ -2999,6 +4366,70 @@
     },
     {
       "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1312,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0425,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2477,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2297,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.0888,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0522,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3078,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3547,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
       "measure": "relative_bhc",
       "split": "tenure",
       "group": "owned_outright",
@@ -3063,6 +4494,70 @@
     },
     {
       "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1232,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.05,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2484,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2316,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.0887,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0561,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3121,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3547,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
       "measure": "relative_bhc",
       "split": "tenure",
       "group": "owned_outright",
@@ -3120,6 +4615,70 @@
     {
       "year": 2029,
       "measure": "relative_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3547,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1229,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.05,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2432,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2312,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.0759,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0587,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3098,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
       "split": "tenure",
       "group": "private_rent",
       "value": 0.3547,
@@ -3191,6 +4750,70 @@
     },
     {
       "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.1222,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0494,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.2431,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.2312,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "owned_outright",
+      "value": 0.075,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "mortgage",
+      "value": 0.0578,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "social_rent",
+      "value": 0.3098,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "tenure",
+      "group": "private_rent",
+      "value": 0.3547,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
       "measure": "relative_bhc",
       "split": "tenure",
       "group": "owned_outright",
@@ -3251,6 +4874,86 @@
       "split": "tenure",
       "group": "private_rent",
       "value": 0.3547,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3621,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0915,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1804,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0697,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1553,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3435,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1086,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2316,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0767,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1266,
       "survey_households": "30+"
     },
     {
@@ -3335,6 +5038,86 @@
     },
     {
       "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3621,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0933,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1809,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0646,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.15,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3475,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1103,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2337,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0775,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1178,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
       "measure": "relative_bhc",
       "split": "family_type",
       "group": "lone_parent",
@@ -3411,6 +5194,86 @@
       "split": "family_type",
       "group": "pensioner",
       "value": 0.1322,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2925,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0854,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1912,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0663,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1466,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3045,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1098,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2397,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0796,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1188,
       "survey_households": "30+"
     },
     {
@@ -3495,6 +5358,86 @@
     },
     {
       "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2925,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0854,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1911,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0732,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1551,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3045,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1115,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2404,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0862,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1217,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
       "measure": "relative_bhc",
       "split": "family_type",
       "group": "lone_parent",
@@ -3575,6 +5518,86 @@
     },
     {
       "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2925,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0854,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1917,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0755,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.151,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3045,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1126,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2449,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0895,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.121,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
       "measure": "relative_bhc",
       "split": "family_type",
       "group": "lone_parent",
@@ -3648,6 +5671,86 @@
     {
       "year": 2028,
       "measure": "relative_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1232,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2925,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0927,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1941,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0768,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1376,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.3045,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1115,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2521,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0915,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
       "split": "family_type",
       "group": "pensioner",
       "value": 0.1232,
@@ -3735,6 +5838,86 @@
     },
     {
       "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2925,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0904,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1935,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0768,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1356,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2701,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1132,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2455,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0935,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1215,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
       "measure": "relative_bhc",
       "split": "family_type",
       "group": "lone_parent",
@@ -3811,6 +5994,86 @@
       "split": "family_type",
       "group": "pensioner",
       "value": 0.1207,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2925,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.0904,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.1931,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0765,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.1341,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "lone_parent",
+      "value": 0.2701,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_with_children",
+      "value": 0.1132,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "single_no_children",
+      "value": 0.2453,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "couple_no_children",
+      "value": 0.0922,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "family_type",
+      "group": "pensioner",
+      "value": 0.12,
       "survey_households": "30+"
     },
     {
@@ -3895,6 +6158,38 @@
     },
     {
       "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3871,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1027,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3648,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1187,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
       "measure": "relative_bhc",
       "split": "children_by_parents",
       "group": "lone_parent",
@@ -3923,6 +6218,38 @@
       "split": "children_by_parents",
       "group": "couple",
       "value": 0.1274,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3871,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1056,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3655,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1215,
       "survey_households": "30+"
     },
     {
@@ -3959,6 +6286,38 @@
     },
     {
       "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2992,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.0944,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3085,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.12,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
       "measure": "relative_bhc",
       "split": "children_by_parents",
       "group": "lone_parent",
@@ -3991,6 +6350,38 @@
     },
     {
       "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2992,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.0944,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3085,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1226,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
       "measure": "relative_bhc",
       "split": "children_by_parents",
       "group": "lone_parent",
@@ -4023,6 +6414,38 @@
     },
     {
       "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2992,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.0944,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3085,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1239,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
       "measure": "relative_bhc",
       "split": "children_by_parents",
       "group": "lone_parent",
@@ -4055,6 +6478,38 @@
     },
     {
       "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2992,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1026,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.3085,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1226,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
       "measure": "relative_bhc",
       "split": "children_by_parents",
       "group": "lone_parent",
@@ -4087,6 +6542,38 @@
     },
     {
       "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2992,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.0996,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2818,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1245,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
       "measure": "relative_bhc",
       "split": "children_by_parents",
       "group": "lone_parent",
@@ -4115,6 +6602,38 @@
       "split": "children_by_parents",
       "group": "couple",
       "value": 0.1226,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2992,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.0996,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "lone_parent",
+      "value": 0.2818,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "children_by_parents",
+      "group": "couple",
+      "value": 0.1245,
       "survey_households": "30+"
     },
     {
@@ -4148,6 +6667,54 @@
       "group": "couple",
       "value": 0.1245,
       "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1032,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.4125,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1269,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1173,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3863,
+      "survey_households": "10\u201329"
     },
     {
       "year": 2024,
@@ -4195,6 +6762,54 @@
       "split": "children_by_number",
       "group": "three_plus_children",
       "value": 0.4181,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1032,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.4196,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1332,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1173,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3869,
       "survey_households": "10\u201329"
     },
     {
@@ -4247,6 +6862,54 @@
     },
     {
       "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1032,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.2931,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1332,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1196,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3161,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2026,
       "measure": "relative_bhc",
       "split": "children_by_number",
       "group": "one_child",
@@ -4295,6 +6958,54 @@
     },
     {
       "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1032,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.2931,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1332,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1196,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3227,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2027,
       "measure": "relative_bhc",
       "split": "children_by_number",
       "group": "one_child",
@@ -4343,6 +7054,54 @@
     },
     {
       "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1032,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.2931,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1332,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1217,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3227,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2028,
       "measure": "relative_bhc",
       "split": "children_by_number",
       "group": "one_child",
@@ -4391,6 +7150,54 @@
     },
     {
       "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1172,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.2931,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1332,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1196,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3227,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2029,
       "measure": "relative_bhc",
       "split": "children_by_number",
       "group": "one_child",
@@ -4439,6 +7246,54 @@
     },
     {
       "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1172,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.2853,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1073,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1227,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3227,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2030,
       "measure": "relative_bhc",
       "split": "children_by_number",
       "group": "one_child",
@@ -4480,6 +7335,54 @@
     {
       "year": 2030,
       "measure": "relative_ahc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.3227,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1092,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1172,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "split": "children_by_number",
+      "group": "three_plus_children",
+      "value": 0.2853,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "one_child",
+      "value": 0.1073,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "split": "children_by_number",
+      "group": "two_children",
+      "value": 0.1227,
+      "survey_households": "10\u201329"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
       "split": "children_by_number",
       "group": "three_plus_children",
       "value": 0.3227,
@@ -4534,148 +7437,676 @@
       "survey_households": "10\u201329"
     }
   ],
-  "poverty_depth_ahc": [
+  "poverty_depth": [
     {
       "year": 2024,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.0378,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.0667,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.1426,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "line": 40,
+      "value": 0.0548,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "line": 50,
+      "value": 0.0994,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.1523,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0387,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.075,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1521,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2024,
+      "measure": "relative_ahc",
+      "line": 40,
       "value": 0.0597,
       "survey_households": "30+"
     },
     {
       "year": 2024,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 50,
       "value": 0.1123,
       "survey_households": "30+"
     },
     {
       "year": 2024,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.1623,
       "survey_households": "30+"
     },
     {
       "year": 2025,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.0368,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.0676,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.141,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "line": 40,
+      "value": 0.0569,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "line": 50,
+      "value": 0.1019,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.1518,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0382,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.0759,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1517,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "measure": "relative_ahc",
+      "line": 40,
       "value": 0.0603,
       "survey_households": "30+"
     },
     {
       "year": 2025,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 50,
       "value": 0.1129,
       "survey_households": "30+"
     },
     {
       "year": 2025,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.161,
       "survey_households": "30+"
     },
     {
       "year": 2026,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.0379,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.063,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.1346,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "line": 40,
+      "value": 0.0595,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "line": 50,
+      "value": 0.1025,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.1502,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0393,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.0728,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1487,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "measure": "relative_ahc",
+      "line": 40,
       "value": 0.0631,
       "survey_households": "30+"
     },
     {
       "year": 2026,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 50,
       "value": 0.1095,
       "survey_households": "30+"
     },
     {
       "year": 2026,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.1562,
       "survey_households": "30+"
     },
     {
       "year": 2027,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.0381,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.0667,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.1373,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "line": 40,
+      "value": 0.0628,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "line": 50,
+      "value": 0.1092,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.1528,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0426,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.074,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1502,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "measure": "relative_ahc",
+      "line": 40,
       "value": 0.0629,
       "survey_households": "30+"
     },
     {
       "year": 2027,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 50,
       "value": 0.1099,
       "survey_households": "30+"
     },
     {
       "year": 2027,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.1537,
       "survey_households": "30+"
     },
     {
       "year": 2028,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.042,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.0697,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.137,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "line": 40,
+      "value": 0.0656,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "line": 50,
+      "value": 0.1121,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.1548,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0436,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.0766,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1462,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "measure": "relative_ahc",
+      "line": 40,
       "value": 0.0661,
       "survey_households": "30+"
     },
     {
       "year": 2028,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 50,
       "value": 0.1122,
       "survey_households": "30+"
     },
     {
       "year": 2028,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.1556,
       "survey_households": "30+"
     },
     {
       "year": 2029,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.0425,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.0708,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.1373,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "line": 40,
+      "value": 0.0658,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "line": 50,
+      "value": 0.1155,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.157,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0441,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.0759,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1435,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "measure": "relative_ahc",
+      "line": 40,
       "value": 0.0657,
       "survey_households": "30+"
     },
     {
       "year": 2029,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 50,
       "value": 0.1154,
       "survey_households": "30+"
     },
     {
       "year": 2029,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.1561,
       "survey_households": "30+"
     },
     {
       "year": 2030,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.0425,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.0706,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.1362,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "absolute_ahc",
+      "line": 40,
       "value": 0.066,
       "survey_households": "30+"
     },
     {
       "year": 2030,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "absolute_ahc",
+      "line": 50,
       "value": 0.1168,
       "survey_households": "30+"
     },
     {
       "year": 2030,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.1531,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0445,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.0768,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1431,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "relative_ahc",
+      "line": 40,
+      "value": 0.066,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "relative_ahc",
+      "line": 50,
+      "value": 0.1168,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.1521,
       "survey_households": "30+"
     },
     {
       "year": 2031,
-      "measure": "below_40_pc_of_uk_median",
+      "measure": "absolute_bhc",
+      "line": 40,
+      "value": 0.0434,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "line": 50,
+      "value": 0.0725,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_bhc",
+      "line": 60,
+      "value": 0.1357,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "line": 40,
       "value": 0.0663,
       "survey_households": "30+"
     },
     {
       "year": 2031,
-      "measure": "below_50_pc_of_uk_median",
+      "measure": "absolute_ahc",
+      "line": 50,
+      "value": 0.1193,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "absolute_ahc",
+      "line": 60,
+      "value": 0.1525,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "relative_bhc",
+      "line": 40,
+      "value": 0.0445,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "relative_bhc",
+      "line": 50,
+      "value": 0.0786,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "relative_bhc",
+      "line": 60,
+      "value": 0.1436,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "relative_ahc",
+      "line": 40,
+      "value": 0.0663,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "measure": "relative_ahc",
+      "line": 50,
       "value": 0.1184,
       "survey_households": "30+"
     },
     {
       "year": 2031,
-      "measure": "below_60_pc_of_uk_median",
+      "measure": "relative_ahc",
+      "line": 60,
       "value": 0.1518,
       "survey_households": "30+"
     }

@@ -75,17 +75,17 @@ export const formatPeople = (value) => (isValue(value) ? `${(Math.round(value) *
 export const outlookYears = (doc) => doc?.meta?.years ?? [];
 
 /**
- * One row per year for a set of lines, each line a cell picked from
- * `table` by `match`: {year, label, [key]: value or null, withheld: [keys]}.
+ * One row per year for a set of lines, each line a cell picked by `match`
+ * from `table`, or from its own (`line.table`: the UK's lines beside
+ * Scotland's): {year, label, [key]: value or null, withheld: [keys]}.
  * A year no line covers is left out.
  */
 export function lineRows(doc, table, lines) {
-  const cells = doc?.[table] ?? [];
   return outlookYears(doc)
     .map(({ year, label }) => {
       const row = { year, label, withheld: [] };
       for (const line of lines) {
-        const cell = cells.find((c) => c.year === year && Object.entries(line.match).every(([k, v]) => c[k] === v));
+        const cell = (doc?.[line.table ?? table] ?? []).find((c) => c.year === year && Object.entries(line.match).every(([k, v]) => c[k] === v));
         // A withheld cell is never drawn or quoted, whatever value it carries
         const held = Boolean(cell && (cell.withheld || !isValue(cell.value)));
         row[line.key] = cell && !held ? cell.value : null;
@@ -161,6 +161,14 @@ export function withheldDeciles(rows, groups = TENTHS) {
 function ends(rows, key) {
   const shown = rows.filter((row) => row[key] !== null);
   return shown.length ? [shown[0], shown.at(-1)] : null;
+}
+
+/** " (UK: £38,100 and £37,900)": a comparison line's figures in the sentence's two years; empty where either is missing. */
+export function comparisonClause(rows, line, beside, format, name) {
+  const span = ends(rows, line.key);
+  if (!span || span[0] === span[1]) return "";
+  const figures = span.map((row) => row[beside.key]);
+  return figures.every(isValue) ? ` (${name}: ${format(figures[0])} and ${format(figures[1])})` : "";
 }
 
 /** "Median income after housing costs: £30,000 in 2024-25 and £32,000 in 2030-31, in 2027-28 prices." */

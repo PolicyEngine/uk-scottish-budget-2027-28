@@ -263,8 +263,9 @@ def create_app(
     async def calculate(data: HouseholdImpactRequest, response: Response):
         """One household's net income in one policy year under current
         law and with the measures, the same household in the rest of the
-        UK, its taxes and benefits, and with ``include: ["by_measure"]``
-        each measure's own effect. A page that names other measures than
+        UK, what makes up its net income, its net income and marginal tax
+        rates across earnings, and with ``include: ["by_measure"]`` each
+        measure's own effect. A page that names other measures than
         this build applies is answered 409; a calculation over the time
         limit 504."""
         received = time.perf_counter()

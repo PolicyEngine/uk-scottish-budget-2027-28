@@ -2,19 +2,26 @@
 # Check a served build of the dashboard (scaled down from the Autumn Budget
 # repo's script): every tab answers 200 under the base path, the page
 # carries the robots noindex meta and the X-Robots-Tag header, the banner is
-# on the page, and results.json is served.
+# on the page, and results.json is served. A local build's root must lead to
+# the page (elsewhere the root can be another site's, as policyengine.org's).
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
-#   default http://127.0.0.1:3000/uk/scottish-budget-2027-28
+#   default (or "") http://127.0.0.1:3000 and the base path in
+#   dashboard/src/lib/basePath.json
 #   banner prefix: text the banner must start with (MOCK for a drill build),
 #   or RELEASE for a released build (NEXT_PUBLIC_RELEASE=1): then the page
-#   must be indexable (no noindex meta or header), carry no banner and have
-#   the released title, and results.json's meta must be final
+#   must be indexable (no noindex meta or header), carry no banner, have the
+#   released title and name its canonical address, and results.json's meta
+#   must be final
 # Needs node, as the build does: it reads the titles from
-# dashboard/src/lib/release.mjs and results.json's meta as JSON.
+# dashboard/src/lib/release.mjs, and the base path and results.json's meta
+# as JSON.
 set -euo pipefail
 
-SITE="${1:-http://127.0.0.1:3000/uk/scottish-budget-2027-28}"
+# The base path, as the Next config reads it
+BASE_PATH_JSON="$(cd "$(dirname "$0")/.." && pwd)/dashboard/src/lib/basePath.json"
+BASE_PATH=$(node -p 'require(process.argv[1]).basePath' "$BASE_PATH_JSON")
+SITE="${1:-http://127.0.0.1:3000$BASE_PATH}"
 SITE="${SITE%/}"
 BANNER_PREFIX="${2:-}"
 TABS=("" "?tab=dashboard" "?tab=household" "?tab=outlook" "?tab=policies" "?tab=methodology")
@@ -26,6 +33,8 @@ title_of() {
 }
 RELEASED_TITLE=$(title_of RELEASED_METADATA)
 PRE_RELEASE_TITLE=$(title_of PRE_RELEASE_METADATA)
+# The page's one address, as a released page names it
+CANONICAL=$(node --input-type=module -e 'const m = await import(process.argv[1]); console.log(m.CANONICAL_URL)' "$RELEASE_MJS")
 
 failures=0
 body=$(mktemp)
@@ -60,6 +69,10 @@ for tab in "${TABS[@]}"; do
     fi
     if [ "$title" != "$RELEASED_TITLE" ]; then
       echo "FAIL $url: the title is not the released one ($title)"
+      failures=$((failures + 1))
+    fi
+    if ! grep -q "<link rel=\"canonical\" href=\"$CANONICAL\"" "$body"; then
+      echo "FAIL $url: the canonical address is not $CANONICAL"
       failures=$((failures + 1))
     fi
     if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
@@ -104,6 +117,20 @@ elif [ "$BANNER_PREFIX" = RELEASE ] && ! node -e '
 else
   echo "ok   $SITE/data/results.json"
 fi
+
+ROOT="${SITE%"$BASE_PATH"}"
+case "$ROOT" in
+  http://127.0.0.1:* | http://localhost:*)
+    code=$(fetch "$ROOT/")
+    location=$(grep -i '^location:' "$headers" | head -1 | tr -d '\r' | sed -e 's/^[^:]*: *//' || true)
+    if [ "$code" != 307 ] || { [ "$location" != "$BASE_PATH" ] && [ "$location" != "$SITE" ]; }; then
+      echo "FAIL $ROOT/: HTTP $code to ${location:-nowhere}, not a redirect to $BASE_PATH"
+      failures=$((failures + 1))
+    else
+      echo "ok   $ROOT/ -> $location"
+    fi
+    ;;
+esac
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures check(s) failed"

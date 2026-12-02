@@ -146,7 +146,6 @@ export default function OverviewDrawer({ open, onClose, onOpen, provisional, pro
             {/* The dialog's name: an eyebrow above the title, a short teal
                 bar then the words */}
             <p id="overview-tag" className="overview-tag">About this dashboard</p>
-            {/* While the poverty and people-affected figures are withheld, About says so once (povertyFigures.js) */}
             <LandingIntro
               headingId="overview-heading"
               provisional={provisional}

@@ -9,8 +9,10 @@ import "./ShareRows.css";
  * the row for the band's year.
  *
  * @param {Object} props
- * @param {Array<{key: string, label: string, color: string, symbol?: string}>} props.outcomes - The shares, in order
- * @param {Array<{id: string, name: string, row: Object|null, withheld?: boolean}>} props.rows
+ * @param {Array<{key: string, label: string, shortLabel?: string, color: string, symbol?: string}>} props.outcomes - The
+ *   shares, in order; a narrow card heads a column with its `shortLabel`, where it has one
+ * @param {Array<{id: string, name: string, label?: React.ReactNode, row: Object|null, withheld?: boolean}>} props.rows -
+ *   `label` is drawn in place of the name (a name with a line under it)
  * @param {string} props.ariaLabel
  * @param {string} [props.focus] - The id of the row to emphasise
  */
@@ -24,14 +26,23 @@ export default function ShareRows({ outcomes, rows, ariaLabel, focus = null, tes
           {outcomes.map((o) => (
             <span key={o.key} className="share-num" role="columnheader">
               <span className="share-swatch" style={{ "--share-colour": o.color }} aria-hidden="true" />
-              {o.label}
+              {o.shortLabel ? (
+                <>
+                  <span className="share-head-full">{o.label}</span>
+                  <span className="share-head-short" aria-hidden="true">
+                    {o.shortLabel}
+                  </span>
+                </>
+              ) : (
+                o.label
+              )}
             </span>
           ))}
         </div>
-        {rows.map(({ id, name, row, withheld }) => (
+        {rows.map(({ id, name, label = name, row, withheld }) => (
           <div key={id} className={`share-row row-band${id === focus ? " is-focus" : ""}`} role="row">
             <span className="share-label" role="rowheader">
-              {name}
+              {label}
             </span>
             <span className="share-bar-cell" role="cell">
               {withheld ? (

@@ -148,10 +148,20 @@ def test_placeholder_signs_follow_the_measure():
             assert f["value_bn"] * sign > 0, row["id"]
 
 
-def test_placeholder_households_carry_no_numbers():
-    for h in placeholder_results()["households"]:
-        assert h["baseline_net_income"] is None
+def test_placeholder_households_say_who_they_are_and_no_result():
+    from scottish_budget.household import FIGURES
+    from scottish_budget.household_examples import DETAIL_FIELDS
+
+    results = placeholder_results()
+    for h in results["households"]:
         assert h["year"] == 2027
+        assert h["short"] and h["description"] and h["icon"]
+        assert h["people"]["adults"] >= 1
+        assert isinstance(h["earnings"], float)
+        for field in (*FIGURES, *DETAIL_FIELDS):
+            assert h[field] is None, (h["id"], field)
+    assert results["income_tax_curve"] == []
+    assert results["income_tax_curves"] == []
 
 
 def test_no_internal_notes_or_jargon_in_public_text():
@@ -545,6 +555,20 @@ def test_validation_floors_the_new_tables(template):
         with pytest.raises(PublicationError, match="unknown measure"):
             validate_results(
                 {**results, table: [{**row, "measure_id": "nobody"}]}
+            )
+    # The income distribution has no measure: it is the package's two sides
+    percentile = {
+        "year": 2027,
+        "side": "reform",
+        "percentile": 50,
+        "value": 38_210,
+        "survey_households": "10–29",
+    }
+    validate_results({**results, "income_distribution": [percentile]})
+    for bad in ({"survey_households": None}, {"n_survey_households": 12}):
+        with pytest.raises(PublicationError, match="survey-household"):
+            validate_results(
+                {**results, "income_distribution": [{**percentile, **bad}]}
             )
     with pytest.raises(PublicationError, match="left out of the table"):
         validate_results(
