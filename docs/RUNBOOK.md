@@ -33,8 +33,8 @@ The measures, councils and package runs can go to Modal instead, each run in a c
 Before the day, on the commit the runs will use (the image took about 12 minutes to build for the Autumn Budget, once per `uv.lock`):
 
 ```
-uv run --with modal==1.6.2 python scripts/modal_smoke.py                    # invented data, no secret
-uv run --with modal==1.6.2 python -m scottish_budget.cli modal-run --prime  # both dataset files into the cache
+uv run --extra model --with modal==1.6.2 python scripts/modal_smoke.py                    # invented data, no secret
+uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli modal-run --prime  # both dataset files into the cache
 ```
 
 On the day, from a committed tree:
@@ -45,7 +45,7 @@ make modal-runs IDS="a b c" COUNCILS=1 PACKAGE=provisional            # G2
 make modal-runs PACKAGE=final                                         # G4
 ```
 
-`make modal-runs` is `uv run --with modal==1.6.2 python -m scottish_budget.cli modal-run --measures a b c --councils --package provisional`; `--councils a b` without `--measures` runs those councils only. Start it with `python -m`: the `scottish-budget` script runs the project's own Python, which has no modal (a launcher's tool, not in `uv.lock`).
+`make modal-runs` is `uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli modal-run --measures a b c --councils --package provisional`; `--councils a b` without `--measures` runs those councils only. Start it with `python -m`: the `scottish-budget` script runs the project's own Python, which has no modal (a launcher's tool, not in `uv.lock`).
 
 - It needs a Modal token for the policyengine workspace (`uv run --with modal==1.6.2 modal token new`) and that workspace's secret `pe-uk-private-hf-read-token`. Only the container that fills the dataset cache gets the secret; `HUGGING_FACE_TOKEN` is not needed here.
 - A dirty tree is refused: the containers get the commit's files and nothing else. A partial is written, whole or not at all, only if `combine` would accept it: the run's own file, this checkout's fingerprints, the pinned engine and dataset.

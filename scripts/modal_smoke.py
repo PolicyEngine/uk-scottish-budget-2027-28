@@ -18,7 +18,7 @@ Run it from the repository root, on the commit the runs will use. The first
 time after ``uv.lock`` or ``pyproject.toml`` changes it builds the image, which
 can take 12 minutes; the runs then start from the built one.
 
-    uv run --with modal==1.6.2 python scripts/modal_smoke.py
+    uv run --extra model --with modal==1.6.2 python scripts/modal_smoke.py
 """
 
 import argparse

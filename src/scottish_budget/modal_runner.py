@@ -18,7 +18,7 @@ run's unexpected error is reported with every number in its message masked
 (``error_line``), since an engine or pandas message can quote the data.
 
 ``modal`` is imported only when a command needs it. It is not a dependency of
-the package: ``uv run --with modal==1.6.2 python -m scottish_budget.cli
+the package: ``uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli
 modal-run ...``.
 """
 
@@ -44,7 +44,7 @@ from scottish_budget.reforms import not_computable_reason
 # The form that works: the scottish-budget script runs the project's own
 # Python, which has no modal.
 COMMAND = (
-    f"uv run --with modal=={limits.MODAL_VERSION} python -m "
+    f"uv run --extra model --with modal=={limits.MODAL_VERSION} python -m "
     "scottish_budget.cli modal-run"
 )
 SECRET_MISSING = (

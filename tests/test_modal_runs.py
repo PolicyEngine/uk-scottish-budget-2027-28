@@ -702,7 +702,7 @@ def test_without_modal_the_error_says_how_to_start_the_command(monkeypatch):
     with pytest.raises(ModalRunError) as caught:
         modal_runner.import_modal()
     assert (
-        "`uv run --with modal==1.6.2 python -m scottish_budget.cli "
+        "`uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli "
         "modal-run ...`" in str(caught.value)
     )
 
@@ -826,7 +826,7 @@ def test_a_failure_exits_1_and_lists_the_ids_errors_and_how_to_rerun(
         "error: package provisional: CombineError: an invented refusal",
     ]
     assert err.splitlines()[-1].endswith(
-        "uv run --with modal==1.6.2 python -m scottish_budget.cli modal-run "
+        "uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli modal-run "
         f"--measures {UNSIGNED} --councils {SIGNED} --package provisional"
     )
     record = json.loads(out.splitlines()[-1])["modal_runs"]
@@ -897,7 +897,7 @@ def test_the_dry_run_lists_every_problem(
     assert [line.split(":")[0] for line in err.splitlines()] == ["error"] * 3
     assert "still a placeholder" in err
     assert "Commit first: Makefile" in err
-    assert "uv run --with modal==1.6.2" in err
+    assert "uv run --extra model --with modal==1.6.2" in err
 
 
 def test_priming_fills_the_cache_with_both_files_and_runs_nothing(
@@ -1776,4 +1776,6 @@ def test_the_smoke_test_without_modal_says_how_to_start_it(
 ):
     monkeypatch.setitem(sys.modules, "modal", None)
     assert smoke.main([]) == 1
-    assert "uv run --with modal==1.6.2" in capsys.readouterr().err
+    assert (
+        "uv run --extra model --with modal==1.6.2" in capsys.readouterr().err
+    )

@@ -27,7 +27,7 @@ image's files. So the image is defined only where the repository is
 (``modal.is_local()``).
 
 Needs ``modal``, which is not a dependency of the package: start the command
-with ``uv run --with modal==1.6.2``.
+with ``uv run --extra model --with modal==1.6.2``.
 """
 
 import contextlib

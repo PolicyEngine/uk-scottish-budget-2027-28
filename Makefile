@@ -70,7 +70,7 @@ councils:
 # python -m: the scottish-budget script runs the project's own Python, which
 # has no modal.
 modal-runs:
-	uv run --with modal==1.6.2 python -m scottish_budget.cli modal-run $(if $(IDS),--measures $(IDS),) $(if $(COUNCILS),--councils,) $(if $(PACKAGE),--package $(PACKAGE),) $(if $(DRY_RUN),--dry-run,)
+	uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli modal-run $(if $(IDS),--measures $(IDS),) $(if $(COUNCILS),--councils,) $(if $(PACKAGE),--package $(PACKAGE),) $(if $(DRY_RUN),--dry-run,)
 
 combine:
 	uv run --extra model scottish-budget combine $(if $(PROVISIONAL),--provisional,) $(if $(OFFICIAL),--official $(OFFICIAL),)
