@@ -469,11 +469,15 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="medium",
         topic="social_security",
         basis_note=(
-            "In the baseline from 2024-25: each capped family on Housing "
+            "In the baseline from 2024-25: capped families on Housing "
             "Benefit, or on Universal Credit that includes an amount for "
-            "rent, gets 27% of its cap reduction, or of its rent if that "
-            "is lower. The share is set so that the modelled cost in "
-            "2025-26 matches what councils spent, £5.4m of a £9.5m budget."
+            "rent, can get a Discretionary Housing Payment that makes up "
+            "the cap. In the figures for Scotland we model it as 27% of "
+            "each family's cap reduction, or of the rent it still has to meet if that is lower: "
+            "the share at which the modelled cost in 2025-26 matches the "
+            "£5.4m councils spent of a £9.5m budget. It is not what one "
+            "family gets: under Scottish Government guidance, a family that "
+            "applies should get the most the scheme allows."
         ),
         internal_note=(
             "Baseline row: no DHP variable, so the forecast overlay's "
@@ -481,7 +485,7 @@ MEASURES: tuple[Measure, ...] = (
             "(DHP eligibility for each benefit unit, up to its own rent, at "
             "CAP_MITIGATION_TAKE_UP, from 2024) in every run. No modifier "
             "here: it would pay it twice. If the share changes, change the "
-            "27% in the basis note."
+            "27% in the basis note and in the docs (a test checks them)."
         ),
         issues=(6,),
         in_baseline=True,

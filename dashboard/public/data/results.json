@@ -589,7 +589,7 @@
       ],
       "status": "ledger",
       "reason": null,
-      "basis_note": "In the baseline from 2024-25: each capped family on Housing Benefit, or on Universal Credit that includes an amount for rent, gets 27% of its cap reduction, or of its rent if that is lower. The share is set so that the modelled cost in 2025-26 matches what councils spent, £5.4m of a £9.5m budget.",
+      "basis_note": "In the baseline from 2024-25: capped families on Housing Benefit, or on Universal Credit that includes an amount for rent, can get a Discretionary Housing Payment that makes up the cap. In the figures for Scotland we model it as 27% of each family's cap reduction, or of the rent it still has to meet if that is lower: the share at which the modelled cost in 2025-26 matches the £5.4m councils spent of a £9.5m budget. It is not what one family gets: under Scottish Government guidance, a family that applies should get the most the scheme allows.",
       "caveats": [],
       "first_year": null,
       "placeholder": false,
