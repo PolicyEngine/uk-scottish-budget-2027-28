@@ -10,7 +10,7 @@ LOCK = until ( set -C; echo "$$$$ scottish-budget-$@" > $(HEAVY_LOCK) ) 2>/dev/n
 	trap '[ "$$(cut -d" " -f1 $(HEAVY_LOCK) 2>/dev/null)" = "$$$$" ] && rm -f $(HEAVY_LOCK)' EXIT; \
 	until [ "$$(vm_stat | awk '/page size of/ {p=$$8} /Pages free/ {f=$$3} /Pages inactive/ {i=$$3} END {print int((f+i)*p/1e9)}')" -ge $(MIN_FREE_GB) ]; do sleep 30; done;
 
-.PHONY: help install test engine-test lint format placeholder fixtures measures package councils combine outlook outlook-file build smoke
+.PHONY: help install test engine-test lint format placeholder fixtures measures package councils modal-runs combine outlook outlook-file build smoke
 
 help:
 	@echo "install      uv and bun dependencies (with the model extra)"
@@ -23,6 +23,7 @@ help:
 	@echo "measures     IDS=\"a b\": one heavy run per measure, under the lock"
 	@echo "package      MODE=provisional|final: the package run, under the lock"
 	@echo "councils     IDS=\"a b\": each measure by council, one run each, under the lock"
+	@echo "modal-runs   IDS=\"a b\" [COUNCILS=1] [PACKAGE=final]: the same runs on Modal, no lock (DRY_RUN=1: the plan only)"
 	@echo "combine      partials into results.json (PROVISIONAL=1 for G2; OFFICIAL=csv after a correction)"
 	@echo "outlook      the pre-measures outlook: one baseline run, under the lock (docs/OUTLOOK.md)"
 	@echo "outlook-file the outlook's public file from saved projections (no engine)"
@@ -65,6 +66,11 @@ councils:
 	@for id in $(IDS); do \
 	  ( $(LOCK) uv run --extra model scottish-budget generate --councils --reforms $$id ) || exit 1; \
 	done
+
+# python -m: the scottish-budget script runs the project's own Python, which
+# has no modal.
+modal-runs:
+	uv run --with modal==1.6.2 python -m scottish_budget.cli modal-run $(if $(IDS),--measures $(IDS),) $(if $(COUNCILS),--councils,) $(if $(PACKAGE),--package $(PACKAGE),) $(if $(DRY_RUN),--dry-run,)
 
 combine:
 	uv run --extra model scottish-budget combine $(if $(PROVISIONAL),--provisional,) $(if $(OFFICIAL),--official $(OFFICIAL),)
