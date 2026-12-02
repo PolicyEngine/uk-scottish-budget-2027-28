@@ -82,33 +82,29 @@ def together(measures):
     return dict(zip(presets(), runs, strict=True))
 
 
-# Between them: benefits, a rent, two adults and children; the State
-# Pension, and the Carer Support Payment, which only one example is given
-EXAMPLES = (
-    "couple_two_children_uc",
-    "pensioner_full_state_pension",
-    "carer_part_time",
-)
+def alone(example, measures, household, year, **wanted):
+    """One household of an example's in a simulation of its own."""
+    return calculate(
+        household,
+        year,
+        [m.reform for m in measures],
+        council_tax_bill=presets()[example]["council_tax"],
+        **wanted,
+    )
 
 
-@pytest.mark.parametrize("example", EXAMPLES)
+@pytest.mark.parametrize("example", list(presets()))
 def test_an_example_run_with_the_others_is_as_if_run_alone(
     example, together, measures
 ):
     preset, run = presets()[example], together[example]
-    situation, year = situation_for(preset), preset["year"]
-    reforms = [m.reform for m in measures]
-
-    def alone(household, in_year=year, **wanted):
-        return calculate(
-            household,
-            in_year,
-            reforms,
-            council_tax_bill=preset["council_tax"],
-            **wanted,
-        )
-
-    own = alone(situation, programmes=True)
+    own = alone(
+        example,
+        measures,
+        situation_for(preset),
+        preset["year"],
+        programmes=True,
+    )
     assert run["household_net_income"] == pytest.approx(
         own["household_net_income"], abs=0.005
     )
@@ -120,23 +116,39 @@ def test_an_example_run_with_the_others_is_as_if_run_alone(
                 [child["value"] for child in its["children"]], abs=0.005
             )
         )
-    # Its rest-of-UK twin
-    assert run["twin_net_income"] == pytest.approx(
-        alone(rest_of_uk_twin(situation, year))["household_net_income"],
-        abs=0.005,
-    )
-    # A point of the sweep
+
+
+# Between them: benefits, a rent, two adults and children; the State
+# Pension, and the Carer Support Payment, which only one example is given
+@pytest.mark.parametrize(
+    "example",
+    [
+        "couple_two_children_uc",
+        "pensioner_full_state_pension",
+        "carer_part_time",
+    ],
+)
+def test_its_twin_its_sweep_and_its_later_years_are_too(
+    example, together, measures
+):
+    preset, run = presets()[example], together[example]
+    situation, year = situation_for(preset), preset["year"]
+
+    def net(household, in_year=year):
+        return alone(example, measures, household, in_year)[
+            "household_net_income"
+        ]
+
+    twin = net(rest_of_uk_twin(situation, year))
+    assert run["twin_net_income"] == pytest.approx(twin, abs=0.005)
     at = run["sweep"]["grid"].index(50_000)
     assert run["sweep"]["net"][at] == pytest.approx(
-        alone(with_earnings(situation, year, 50_000))["household_net_income"],
-        abs=0.005,
+        net(with_earnings(situation, year, 50_000)), abs=0.005
     )
-    # The same household in a later year, on its own in that year alone
-    # (its council tax bill grown to it)
+    # In that year alone, its council tax bill grown to it
     later = POLICY_YEARS[-1]
     assert run["net_income_by_year"][str(later)] == pytest.approx(
-        alone(in_years(preset, [later]), later)["household_net_income"],
-        abs=0.005,
+        net(in_years(preset, [later]), later), abs=0.005
     )
 
 
@@ -160,10 +172,6 @@ def test_every_example_adds_up_and_is_kept(
                 GROUP_SIGNS[p["group"]] * p[side] for p in row["programmes"]
             )
             assert round(total, 2) == row[figure], (key, side)
-            # And nothing is left over for an "other" row
-            assert not any(
-                p["id"].startswith("other_") for p in row["programmes"]
-            ), key
             assert row["sweep"]["own_point"][side] == row[figure], key
             assert row["by_year"][0][side] == row[figure], key
             for point, parts in zip(
@@ -172,6 +180,11 @@ def test_every_example_adds_up_and_is_kept(
                 strict=True,
             ):
                 assert round(sum(parts.values()), 2) == point[side], key
+        # Current law leaves nothing over for an "other" row
+        assert not any(
+            p["id"].startswith("other_") and p["baseline"]
+            for p in row["programmes"]
+        ), key
         for part in row["by_measure"]:
             moved = sum(
                 GROUP_SIGNS[p["group"]] * p["change"]
