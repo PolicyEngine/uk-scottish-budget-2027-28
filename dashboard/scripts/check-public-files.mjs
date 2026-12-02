@@ -17,11 +17,15 @@
 // or withheld with a reason and no value; a local directory path; a file that
 // is not valid JSON (NaN and Infinity included) or CSV, or a CSV row with more
 // cells than columns; or, in results.json, placeholder measures without the
-// placeholder flag and notice.
+// placeholder flag and notice; or, on a released build (NEXT_PUBLIC_RELEASE=1,
+// src/lib/release.mjs), if results.json is anything but the final published
+// file. checkFolder adds the checks after checkFile: withheld items carrying a
+// figure, survey ids under any prefix, and each public file's release check.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
+import nextEnv from "@next/env";
 import COUNCIL_LIST from "../src/lib/scottishCouncils.json" with { type: "json" };
 
 // The floors, from the one file the pipeline and scripts/check_public_data.py
@@ -184,14 +188,17 @@ function walk(obj, where, problems, floors, key = null) {
   }
 }
 
-/** Rows of a CSV file as objects, with quoted fields, and the rows with more
- * cells than columns (`wide`). Blank lines are skipped, as Python's csv module
- * skips them. */
-function parseCsv(text) {
+/** A CSV file's rows as arrays of cells, as Python's csv module reads them:
+ * a quote opens a quoted field only at the field's start (elsewhere it is
+ * kept), lines end at \n or \r, and blank lines are skipped. A leading
+ * byte-order mark is dropped. */
+function csvRows(text) {
   const lines = [];
   let row = [];
   let field = "";
   let quoted = false;
+  let start = true;
+  text = text.replace(/^\ufeff/, "");
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
     if (quoted) {
@@ -200,23 +207,35 @@ function parseCsv(text) {
         i++;
       } else if (c === '"') quoted = false;
       else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ",") {
+    } else if (c === '"' && start) {
+      quoted = true;
+      start = false;
+    } else if (c === ",") {
       row.push(field);
       field = "";
+      start = true;
     } else if (c === "\n" || c === "\r") {
       if (c === "\r" && text[i + 1] === "\n") i++;
       row.push(field);
       lines.push(row);
       row = [];
       field = "";
-    } else field += c;
+      start = true;
+    } else {
+      field += c;
+      start = false;
+    }
   }
   if (field !== "" || row.length) {
     row.push(field);
     lines.push(row);
   }
-  const [fields = [], ...rest] = lines.filter((r) => r.length > 1 || r[0] !== "");
+  return lines.filter((r) => r.length > 1 || r[0] !== "");
+}
+
+/** Rows of a CSV file as objects, and the rows with more cells than columns (`wide`). */
+function parseCsv(text) {
+  const [fields = [], ...rest] = csvRows(text);
   return {
     fields,
     rows: rest.map((r) => Object.fromEntries(fields.map((f, j) => [f, r[j] ?? ""]))),
@@ -302,6 +321,9 @@ export function checkFile(file, floors = FLOORS) {
       if (anyPlaceholder && !(data.meta?.placeholder && /placeholder/i.test(data.meta?.notice ?? ""))) {
         problems.push(`${file}: placeholder measures without the placeholder flag and notice`);
       }
+      if (process.env.NEXT_PUBLIC_RELEASE === "1" && (data.meta?.placeholder || anyPlaceholder || data.meta?.status !== "published")) {
+        problems.push(`${file}: a released build needs the final results (status "${data.meta?.status}", placeholder ${Boolean(data.meta?.placeholder || anyPlaceholder)})`);
+      }
     }
   } else if (file.endsWith(".csv")) {
     const { fields, rows, wide } = parseCsv(text);
@@ -334,12 +356,181 @@ export function checkFile(file, floors = FLOORS) {
 export function checkFolder(root, floors = FLOORS) {
   return files(root)
     .filter((p) => !p.endsWith(".gitkeep"))
-    .flatMap((p) => checkFile(p, floors));
+    .flatMap((p) => [
+      ...checkFile(p, floors),
+      ...withheldValueProblems(p),
+      ...identifierKeyProblems(p),
+      ...releaseResultsProblems(p),
+      ...releaseForecastProblems(p),
+      ...releaseOutlookProblems(p),
+    ]);
 }
 
-// Run as a script (bun scripts/check-public-files.mjs), not imported by a test.
+/** A public JSON file's contents, or undefined where checkFile already refuses it as invalid. */
+function readJson(file) {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return undefined;
+  }
+}
+
+// A survey record's identifier under any prefix (donor_person_id): FORBIDDEN
+// names the bare keys and the ones the guards already refuse
+const ID_KEY = /(^|_)(household|person|benunit)_id$/i;
+
+/** Keys that name a survey record's identifier, in a JSON file's objects or a CSV's header. */
+export function identifierKeyProblems(file) {
+  const problems = [];
+  // A name on the guards' own list is checkFile's to refuse, unless the
+  // header is not the first row checkFile reads (under "#" lines)
+  const check = (key, where, all = false) => {
+    const listed = FORBIDDEN.has(key.toLowerCase());
+    if (ID_KEY.test(key) && !listed) problems.push(`${where}.${key}: identifier`);
+    else if (all && listed) problems.push(`${where}.${key}: identifier or weight under "#" lines`);
+  };
+  if (file.endsWith(".json")) {
+    const visit = (obj, where) => {
+      if (Array.isArray(obj)) return obj.forEach((v, i) => visit(v, `${where}[${i}]`));
+      if (!obj || typeof obj !== "object") return;
+      for (const [k, v] of Object.entries(obj)) {
+        check(k, where);
+        visit(v, `${where}.${k}`);
+      }
+    };
+    visit(readJson(file), file);
+  } else if (file.endsWith(".csv")) {
+    // The header as Python's csv module reads it, under any "#" lines
+    const rows = csvRows(readFileSync(file, "utf8"));
+    const at = rows.findIndex((r) => !r[0].startsWith("#"));
+    for (const key of rows[at] ?? []) check(key.trim(), file, at > 0);
+  }
+  return problems;
+}
+
+/**
+ * On a released build, results.json's rows must be final too, not only its
+ * envelope. Each measure's status must be one a final combine writes
+ * (src/scottish_budget/pipeline.py): published with figures; provisional
+ * with none (computed, awaiting sign-off); not computable; recorded in the
+ * ledger; or pending because it needs a model change first (route
+ * needs-pe-uk-first). A pending measure on any other route has not been run
+ * (no parameter values yet, or a baseline change only), and anything else (a
+ * placeholder, an unknown or miscased status) is refused. At least one
+ * measure must be published, and the package tables, the example households
+ * and the income tax curve filled (a final combine run without the package,
+ * or with --no-households, would publish them empty).
+ */
+const FINAL_STATUSES = new Set(["published", "provisional", "not-computable", "ledger", "pending"]);
+export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
+  if (!release || !file.endsWith("results.json")) return [];
+  const data = readJson(file);
+  if (!data) return [];
+  const problems = [];
+  for (const m of data.measures ?? []) {
+    const figures = Array.isArray(m.budgetary_impact);
+    if (m.placeholder || !FINAL_STATUSES.has(m.status)) {
+      problems.push(`${file}: measure ${m.id} is ${m.status}${m.placeholder ? " (placeholder)" : ""} in a released build`);
+    } else if (m.status === "provisional" && figures) {
+      problems.push(`${file}: measure ${m.id} is provisional but carries figures in a released build`);
+    } else if (m.status === "published" && !figures) {
+      problems.push(`${file}: measure ${m.id} is published without figures in a released build`);
+    } else if (m.status === "pending" && m.route !== "needs-pe-uk-first") {
+      problems.push(`${file}: measure ${m.id} is pending but has not been run (route ${m.route}): give it its values and run it, or move it to the ledger`);
+    }
+  }
+  const scored = (data.measures ?? []).some((m) => Array.isArray(m.budgetary_impact) && m.status === "published");
+  if (!scored) problems.push(`${file}: no published measure in a released build`);
+  else {
+    for (const table of ["winners_losers", "poverty", "council_tax_bands", "scotland_vs_rest_of_uk"]) {
+      if (!(data[table] ?? []).length) problems.push(`${file}: ${table} is empty: run the package before the final combine`);
+    }
+    for (const table of ["households", "income_tax_curve"]) {
+      if (!(data[table] ?? []).length) problems.push(`${file}: ${table} is empty: combine without --no-households`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * A withheld item (a `withheld` reason) must carry no figure: a page that
+ * trusted the reason alone could still draw the value. In every JSON file;
+ * the Python twin (scripts/check_public_data.py) has the same rule.
+ */
+export function withheldValueProblems(file) {
+  if (!file.endsWith(".json")) return [];
+  const problems = [];
+  const keys = [...VALUE_KEYS, ...HEADLINE_KEYS];
+  const visit = (obj, where) => {
+    if (Array.isArray(obj)) return obj.forEach((v, i) => visit(v, `${where}[${i}]`));
+    if (!obj || typeof obj !== "object") return;
+    // A council row has its own rule in checkFile (withheld with a reason and no value)
+    // Withheld: a reason present (anything but null, false or ""), as the Python twin reads it
+    const withheld = "withheld" in obj && ![null, false, "", 0].includes(obj.withheld);
+    if (withheld && !("council_code" in obj || "council_name" in obj)) {
+      const shown = keys.filter((k) => obj[k] !== null && obj[k] !== undefined);
+      if (shown.length) problems.push(`${where}.${shown[0]}: withheld, yet it carries a figure`);
+    }
+    for (const [k, v] of Object.entries(obj)) visit(v, `${where}.${k}`);
+  };
+  visit(readJson(file), file);
+  return problems;
+}
+
+/**
+ * On a released build, the current-law outlook (outlook.json) must be a
+ * real run's file on the same forecast as results.json: refused if it is
+ * marked placeholder, synthetic or illustrative, or names no forecast or
+ * another one (docs/RUNBOOK.md, Current-law outlook).
+ */
+export function releaseOutlookProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
+  if (!release || !file.endsWith("outlook.json")) return [];
+  const meta = readJson(file)?.meta ?? {};
+  const problems = [];
+  // Only the writer's real run: status "pre-measures outlook" with placeholder false
+  // (src/scottish_budget/outlook.py); anything else, a test file included, is refused
+  if (meta.placeholder !== false || meta.status !== "pre-measures outlook") {
+    problems.push(`${file}: a released build needs the outlook from a real run (meta.status "pre-measures outlook", placeholder false)`);
+  }
+  // results.json beside it, if there is one
+  let ours;
+  try {
+    ours = JSON.parse(readFileSync(join(file, "..", "results.json"), "utf8")).meta?.forecast?.vintage;
+  } catch {
+    ours = undefined;
+  }
+  if (!meta.forecast?.vintage) problems.push(`${file}: a released build needs the outlook's forecast (meta.forecast)`);
+  else if (ours && meta.forecast.vintage !== ours) {
+    problems.push(`${file}: the outlook is on the ${meta.forecast.vintage} forecast, results.json on the ${ours} one`);
+  }
+  return problems;
+}
+
+/**
+ * On a released build (NEXT_PUBLIC_RELEASE=1), the Scottish Fiscal
+ * Commission's forecasts file must hold its new forecast: one still
+ * `pending` would leave Forecast changes saying the forecast is yet to come
+ * (scripts/sfc_forecasts.py fills it on the day; docs/RUNBOOK.md).
+ */
+export function releaseForecastProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
+  if (!release || !file.endsWith("sfc_forecasts.json")) return [];
+  const data = readJson(file);
+  if (!data?.pending) return [];
+  return [
+    `${file}: a released build needs the Commission's ${data.pending} forecast (run scripts/sfc_forecasts.py, or remove "pending" to release without it)`,
+  ];
+}
+
+// Run as a script (node scripts/check-public-files.mjs), not imported by a test.
 const here = import.meta.url.startsWith("file:") ? fileURLToPath(import.meta.url) : null;
 if (here && process.argv[1] && resolve(process.argv[1]) === here) {
+  // NEXT_PUBLIC_RELEASE as `next build` sees it: Next's own env loader, in
+  // production mode, over the shell's environment. package.json runs this
+  // with `node`, which reads no env file itself, as `next build` runs on
+  // node: Bun's own loader (.env, .env.local and the NODE_ENV file, unless
+  // a Bun that knows --no-env-file is told so) could set another value first.
+  const { loadEnvConfig } = nextEnv;
+  loadEnvConfig(fileURLToPath(new URL("../", import.meta.url)), false, { info: () => {}, error: console.error });
   const problems = checkFolder(fileURLToPath(new URL("../public/data/", import.meta.url)));
   for (const p of problems) console.error(p);
   console.log(`${problems.length} problem(s) in public/data`);

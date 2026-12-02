@@ -174,7 +174,9 @@ CAP_MITIGATION_TAKE_UP = 0.27
 def forecast_record() -> dict:
     """The forecast file as stored: sources, notes and values."""
     return json.loads(
-        files("scottish_budget.forecast").joinpath(FORECAST_FILE).read_text()
+        files("scottish_budget.forecast")
+        .joinpath(FORECAST_FILE)
+        .read_text(encoding="utf-8")
     )
 
 

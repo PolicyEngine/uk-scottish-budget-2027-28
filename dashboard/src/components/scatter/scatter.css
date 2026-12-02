@@ -1,0 +1,82 @@
+/* Household income impacts (HouseholdScatterCard.jsx): the hand-drawn plot,
+   the key in its sentence, its tooltip and its table view, as on the
+   Autumn Budget dashboard (HouseholdScatterTemplate.css there). Colours are
+   tokens only (docs/COLOURS.md); the dots take theirs from chartTheme.js. */
+
+/* The plot: the tooltip's anchor, and never wider than its card */
+.scatter-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.scatter-svg {
+  display: block;
+  max-width: 100%;
+  font-family: inherit;
+}
+
+/* The dot under the pointer, at full strength among its neighbours */
+.scatter-dot {
+  cursor: default;
+}
+
+.scatter-dot:hover {
+  opacity: 1;
+}
+
+/* The tooltip: one sentence, so it wraps as text rather than as rows */
+.scatter-tooltip .scatter-tooltip-text {
+  line-height: 1.45;
+}
+
+/* The key in the sentence: a dot before "gain" and "lose", kept on one
+   line with its word */
+.scatter-key-word {
+  white-space: nowrap;
+}
+
+.scatter-key-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+  opacity: 0.8;
+}
+
+/* The table view lists every group shown: it scrolls inside the plot's
+   height, under a header that stays in view */
+.scatter-table-wrapper {
+  max-height: 400px;
+  margin-bottom: 0;
+  overflow-y: auto;
+}
+
+.scatter-table thead th {
+  position: sticky;
+  top: 0;
+  padding-top: 4px;
+  background: var(--pe-surface);
+}
+
+.scatter-table td {
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .scatter-table th,
+  .scatter-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .scatter-table td {
+    white-space: normal;
+  }
+
+  .scatter-table .value-cell {
+    width: auto;
+  }
+}

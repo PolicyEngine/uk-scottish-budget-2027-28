@@ -103,7 +103,9 @@ def day(monkeypatch, tmp_path, template):
     return tmp_path
 
 
-def fake_calculate(situation, year, reforms=(), council_tax_bill=None):
+def fake_calculate(
+    situation, year, reforms=(), council_tax_bill=None, programmes=False
+):
     scottish = not any(
         p.get("pays_scottish_income_tax") == {str(year): False}
         for p in situation["people"].values()
@@ -139,6 +141,43 @@ def test_provisional_file_passes_validation(day):
     assert receipt["results_sha256"]
     h = results["households"][0]
     assert h["change"] == h["reform_net_income"] - h["baseline_net_income"]
+
+
+def test_what_changes_is_written_when_there_is_a_parameter_tree(
+    day, monkeypatch
+):
+    """Null without the engine or a tree (the fake calculator stands for
+    the engine here), each measure's entry with one."""
+    from scottish_budget import policy_table
+
+    without, _ = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        calculate=fake_calculate,
+        curve=lambda y, r: [],
+    )
+    assert {m["what_changes"] for m in without["measures"]} == {None}
+
+    tree = object()
+    seen = []
+
+    def entry(measure, parameters, years):
+        seen.append((parameters, list(years)))
+        return {"display": "path", "rows": [{"label": measure.id}]}
+
+    monkeypatch.setattr(policy_table, "what_changes", entry)
+    results, _ = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        calculate=fake_calculate,
+        curve=lambda y, r: [],
+        parameters=tree,
+    )
+    assert {
+        m["id"]: m["what_changes"]["rows"][0]["label"]
+        for m in results["measures"]
+    } == {m["id"]: m["id"] for m in results["measures"]}
+    assert all(p is tree and y == list(POLICY_YEARS) for p, y in seen)
 
 
 def test_final_file_shows_only_signed_off_figures(day):
@@ -582,6 +621,34 @@ def test_combine_reads_the_costings_file_it_is_given(day, tmp_path):
             "path": path.name,
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }
+
+
+def test_the_costings_carry_the_figure_after_behaviour(tmp_path, template):
+    """The static figure is the one compared; the figure after behaviour
+    rides beside it, None where the file has none or no such column.
+    Synthetic figures, not published costings."""
+    header = (
+        "measure_id,year,official_value_bn,official_post_behavioural_bn,"
+        "official_source,basis\n"
+    )
+    path = tmp_path / "costings.csv"
+    path.write_text(
+        header
+        + "starter_basic_thresholds,2027,-0.10,-0.09,SFC,static\n"
+        + "starter_basic_thresholds,2028,-0.11,,SFC,static\n"
+    )
+    rows = pipeline.official_costings(path)
+    assert [
+        (r["official_value_bn"], r["official_post_behavioural_bn"])
+        for r in rows
+    ] == [(-0.10, -0.09), (-0.11, None)]
+    old = tmp_path / "old.csv"
+    old.write_text(
+        "measure_id,year,official_value_bn,official_source,basis\n"
+        "starter_basic_thresholds,2027,-0.10,SFC,\n"
+    )
+    [row] = pipeline.official_costings(old)
+    assert row["official_post_behavioural_bn"] is None
 
 
 def test_a_named_costings_file_must_exist(day, tmp_path):

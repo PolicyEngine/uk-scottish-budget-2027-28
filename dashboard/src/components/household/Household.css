@@ -1,0 +1,2169 @@
+/* The Household calculator's look: the Autumn Budget 2026 dashboard's
+   components/HouseholdCalculator.css (PolicyEngine/uk-autumn-budget-
+   dashboard-2026), the parts this view uses: the cards, the "Enter your own
+   household" banner, the form and its numbered steps, the fields and the
+   Calculate button. Left out: the folded strip of chips, the cards' year
+   bars, position strip and measure tags, and the old More details block.
+   Scottish additions (the form as a preview, the result tiles, the table
+   of every example) are at the end. Colours are tokens only. */
+
+.household-calculator {
+  width: 100%;
+  font-family: var(--pe-font-family-primary);
+  color: var(--pe-gray-700);
+}
+
+.field-hint {
+  margin: 6px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--pe-gray-500);
+}
+
+.field-label {
+  display: block;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--pe-gray-700);
+}
+
+.choice-field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choice-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--choice-count), minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice-wide .choice-tiles {
+  max-width: calc(var(--choice-count) * 200px);
+}
+
+.choice-compact .choice-tiles {
+  grid-template-columns: repeat(var(--choice-count), 44px);
+}
+
+.choice-grid .choice-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.choice-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: var(--fs-small);
+  line-height: 1.3;
+  color: var(--pe-gray-700);
+  background: var(--pe-surface);
+  border: 1px solid var(--pe-gray-300);
+  border-radius: var(--pe-radius-md);
+  cursor: pointer;
+  transition: border-color var(--pe-transition-fast), background var(--pe-transition-fast);
+}
+
+.choice-compact .choice-tile {
+  align-items: center;
+  padding: 8px 0;
+}
+
+.choice-tile:hover {
+  border-color: var(--pe-teal-500);
+}
+
+.choice-tile input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.choice-tile.is-checked {
+  color: var(--pe-teal-800);
+  font-weight: 600;
+  background: var(--pe-teal-50);
+  border-color: var(--pe-teal-600);
+  box-shadow: inset 0 0 0 1px var(--pe-teal-600);
+}
+
+.choice-tile:has(input:focus-visible) {
+  outline: 2px solid var(--pe-teal-500);
+  outline-offset: 2px;
+}
+
+.choice-tile-hint {
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  color: var(--pe-gray-500);
+}
+
+.number-field {
+  min-width: 0;
+}
+
+.number-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper-button {
+  flex: none;
+  width: 36px;
+  height: 40px;
+  font-family: inherit;
+  font-size: 1.125rem;
+  line-height: 1;
+  color: var(--pe-gray-700);
+  background: var(--pe-gray-50);
+  border: 1px solid var(--pe-gray-300);
+  border-radius: var(--pe-radius-md);
+  cursor: pointer;
+}
+
+.stepper-button:hover:not(:disabled) {
+  border-color: var(--pe-teal-500);
+  color: var(--pe-teal-700);
+}
+
+.stepper-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.stepper-button:focus-visible {
+  outline: 2px solid var(--pe-teal-500);
+  outline-offset: 2px;
+}
+
+.number-box {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 10px;
+  background: var(--pe-surface);
+  border: 1px solid var(--pe-gray-300);
+  border-radius: var(--pe-radius-md);
+}
+
+.number-box:focus-within {
+  border-color: var(--pe-teal-600);
+  box-shadow: 0 0 0 1px var(--pe-teal-600);
+}
+
+.number-prefix {
+  margin-right: 2px;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-500);
+}
+
+.number-box input {
+  width: 4.5ch;
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--pe-gray-900);
+  text-align: right;
+  background: transparent;
+  border: none;
+  outline: none;
+  -moz-appearance: textfield;
+}
+
+.number-box.is-money input {
+  width: 8ch;
+}
+
+.number-box input::-webkit-outer-spin-button,
+.number-box input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.number-suffix {
+  font-size: var(--fs-caption);
+  color: var(--pe-gray-500);
+}
+
+.number-field .field-hint {
+  max-width: 34ch;
+}
+
+.number-field-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.field-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  flex: 1 1 100%;
+}
+
+.field-row-hint {
+  flex: 1 1 100%;
+  margin-top: -8px;
+}
+
+.text-button {
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--fs-caption);
+  color: var(--pe-teal-700);
+  text-decoration: underline;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .choice-wide .choice-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .choice-grid .choice-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .choice-compact .choice-tiles {
+    grid-template-columns: repeat(var(--choice-count), minmax(0, 44px));
+    gap: 6px;
+  }
+
+  .wizard-group-fields > .number-field-wrap {
+    flex: 1 1 100%;
+  }
+}
+
+/* A child's age, and from 16 their education */
+.child-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.field-error {
+  margin: 6px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--c-loss-text);
+}
+
+/* ---------- The form: one card, a header, then sections of boxes ---------- */
+/* Laid out as the student loan calculator's controls panel
+   (PolicyEngine/student-loan-calculator): a light header bar, groups under
+   small spaced labels with hairlines between, and 40px boxes in a grid. */
+
+/* The form, then the headline below it, both the full width */
+.household-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The form, then the Your result section: the page's 48px before a
+     section heading */
+  gap: 48px;
+  align-items: start;
+}
+
+/* No form open: the Your result heading 48px under the households, their
+   24px and this */
+.household-layout > .household-results:first-child {
+  margin-top: 24px;
+}
+
+.household-form.card {
+  min-width: 0;
+  padding: 0;
+  background: var(--pe-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--pe-shadow-sm);
+}
+
+/* Header bar: the title and intro; the examples on the right */
+.household-form-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 20px 28px;
+  background: var(--pe-gray-50);
+  border-bottom: 1px solid var(--card-border);
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+}
+
+.household-form-title {
+  min-width: 0;
+}
+
+.household-form-title h2 {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--pe-gray-800);
+}
+
+.household-form-title p {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--pe-gray-500);
+}
+
+/* "Starting from: Apprentice": the example Your household began from */
+.household-form-title p.household-start-from {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  font-size: var(--fs-caption);
+  color: var(--pe-teal-800);
+  background: var(--pe-teal-50);
+  border: 1px solid var(--pe-teal-200);
+  border-radius: 999px;
+}
+
+/* The header's right side: Calculate (primary) */
+.household-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+/* The examples: a row of cards above the form, as the student loan
+   calculator's scenario cards; the chosen one teal */
+/* The eight cards: "Your household", then the seven examples. One grid,
+   four across on a wide screen, two on a tablet, one a row on a phone */
+.household-cards {
+  margin-bottom: 24px;
+}
+
+.household-cards-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* The page's section heading (SectionHeading), its own margin here the
+   head's */
+.household-cards-head .section-heading {
+  margin: 0;
+}
+
+.household-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* A card: the same six rows on every card, each a fixed height, so all
+   eight are exactly the same size: icon, name (two lines), result, where
+   it mainly comes from (one line), who they are (two lines), and the
+   measure it is for at the foot */
+.household-card {
+  --card-accent: var(--pe-teal-600);
+  --card-tint: color-mix(in srgb, var(--card-accent) 10%, var(--pe-surface));
+  --card-ink: color-mix(in oklab, var(--card-accent) 50%, var(--pe-gray-900));
+  --card-line: 1.3em;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto 1fr;
+  grid-template-areas:
+    "icon"
+    "name"
+    "result"
+    "position"
+    "description"
+    "tag";
+  align-items: start;
+  min-width: 0;
+  height: 100%;
+  padding: 20px 20px 18px;
+  font-family: inherit;
+  text-align: left;
+  color: var(--pe-gray-800);
+  background: var(--pe-surface);
+  border: 1px solid var(--card-border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--pe-shadow-sm);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+  /* In one after another as the view opens */
+  animation: household-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes household-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The measure's colour as a hairline along the top */
+.household-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--card-accent);
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+}
+
+.household-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--card-accent) 45%, var(--card-border));
+  box-shadow: var(--pe-shadow-md);
+}
+
+.household-card:hover::before,
+.household-card.is-selected::before {
+  opacity: 1;
+}
+
+.household-card:active {
+  transform: translateY(-1px);
+}
+
+.household-card:has(.household-card-hit:focus-visible) {
+  outline: 2px solid var(--pe-teal-600);
+  outline-offset: 2px;
+}
+
+/* The card's one button: its name, stretched over the whole card, so a
+   click anywhere on it chooses it; the year bars sit above it */
+.household-card-hit {
+  grid-area: name;
+  display: block;
+  min-width: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.household-card-hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.household-card-hit:focus-visible {
+  outline: none;
+}
+
+.household-card.is-selected {
+  background: var(--card-tint);
+  border-color: var(--card-accent);
+  box-shadow:
+    0 0 0 1px var(--card-accent),
+    var(--pe-shadow-sm);
+}
+
+/* The icon in a soft circle of the measure's colour, filled on hover and
+   when chosen */
+.household-card-icon {
+  grid-area: icon;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 14px;
+  color: var(--card-ink);
+  background: color-mix(in srgb, var(--card-accent) 18%, var(--pe-surface));
+  border-radius: 50%;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.household-card:hover .household-card-icon,
+.household-card.is-selected .household-card-icon {
+  color: var(--pe-surface);
+  background: var(--card-ink);
+}
+
+@keyframes household-check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Two lines, always: a one-line name keeps the second line's room */
+.household-card-name {
+  grid-area: name;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: calc(2 * var(--card-line));
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: var(--card-line);
+  letter-spacing: -0.01em;
+  color: var(--pe-gray-900);
+}
+
+/* The result, with a bar for each year beside it, or a placeholder, in a
+   row of its own height */
+.household-card-result {
+  grid-area: result;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  height: 58px;
+  padding-top: 6px;
+}
+
+.household-card-figure {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.household-card-figure.is-gain {
+  color: var(--c-gain-text);
+}
+
+.household-card-figure.is-loss {
+  color: var(--c-loss-text);
+}
+
+.household-card-figure.is-none {
+  font-size: 1.15rem;
+  color: var(--pe-gray-500);
+}
+
+.household-card-figure.is-muted {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--pe-teal-700);
+  opacity: 0.75;
+}
+
+.household-card-figure-unit {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--pe-gray-500);
+}
+
+/* No precomputed figure: a dashed pill says when it comes */
+.household-card-pending {
+  margin-bottom: 4px;
+  padding: 3px 10px;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--pe-gray-500);
+  border: 1px dashed var(--pe-gray-300);
+  border-radius: 999px;
+}
+
+/* Where most of the change comes from, when not the card's own measure */
+/* Where the example sits in the UK income distribution: a strip with a
+   dot, and its percentile */
+.household-card-position-row {
+  grid-area: position;
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  margin-top: 4px;
+}
+
+.household-card-description {
+  grid-area: description;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  min-height: calc(2 * 1.45em);
+  margin-top: 8px;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--pe-gray-500);
+}
+
+/* "Your household": above the examples, the width of the grid, in solid
+   deep teal with white words (the examples are white), so it reads as the
+   place to start; an invitation to enter your own, with what the form asks
+   first, a button-like call to action and, once calculated, your result */
+.household-yours {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  margin-bottom: 20px;
+  padding: 14px 20px 14px 18px;
+  font: inherit;
+  text-align: left;
+  color: var(--band-ink);
+  /* White on teal-700 is 5.5:1; a faint lighter glow at the right */
+  background:
+    radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--pe-teal-500) 45%, transparent), transparent 55%),
+    var(--pe-teal-700);
+  border: 1px solid var(--pe-teal-800);
+  border-radius: var(--card-radius);
+  box-shadow: var(--pe-shadow-sm);
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+  animation:
+    household-card-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards,
+    household-yours-call 1.6s ease-in-out 0.9s 2;
+}
+
+/* Once, as the view opens: a soft teal ring twice, to say "start here" */
+@keyframes household-yours-call {
+  0%,
+  100% {
+    box-shadow: var(--pe-shadow-sm);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--pe-teal-500) 16%, transparent),
+      var(--pe-shadow-md);
+  }
+}
+
+.household-yours:hover {
+  transform: translateY(-2px);
+  background:
+    radial-gradient(circle at 92% 0%, color-mix(in srgb, var(--pe-teal-500) 45%, transparent), transparent 55%),
+    var(--pe-teal-800);
+  box-shadow: var(--pe-shadow-md);
+}
+
+.household-yours:active {
+  transform: translateY(0);
+}
+
+/* Outside the card, on the page: teal on the page's light ground */
+.household-yours:focus-visible {
+  outline: 3px solid var(--pe-teal-600);
+  outline-offset: 3px;
+}
+
+.household-yours.is-selected {
+  border-color: var(--pe-teal-900);
+  box-shadow:
+    0 0 0 3px var(--pe-teal-200),
+    var(--pe-shadow-sm);
+}
+
+/* A house in a soft ring */
+.household-yours-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 4px;
+  color: var(--pe-teal-800);
+  background: var(--band-ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--band-ink-hover);
+}
+
+.household-yours-words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.household-yours-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--band-ink);
+}
+
+.household-yours-lead {
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--band-ink);
+}
+
+.household-yours-side {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.household-yours-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  animation: household-check-in 0.25s ease-out;
+}
+
+.household-yours-result-label {
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--band-ink);
+}
+
+/* Your result in white on the teal: gain and loss read from the sign */
+.household-yours .household-card-figure,
+.household-yours .household-card-figure-unit {
+  color: var(--band-ink);
+}
+
+.household-yours-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--pe-teal-800);
+  background: var(--band-ink);
+  border-radius: var(--pe-radius-md);
+  box-shadow: var(--pe-shadow-sm);
+  transition: background-color 0.15s ease;
+}
+
+.household-yours:hover .household-yours-action {
+  background: var(--pe-teal-50);
+}
+
+.household-yours-arrow {
+  transition: transform 0.18s ease;
+}
+
+.household-yours:hover .household-yours-arrow {
+  transform: translateX(3px);
+}
+
+.household-yours .household-card-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .household-yours,
+  .household-yours-result {
+    animation: none;
+  }
+
+  .household-yours,
+  .household-yours:hover,
+  .household-yours-arrow,
+  .household-yours:hover .household-yours-arrow {
+    transform: none;
+    transition: none;
+  }
+
+  .household-card-spark-tip,
+  .household-card-spark rect {
+    transition: none;
+  }
+
+  .household-card-shimmer-figure,
+  .household-card-shimmer-bars,
+  .household-card-spark rect.is-pending {
+    animation: none;
+  }
+}
+
+/* A tablet or phone: the words beside the house, the call to action the
+   full width below them */
+@media (max-width: 767px) {
+  .household-yours {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 14px;
+  }
+
+  .household-yours-art {
+    width: 40px;
+    height: 40px;
+    margin: 0 2px;
+    box-shadow: 0 0 0 4px var(--band-ink-hover);
+  }
+
+  .household-yours-art svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .household-yours-title {
+    font-size: 1.05rem;
+  }
+
+  .household-yours-side {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+
+  .household-yours-result {
+    align-items: flex-start;
+  }
+
+  .household-yours-action {
+    flex: 1;
+    justify-content: center;
+    height: 38px;
+  }
+
+  .household-yours-result + .household-yours-action {
+    flex: none;
+  }
+}
+
+/* The form, opening below the cards */
+.household-form-panel > .expander-inner {
+  /* Room for the card's shadow while it grows */
+  padding: 2px;
+  margin: -2px;
+}
+
+/* Focused after an example card, not outlined: it is not a control */
+.household-results:focus {
+  outline: none;
+}
+
+@media (max-width: 1023px) {
+  .household-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones: one card a row, the icon beside the words; every card the
+   same height still */
+@media (max-width: 599px) {
+  .household-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .household-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+    grid-template-areas:
+      "icon name"
+      "icon result"
+      "icon position"
+      "icon description"
+      "icon tag";
+    column-gap: 14px;
+    padding: 16px;
+  }
+
+  .household-card-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0;
+  }
+
+  .household-card-name {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    min-height: var(--card-line);
+    font-size: 1rem;
+  }
+
+  .household-card-result {
+    height: 54px;
+    padding-top: 2px;
+  }
+
+  .household-card-figure {
+    font-size: 1.3rem;
+  }
+
+  .household-card-description {
+    margin-top: 4px;
+  }
+
+  .household-card-tags {
+    margin-top: 10px;
+  }
+}
+
+/* Calculate, as the student loan calculator's .calculate-button */
+.calculate-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 148px;
+  height: 40px;
+  padding: 0 24px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--pe-surface);
+  /* Teal 700, not 500: white on it is 5.5:1 (on 500, 3.5; WCAG 1.4.3) */
+  background: var(--pe-teal-700);
+  border: none;
+  border-radius: var(--pe-radius-md);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.calculate-button:hover:not(:disabled) {
+  background: var(--pe-teal-800);
+}
+
+.calculate-button:active:not(:disabled) {
+  background: var(--pe-teal-800);
+  transform: translateY(1px);
+}
+
+/* Teal 700 around the button: 5.5:1 on white (teal 200 was 1.2:1) */
+.calculate-button:focus-visible {
+  outline: 2px solid var(--pe-teal-700);
+  outline-offset: 2px;
+}
+
+.calculate-button:disabled {
+  cursor: default;
+}
+
+.calculate-button:disabled:not(.is-busy) {
+  background: var(--pe-gray-300);
+}
+
+/* Teal 800 while busy: white on it passes WCAG 1.4.3, as at rest */
+.calculate-button.is-busy {
+  background: var(--pe-teal-800);
+  cursor: progress;
+}
+
+.calculate-arrow {
+  transition: transform 0.15s ease;
+}
+
+.calculate-button:hover:not(:disabled) .calculate-arrow {
+  transform: translateX(2px);
+}
+
+.calculate-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pe-teal-200);
+  border-top-color: var(--pe-surface);
+  border-radius: 50%;
+  animation: calculate-spin 0.8s linear infinite;
+}
+
+@keyframes calculate-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Groups: the essentials' grid, then More details; a hairline between */
+.household-group {
+  padding: 20px 28px;
+}
+
+.household-group + .household-group {
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+/* Sentence case, as the house style: no spaced capitals */
+.household-group-label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+/* Three boxes a row on a wide screen, in the essentials and in each More
+   details group alike, so their columns line up; two below 900px; one
+   below 480px (More details' groups: below 640px). Each label takes one
+   line, so the boxes in a row line up. */
+.household-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 20px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .household-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .household-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.household-field,
+.household-field .child-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* A child's age and, from 16, their education: one box each, side by side */
+.household-child.has-education {
+  grid-column: span 2;
+}
+
+.household-child.has-education .child-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 480px) {
+  .household-child.has-education {
+    grid-column: auto;
+  }
+
+  .household-child.has-education .child-answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Labels: sentence case, small and plain above the box */
+.household-field .field-label {
+  min-height: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--pe-gray-700);
+}
+
+.household-field .label-with-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.household-field .label-with-info .field-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.household-field .label-with-info .info-tip {
+  flex: none;
+}
+
+.household-field .field-hint {
+  max-width: none;
+  margin: 6px 0 0;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: var(--pe-gray-500); /* 4.8:1 on white, as WCAG 1.4.3 needs */
+}
+
+/* A number: one 40px box holding £, the number, its unit and the − and +
+   steppers */
+.household-field .number-field-wrap {
+  align-items: stretch;
+  gap: 6px;
+}
+
+.household-field .number-stepper {
+  gap: 0;
+  height: 40px;
+  overflow: hidden;
+  background: var(--pe-surface);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.household-field .number-stepper:hover {
+  border-color: var(--pe-gray-300);
+}
+
+.household-field .number-stepper:focus-within {
+  border-color: var(--pe-teal-500);
+  box-shadow: 0 0 0 2px var(--pe-teal-100);
+}
+
+.household-field .number-box {
+  order: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+
+.household-field .number-box:focus-within {
+  box-shadow: none;
+}
+
+.household-field .number-prefix {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--pe-gray-500);
+  background: var(--pe-gray-50);
+  border-right: 1px solid var(--card-border);
+}
+
+.household-field .number-box input,
+.household-field .number-box.is-money input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--pe-gray-800);
+  text-align: left;
+}
+
+.household-field .number-suffix {
+  order: 2;
+  flex: none;
+  padding-right: 8px;
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.household-field .stepper-button {
+  flex: none;
+  width: 30px;
+  height: 100%;
+  font-size: 1rem;
+  color: var(--pe-gray-500);
+  background: var(--pe-gray-50);
+  border: none;
+  border-left: 1px solid var(--card-border);
+  border-radius: 0;
+}
+
+.household-field .stepper-button:hover:not(:disabled) {
+  color: var(--pe-teal-700);
+  background: var(--pe-teal-50);
+}
+
+.household-field .stepper-button:focus-visible {
+  outline: 2px solid var(--pe-teal-700);
+  outline-offset: -2px;
+}
+
+.household-field .text-button {
+  align-self: flex-start;
+  font-size: 0.7rem;
+}
+
+/* Selects: a 40px box with a chevron */
+.select-field {
+  min-width: 0;
+}
+
+.select-box {
+  position: relative;
+}
+
+.select-box select {
+  width: 100%;
+  height: 40px;
+  padding: 0 34px 0 12px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--pe-gray-800);
+  background: var(--pe-surface);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.select-box select:hover {
+  border-color: var(--pe-gray-300);
+}
+
+.select-box select:focus {
+  outline: none;
+  border-color: var(--pe-teal-500);
+  box-shadow: 0 0 0 2px var(--pe-teal-100);
+}
+
+.select-chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--pe-gray-500);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* A 40px tap target for the steppers on a touch screen */
+@media (pointer: coarse) {
+  .household-field .stepper-button {
+    width: 40px;
+  }
+}
+
+/* A group row's chevron: turned while open */
+.household-more-chevron {
+  color: var(--pe-gray-400);
+  transition: transform 0.2s ease;
+}
+
+/* Press feedback on the steppers */
+.household-field .stepper-button:active:not(:disabled) {
+  background: var(--pe-teal-100);
+}
+
+@media (max-width: 480px) {
+  .household-form-header,
+  .household-group {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .household-header-actions {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .calculate-button {
+    flex: 1 1 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .household-cards-fold,
+  .household-cards-fold.is-open,
+  .household-strip-fold,
+  .household-strip-fold.is-open,
+  .household-chip {
+    transition: none;
+  }
+
+  .household-strip-fold.is-open .household-chip {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .household-more-chevron,
+  .calculate-button,
+  .calculate-arrow,
+  .household-card,
+  .household-card::before,
+  .household-card-icon,
+  .household-card-chevron {
+    transition: none;
+  }
+
+  .household-card {
+    animation: none;
+  }
+
+  .household-card:hover,
+  .household-card:active {
+    transform: none;
+  }
+
+  .calculate-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Scrolled to on Calculate: clear of the sticky title band and tabs */
+.household-results {
+  scroll-margin-top: calc(var(--sticky-offset, 120px) + 16px);
+}
+
+/* Section and group labels: a small muted icon before the text */
+.household-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The form, scrolled to from "Your household": clear of the sticky bars */
+.household-form {
+  scroll-margin-top: calc(var(--sticky-offset, 120px) + 16px);
+}
+
+/* ---------- The form, consolidated ---------- */
+
+/* Amounts: one box of £, the number and its unit; no steppers */
+.household-field .number-stepper.no-steppers .number-box input {
+  padding-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.household-field .number-suffix {
+  color: var(--pe-gray-500);
+}
+
+/* Ages: − and + small, inside the box's right end */
+.household-field .stepper-button {
+  width: 32px;
+}
+
+/* Segmented choices (Partner, Children, Housing, the band, Universal
+   Credit): one 40px row of joined options, the chosen one teal */
+.household-field .choice-segmented {
+  min-width: 0;
+}
+
+.household-field .choice-field .label-with-info,
+.household-field .choice-field > .field-label {
+  margin: 0 0 6px;
+}
+
+.choice-segmented .choice-tiles {
+  display: flex;
+  gap: 0;
+  height: 40px;
+  overflow: hidden;
+  background: var(--pe-surface);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+}
+
+.choice-segmented .choice-tile {
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 6px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--pe-gray-700);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.choice-segmented .choice-tile + .choice-tile {
+  border-left: 1px solid var(--card-border);
+}
+
+.choice-segmented .choice-tile:hover {
+  background: var(--pe-gray-50);
+}
+
+/* The chosen answer: white on teal 700 is 5.5:1 (on 600 it was 3.7:1) */
+.choice-segmented .choice-tile.is-checked {
+  color: var(--pe-surface);
+  font-weight: 600;
+  background: var(--pe-teal-700);
+  box-shadow: none;
+}
+
+.choice-segmented .choice-tile:has(input:focus-visible) {
+  outline: 2px solid var(--pe-teal-700);
+  outline-offset: -3px;
+}
+
+/* Focus on the chosen answer: a white ring inside its teal fill */
+.choice-segmented .choice-tile.is-checked:has(input:focus-visible) {
+  outline-color: var(--pe-surface);
+}
+
+.choice-segmented .choice-tile-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The numbered groups, read top to bottom: a number in a small circle,
+   the heading with one muted line under it and the policies it is asked
+   for as tiny icons at its right end; the boxes under the heading, in the
+   grid's three columns. On a wide screen a hairline rail joins the
+   numbers, so it is clear where one is in the form. */
+.household-step {
+  position: relative;
+  padding: 20px 28px 22px;
+}
+
+.household-group.household-step + .household-group.household-step {
+  border-top: 0;
+}
+
+.household-step:not([data-last])::before {
+  content: "";
+  position: absolute;
+  top: 46px;
+  bottom: -18px;
+  left: 39px;
+  width: 1px;
+  background: var(--pe-gray-200);
+}
+
+/* The heading is one button that opens and closes the group's boxes: the
+   number, title and line, the policy icons and a chevron at the right */
+.household-step-heading {
+  margin: 0;
+  font: inherit;
+}
+
+.household-step-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.household-step-toggle {
+  width: calc(100% + 16px);
+  margin: -6px -8px;
+  padding: 6px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--pe-radius-md);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.household-step-toggle:hover {
+  background: var(--pe-gray-50);
+}
+
+.household-step-toggle:focus-visible {
+  outline: 2px solid var(--pe-teal-500);
+  outline-offset: 0;
+}
+
+.household-step-text > span {
+  display: block;
+}
+
+/* Closed: what its answers are, once any differs from where it started */
+.household-step-summary {
+  margin-top: 2px;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--pe-gray-700);
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Changed": a quiet tag after a closed group's answers once any differs
+   from where it started */
+.household-step-changed {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--pe-teal-700);
+  background: var(--pe-teal-50);
+  border-radius: var(--pe-radius-sm);
+  vertical-align: baseline;
+}
+
+.household-step-summary-note {
+  color: var(--pe-gray-500);
+}
+
+.household-step-chevron {
+  flex: none;
+  margin-top: 4px;
+}
+
+.household-step-toggle[aria-expanded="true"] .household-step-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .household-step-toggle {
+    transition: none;
+  }
+}
+
+.household-step-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--pe-teal-800);
+  background: var(--pe-teal-50);
+  border: 1px solid var(--pe-teal-200);
+  border-radius: 50%;
+}
+
+.household-step-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.household-step-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.005em;
+  color: var(--pe-gray-800);
+}
+
+.household-step-hint {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--pe-gray-500);
+}
+
+/* The boxes sit under the heading, clear of the rail; the gap above them
+   is inside the expander, so a closed group keeps none */
+.household-grid-step {
+  padding-top: 14px;
+  padding-left: 36px;
+}
+
+/* On a phone, Calculate waits at the screen's foot while the form is in
+   view (the header keeps none) */
+.household-form-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--pe-surface);
+  border-top: 1px solid var(--pe-gray-200);
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
+  box-shadow: var(--pe-shadow-md);
+}
+
+.household-form-footer .calculate-button {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .household-step {
+    padding: 18px 16px 20px;
+  }
+
+  .household-step:not([data-last])::before {
+    display: none;
+  }
+
+  .household-group.household-step + .household-group.household-step {
+    border-top: 1px solid var(--pe-gray-100);
+  }
+
+  .household-grid-step {
+    padding-left: 0;
+  }
+}
+
+/* Reset answers: a text button beside Calculate (Pavel's review, HH12) */
+.reset-answers-button {
+  margin-right: 12px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--pe-gray-600);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.reset-answers-button:hover {
+  color: var(--pe-gray-900);
+}
+
+/* ---------- Phone check (Budget day) ---------- */
+
+/* iOS zooms the page into any box whose text is under 16px when it is
+   focused, and does not zoom back out: the form's boxes are 16px on a
+   phone or any touch screen */
+@media (max-width: 768px), (pointer: coarse) {
+  .household-field .number-box input,
+  .household-field .number-box.is-money input,
+  .household-field .select-box select,
+  .household-field select,
+  .household-field input[type="text"],
+  .household-field input[type="number"],
+  .council-box input {
+    font-size: 16px;
+  }
+}
+
+/* Touch targets of at least 44px (WCAG 2.5.5). Last in the file, so the
+   32px stepper width above does not win over them */
+@media (pointer: coarse) {
+  .household-field .stepper-button {
+    width: 44px;
+  }
+
+  .household-field .number-stepper,
+  .choice-segmented .choice-tiles,
+  .select-box select,
+  .calculate-button {
+    height: 44px;
+  }
+
+  .reset-answers-button,
+  .light-pill-button {
+    min-height: 44px;
+  }
+
+  .council-box input {
+    height: 44px;
+  }
+
+  .council-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* "Edit these answers": the line's height around the words */
+  .household-example-summary .link-button {
+    padding: 11px 0;
+    margin: -11px 0;
+  }
+}
+
+/* A phone: the example chips take two lines rather than cutting a name
+   short ("Part-time …"), as there is no hover to show it in full; the
+   cards' names likewise */
+@media (max-width: 599px) {
+  .household-chip {
+    height: auto;
+    min-height: 44px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    white-space: normal;
+  }
+
+  .household-chip-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.15;
+  }
+
+  .household-card-name {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    min-height: 0;
+  }
+}
+
+/* ---------- One list of collapsible rows (Vahid, Budget day) ----------
+   The numbered steps and More details' rows read as one list: the same
+   row (12px above and below the words, 44px at least), a 24px lead column (the
+   step's number, empty for a More details row), the title at 15px 600 on
+   one line, its line under it in the same muted caption, the chevron at
+   the right, and a hairline between rows. More details is a light label
+   above its two rows, not a header of its own. */
+.household-group.household-step {
+  padding: 6px 28px;
+}
+
+.household-group.household-more {
+  padding: 12px 28px 6px;
+}
+
+.household-group.household-step.is-open {
+  padding-bottom: 20px;
+}
+
+.household-group.household-step + .household-group.household-step {
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+.household-step:not([data-last])::before {
+  display: none;
+}
+
+.household-step-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: calc(100% + 16px);
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: var(--pe-radius-md);
+}
+
+.household-step-hint,
+.household-step-summary {
+  display: block;
+  margin: 0;
+  overflow: visible;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  white-space: normal;
+  color: var(--pe-gray-500);
+  font-variant-numeric: tabular-nums;
+}
+
+/* More details: a light label, then its rows, parted by the same
+   hairline as the steps */
+.household-more-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 4px 0 2px;
+}
+
+.household-more-heading {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--pe-gray-600);
+}
+
+.household-more-tag {
+  padding: 0;
+  font-size: var(--fs-caption);
+  font-weight: 400;
+  color: var(--pe-gray-500);
+  background: none;
+  border: 0;
+}
+
+.household-more-tag::before {
+  content: "· ";
+}
+
+@media (max-width: 640px) {
+  .household-group.household-step {
+    padding: 6px 16px;
+  }
+
+  .household-group.household-more {
+    padding: 12px 16px 6px;
+  }
+
+  .household-group.household-step.is-open {
+    padding-bottom: 18px;
+  }
+}
+
+/* A step's "Other questions": the answers no selected policy reads, under
+   the ones it does, collapsed until opened; lined up with the step's boxes */
+.household-step-optional {
+  margin-top: 14px;
+  padding-left: 36px;
+}
+
+.household-step-optional > .household-grid-step {
+  padding-left: 0;
+}
+
+@media (max-width: 640px) {
+  .household-step-optional {
+    padding-left: 0;
+  }
+}
+
+/* ---------- Scottish additions ---------- */
+
+/* The form as a preview (HouseholdForm.jsx): the calculator is not
+   available for this analysis, so every box, tile and select is disabled,
+   shown quieter, and says so on hover. The steps still open and close. */
+.household-form.is-preview .household-field :disabled,
+.household-form.is-preview .choice-tile:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.household-form.is-preview .household-field {
+  opacity: 0.72;
+}
+
+.household-form.is-preview .choice-tile:hover {
+  border-color: var(--pe-gray-300);
+  background: var(--pe-surface);
+}
+
+.household-form.is-preview .calculate-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* The notice under the form's header bar */
+.household-preview-notice {
+  padding: 20px 28px 4px;
+}
+
+.household-preview-notice .publication-unavailable-reason {
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+/* A chosen example's result: the five figures as tiles in one card */
+.household-result-card {
+  padding: var(--card-padding);
+}
+
+.household-result-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.household-result-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--pe-gray-50);
+  border: 1px solid var(--card-border);
+  border-radius: var(--pe-radius-md);
+}
+
+.household-result-tile-name {
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pe-gray-600);
+}
+
+.household-result-tile dd {
+  margin: 0;
+}
+
+.household-result-tile-value {
+  font-size: var(--fs-section);
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--pe-gray-900);
+}
+
+.household-result-tile.is-gain .household-result-tile-value {
+  color: var(--c-gain-text);
+}
+
+.household-result-tile.is-loss .household-result-tile-value {
+  color: var(--c-loss-text);
+}
+
+/* "Placeholder" or "withheld": a word, never a 0 or a blank */
+.household-result-tile-value.is-word,
+.household-table-word {
+  font-weight: 500;
+  color: var(--pe-gray-500);
+}
+
+.household-result-tile-value.is-word {
+  font-size: var(--fs-body);
+}
+
+.household-result-tile-caption {
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+}
+
+/* The cards under the result card, 20px apart as every card row is */
+.household-results .single-year-result + .report-section {
+  margin-top: 20px;
+}
+
+/* Every example in one table, under the cards and any result */
+.household-layout:not(:empty) + .household-table-section {
+  margin-top: 48px;
+}
+
+.household-table-scroll {
+  overflow-x: auto;
+}
+
+/* The table takes focus, so the keyboard can scroll it */
+.household-table-scroll:focus-visible {
+  outline: 2px solid var(--pe-teal-700);
+  outline-offset: 2px;
+}
+
+/* On a phone, a line saying the table scrolls sideways */
+.household-table-hint {
+  display: none;
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: var(--pe-gray-600);
+}
+
+@media (max-width: 640px) {
+  .household-table-hint {
+    display: block;
+  }
+}
+
+.household-table th[scope="row"] {
+  min-width: 14rem;
+}
+
+/* ---------- Your household's result (the live calculator) ---------- */
+/* The Autumn Budget 2026 dashboard's personal/SingleYear.css and
+   HouseholdCalculator.css: the processing panel, the error box, the
+   answers-changed line and the Try again pill. */
+
+.processing-card {
+  padding: 32px 16px;
+}
+
+.processing-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  animation: single-year-fade-in 0.3s ease-out both;
+}
+
+.processing-panel p {
+  margin: 0;
+}
+
+.processing-title {
+  font-size: var(--fs-body-lg);
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.processing-time {
+  margin-top: 4px !important;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-500);
+}
+
+.processing-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  color: var(--pe-teal-700);
+}
+
+.processing-icon .processing-spinner {
+  position: absolute;
+  inset: 0;
+}
+
+.processing-spinner {
+  border: 3px solid var(--pe-teal-100);
+  border-top-color: var(--pe-teal-500);
+  border-radius: 50%;
+  animation: calculate-spin 0.9s linear infinite;
+}
+
+@keyframes single-year-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.household-results .household-error {
+  margin: 8px 0 16px;
+  padding: 16px;
+  font-size: var(--fs-small);
+  color: var(--pe-gray-700);
+  background: var(--pe-gray-50);
+  border: 1px solid var(--card-border);
+  border-left: 3px solid var(--pe-gray-400);
+  border-radius: var(--pe-radius-md);
+}
+
+.household-error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.household-error .household-error-title {
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: var(--pe-gray-800);
+}
+
+.single-year-error ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+}
+
+.single-year-error .light-pill-button {
+  margin-top: 8px;
+}
+
+.light-pill-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  color: var(--pe-gray-700);
+  background: var(--pe-surface);
+  border: 1px solid var(--pe-gray-300);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.light-pill-button:hover {
+  border-color: var(--pe-teal-500);
+  color: var(--pe-teal-700);
+}
+
+.household-results-stale {
+  margin: 16px 0 0;
+  color: var(--pe-gray-700);
+  font-size: var(--fs-small);
+}
+
+.household-form-problems {
+  margin: 0 0 12px;
+  font-size: var(--fs-small);
+  color: var(--c-loss-text);
+}
+
+/* Placeholder measures (a local preview) and current law only (the
+   pre-release page): one quiet line above the tiles */
+.household-preview-badge,
+.household-pending-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--pe-gray-700);
+  background: var(--pe-gray-50);
+  border: 1px solid var(--card-border);
+  border-radius: var(--pe-radius-md);
+}
+
+.household-preview-badge {
+  border-left: 3px solid var(--c-loss-text);
+}
+
+/* The measure-by-measure and taxes-and-benefits tables */
+.household-by-measure-table td,
+.household-programmes-table td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.household-by-measure-table td.is-gain,
+.household-programmes-table td.is-gain {
+  color: var(--c-gain-text);
+}
+
+.household-by-measure-table td.is-loss,
+.household-programmes-table td.is-loss {
+  color: var(--c-loss-text);
+}
+
+.household-by-measure-table tr.is-interaction th {
+  font-weight: 400;
+  font-style: italic;
+  color: var(--pe-gray-500);
+}
+
+.household-by-measure-table tfoot th,
+.household-by-measure-table tfoot td {
+  font-weight: 600;
+  border-top: 1px solid var(--pe-gray-300);
+}
+
+.household-programme-kind {
+  margin-left: 8px;
+  font-size: var(--fs-micro);
+  font-weight: 400;
+  color: var(--pe-gray-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .processing-panel {
+    animation: none;
+  }
+
+  .processing-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Which council tax bill the household's result started from */
+.household-council-tax-note {
+  margin: 12px 0 0;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--pe-gray-600);
+}

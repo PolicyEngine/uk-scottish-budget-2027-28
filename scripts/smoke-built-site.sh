@@ -6,13 +6,26 @@
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
 #   default http://127.0.0.1:3000/uk/scottish-budget-2027-28
-#   banner prefix: text the banner must start with (MOCK for a drill build)
+#   banner prefix: text the banner must start with (MOCK for a drill build),
+#   or RELEASE for a released build (NEXT_PUBLIC_RELEASE=1): then the page
+#   must be indexable (no noindex meta or header), carry no banner and have
+#   the released title, and results.json's meta must be final
+# Needs node, as the build does: it reads the titles from
+# dashboard/src/lib/release.mjs and results.json's meta as JSON.
 set -euo pipefail
 
 SITE="${1:-http://127.0.0.1:3000/uk/scottish-budget-2027-28}"
 SITE="${SITE%/}"
 BANNER_PREFIX="${2:-}"
-TABS=("" "?tab=household" "?tab=policies" "?tab=methodology")
+TABS=("" "?tab=dashboard" "?tab=household" "?tab=outlook" "?tab=policies" "?tab=methodology")
+
+# The page titles, from the release switch itself
+RELEASE_MJS="$(cd "$(dirname "$0")/.." && pwd)/dashboard/src/lib/release.mjs"
+title_of() {
+  node --input-type=module -e 'const m = await import(process.argv[1]); console.log(m[process.argv[2]].title)' "$RELEASE_MJS" "$1"
+}
+RELEASED_TITLE=$(title_of RELEASED_METADATA)
+PRE_RELEASE_TITLE=$(title_of PRE_RELEASE_METADATA)
 
 failures=0
 body=$(mktemp)
@@ -33,12 +46,37 @@ for tab in "${TABS[@]}"; do
     continue
   fi
   meta=$(grep -o '<meta name="robots"[^>]*>' "$body" || true)
+  title=$(grep -o '<title>[^<]*</title>' "$body" | head -1 | sed -e 's/^<title>//' -e 's/<\/title>$//' -e 's/&amp;/\&/g' || true)
+  if [ "$BANNER_PREFIX" = RELEASE ]; then
+    # "ok" only when this page raised no failure
+    before=$failures
+    if printf '%s' "$meta" | grep -q noindex || grep -qi '^x-robots-tag:.*noindex' "$headers"; then
+      echo "FAIL $url: released build still carries noindex ($meta)"
+      failures=$((failures + 1))
+    fi
+    if grep -q 'data-testid="pre-release-banner"' "$body" || grep -qi 'pre-release template' "$body"; then
+      echo "FAIL $url: released build still shows the pre-release banner or title"
+      failures=$((failures + 1))
+    fi
+    if [ "$title" != "$RELEASED_TITLE" ]; then
+      echo "FAIL $url: the title is not the released one ($title)"
+      failures=$((failures + 1))
+    fi
+    if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
+    continue
+  fi
+  # "ok" only when this page raised no failure
+  before=$failures
   if ! printf '%s' "$meta" | grep -q noindex || ! printf '%s' "$meta" | grep -q nofollow; then
     echo "FAIL $url: robots meta is not noindex, nofollow ($meta)"
     failures=$((failures + 1))
   fi
   if ! grep -qi '^x-robots-tag:.*noindex' "$headers"; then
     echo "FAIL $url: no X-Robots-Tag noindex header"
+    failures=$((failures + 1))
+  fi
+  if [ "$title" != "$PRE_RELEASE_TITLE" ]; then
+    echo "FAIL $url: the title is not the pre-release one ($title)"
     failures=$((failures + 1))
   fi
   if ! grep -q 'data-testid="pre-release-banner"' "$body"; then
@@ -48,12 +86,20 @@ for tab in "${TABS[@]}"; do
     echo "FAIL $url: the banner does not start with $BANNER_PREFIX"
     failures=$((failures + 1))
   fi
-  echo "ok   $url"
+  if [ "$failures" = "$before" ]; then echo "ok   $url"; fi
 done
 
 code=$(fetch "$SITE/data/results.json")
 if [ "$code" != 200 ] || [ ! -s "$body" ]; then
   echo "FAIL $SITE/data/results.json: HTTP $code"
+  failures=$((failures + 1))
+elif [ "$BANNER_PREFIX" = RELEASE ] && ! node -e '
+    let meta;
+    try { meta = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).meta ?? {}; } catch { process.exit(1); }
+    process.exit(meta.status === "published" && meta.placeholder !== true ? 0 : 1);
+  ' "$body"; then
+  # A released site serves the final file only: meta.status published, not a placeholder
+  echo "FAIL $SITE/data/results.json: a released site serves results that are not final (meta)"
   failures=$((failures + 1))
 else
   echo "ok   $SITE/data/results.json"

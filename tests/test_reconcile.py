@@ -91,6 +91,37 @@ def test_big_gaps_need_a_reason_and_cause(tmp_path, template):
     assert unreasoned(rows) == []
 
 
+def test_a_small_measures_gap_is_not_rounded_over_the_threshold(
+    tmp_path, template
+):
+    """Ours at £19.5m against £18m is a gap of £1.5m, 8.3%: under the
+    threshold. Rounded to £1m first it read £2m and 11.1%, and was flagged."""
+    results = placeholder_results()
+    row = next(
+        m for m in results["measures"] if m["id"] == "starter_basic_thresholds"
+    )
+    row["budgetary_impact"][0]["value_bn"] = -0.0195
+    row["budgetary_impact"][1]["value_bn"] = -0.0113
+    official = [
+        {
+            "measure_id": "starter_basic_thresholds",
+            "year": "2027",
+            "official_value_bn": "-0.018",
+        },
+        {
+            "measure_id": "starter_basic_thresholds",
+            "year": "2028",
+            "official_value_bn": "-0.011",
+        },
+    ]
+    rows = reconcile(results, read_official(_write(tmp_path, official)))
+    assert unreasoned(rows) == []
+    assert [(r["gap_bn"], r["gap_pct"]) for r in rows] == [
+        (-0.0015, -8.3),
+        (-0.0003, -2.7),
+    ]
+
+
 def test_a_withheld_figure_is_flagged_not_compared(tmp_path, template):
     results = placeholder_results()
     row = next(

@@ -4,6 +4,20 @@ import pytest
 from template_registry import TEMPLATE
 
 
+@pytest.fixture(autouse=True)
+def example_details_kept_apart(monkeypatch, tmp_path):
+    """No test reads or writes the example households' kept details in
+    ``data_outputs/`` (``household_examples.CACHE_PATH``): each gets an
+    empty folder of its own."""
+    from scottish_budget import household_examples
+
+    monkeypatch.setattr(
+        household_examples,
+        "CACHE_PATH",
+        tmp_path / "household_examples.json",
+    )
+
+
 @pytest.fixture
 def template(monkeypatch, tmp_path):
     """The frozen template registry in place of ``reforms.MEASURES``, in

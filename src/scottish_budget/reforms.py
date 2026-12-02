@@ -745,9 +745,11 @@ def not_computable_reason(m: Measure) -> str | None:
     """Why the engine cannot run ``m``, or None when it can.
 
     The one rule for what is computed: the file's status
-    (``pipeline._status``), the package run (``computable``) and a single
-    run (``pipeline.run_one``) all follow it, so none of them can disagree
-    about a measure."""
+    (``pipeline._status``), the package run (``computable``), a single run
+    (``pipeline.run_one``) and a council run (``pipeline.run_councils``)
+    all follow it, so none of them can disagree about a measure. The
+    household calculator's placeholder mode keeps its own rule
+    (``calculator.py``)."""
     if m.placeholder:
         return "it is still a placeholder"
     if m.route not in ("dashboard-param", "dashboard-structural"):

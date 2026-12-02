@@ -44,7 +44,30 @@
       }
     ],
     "disclosure_floor": 3,
-    "headline_floor": 3
+    "headline_floor": 3,
+    "scatter_bins": {
+      "income_width": 10000,
+      "income_max": 100000,
+      "change_edges": [
+        -2000,
+        -1000,
+        -500,
+        -200,
+        -100,
+        -50,
+        -20,
+        -1,
+        1,
+        20,
+        50,
+        100,
+        200,
+        500,
+        1000,
+        2000
+      ],
+      "households_rounded_to": 100
+    }
   },
   "measures": [
     {
@@ -101,7 +124,8 @@
           "value_bn": -0.17,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "upper_thresholds_frozen",
@@ -124,7 +148,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "new_band_before_higher",
@@ -178,7 +203,8 @@
           "value_bn": 0.19,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "intermediate_rate_plus_1p",
@@ -234,7 +260,8 @@
           "value_bn": 0.24,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "scottish_property_income_rates",
@@ -292,7 +319,8 @@
           "value_bn": 0.3,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "scp_increase",
@@ -346,7 +374,8 @@
           "value_bn": -0.18,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "scp_under_one_premium",
@@ -369,7 +398,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "council_tax_freeze",
@@ -427,7 +457,8 @@
           "value_bn": -0.3,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "carer_supplement_increase",
@@ -486,7 +517,8 @@
           "value_bn": -0.17,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "adp_changes",
@@ -513,7 +545,8 @@
       "first_year": null,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "young_parent_top_up",
@@ -569,7 +602,8 @@
           "value_bn": -0.14,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "benefit_cap_mitigation",
@@ -594,7 +628,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "scp_uprating",
@@ -617,7 +652,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "carer_supplement_uprating",
@@ -640,7 +676,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "lbtt_ads_increase",
@@ -694,7 +731,8 @@
           "value_bn": 0.05,
           "survey_households": "30+"
         }
-      ]
+      ],
+      "what_changes": null
     },
     {
       "id": "air_departure_tax",
@@ -717,7 +755,8 @@
       "first_year": null,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "non_domestic_rates",
@@ -740,7 +779,8 @@
       "first_year": null,
       "placeholder": true,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "uk_savings_rates",
@@ -763,7 +803,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "uk_pension_tax_allowance",
@@ -786,7 +827,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "ruk_property_rates",
@@ -809,7 +851,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     },
     {
       "id": "uk_two_child_limit_removed",
@@ -832,7 +875,8 @@
       "first_year": null,
       "placeholder": false,
       "publish": false,
-      "budgetary_impact": null
+      "budgetary_impact": null,
+      "what_changes": null
     }
   ],
   "decile_impact": [
@@ -17568,7 +17612,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "single_45k",
@@ -17578,7 +17628,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "single_60k",
@@ -17588,7 +17644,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "single_100k",
@@ -17598,7 +17660,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "couple_two_children_uc",
@@ -17608,7 +17676,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "lone_parent_under_one",
@@ -17618,7 +17692,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "pensioner_full_state_pension",
@@ -17628,7 +17708,13 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     },
     {
       "id": "carer_part_time",
@@ -17638,8 +17724,18 @@
       "reform_net_income": null,
       "change": null,
       "rest_of_uk_net_income": null,
-      "scotland_minus_rest_of_uk": null
+      "scotland_minus_rest_of_uk": null,
+      "measures": null,
+      "programmes": null,
+      "by_measure": null,
+      "interaction": null,
+      "council_tax": null,
+      "earnings_curve": null
     }
   ],
-  "income_tax_curve": []
+  "income_tax_curve": [],
+  "age_impact": [],
+  "gini_change": [],
+  "growth_effect": [],
+  "household_scatter": []
 }
