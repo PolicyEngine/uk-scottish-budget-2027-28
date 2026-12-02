@@ -65,6 +65,8 @@ uv sync --locked --extra dev --extra model --extra api
 HOUSEHOLD_WORKERS=4 PORT=8010 uv run --extra model --extra api scottish-budget-api
 ```
 
+and run the page with `NEXT_PUBLIC_HOUSEHOLD_API_URL=http://localhost:8010/api/household-impact`. Without it the form is a disabled preview.
+
 Every page shows a pre-release banner and is marked noindex until a build sets `NEXT_PUBLIC_RELEASE=1` on the day (`dashboard/src/lib/release.mjs`). The page is to be deployed on Vercel (`docs/RUNBOOK.md`, Production setup); the household calculator's service deploys to Cloud Run through the "Deploy the household API" workflow (`.github/workflows/deploy-api.yml`, `cloudbuild.yaml`), from main only, as the UK Autumn Budget 2026 dashboard's does.
 
 ## Layout

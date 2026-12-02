@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import {
+  Banknote,
   Calculator,
   ChartColumn,
   CircleSlash,
@@ -28,6 +29,7 @@ import { METHOD_ANCHORS } from "./anchors";
 import { isModelled, whyNotModelled } from "../policies/policyStatus";
 import { OPEN_VIEW_EVENT, PolicyLink } from "../../utils/methodLink";
 import { calculatorMeasures } from "../../utils/calculatorOnlyMeasures";
+import { householdApiUrl } from "../household/householdApi";
 import "./Methodology.css";
 
 /**
@@ -285,6 +287,9 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
     }
   }
   const calculator = calculatorMeasures(measures);
+  // The household form calls the calculator's service when the build has
+  // its address (householdApi.js), as the Household calculator view decides
+  const liveCalculator = householdApiUrl() !== null;
   const engineLabel = meta.engine_label ?? `build ${meta.dataset}, policyengine-uk ${meta.policyengine_uk}`;
   const forecast = meta.forecast?.vintage ?? "OBR forecast";
   // Decisions made before the statement, in every figure (results.json in_baseline)
@@ -579,7 +584,11 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
         <MethodSection
           id={METHOD_SECTIONS.personal}
           title="Household calculator"
-          summary="Example households in Scotland, computed with every calculator measure in the Budget year. Entering your own household is not available for this analysis yet."
+          summary={
+            liveCalculator
+              ? `Example households in Scotland, computed with every calculator measure in the Budget year, and your own household, computed when you ask${meta.placeholder ? ", under current law until the measures are set on the day" : " with the same measures"}.`
+              : "Example households in Scotland, computed with every calculator measure in the Budget year. Entering your own household is not available for this analysis yet."
+          }
         >
           <Topic
             id={METHOD_ANCHORS.householdCalc}
@@ -602,6 +611,48 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
                 ],
               ]}
+            />
+          </Topic>
+          <Topic
+            id={METHOD_ANCHORS.yourHousehold}
+            title="Your own household"
+            preview={liveCalculator ? "Computed when you ask · The same measures · Council tax · Not included" : "Not available yet"}
+          >
+            <FactList
+              items={
+                liveCalculator
+                  ? [
+                      [
+                        "Computed when you ask",
+                        "PolicyEngine UK computes your answers with the same code as the examples: under current law, with the measures, and on the rest-of-UK income tax schedule. It uses your answers only, no survey data.",
+                        Calculator,
+                      ],
+                      [
+                        "The same measures",
+                        meta.placeholder
+                          ? "None until the measures are set on the day: until then it gives your household's net income under current law."
+                          : "Every measure the examples apply.",
+                        Calculator,
+                      ],
+                      [
+                        "Council tax",
+                        "Your 2026-27 bill as you enter it, or an estimate from your council's Band D (or Scotland's average) and your band, less the 25% single person discount where one adult lives there. A home where everyone is under 18, or 18 or 19 and at school or college, is exempt. The bill grows to the year as each side's council tax grows.",
+                        Banknote,
+                      ],
+                      [
+                        "Not included",
+                        "Where your household sits among households in Scotland, net income across earnings, and the marginal tax rate.",
+                        Info,
+                      ],
+                    ]
+                  : [
+                      [
+                        "Not available",
+                        "Entering your own household is not available for this analysis yet. The example households above are computed for this analysis.",
+                        Info,
+                      ],
+                    ]
+              }
             />
           </Topic>
         </MethodSection>
