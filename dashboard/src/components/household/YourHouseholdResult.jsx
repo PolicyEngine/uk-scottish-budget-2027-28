@@ -4,6 +4,7 @@ import SectionHeading from "../SectionHeading";
 import TitleIcon from "../TitleIcon";
 import { buildChartCsv } from "../../utils/chartCsv";
 import { formatChangeGbp, formatGbp } from "../../utils/format";
+import { exampleCouncilTaxLine } from "./exampleDetail";
 import { isBusy, isStartingUp } from "./householdApi";
 import { HOUSEHOLD_COLUMNS, PLACEHOLDER, figureText, toneOf } from "./householdFigures";
 import councils from "./scottishCouncils.json";
@@ -129,11 +130,17 @@ function measureRows(answer, detail) {
   return { rows: detail.data.by_measure ?? [], interaction: detail.data.interaction ?? 0 };
 }
 
-function MeasureByMeasure({ answer, detail, yearLabel, onRetry }) {
+/**
+ * Each measure's own change to a household's net income, as a table: a
+ * visitor's from the calculator's answer, or an example's from its row of
+ * results.json (`example`, its `{id, label}`; exampleDetail.js
+ * `exampleAnswer` gives the row in the answer's shape).
+ */
+export function MeasureByMeasure({ answer, detail, yearLabel, onRetry, example = null }) {
   const tableRef = useRef(null);
   const split = measureRows(answer, detail);
   const title = "How net income changes, measure by measure";
-  const description = `Each measure's own change to your household's net income in ${yearLabel}, £ a year: that measure in force alone, against current law.`;
+  const description = `Each measure's own change to ${example ? "the" : "your"} household's net income in ${yearLabel}, £ a year: that measure in force alone, against current law.`;
   if (!split) {
     return (
       <ChartCard icon="bars" title={title} description={description} downloadDisabledReason="Nothing to download until it has run" testId="household-by-measure">
@@ -151,10 +158,10 @@ function MeasureByMeasure({ answer, detail, yearLabel, onRetry }) {
   ];
   const download = {
     chartRef: tableRef,
-    name: "your-household-by-measure",
+    name: example ? `${example.id}-by-measure` : "your-household-by-measure",
     csv: () =>
       buildChartCsv({
-        title,
+        title: example ? `${title}: ${example.label}, ${yearLabel}` : title,
         units: "£ a year",
         columns: [
           { key: "label", label: "Measure" },
@@ -219,16 +226,22 @@ export function councilTaxLine(answer, inputs, yearLabel) {
   return `Council tax: estimated at ${bill} for ${council.year_label} from ${from} and band ${inputs?.council_tax_band ?? ""}${discount}, ${grown}. Enter your bill in the form if it differs.`;
 }
 
-function TaxesAndBenefits({ answer, pending, yearLabel, inputs }) {
+/**
+ * Each tax and benefit of a household under current law and with the
+ * measures, as a table: a visitor's from the calculator's answer, or an
+ * example's from its row of results.json (`example`, its `{id, label}`).
+ */
+export function TaxesAndBenefits({ answer, pending, yearLabel, inputs, example = null }) {
   const tableRef = useRef(null);
   const title = `Taxes and benefits, ${yearLabel}`;
+  const councilTax = example ? exampleCouncilTaxLine(answer.council_tax, yearLabel) : councilTaxLine(answer, inputs, yearLabel);
   const word = (value, change = false) => (pending ? PLACEHOLDER : change ? formatChangeGbp(value) : formatGbp(value));
   const download = {
     chartRef: tableRef,
-    name: "your-household-taxes-and-benefits",
+    name: example ? `${example.id}-taxes-and-benefits` : "your-household-taxes-and-benefits",
     csv: () =>
       buildChartCsv({
-        title,
+        title: example ? `${title}: ${example.label}` : title,
         units: "£ a year",
         columns: [
           { key: "label", label: "Tax or benefit" },
@@ -250,7 +263,7 @@ function TaxesAndBenefits({ answer, pending, yearLabel, inputs }) {
     <ChartCard
       icon="list"
       title={title}
-      description="Each tax your household pays and each benefit it receives, £ a year, under current law and with the measures."
+      description={`Each tax ${example ? "the" : "your"} household pays and each benefit it receives, £ a year, under current law and with the measures.`}
       download={download}
       chartRef={tableRef}
       testId="household-programmes"
@@ -281,9 +294,9 @@ function TaxesAndBenefits({ answer, pending, yearLabel, inputs }) {
           </tbody>
         </table>
       </div>
-      {councilTaxLine(answer, inputs, yearLabel) && (
+      {councilTax && (
         <p className="household-council-tax-note" data-basis={answer.council_tax.basis}>
-          {councilTaxLine(answer, inputs, yearLabel)}
+          {councilTax}
         </p>
       )}
     </ChartCard>

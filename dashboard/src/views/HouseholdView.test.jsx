@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import { calculatorMeasures } from "../utils/calculatorOnlyMeasures";
+import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
 import { FORM_GROUPS, NOT_AVAILABLE_NOTICE } from "../components/household/HouseholdForm";
 import { HOUSEHOLD_COLUMNS } from "../components/household/householdFigures";
 import { clearHouseholdImpactCache, setHouseholdRetryPolicy } from "../components/household/useHouseholdImpact";
@@ -114,7 +115,7 @@ describe("Household calculator", () => {
     expect(screen.getByTestId("household-yours").getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("shows a chosen example's result: its five figures, and the rest as not available", () => {
+  it("shows a chosen example's result on the pre-release file: its five figures, and the rest once the measures are run", () => {
     render(<HouseholdView {...props()} />);
     expect(screen.queryByTestId("household-result")).toBeNull();
     const first = screen.getAllByTestId("household-card")[0];
@@ -124,7 +125,14 @@ describe("Household calculator", () => {
     const tiles = result.querySelectorAll(".household-result-tile-value");
     expect(tiles).toHaveLength(5);
     for (const tile of tiles) expect(tile.textContent).toBe("Placeholder");
-    expect(within(result).getAllByTestId("not-available").length).toBeGreaterThanOrEqual(5);
+    // Each measure's part, the taxes and benefits and the two cards across earnings are computed on the day
+    const pending = within(result).getAllByTestId("pending-panel");
+    expect(pending).toHaveLength(4);
+    for (const panel of pending) expect(panel.textContent).toBe(PENDING);
+    // Where the household sits is not part of this analysis
+    const missing = within(result).getAllByTestId("not-available");
+    expect(missing).toHaveLength(1);
+    expect(missing[0].closest(".chart-card").textContent).toContain("Where the household sits");
     // Pressing it again puts the result away
     fireEvent.click(within(first).getByRole("button"));
     expect(screen.queryByTestId("household-result")).toBeNull();
@@ -149,6 +157,173 @@ describe("Household calculator", () => {
     expect(within(table).queryAllByText("Placeholder")).toHaveLength(0);
     expect(within(table).getAllByText("withheld")).toHaveLength(2);
     expect(within(table).getByText("−£180")).toBeTruthy();
+  });
+});
+
+// --- An example's full result, from its row of results.json ----------------
+
+// Synthetic rows, never model output: net income that rises with pay, and
+// measures that add £150 below £50,000 and take £60 from there
+const CURVE = Array.from({ length: 31 }, (_, i) => {
+  const baseline = 9000 + i * 3500;
+  return { gross: i * 5000, baseline, reform: baseline + (i < 10 ? 150 : -60) };
+});
+const FULL = {
+  id: "single_test",
+  label: "Single adult, test",
+  year: 2027,
+  baseline_net_income: 20000,
+  reform_net_income: 20150,
+  change: 150,
+  rest_of_uk_net_income: 20300,
+  scotland_minus_rest_of_uk: -150,
+  measures: [
+    { id: "alpha", name: "Alpha rise", placeholder: false },
+    { id: "beta", name: "Beta payment", placeholder: false },
+  ],
+  programmes: [
+    { id: "income_tax", label: "Income tax", kind: "tax", baseline: 5000, reform: 4900, change: -100 },
+    { id: "council_tax", label: "Council tax", kind: "tax", baseline: 1150, reform: 1150, change: 0 },
+    { id: "child_benefit", label: "Child benefit", kind: "benefit", baseline: 1300, reform: 1350, change: 50 },
+  ],
+  by_measure: [
+    { id: "alpha", name: "Alpha rise", change: 100 },
+    { id: "beta", name: "Beta payment", change: 45 },
+  ],
+  interaction: 5,
+  council_tax: { year_label: "2026-27", bill: 1100, basis: "scotland", single_person_discount: 0.25, exempt: false, band: "C" },
+  earnings_curve: CURVE,
+};
+const OTHER = {
+  ...FULL,
+  id: "couple_test",
+  label: "Couple, test",
+  change: 80,
+  reform_net_income: 20080,
+  measures: [FULL.measures[0]],
+  by_measure: [{ id: "alpha", name: "Alpha rise", change: 80 }],
+  interaction: 0,
+  council_tax: { year_label: "2026-27", bill: 1400, basis: "scotland", single_person_discount: 0, exempt: false, band: "B" },
+};
+const fileOf = (...households) => ({ ...MODEL, households });
+
+/** Open the result of the example at `index`. */
+function openExample(data, index = 0) {
+  render(<HouseholdView {...props(data)} />);
+  fireEvent.click(within(screen.getAllByTestId("household-card")[index]).getByRole("button"));
+  return screen.getByTestId("household-result");
+}
+
+describe("An example household's full result", () => {
+  it("draws each measure's part, the taxes and benefits and the earnings cards from the row, with no call to the service", () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", "http://api.test/api/household-impact");
+    const result = openExample(fileOf(FULL));
+    const split = within(result).getByTestId("household-by-measure");
+    for (const words of ["Alpha rise", "+£100", "Beta payment", "+£45", "Together, beyond their sum", "+£5", "All the measures", "+£150"]) {
+      expect(split.textContent).toContain(words);
+    }
+    // It is the example's, not the visitor's
+    expect(split.textContent).toContain("the household's net income in 2027-28");
+    expect(split.textContent).not.toContain("your household");
+    const programmes = within(result).getByTestId("household-programmes");
+    const rows = [...programmes.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent));
+    expect(rows).toEqual([
+      ["Income taxTax", "£5,000", "£4,900", "−£100"],
+      ["Council taxTax", "£1,150", "£1,150", "£0"],
+      ["Child benefitBenefit", "£1,300", "£1,350", "+£50"],
+    ]);
+    expect(programmes.textContent).toContain("Each tax the household pays");
+    expect(programmes.querySelector(".household-council-tax-note").textContent).toBe(
+      "Council tax: estimated at £1,100 for 2026-27 from Scotland's average Band D and band C, less the 25% single person discount, grown to 2027-28 under current law and with the measures.",
+    );
+    for (const id of ["household-earnings-net", "household-earnings-change"]) {
+      const card = within(result).getByTestId(id);
+      expect(within(card).queryByTestId("not-available")).toBeNull();
+      expect(within(card).queryByTestId("pending-panel")).toBeNull();
+      expect(card.textContent).toContain("2027-28");
+    }
+    expect(within(result).getByTestId("household-earnings-net").textContent).toContain("With the measures");
+    // Only where the household sits is left as not available
+    expect(within(result).queryAllByTestId("pending-panel")).toHaveLength(0);
+    const missing = within(result).getAllByTestId("not-available");
+    expect(missing).toHaveLength(1);
+    expect(missing[0].closest(".chart-card").textContent).toContain("Where the household sits");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("keeps the not-available cards for an example from an older file", () => {
+    const result = openExample(MODEL);
+    expect(within(result).queryByTestId("household-by-measure")).toBeNull();
+    expect(within(result).queryByTestId("household-programmes")).toBeNull();
+    expect(within(result).queryByTestId("household-earnings-net")).toBeNull();
+    const missing = within(result).getAllByTestId("not-available");
+    expect(missing).toHaveLength(5);
+    for (const panel of missing) expect(panel.textContent).toBe(NOT_AVAILABLE);
+    expect(within(result).queryAllByTestId("pending-panel")).toHaveLength(0);
+    // The five figures are still the row's
+    expect(result.querySelector('[data-figure="change"] .household-result-tile-value').textContent).toBe("+£120");
+  });
+
+  it("shows a part held as null as waiting for the run, and never crashes on it", () => {
+    const waiting = { ...FULL, measures: null, programmes: null, by_measure: null, interaction: null, council_tax: null, earnings_curve: null };
+    const result = openExample(fileOf(waiting));
+    expect(within(result).getAllByTestId("pending-panel")).toHaveLength(4);
+    expect(within(result).getAllByTestId("not-available")).toHaveLength(1);
+  });
+
+  it("draws the parts a row holds and leaves the others", () => {
+    const { earnings_curve: _curve, ...withoutCurve } = FULL;
+    const result = openExample(fileOf({ ...withoutCurve, council_tax: null }));
+    expect(within(result).getByTestId("household-by-measure")).toBeTruthy();
+    // No bill to describe: the table, and no council tax line
+    const programmes = within(result).getByTestId("household-programmes");
+    expect(programmes.querySelector(".household-council-tax-note")).toBeNull();
+    expect(within(result).queryByTestId("household-earnings-net")).toBeNull();
+    expect(within(result).getAllByTestId("not-available")).toHaveLength(3);
+  });
+
+  it("leaves a part it cannot read as not available, never as 0 or a blank", () => {
+    const broken = {
+      ...FULL,
+      by_measure: [{ id: "alpha", name: "Alpha rise", change: null }, FULL.by_measure[1]],
+      programmes: [{ ...FULL.programmes[0], reform: null }],
+      earnings_curve: [{ gross: 0, baseline: null, reform: 9000 }, CURVE[1]],
+    };
+    const result = openExample(fileOf(broken));
+    expect(within(result).queryByTestId("household-by-measure")).toBeNull();
+    expect(within(result).queryByTestId("household-programmes")).toBeNull();
+    expect(within(result).queryByTestId("household-earnings-net")).toBeNull();
+    expect(within(result).getAllByTestId("not-available")).toHaveLength(5);
+  });
+
+  it("gives one measure's part as the change, with nothing beyond their sum", () => {
+    const split = within(openExample(fileOf(OTHER))).getByTestId("household-by-measure");
+    expect([...split.querySelectorAll("tbody tr, tfoot tr")].map((row) => row.textContent)).toEqual(["Alpha rise+£80", "All the measures+£80"]);
+    expect(split.textContent).not.toContain("Together, beyond their sum");
+  });
+
+  it("says when no measure applies in the calculator", () => {
+    const none = { ...FULL, reform_net_income: 20000, change: 0, measures: [], by_measure: [], interaction: 0 };
+    const result = openExample(fileOf(none));
+    expect(within(result).queryByTestId("household-by-measure")).toBeNull();
+    expect(result.textContent).toContain("No measure in this analysis applies in the household calculator");
+    // Its taxes and benefits and its curve under current law are still drawn
+    expect(within(result).getByTestId("household-programmes")).toBeTruthy();
+    expect(within(result).getByTestId("household-earnings-net")).toBeTruthy();
+  });
+
+  it("shows the chosen example's own result, and another's when another is chosen", () => {
+    const result = openExample(fileOf(FULL, OTHER));
+    expect(within(result).getByTestId("household-by-measure").textContent).toContain("Beta payment");
+    fireEvent.click(within(screen.getAllByTestId("household-card")[1]).getByRole("button"));
+    const other = screen.getByTestId("household-result");
+    expect(other.textContent).toContain("Couple, test");
+    const split = within(other).getByTestId("household-by-measure");
+    expect(split.textContent).not.toContain("Beta payment");
+    expect(split.textContent).toContain("+£80");
+    expect(other.querySelector(".household-council-tax-note").textContent).toContain("£1,400 for 2026-27 from Scotland's average Band D and band B, grown to");
   });
 });
 

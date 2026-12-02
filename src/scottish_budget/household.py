@@ -8,7 +8,10 @@ web service (``scottish_budget.api``). Both take their five figures from
 household entered in the calculator get the same answer, where the
 calculator's questions can describe the example: every example but the
 part-time carer, whose Carer Support Payment the example fixes while the
-calculator works it out from the hours of care.
+calculator works it out from the hours of care. The rest of an example's
+result (its taxes and benefits, each measure's own part, net income across
+earnings) is ``household_examples.example_detail``, computed once and
+kept.
 
 Each preset is a PolicyEngine UK situation for one year. Its rest-of-UK
 twin is the same household with ``pays_scottish_income_tax`` set to False
@@ -404,6 +407,39 @@ def programme_rows(sim, year: int) -> list[dict]:
     return rows
 
 
+def _simulation(
+    situation: dict,
+    year: int,
+    reforms=(),
+    council_tax_bill=None,
+    households: int = 1,
+):
+    """A simulation of ``situation`` with ``reforms`` on the forecast
+    overlay. ``council_tax_bill`` is the 2026-27 bill of each of its
+    ``households`` (one, or the copies an earnings sweep makes), grown to
+    ``year`` by this side's own growth (``council_tax_growth``)."""
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import with_forecast
+
+    sim = Simulation(
+        situation=situation,
+        scenario=with_forecast(combined_scenario(reforms)),
+    )
+    if council_tax_bill is not None:
+        import numpy as np
+
+        # Nothing has read council tax yet: building the simulation does
+        # not, so the input is set before any figure depends on it
+        grown = council_tax_bill * council_tax_growth(
+            sim.tax_benefit_system.parameters, year
+        )
+        sim.set_input(
+            "council_tax", year, np.full(households, grown, dtype=float)
+        )
+    return sim
+
+
 def calculate(
     situation: dict,
     year: int,
@@ -426,28 +462,12 @@ def calculate(
     (``council_tax_growth``); left out, the household has none, as the
     example households. Check one preset by hand per coded measure at G2.
     """
-    from policyengine_uk import Simulation
-
-    from scottish_budget.forecast import with_forecast
-
     if not isinstance(reforms, (list, tuple)):
         reforms = (reforms,)
     benefits = CLAIMABLE if not claims else _benefits(not_claimed)
     if benefits:
         situation = not_claiming(situation, year, benefits=benefits)
-    sim = Simulation(
-        situation=situation,
-        scenario=with_forecast(combined_scenario(reforms)),
-    )
-    if council_tax_bill is not None:
-        import numpy as np
-
-        # Nothing has read council tax yet: building the simulation does
-        # not, so the input is set before any figure depends on it
-        grown = council_tax_bill * council_tax_growth(
-            sim.tax_benefit_system.parameters, year
-        )
-        sim.set_input("council_tax", year, np.array([grown], dtype=float))
+    sim = _simulation(situation, year, reforms, council_tax_bill)
     out = {
         "household_net_income": float(
             sim.calculate("household_net_income", year).sum()
@@ -572,3 +592,69 @@ def income_tax_curve(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
         }
         for i in range(len(now))
     ]
+
+
+# An example household's net income across earnings: the first adult's
+# employment income from nothing to £150,000 in £5,000 steps (31 points).
+EARNINGS_SWEEP_MAX = 150_000
+EARNINGS_SWEEP_STEP = 5_000
+
+
+def earnings_grid() -> list[int]:
+    """The earnings an earnings sweep computes net income at, £ a year."""
+    return list(range(0, EARNINGS_SWEEP_MAX + 1, EARNINGS_SWEEP_STEP))
+
+
+def first_adult(situation: dict, year: int) -> str:
+    """The person whose earnings a sweep varies: the first listed aged 18
+    or over (the first listed where nobody is)."""
+    people = situation["people"]
+    for name, person in people.items():
+        if person["age"][str(year)] >= RESIDENT_AGE:
+            return name
+    return next(iter(people))
+
+
+def with_earnings(situation: dict, year: int, gross: float) -> dict:
+    """The same household with the first adult's employment income at
+    ``gross`` £ a year."""
+    out = copy.deepcopy(situation)
+    out["people"][first_adult(situation, year)]["employment_income"] = {
+        str(year): gross
+    }
+    return out
+
+
+def net_income_sweep(
+    situation: dict, year: int, reforms=(), council_tax_bill=None
+) -> list[float]:
+    """Household net income at each point of ``earnings_grid()`` of the
+    first adult's employment income, with ``reforms`` on the forecast
+    overlay and everything else as the situation has it (needs the model
+    extra). One simulation of as many copies of the household as there are
+    points, each with the same 2026-27 council tax bill, grown as
+    ``calculate`` grows it: a point agrees with ``calculate`` on
+    ``with_earnings`` at that point."""
+    import numpy as np
+
+    grid = earnings_grid()
+    swept = copy.deepcopy(situation)
+    swept["axes"] = [
+        [
+            {
+                "name": "employment_income",
+                "index": list(situation["people"]).index(
+                    first_adult(situation, year)
+                ),
+                "min": grid[0],
+                "max": grid[-1],
+                "count": len(grid),
+                "period": str(year),
+            }
+        ]
+    ]
+    sim = _simulation(
+        swept, year, reforms, council_tax_bill, households=len(grid)
+    )
+    net = np.asarray(sim.calculate("household_net_income", year), dtype=float)
+    return [float(value) for value in net]
