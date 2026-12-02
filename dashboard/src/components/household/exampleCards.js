@@ -7,7 +7,7 @@
 // part: an older file, or the pre-release one.
 import { shortNameOf } from "../../utils/policyDetails";
 import { formatChangeGbp } from "../../utils/format";
-import { householdPosition } from "./incomePosition";
+import { householdPosition, ordinal } from "./incomePosition";
 
 /** The most measures a card names; a third or more is said in its chips' tip. */
 export const MOST_CHIPS = 2;
@@ -84,13 +84,16 @@ export function moreText(more, yearLabel) {
 /**
  * Where an example sits among people in Scotland, after the measures: the
  * percentile of its net income adjusted for household size, on the same
- * curves and equivalisation as "Where you sit" (incomePosition.js). Null
- * without its net income, its people or the curves, or off their range.
+ * curves and equivalisation as "Where you sit" (incomePosition.js). Off
+ * the published range, the end it is past, in the result's words ("Top
+ * 2%"): AB's examples are all inside it, one of ours need not be. Null
+ * without its net income, its people or the curves.
  *
  * @param {Object} household - One of results.json's households[]
  * @param {{before: Array, after: Array}} curves - The year's two curves (curveOf)
+ * @returns {{ at: number, label: string }|null} The dot's percentile, and its words
  */
-export function examplePercentile(household, { before, after }) {
+export function examplePlace(household, { before, after }) {
   const { baseline_net_income: net, reform_net_income: reform, people } = household;
   if (!isNumber(net) || !isNumber(reform) || before.length < 2 || after.length < 2) return null;
   const position = householdPosition({
@@ -99,6 +102,10 @@ export function examplePercentile(household, { before, after }) {
     before,
     after,
   });
-  const percentile = position?.after.percentile ?? null;
-  return percentile === null ? null : Math.min(99, Math.max(1, Math.round(percentile)));
+  if (!position) return null;
+  const { percentile, below, above, edge } = position.after;
+  if (above) return { at: edge, label: `Top ${100 - edge}%` };
+  if (below) return { at: edge, label: `Bottom ${edge}%` };
+  const at = Math.min(99, Math.max(1, Math.round(percentile)));
+  return { at, label: `${ordinal(at)} percentile` };
 }

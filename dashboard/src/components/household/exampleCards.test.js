@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
-import { NO_EFFECT, NO_MEASURES, cardMeasures, changeSeries, examplePercentile, moreText } from "./exampleCards";
+import { NO_EFFECT, NO_MEASURES, cardMeasures, changeSeries, examplePlace, moreText } from "./exampleCards";
 import { curveOf } from "./incomePosition";
 
 // Synthetic measures and rows only, never model output. Alpha raises
@@ -121,15 +121,24 @@ describe("where an example sits", () => {
 
   it("is its percentile after the measures, with its equivalisation", () => {
     // One adult: £18,100 adjusted to a couple's (÷ 0.67) is £27,015, the 27th
-    expect(examplePercentile(household, curves)).toBe(27);
+    expect(examplePlace(household, curves)).toEqual({ at: 27, label: "27th percentile" });
     // A couple with a child of 4: ÷ 1.2, £15,083, the 15th
-    expect(examplePercentile({ ...household, people: { adults: 2, child_ages: [4] } }, curves)).toBe(15);
+    expect(examplePlace({ ...household, people: { adults: 2, child_ages: [4] } }, curves)).toEqual({ at: 15, label: "15th percentile" });
   });
 
-  it("is left out without its people, its net income or the curves, and off their range", () => {
-    expect(examplePercentile({ ...household, people: undefined }, curves)).toBeNull();
-    expect(examplePercentile({ ...household, reform_net_income: null }, curves)).toBeNull();
-    expect(examplePercentile(household, { before: [], after: [] })).toBeNull();
-    expect(examplePercentile({ ...household, baseline_net_income: 200000, reform_net_income: 200000 }, curves)).toBeNull();
+  it("is the end it is past, off the published range", () => {
+    const at = (net) => examplePlace({ ...household, baseline_net_income: net, reform_net_income: net }, curves);
+    expect(at(200000)).toEqual({ at: 99, label: "Top 1%" });
+    expect(at(100)).toEqual({ at: 1, label: "Bottom 1%" });
+    // The highest percentiles left out: too few survey households
+    const cut = { before: curves.before.slice(2, 97), after: curves.after.slice(2, 97) };
+    expect(examplePlace({ ...household, baseline_net_income: 70000, reform_net_income: 70000 }, cut)).toEqual({ at: 97, label: "Top 3%" });
+    expect(examplePlace({ ...household, baseline_net_income: 1000, reform_net_income: 1000 }, cut)).toEqual({ at: 3, label: "Bottom 3%" });
+  });
+
+  it("is left out without its people, its net income or the curves", () => {
+    expect(examplePlace({ ...household, people: undefined }, curves)).toBeNull();
+    expect(examplePlace({ ...household, reform_net_income: null }, curves)).toBeNull();
+    expect(examplePlace(household, { before: [], after: [] })).toBeNull();
   });
 });

@@ -1,13 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Armchair, ArrowRight, Baby, BriefcaseBusiness, ChevronDown, HandHeart, House, LayoutGrid, UsersRound } from "lucide-react";
+import NoBreakYear from "../NoBreakYear";
 import SectionHeading from "../SectionHeading";
 import Tip from "../Tip";
 import { fiscalYearTick, shortFiscalYearTick } from "../../utils/chartTheme";
 import { formatChangeGbp } from "../../utils/format";
 import { useMeasureCatalogue } from "../../utils/measureCatalogue";
-import { NO_MEASURES, cardMeasures, changeSeries, examplePercentile, moreText } from "./exampleCards";
+import { NO_MEASURES, cardMeasures, changeSeries, examplePlace, moreText } from "./exampleCards";
 import { figureText, isWord, toneOf } from "./householdFigures";
-import { curveOf, ordinal } from "./incomePosition";
+import { curveOf } from "./incomePosition";
 
 /** Each example's icon, by the name its row gives (src/scottish_budget/household.py). */
 export const EXAMPLE_ICONS = {
@@ -159,14 +160,14 @@ export function YearBars({ series, year }) {
 }
 
 /** A small strip with a dot where the example sits, and its percentile. */
-function PositionStrip({ percentile, yearLabel }) {
+function PositionStrip({ place, yearLabel }) {
   return (
     <Tip content={`Income percentile among people in Scotland, ${yearLabel}, with the measures`}>
       <span className="household-card-position">
         <span className="household-card-position-track" aria-hidden="true">
-          <span className="household-card-position-dot" style={{ left: `${percentile}%` }} />
+          <span className="household-card-position-dot" style={{ left: `${place.at}%` }} />
         </span>
-        <span className="household-card-position-label">{`${ordinal(percentile)} percentile`}</span>
+        <span className="household-card-position-label">{place.label}</span>
       </span>
     </Tip>
   );
@@ -189,7 +190,7 @@ function PositionStrip({ percentile, yearLabel }) {
  * The figure is plain text: AB's counts up (CountUpText) as the year or
  * the policies change, and neither changes this view.
  */
-function ExampleCard({ card, index, pressed, percentile, placeholder, yearLabel, onChoose }) {
+function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onChoose }) {
   const { household, Icon, chips, more, accent } = card;
   const series = placeholder ? null : changeSeries(household);
   const word = isWord(household.change, placeholder);
@@ -217,9 +218,7 @@ function ExampleCard({ card, index, pressed, percentile, placeholder, yearLabel,
       </span>
       {/* Where they sit: its own row, empty when not known, so every card
           keeps the same height */}
-      <span className="household-card-position-row">
-        {percentile !== null && <PositionStrip percentile={percentile} yearLabel={yearLabel} />}
-      </span>
+      <span className="household-card-position-row">{place && <PositionStrip place={place} yearLabel={yearLabel} />}</span>
       <span className="household-card-description" id={idOf("description")}>
         {household.description ?? ""}
       </span>
@@ -233,7 +232,11 @@ function ExampleCard({ card, index, pressed, percentile, placeholder, yearLabel,
             >
               <span className="household-card-dot" aria-hidden="true" />
               <span className="household-card-tag-name">{chip.name}</span>
-              {chip.from !== null && <span className="household-card-tag-part">from {fiscalYearTick(chip.from)}</span>}
+              {chip.from !== null && (
+                <span className="household-card-tag-part">
+                  <NoBreakYear text={`from ${fiscalYearTick(chip.from)}`} />
+                </span>
+              )}
               {chip.part !== null && <span className="household-card-tag-part">{formatChangeGbp(chip.part)}</span>}
             </span>
           ))}
@@ -365,7 +368,7 @@ export default function HouseholdCards({
                 card={card}
                 index={index}
                 pressed={value === card.household.id}
-                percentile={placeholder ? null : examplePercentile(card.household, curves)}
+                place={placeholder ? null : examplePlace(card.household, curves)}
                 placeholder={placeholder}
                 yearLabel={yearLabel}
                 onChoose={() => choose(() => onChoose(card.household.id))}

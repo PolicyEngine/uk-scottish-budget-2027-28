@@ -577,13 +577,17 @@
   }
 }
 
+/* The cards' rows are the grid's own (subgrid), so that each lines up
+   across the cards beside it when a name or the chips take another line,
+   as AB's fixed rows do; the gap between rows of cards is the cards' own */
 .household-cards-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  column-gap: 14px;
+  margin-bottom: -14px;
 }
 
-/* A card: the same six rows on every card, each a fixed height, so all are
+/* A card: the same six rows on every card, so all beside each other are
    exactly the same size: icon, name (two lines), result, where they sit
    (one line), who they are (two lines), and the measures that change them
    at the foot */
@@ -595,7 +599,9 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-row: span 6;
   grid-template-rows: auto auto auto auto auto 1fr;
+  grid-template-rows: subgrid;
   grid-template-areas:
     "icon"
     "name"
@@ -605,7 +611,7 @@
     "tag";
   align-items: start;
   min-width: 0;
-  height: 100%;
+  margin-bottom: 14px;
   padding: 20px 20px 18px;
   font-family: inherit;
   text-align: left;
@@ -730,14 +736,11 @@
 }
 
 /* Two lines, always: a one-line name keeps the second line's room. A
-   longer one takes a third (AB's are shorter) rather than be cut */
+   longer one takes a third (AB's are shorter), as the description below
+   may: the rows line up, so nothing is cut */
 .household-card-name {
   grid-area: name;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
+  display: block;
   min-height: calc(2 * var(--card-line));
   font-size: 1.05rem;
   font-weight: 600;
@@ -968,11 +971,7 @@
 
 .household-card-description {
   grid-area: description;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
+  display: block;
   min-height: calc(2 * 1.45em);
   margin-top: 8px;
   font-size: var(--fs-small);
@@ -1027,10 +1026,14 @@
   background: var(--pe-gray-300);
 }
 
+/* "from" over its year, to leave a long name room */
+.household-card-tag.is-later .household-card-tag-part {
+  flex: 0 1 auto;
+}
+
 .household-card-tag-part {
   flex: none;
   padding-left: 7px;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   border-left: 1px solid color-mix(in srgb, var(--chip-accent, var(--card-accent)) 35%, transparent);
 }
@@ -1300,9 +1303,11 @@
   .household-cards-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+    margin-bottom: 0;
   }
 
   .household-card {
+    grid-row: auto;
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: auto auto auto auto 1fr;
     grid-template-areas:
@@ -1312,6 +1317,7 @@
       "icon description"
       "icon tag";
     column-gap: 14px;
+    margin-bottom: 0;
     padding: 16px;
   }
 
@@ -2162,11 +2168,17 @@
    cards' names likewise */
 @media (max-width: 599px) {
   .household-chip {
+    grid-template-columns: auto minmax(0, 1fr) min-content;
     height: auto;
     min-height: 44px;
     padding-top: 4px;
     padding-bottom: 4px;
     white-space: normal;
+  }
+
+  /* "No" over "change", to leave the name room; an amount stays on a line */
+  .household-chip-figure:not(.is-none) {
+    white-space: nowrap;
   }
 
   .household-chip-name {
