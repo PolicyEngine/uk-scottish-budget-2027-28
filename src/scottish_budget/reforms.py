@@ -134,10 +134,14 @@ def _years(*values):
 
     An uprated amount is given for every later year as well, so a
     placeholder never sits below its own baseline (a bounded change returns
-    to the old path afterwards): 2028-29 is the 2027-28 amount uprated by
-    about the October 2026 forecast's CPI (3.42%) and rounded to 5p, and
-    each year after is the year before raised by the forecast's September
-    CPI to the nearest 5p, as the release uprates Scottish benefits.
+    to the old path afterwards). Each later year is the year before raised
+    by the forecast's September CPI and rounded to the nearest 5p, as the
+    release uprates Scottish benefits. On the October 2026 forecast the
+    rises are 3.4% for 2028-29, then 2.0%, 2.2% and 2.0%
+    (``gov.benefit_uprating_cpi``, year on year). Raise the new amount
+    itself each time: £30.00 gives 31.00, 31.60, 32.30 and 32.95. Adding
+    the baseline's own rise in pounds, or its 3.42% (two rounded amounts),
+    puts each later year 5p too high.
     """
     return dict(zip(map(str, POLICY_YEARS), values, strict=True))
 
@@ -290,16 +294,19 @@ MEASURES: tuple[Measure, ...] = (
             ),
             parameter_changes={
                 **threshold_change(
-                    f"{SCP}.amount", _years(30.00, 31.05, 31.65, 32.35, 33.00)
+                    f"{SCP}.amount", _years(30.00, 31.00, 31.60, 32.30, 32.95)
                 ),
                 # A child under one is paid the under-one total in place
                 # of the standard rate, so the rise reaches babies only
-                # here: the new standard rate plus the premium, which is
-                # £40 less the 2027-28 standard rate (half of it over
-                # 2027-28, then uprated by September CPI to 5p).
+                # here. The premium tops a baby up to £40 a week, whatever
+                # the standard rate: in 2027-28 the baby is on the new
+                # standard rate for the part of the year before the premium
+                # starts (30.00 and 40.00, half a year each), and from
+                # 2028-29 its total is the baseline's (or the standard
+                # rate, if that is ever higher).
                 **threshold_change(
                     f"{SCP_CONTRIB}.under_one",
-                    _years(35.00, 41.40, 42.20, 43.15, 44.00),
+                    _years(35.00, 41.35, 42.15, 43.10, 44.00),
                 ),
             },
         ),
@@ -315,12 +322,14 @@ MEASURES: tuple[Measure, ...] = (
             "Weekly amount; rounded to 5p. The engine pays a child under "
             "one the under-one total in place of this amount, so this "
             "measure sets under_one too (listed in tests/test_forecast.py "
-            "DELIBERATE): the new standard rate plus the premium, where the "
-            "premium is £40 less the 2027-28 standard rate, half of it in "
-            "2027-28 (forecast UNDER_ONE_SHARE_OF_2027), then uprated by "
-            "September CPI to 5p. With the statement's rate, recompute "
-            "every year of both; pytest -m engine checks them. The overlay "
-            "stays as it is."
+            "DELIBERATE). The premium tops a baby up to £40 a week, so in "
+            "2027-28 under_one is the new rate plus the share of the year "
+            "(forecast UNDER_ONE_SHARE_OF_2027) of £40 less that rate, and "
+            "from 2028-29 it is the baseline's total (forecast "
+            "UNDER_ONE_WEEKLY), or the standard rate if that is higher. "
+            "With the statement's rate, recompute every year of both: the "
+            "standard rate's later years by the rises in _years' note; "
+            "pytest -m engine checks under_one. The overlay stays as it is."
         ),
         placeholder_sign=-1,
     ),
