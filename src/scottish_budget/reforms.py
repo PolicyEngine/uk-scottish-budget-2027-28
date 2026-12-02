@@ -112,6 +112,10 @@ class Measure:
     """Shown in the household calculator."""
     placeholder: bool = True
     publish: bool = False
+    held: str = ""
+    """Why a measure we can run is left out of the file (public text), empty
+    for every other. It is then recorded in the ledger: never run, costed or
+    in the calculator."""
     internal_note: str = ""
     """For the integrator only: never written to results.json."""
     placeholder_sign: int = 0
@@ -738,12 +742,15 @@ def signed_off(m: Measure) -> bool:
 
 def publishable() -> list[Measure]:
     """Measures cleared for public figures (none in the template): every
-    measure that is not a placeholder or a baseline row and is signed off
-    (``signed_off``)."""
+    measure that is not a placeholder, a baseline row or held, and is
+    signed off (``signed_off``)."""
     return [
         m
         for m in MEASURES
-        if not m.placeholder and not m.in_baseline and signed_off(m)
+        if not m.placeholder
+        and not m.in_baseline
+        and not m.held
+        and signed_off(m)
     ]
 
 
@@ -758,6 +765,8 @@ def not_computable_reason(m: Measure) -> str | None:
     (``calculator.py``)."""
     if m.placeholder:
         return "it is still a placeholder"
+    if m.held:
+        return "it is held out of the file"
     if m.route not in ("dashboard-param", "dashboard-structural"):
         return f"its route is {m.route}"
     if blocking_limits(m.data_limits):

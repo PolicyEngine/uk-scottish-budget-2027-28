@@ -129,6 +129,8 @@ def _status(m: Measure) -> tuple[str, str | None]:
         return "pending", "The model cannot represent this measure yet."
     if m.placeholder:
         return "placeholder", None
+    if m.held:
+        return "ledger", m.held
     if not_computable_reason(m) is not None:
         # Out of placeholder but nothing to run (G1 not finished, or only a
         # baseline change): no partial is expected and no figure is shown,
@@ -144,6 +146,8 @@ def _status(m: Measure) -> tuple[str, str | None]:
 
 def _measure_row(m: Measure) -> dict:
     status, reason = _status(m)
+    # A held measure is a ledger row, whatever route it would run on.
+    route = "ledger" if status == "ledger" else m.route
     figures = None
     if status == "placeholder":
         figures = [
@@ -161,8 +165,8 @@ def _measure_row(m: Measure) -> dict:
         "id": m.id,
         "name": m.reform.name,
         "description": m.reform.description,
-        "route": m.route,
-        "route_label": ROUTE_LABELS[m.route],
+        "route": route,
+        "route_label": ROUTE_LABELS[route],
         "cause": m.cause,
         "topic": m.topic,
         "likelihood": m.likelihood,

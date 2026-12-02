@@ -26,7 +26,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `route`, `route_label` | string | Route slug and its plain label |
 | `cause`, `topic`, `likelihood` | string | Ledger fields |
 | `status` | string | `placeholder`, `provisional`, `published`, `not-computable`, `ledger`, `pending` |
-| `reason` | string or null | Required when `status` is `not-computable` |
+| `reason` | string or null | Required when `status` is `not-computable`; on a `ledger` row, why a measure we can run is left out (the registry's `held`) |
 | `basis_note` | string or null | Public note; null when it would repeat `reason` |
 | `caveats` | list of strings | The data limits that leave the measure computable (`data_limits.py`, `blocks=False`); the Method tab states each one, with the measures it applies to |
 | `first_year` | int or null | First fiscal year, when after 2027-28 |
