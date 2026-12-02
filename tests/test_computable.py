@@ -11,10 +11,38 @@ import json
 
 import numpy as np
 import pytest
+from template_registry import TEMPLATE
 
 from scottish_budget import national, pipeline, reforms
+from scottish_budget.models import Reform
 from scottish_budget.national import summarise
+from scottish_budget.reforms import Measure
 from scottish_budget.years import POLICY_YEARS
+
+# A structural measure with nothing to run yet, as new_band_before_higher is
+# in the template before its modifier is written. Kept here, with the frozen
+# template, so these tests do not depend on what G1 leaves in the registry.
+WAITING = Measure(
+    reform=Reform(
+        id="new_band_before_higher",
+        name="New band before the higher rate",
+        description="A new band between the intermediate and higher rates.",
+    ),
+    route="dashboard-structural",
+    cause="formula",
+    likelihood="low",
+    topic="income_tax",
+    basis_note="",
+    placeholder_sign=1,
+)
+
+
+@pytest.fixture(autouse=True)
+def frozen_registry(template, monkeypatch):
+    """The frozen template registry (``conftest.template``) with the
+    waiting structural measure, in place of the live registry: G1 deletes
+    and fills live measures, and these tests are about the rule."""
+    _registry(monkeypatch, (*TEMPLATE, WAITING))
 
 
 def _registry(monkeypatch, measures):

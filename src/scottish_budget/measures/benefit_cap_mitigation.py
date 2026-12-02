@@ -2,24 +2,37 @@
 Hand-written.
 
 The model has no Discretionary Housing Payment variable (issue #6). Full
-mitigation pays each capped Scottish family its benefit cap reduction, so
-the payment is ``benefit_cap_reduction`` times ``take_up`` for households
-in Scotland. It is paid through ``ebr_council_tax_rebate`` (counted in
+mitigation pays each capped Scottish family that qualifies for a DHP its
+benefit cap reduction, times ``take_up``. A family qualifies if it gets
+Housing Benefit, or Universal Credit that includes an amount for rent
+(Scottish DHP guidance, para 4.1), checked for each benefit unit before
+the household's payment is summed. With ``limit_to_rent`` the payment is
+no more than the household's rent: in benefit cap cases a DHP goes up to
+the amount the cap removed or the total housing costs, whichever is lower
+(para 8.2). It is paid through ``ebr_council_tax_rebate`` (counted in
 household benefits and net income on every release), the host the energy
 payment modifier also uses; each modifier adds to the value before it, so
 both can apply together.
 
-PLACEHOLDER defaults: set the take-up and start year on the day.
+Mitigation is existing policy, so it is baseline, not a measure: the
+forecast overlay runs it in every simulation with its own arguments
+(``scottish_budget.forecast.current_policy_modifiers``: up to the rent,
+full take-up, from 2024-25), and the forecast fingerprint reads this
+module whole.
 """
 
 from scottish_budget.formula_tools import call_formula, replace_formula
 
 
-def benefit_cap_mitigation(sim, take_up=1.0, start_year=2027):
-    """Pay ``take_up`` times the benefit cap reduction to Scottish homes."""
+def benefit_cap_mitigation(
+    sim, take_up=1.0, start_year=2027, limit_to_rent=False
+):
+    """Pay ``take_up`` times the benefit cap reduction of each benefit unit
+    that qualifies for a DHP to Scottish homes, no more than their rent
+    with ``limit_to_rent``."""
     if not 0 <= take_up <= 1:
         raise ValueError("take_up is a share between 0 and 1")
-    from policyengine_uk.model_api import add
+    import numpy as np
 
     native = sim.tax_benefit_system.get_variable("ebr_council_tax_rebate")
     country_enum = sim.tax_benefit_system.get_variable(
@@ -31,7 +44,20 @@ def benefit_cap_mitigation(sim, take_up=1.0, start_year=2027):
         if period.start.year < start_year:
             return current
         in_scotland = household("country", period) == country_enum.SCOTLAND
-        reduction = add(household, period, ["benefit_cap_reduction"])
+        person = household.members
+        benunit = person.benunit
+        qualifies = (benunit("housing_benefit", period) > 0) | (
+            (benunit("universal_credit_pre_benefit_cap", period) > 0)
+            & (benunit("uc_housing_costs_element", period) > 0)
+        )
+        reduction = household.sum(
+            person("is_benunit_head", period)
+            * qualifies
+            * benunit("benefit_cap_reduction", period)
+        )
+        if limit_to_rent:
+            rent = np.maximum(household("rent", period), 0)
+            reduction = np.minimum(reduction, rent)
         return current + in_scotland * reduction * take_up
 
     replace_formula(sim, "ebr_council_tax_rebate", formula)

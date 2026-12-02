@@ -20,14 +20,28 @@ Scottish Fiscal Commission forecasts come out with the Budget on
 SFC rather than the OBR is decided on the day and stated in docs/METHOD.md;
 until then the OBR October 2026 forecast is the overlay.
 
+The overlay also carries current policy the release lacks: decisions made
+before the 3 December statement, which are baseline in every run and never
+a policy in the dashboard's dropdown (María Juaristi, 1 December 2026).
+Their parameter changes (``CURRENT_POLICY``) are merged into
+``forecast_parameter_changes``, as the fuel duty steps are; their
+modifiers (``current_policy_modifiers``) run after data load, in a part of
+their own that ``with_forecast`` adds left of every measure.
+
 ``policyengine_uk`` is imported only when a scenario is built, so the
 stored values can be read and tested without the engine.
 """
 
+import functools
 import json
 from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from importlib.resources import files
+
+from scottish_budget.measure_templates import switch_change, threshold_change
+from scottish_budget.measures.benefit_cap_mitigation import (
+    benefit_cap_mitigation,
+)
 
 FORECAST_FILE = "obr_october_2026.json"
 
@@ -52,6 +66,97 @@ FUEL_DUTY_FIRST_RPI_STEP = ("2027-07-01", 0.6059)
 # calculate_fuel_duty_rates.py writes its own path.
 FUEL_DUTY_RPI_YEARS = range(2028, 2033)
 PENNY_HUNDREDTH = Decimal("0.0001")
+
+# Current policy the release lacks: decisions made before the 3 December
+# statement, so baseline in every run (María Juaristi, 1 December 2026).
+# Each entry names when it was decided and its sources. Its parameter
+# changes are spelled as the measure templates spell them (a bare year:
+# the UK fiscal year from 6 April), so a Thursday measure on the same path
+# replaces the same periods when the scenarios are added; a deliberate one
+# is listed in tests/test_forecast.py with its reason. docs/METHOD.md
+# ("Baseline") lists these items and the ones not modelled.
+SCP_CONTRIB = "gov.contrib.scotland.scottish_child_payment"
+# The last year the dashboard shows: 2031-32, the last policy year and the
+# outlook's last year. Current policy runs to it.
+CURRENT_POLICY_LAST_YEAR = 2031
+# The under-one total a week is the standard rate plus the premium, kept
+# apart here as (standard rate, premium) on this forecast. 2027-28 is a part
+# year on the SFC's timing (María, 1 December): half the £10.80 premium
+# (£40 less the £29.20 standard rate) over the year
+# (``UNDER_ONE_SHARE_OF_2027``). The premium then rises each April by
+# September CPI to the nearest 5p, as the standard rate does (the SFC's
+# method, its Figure A.13); the SFC costs it in every year to 2030-31, and
+# 2031-32 follows by the same method. The engine needs one total, and the
+# overlay is read without the engine, so both parts are stored:
+# tests/test_engine.py checks each against the forecast, so a change to its
+# CPI fails there until both are recomputed.
+#
+# What a statement can move, and where it goes (docs/RUNBOOK.md):
+# - the start date: change ``UNDER_ONE_SHARE_OF_2027`` (1.0 for 1 April
+#   2027); the 2027-28 total and the tests follow it;
+# - the standard rate: NOT here. The engine pays a child under one this
+#   total in place of the standard rate, so a higher standard rate reaches
+#   babies only through this path. The measure that raises the rate sets
+#   ``under_one`` too, for the same years (``scp_increase`` in reforms.py,
+#   listed in tests/test_forecast.py ``DELIBERATE``), so the rise for
+#   babies is scored with the measure, not hidden in the baseline.
+UNDER_ONE_SHARE_OF_2027 = 0.5
+UNDER_ONE_PARTS = {
+    "2027": (29.20, round(10.80 * UNDER_ONE_SHARE_OF_2027, 2)),
+    "2028": (30.20, 11.15),
+    "2029": (30.80, 11.35),
+    "2030": (31.50, 11.60),
+    "2031": (32.15, 11.85),
+}
+UNDER_ONE_WEEKLY = {
+    year: round(standard + premium, 2)
+    for year, (standard, premium) in UNDER_ONE_PARTS.items()
+}
+CURRENT_POLICY = {
+    "scp_under_one_premium": {
+        "decided": "Scottish Budget 2026-27 (13 January 2026)",
+        "sources": (
+            # The premium: £40 a week in total for a child under one.
+            "https://www.gov.scot/publications/scottish-budget-2026-2027/pages/7/",
+            # Its timing: £3.5m in 2027-28 against about £7m a year after
+            # (paras A.64 to A.70), so half a year in 2027-28; its rates to
+            # 2030-31 (Figure A.13).
+            "https://fiscalcommission.scot/wp-content/uploads/2026/02/Scotlands-Economic-and-Fiscal-Forecasts-January-2026-revised-11-02-2026.pdf",
+            # Start date still open: draft regulations sent to SCoSS.
+            "https://www.parliament.scot/-/media/files/committees/session-7/social-justice-housing-and-local-government-committee/correspondence/2026/the-scottish-child-payment-amendment-regulations-2027.pdf",
+        ),
+        # The release has the premium as a contributed reform, off by
+        # default, whose ``under_one`` is the total paid for a child under
+        # one (``UNDER_ONE_WEEKLY``). Its own later values are the SFC's,
+        # on the SFC's inflation, so the overlay sets every year to the
+        # last the dashboard shows.
+        "parameter_changes": {
+            **switch_change(
+                f"{SCP_CONTRIB}.in_effect",
+                {year: True for year in UNDER_ONE_WEEKLY},
+            ),
+            **threshold_change(f"{SCP_CONTRIB}.under_one", UNDER_ONE_WEEKLY),
+        },
+    },
+}
+# Benefit cap mitigation through Discretionary Housing Payments (existing
+# policy; the Scottish Government mitigates the cap as fully as devolved
+# powers allow, with £8m more in the Scottish Budget 2026-27). The release
+# has no DHP variable, so a modifier pays it (María, 1 December: up to the
+# rent, full take-up), to families that qualify for a DHP. From 2024-25,
+# the first year the dashboard shows, when the Scottish Government funded
+# £7.8m of benefit cap mitigation (£6.2m in the first tranche):
+# https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2024-to-31-march-2025/pages/funding-for-2024-25/
+# In 2025-26 councils spent £5.4m of £9.5m:
+# https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2025-to-31-march-2026/pages/funding-for-2025-26/
+CAP_MITIGATION_START = 2024
+# Full take-up (María, 1 December). The engine caps about 1.3 times DWP's
+# count (policyengine-uk#1818), so check the modelled 2025-26 and 2026-27
+# cost against outturn on the first data run of the baseline (RUNBOOK):
+# councils spent £5.4m of £9.5m in 2025-26, and 2026-27 adds £8m. If the
+# model is several times higher, scale this to the outturn (Vahid
+# Ahmadi's review of #40).
+CAP_MITIGATION_TAKE_UP = 1.0
 
 
 @lru_cache(maxsize=None)
@@ -92,20 +197,38 @@ def fuel_duty_rpi_steps() -> tuple:
     return tuple(steps)
 
 
+def current_policy_parameter_changes() -> dict[str, dict]:
+    """``{parameter path: {period: value}}`` of ``CURRENT_POLICY``."""
+    changes: dict[str, dict] = {}
+    for entry in CURRENT_POLICY.values():
+        for path, values in entry["parameter_changes"].items():
+            if path in changes:
+                raise ValueError(f"{path} is set twice in CURRENT_POLICY")
+            changes[path] = dict(values)
+    return changes
+
+
 def forecast_parameter_changes() -> dict[str, dict[str, float]]:
-    """``{parameter path: {period: value}}`` for every forecast series.
+    """``{parameter path: {period: value}}`` for every forecast series,
+    and for the current policy the release lacks.
 
     The stored growth rates, plus current law's fuel duty RPI path on the
     forecast's RPI: policyengine-uk stores that path as values (computed
     from its own RPI forecast), so editing RPI alone would not move it.
     Each step is keyed from the day it takes effect to the next 31 March;
-    before the first (1 July 2027) the engine's own rates stand.
+    before the first (1 July 2027) the engine's own rates stand. Then the
+    parameter changes of ``CURRENT_POLICY``.
     """
     changes = _stored_changes()
     changes[FUEL_DUTY] = {
         f"{day}.{int(day[:4]) + 1}-03-31": rate
         for day, rate in fuel_duty_rpi_steps()
     }
+    current_policy = current_policy_parameter_changes()
+    overlap = set(changes) & set(current_policy)
+    if overlap:
+        raise ValueError(f"CURRENT_POLICY sets forecast paths: {overlap}")
+    changes.update(current_policy)
     return changes
 
 
@@ -121,11 +244,12 @@ def forecast_scenario():
 
 @lru_cache(maxsize=None)
 def forecast_parameters():
-    """The processed parameter tree on the forecast, for code that reads
-    current law's values to write a measure (in place of
-    ``policyengine_uk.system.system``, which holds the engine's own
-    forecast: October 2026 on policyengine-uk 2.179.2, without this
-    file's values where the two differ)."""
+    """The processed parameter tree on the forecast, with the current
+    policy's parameter changes, for code that reads current law's values
+    to write a measure (in place of ``policyengine_uk.system.system``,
+    which holds the engine's own forecast: October 2026 on policyengine-uk
+    2.179.2, without this file's values where the two differ, and without
+    ``CURRENT_POLICY``)."""
     from policyengine_uk import Simulation
 
     situation = {
@@ -138,14 +262,52 @@ def forecast_parameters():
     ).tax_benefit_system.parameters
 
 
+def current_policy_modifiers() -> tuple:
+    """The modifiers for current policy the release lacks, in the order
+    they run: benefit cap mitigation for families that can get a DHP, up
+    to the rent, at ``CAP_MITIGATION_TAKE_UP``, from 2024-25
+    (``CAP_MITIGATION_START``). Read whole by ``forecast_fingerprint``."""
+    return (
+        functools.partial(
+            benefit_cap_mitigation,
+            take_up=CAP_MITIGATION_TAKE_UP,
+            start_year=CAP_MITIGATION_START,
+            limit_to_rent=True,
+        ),
+    )
+
+
+def current_policy_scenario():
+    """The current-policy modifiers as one scenario of default timing:
+    they replace formulas, so they run after data load."""
+    from policyengine_uk.utils.scenario import Scenario
+
+    scenario = None
+    for modifier in current_policy_modifiers():
+        part = Scenario(simulation_modifier=modifier)
+        scenario = part if scenario is None else scenario + part
+    return scenario
+
+
+def baseline_scenario():
+    """Current law on the forecast: the forecast with the current policy's
+    parameter changes, applied before data load, then its modifiers."""
+    base = forecast_scenario()
+    current_policy = current_policy_scenario()
+    return base if current_policy is None else base + current_policy
+
+
 def with_forecast(scenario=None):
     """``scenario`` on the forecast: what every simulation is built with.
 
-    None (current law) becomes the forecast alone. Otherwise the forecast
-    plus the scenario: its parameter changes are merged with the
-    scenario's taking precedence, all applied before data load, and the
-    scenario's modifier runs at its own time (``Scenario.__add__``).
+    None (current law) becomes the baseline: the forecast with the current
+    policy the release lacks (``baseline_scenario``). Otherwise the
+    baseline plus the scenario: its parameter changes are merged with the
+    scenario's taking precedence, all applied before data load, and each
+    part's modifier runs at its own time (``Scenario.__add__``), the
+    current-policy modifiers first, so a measure's modifier on the same
+    variable adds to theirs.
     """
     if scenario is None:
-        return forecast_scenario()
-    return forecast_scenario() + scenario
+        return baseline_scenario()
+    return baseline_scenario() + scenario

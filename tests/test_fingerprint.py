@@ -73,6 +73,37 @@ def test_the_forecast_is_read_by_value(monkeypatch):
     assert forecast_fingerprint() != before
 
 
+def test_the_forecast_fingerprint_reads_the_current_policy_modifiers(
+    monkeypatch,
+):
+    """The baseline's modifiers are read as a measure's are, by their
+    arguments and their module whole: a partial made before a change to
+    benefit cap mitigation is refused, as one made on another forecast is."""
+    from scottish_budget.forecast import current_policy_modifiers
+
+    before = forecast_fingerprint()
+    module = sys.modules["scottish_budget.measures.benefit_cap_mitigation"]
+    source = fingerprint._source
+    monkeypatch.setattr(
+        fingerprint,
+        "_source",
+        lambda obj: (
+            source(obj) + "\n# edited" if obj is module else source(obj)
+        ),
+    )
+    assert forecast_fingerprint() != before
+    monkeypatch.undo()
+    assert forecast_fingerprint() == before
+    first, *rest = current_policy_modifiers()
+    halved = functools.partial(
+        first.func, *first.args, **{**first.keywords, "take_up": 0.5}
+    )
+    monkeypatch.setattr(
+        fingerprint, "current_policy_modifiers", lambda: (halved, *rest)
+    )
+    assert forecast_fingerprint() != before
+
+
 def test_fingerprints_are_the_same_in_another_process():
     """No object ids: combine runs in another process than the measures."""
     from scottish_budget.reforms import MEASURES
@@ -140,12 +171,24 @@ def test_a_helper_called_only_inside_a_nested_function_is_read(monkeypatch):
     """The structural measures call ``formula_tools.call_formula`` only
     inside their nested ``formula``: changing it changes their fingerprint
     (Max's review of #36)."""
-    from scottish_budget.measures import young_parent_top_up as module
-    from scottish_budget.reforms import measure
+    import dataclasses
 
-    # young_parent_top_up is in both this registry and #40's, which drops
-    # the energy payment measure.
-    m = measure("young_parent_top_up")
+    from template_registry import TEMPLATE
+
+    from scottish_budget.measures import benefit_cap_mitigation as module
+    from scottish_budget.models import Reform
+
+    # A measure made here round the baseline's own modifier, which G1 never
+    # deletes: the statement's measures may all go on the day.
+    m = dataclasses.replace(
+        TEMPLATE[0],
+        reform=Reform(
+            id="made_for_this_test",
+            name="Made for this test",
+            description="A structural measure.",
+            simulation_modifier=module.benefit_cap_mitigation,
+        ),
+    )
     before = measure_fingerprint(m)
 
     def call_formula(variable, entity, period, parameters):

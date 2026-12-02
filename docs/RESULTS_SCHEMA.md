@@ -14,7 +14,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `local_area_dataset`, `local_area_dataset_sha256` | string or null | The local-area file the council cells come from (`data_build.LOCAL_AREA`); null when the file has no council cells (the pre-release file names the pinned build, with no SHA-256) |
 | `forecast` | `{vintage, source_url}` | The forecast overlay |
 | `basis` | object | The declared basis (METHOD.md) |
-| `years` | list of `{year, label}` | Policy years, e.g. `{2027, "2027-28"}` |
+| `years` | list of `{year, label}` | The five policy years, 2027-28 to 2031-32, e.g. `{2027, "2027-28"}`. Each measure's cost and every table below has all five, except `households[]` and `income_tax_curve[]`, which are for the Budget year |
 | `disclosure_floor` | int | Survey households (not Microcosm rows) below which a decile, band or council cell is withheld (3, from `dashboard/src/lib/disclosureFloors.json`) |
 | `headline_floor` | int | Survey households below which a Scotland-wide figure is withheld (3, from the same file): each measure's cost, and the winners and losers, poverty and rest-of-UK rows |
 
@@ -31,7 +31,9 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `caveats` | list of strings | The data limits that leave the measure computable (`data_limits.py`, `blocks=False`); the Method tab states each one, with the measures it applies to |
 | `first_year` | int or null | First fiscal year, when after 2027-28 |
 | `placeholder`, `publish` | bool | A placeholder is never published; `published` needs `publish` |
-| `in_baseline`, `calculator` | bool | Trap row; shown with the example households |
+| `in_baseline` | bool | Decided before the statement, so in the baseline of every figure and never a dropdown policy: a `ledger` row, never a placeholder, with no figure and an `origin`. A statement line that restates it is recorded on it, not costed |
+| `origin`, `origin_label` | string or null | Where a baseline row was decided, and its label: `scottish_budget_2026_27` ("Scottish Budget 2026-27"), `uk_autumn_budget_2026` ("UK Autumn Budget 2026"), `uk_budget_2025` ("UK Budget 2025") or `existing_policy` ("Existing policy"). Null for the statement's own measures. `validate_results` refuses a baseline row without a known origin and label, or with a figure, and an origin on any other row |
+| `calculator` | bool | Shown with the example households |
 | `issues` | list of int | Issues in this repository |
 | `budgetary_impact` | list of `{year, label, value_bn, survey_households}` or null | £bn to four decimal places (the nearest £0.1m); negative is a cost. Null, never 0, when not computed. Below the headline floor a figure's `value_bn` and `survey_households` are null and `withheld` gives the reason |
 | `what_changes` | `{display, rows}` or null | What the measure changes, for the policy card: `rows[]` of `{label, unit, primary, points, source}`, each point `{key, label, year, before, after}` with the value under current law (`before`) and with the measure (`after`) in a policy year. `display` says how the page draws the main row (`path`, `before-after` or `switch`). Values come from the registry and from current law on the forecast (`policy_table.what_changes`), never from the survey. Null in a file made without the engine, and for a ledger row, a baseline row, a not-computable line and a measure that changes nothing in the policy years |

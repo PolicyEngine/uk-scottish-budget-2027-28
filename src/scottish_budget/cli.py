@@ -103,7 +103,8 @@ def _generate(args) -> int:
             f"warning: {args.reforms} changes no Scottish household's net "
             "income by more than £1 in any policy year. Check its values "
             "(G1): a measure equal to current law belongs in the ledger as "
-            "a trap row (in_baseline=True).",
+            "a baseline row (in_baseline=True with its origin, route "
+            "'ledger', calculator=False, placeholder=False: docs/RUNBOOK.md).",
             file=sys.stderr,
         )
     return 0

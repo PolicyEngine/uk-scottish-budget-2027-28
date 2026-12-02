@@ -1,6 +1,6 @@
 # The pre-measures outlook
 
-The Outlook tab's Living standards and Poverty sub-tabs show current law in Scotland from 2024-25 to 2030-31, before any measure in the Scottish Budget 2027-28. Current law here is the baseline:
+The Outlook tab's Living standards and Poverty sub-tabs show current law in Scotland from 2024-25 to 2031-32, before any measure in the Scottish Budget 2027-28. Current law here is the baseline:
 - policyengine-uk's current law, on the forecast overlay;
 - the decisions made before the 3 December 2026 statement, which the overlay adds (`src/scottish_budget/forecast/`).
 
@@ -10,7 +10,7 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
 
 | Command | What it does | Engine |
 |---|---|---|
-| `make outlook` | One current-law simulation on the certified bundle, read year by year for Scotland (stage 1), saved to `data_outputs/outlook/projections.json`; then the public file (stage 2) | Heavy: the lock, about 20 minutes |
+| `make outlook` | One current-law simulation on the certified bundle, read year by year for Scotland (stage 1), saved to `data_outputs/outlook/projections.json`; then the public file (stage 2) | Heavy: the lock, about 4 minutes and 19 GB at peak (2 December 2026, on a 32 GB Mac, reading seven years to 2030-31; with 2031-32 it reads eight, so time it again) |
 | `make outlook-file` | The public file from the saved projections only | None, seconds |
 
 - `data_outputs/` is git-ignored. The projections hold exact figures and exact survey-household counts and are never committed.
@@ -44,7 +44,7 @@ The overlay is `forecast/obr_october_2026.json` (`FORECAST_FILE` in `scottish_bu
 1. Check the Commission's December 2026 tables for every series the overlay reads. The skeleton, `forecast/sfc_december_2026.json`, is the OBR file with average earnings and CPI emptied (`TO_FILL` in `scripts/make_sfc_skeleton.py`). If the Commission also publishes another series the overlay uses, such as Scottish earnings growth or one that feeds council tax or rents, add it to `TO_FILL` and run the script again.
 2. Replace the null values with its calendar-year growth rates, and fill `source_url` and `files`.
 3. Switch `FORECAST_FILE` to it. `tests/test_forecast_files.py` refuses a file with an empty value.
-4. Run `make outlook` (about 20 minutes) and every measure again on the same forecast, then commit the new `outlook.json` with the new `results.json`. A released page refuses an outlook whose forecast vintage differs from `results.json`'s.
+4. Run `make outlook` (about 4 minutes) and every measure again on the same forecast, then commit the new `outlook.json` with the new `results.json`. A released page refuses an outlook whose forecast vintage differs from `results.json`'s.
 
 `scripts/make_sfc_skeleton.py` rewrites the skeleton from the OBR file. Run it whenever the OBR file changes before the skeleton is filled; a test fails until the two agree.
 

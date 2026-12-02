@@ -380,6 +380,19 @@ def council_tax_growth(parameters, year: int) -> float:
     return factor
 
 
+# Programmes shown under another name than the engine's. The baseline pays
+# benefit cap mitigation through the engine's Energy Bills Rebate variable
+# (measures/benefit_cap_mitigation.py), which pays nothing of its own after
+# 2022-23, so a capped family's row is named for what it holds. A measure
+# that pays through the same variable (the £100 energy payment) would
+# share the row: name both here if one is added.
+PROGRAMME_LABELS = {
+    "energy_bills_rebate": (
+        "Benefit cap mitigation (Discretionary Housing Payment)"
+    ),
+}
+
+
 def programme_rows(sim, year: int) -> list[dict]:
     """Each tax and benefit the engine counts in household net income
     this year (policyengine-uk's programs.yaml, in its budget order:
@@ -395,7 +408,9 @@ def programme_rows(sim, year: int) -> list[dict]:
     rows = []
     for kind in PROGRAMME_KINDS:
         for name in budget_variables_in_effect(kind, parameters):
-            label = str(variables[name].label or name)
+            label = PROGRAMME_LABELS.get(name) or str(
+                variables[name].label or name
+            )
             rows.append(
                 {
                     "id": name,
@@ -420,8 +435,12 @@ def _simulation(
     ``year`` by this side's own growth (``council_tax_growth``)."""
     from policyengine_uk import Simulation
 
+    from scottish_budget.engine import deepen_recursion_limit
     from scottish_budget.forecast import with_forecast
 
+    # The baseline layer's formulas run deeper than Python's default limit
+    # (engine.deepen_recursion_limit); every household run starts here.
+    deepen_recursion_limit()
     sim = Simulation(
         situation=situation,
         scenario=with_forecast(combined_scenario(reforms)),
@@ -569,7 +588,10 @@ def income_tax_curve(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
     import numpy as np
     from policyengine_uk import Simulation
 
+    from scottish_budget.engine import deepen_recursion_limit
     from scottish_budget.forecast import with_forecast
+
+    deepen_recursion_limit()
 
     def tax(scottish, scenario):
         sim = Simulation(
