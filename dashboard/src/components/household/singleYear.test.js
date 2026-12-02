@@ -151,6 +151,23 @@ describe("programmeGroups", () => {
     // Income tax's is about the High Income Child Benefit Charge
     expect(programmeNotes(programmeGroups(answer().programmes))).toEqual([]);
   });
+
+  it("says why a couple's income tax is below its parts: the Marriage Allowance", () => {
+    const tax = (total) => [
+      {
+        id: "income_tax",
+        group: "tax",
+        label: "Income Tax",
+        before: total,
+        after: total,
+        children: [{ id: "earned_income_tax", label: "On earnings", before: 1044.97, after: 1040.54, children: [] }],
+      },
+    ];
+    const notes = programmeNotes(programmeGroups(tax(792.97)));
+    expect(notes.map((note) => note.id)).toEqual(["income_tax_reductions"]);
+    expect(notes[0].note).toMatch(/Marriage Allowance/);
+    expect(programmeNotes(programmeGroups(tax(1044.97)))).toEqual([]);
+  });
 });
 
 describe("the programme table's whole pounds", () => {

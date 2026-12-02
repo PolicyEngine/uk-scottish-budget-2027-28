@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sigma,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import SectionHeading from "../SectionHeading";
 import { REPO } from "../ReplicationLine";
@@ -589,7 +590,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.householdCalc}
             title="How a household's result is worked out"
-            preview="Examples · Every measure applied · Each policy · Where you sit · Across earnings · Rest of UK · Take-up"
+            preview="Examples · Every measure applied · Each policy · Where you sit · Across earnings · Rest of UK · Take-up · Couples"
           >
             <FactList
               items={[
@@ -632,6 +633,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "Take-up",
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
                 ],
+                ["Couples", "Every couple is treated as married, as the calculator does not ask, so the Marriage Allowance can apply.", Users],
               ]}
             />
           </Topic>

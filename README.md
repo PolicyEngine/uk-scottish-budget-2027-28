@@ -75,7 +75,7 @@ Every page shows a pre-release banner and is marked noindex until a build sets `
 |---|---|
 | `src/scottish_budget/reforms.py` | Measure registry: every candidate measure, its route and limits (all placeholders) |
 | `src/scottish_budget/data_limits.py`, `model_limits.py` | What the data and the model cannot show yet |
-| `src/scottish_budget/household.py` | Example households and their rest-of-UK twins; the five figures of any household |
+| `src/scottish_budget/household.py`, `household_examples.py`, `sweep.py` | Any household's result, its rest-of-UK twin and its sweep across earnings; the example households; the income tax curves |
 | `src/scottish_budget/calculator.py`, `api.py`, `deploy_smoke.py` | The household calculator's service: the registry's measures for one household's answers, its web routes, and the deploy's smoke test |
 | `Dockerfile`, `cloudbuild.yaml`, `cloudbuild-rollback.yaml` | The service's image, its deploy to Cloud Run and its rollback |
 | `src/scottish_budget/engine.py`, `forecast/` | The engine entry point, provenance and the forecast overlay |

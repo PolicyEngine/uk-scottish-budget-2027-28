@@ -194,13 +194,28 @@ const NOTE_PART = {
   universal_credit: (id) => id.startsWith("uc_"),
 };
 
+// Income tax's parts are before the reductions its total has: a couple's
+// "On earnings" is above their income tax by the Marriage Allowance
+const REDUCTIONS_NOTE =
+  "Its parts are before tax reductions such as the Marriage Allowance, so they can add up to more than it. Every couple is treated as married.";
+const partsAboveTotal = (row) =>
+  row.id === "income_tax" &&
+  ["before", "after"].some(
+    (side) => Math.abs(row.children.reduce((sum, child) => sum + child[side], 0)) - Math.abs(row[side]) >= 1,
+  );
+
 /** The notes of the rows the table shows, once each: [{id, label, note}]. */
 export function programmeNotes(groups) {
-  return groups
-    .flatMap((group) => group.rows)
-    .filter((row) => row.note)
-    .filter((row) => !NOTE_PART[row.id] || row.children.some((child) => NOTE_PART[row.id](child.id)))
-    .map((row) => ({ id: row.id, label: row.label, note: row.note }));
+  const rows = groups.flatMap((group) => group.rows);
+  return [
+    ...rows
+      .filter((row) => row.note)
+      .filter((row) => !NOTE_PART[row.id] || row.children.some((child) => NOTE_PART[row.id](child.id)))
+      .map((row) => ({ id: row.id, label: row.label, note: row.note })),
+    ...rows
+      .filter(partsAboveTotal)
+      .map((row) => ({ id: `${row.id}_reductions`, label: row.label, note: REDUCTIONS_NOTE })),
+  ];
 }
 
 /** The interaction row shows only from this size (£), so bars add up. */
