@@ -81,8 +81,14 @@ COUNCILS = ROOT / "dashboard/src/lib/scottishCouncils.json"
 FORECAST = "OBR EFO October 2026"
 SOURCE = "PolicyEngine UK microsimulation, Scottish Budget 2027-28 dashboard"
 MINUS = "−"
-# The poverty rows the post reads; the results may have other groups too.
-CHILDREN = "children"
+# The groups whose poverty the post reports, as a chart and as a sentence
+# name them. The results may have others too, and some versions have
+# children only.
+GROUPS = {
+    "all": ("All people", "people"),
+    "children": ("Children", "children"),
+}
+GROUP_COLOURS = {"all": "primary", "children": "quinary"}
 BASES = {"ahc": "After housing costs", "bhc": "Before housing costs"}
 COLOURS = ("primary", "tertiary", "quinary")
 NUMBERS = "no one two three four five six seven eight nine ten".split()
@@ -315,20 +321,21 @@ class Post:
             return bool(self.unmodelled)
         if part == "costings":
             return bool(self.results.get("official_costings"))
+        if part == "poverty":
+            return bool(self.groups)
+        if part in ("poverty_all", "poverty_children"):
+            return part.removeprefix("poverty_") in self.groups
         tables = {
             "gini": "gini_change",
             "bands": "council_tax_bands",
             "curve": "income_tax_curve",
             "households": "households",
             "ruk": "scotland_vs_rest_of_uk",
-            "poverty": "poverty",
             "winners": "winners_losers",
         }
         rows = self.results.get(tables[part]) or []
-        if part in ("gini", "poverty"):
+        if part == "gini":
             rows = [r for r in rows if r.get("measure_id") == PACKAGE]
-        if part == "poverty":
-            rows = [r for r in rows if r.get("group") == CHILDREN]
         return bool(rows)
 
     @property
@@ -476,12 +483,21 @@ class Post:
             else WITHHELD
         )
 
-    def poverty(self, measure_id, basis, year, field):
+    @property
+    def groups(self) -> list:
+        """The groups whose poverty the results have, all people first."""
+        if self.placeholder:
+            return list(GROUPS)
+        rows = self.results.get("poverty", [])
+        have = {r.get("group") for r in rows if r["measure_id"] == PACKAGE}
+        return [g for g in GROUPS if g in have]
+
+    def poverty(self, measure_id, group, basis, year, field):
         return self._table(
             "poverty",
             field,
             measure_id=measure_id,
-            group=CHILDREN,
+            group=group,
             basis=basis,
             year=int(year),
         )
@@ -680,6 +696,14 @@ def by_measure(post, with_package) -> list:
     ]
 
 
+def group_series(groups) -> list:
+    """A series for each group whose poverty is reported."""
+    return [
+        {"key": g, "name": GROUPS[g][0], "color": GROUP_COLOURS[g]}
+        for g in groups
+    ]
+
+
 def choose(series, label="Measure") -> dict:
     """The chart's drop-down, where there is a choice to make."""
     if len(series) < 2:
@@ -736,18 +760,19 @@ def blocks(post) -> dict:
                 "households whose net income falls by more than £1.",
                 "The shares of people in households that gain and lose are",
             )
-        if post.has("poverty"):
+        for g in post.groups:
             rates = [
-                post.poverty(PACKAGE, "ahc", first, k)
+                post.poverty(PACKAGE, g, "ahc", first, k)
                 for k in ("baseline_rate", "reform_rate")
             ]
             before, after = (cell(v, "pct") for v in rates)
+            people = GROUPS[g][1]
             add(
                 rates,
-                "The share of children in relative poverty after housing "
+                f"The share of {people} in relative poverty after housing "
                 f"costs goes from {before} under current law to {after} "
                 f"with the measures in {lab}.",
-                "The rates of relative child poverty are",
+                f"The shares of {people} in relative poverty are",
             )
         if post.has("ruk"):
             shares = [
@@ -871,9 +896,9 @@ def blocks(post) -> dict:
         return table(["Year", "Gain", "Lose", "Little change"], rows)
 
     def figure_poverty():
-        def change(basis, lab):
+        def change(group, lab):
             before, after = (
-                post.poverty(PACKAGE, basis, by_label[lab], k)
+                post.poverty(PACKAGE, group, "ahc", by_label[lab], k)
                 for k in ("baseline_rate", "reform_rate")
             )
             if not is_figure(before):
@@ -883,15 +908,11 @@ def blocks(post) -> dict:
         return chart(
             post,
             "poverty",
-            "Change in relative child poverty in Scotland, all measures "
-            "together",
-            "Percentage points",
+            "Change in relative poverty in Scotland, all measures together",
+            "Percentage points, after housing costs",
             "year",
             labels,
-            [
-                {"key": "ahc", "name": BASES["ahc"], "color": "primary"},
-                {"key": "bhc", "name": BASES["bhc"], "color": "quinary"},
-            ],
+            group_series(post.groups),
             change,
             yLabel="Change in rate (percentage points)",
             format={"decimals": 1, "signed": True},
@@ -899,11 +920,11 @@ def blocks(post) -> dict:
             reads="poverty, package rows",
         )
 
-    def table_poverty():
+    def table_poverty(group):
         fields = {
             "baseline_rate": ("current law", "pct"),
             "reform_rate": ("with the measures", "pct"),
-            "change_count": ("change in children", "count"),
+            "change_count": (f"change in {GROUPS[group][1]}", "count"),
         }
         head = [
             f"{BASES[b]}, {text}" for b in BASES for text, _ in fields.values()
@@ -912,7 +933,7 @@ def blocks(post) -> dict:
             [
                 lab,
                 *(
-                    cell(post.poverty(PACKAGE, b, y, f), style)
+                    cell(post.poverty(PACKAGE, group, b, y, f), style)
                     for b in BASES
                     for f, (_, style) in fields.items()
                 ),
@@ -920,6 +941,12 @@ def blocks(post) -> dict:
             for y, lab in zip(years, labels)
         ]
         return table(["Year", *head], rows)
+
+    def table_poverty_all():
+        return table_poverty("all")
+
+    def table_poverty_children():
+        return table_poverty("children")
 
     def figure_bands():
         series = [
@@ -1069,34 +1096,45 @@ def blocks(post) -> dict:
                 f"In {lab} it changes average net income by {ends[0]} a year "
                 f"in the lowest income decile and by {ends[1]} in the "
                 "highest.",
-                poverty_sentence(m, y),
+                poverty_sentences(m, y),
                 f"{{{{prose?:note.{m}|a caveat for {m}, from its caveats "
                 "and basis_note, or delete}}",
             ]
             out.append(" ".join(t for t in text if t))
         return "\n\n".join(out)
 
-    def poverty_sentence(m, y):
-        if not post.placeholder and not post._row(
-            "poverty", measure_id=m, group=CHILDREN, basis="ahc", year=y
-        ):
-            return ""
-        before, after = (
-            post.poverty(m, "ahc", y, k)
-            for k in ("baseline_rate", "reform_rate")
-        )
-        if before is WITHHELD:
-            return "Its effect on relative child poverty is withheld."
-        shown = [cell(v, "pct") for v in (before, after)]
-        if is_figure(before) and shown[0] == shown[1]:
-            return (
-                "Run on its own, it leaves relative child poverty after "
-                f"housing costs at {shown[0]}, to one decimal place."
+    def poverty_sentences(m, y):
+        """What the measure alone does to each group's poverty."""
+        out = []
+        for g in GROUPS:
+            people = GROUPS[g][1]
+            if not post.placeholder and not post._row(
+                "poverty", measure_id=m, group=g, basis="ahc", year=y
+            ):
+                continue
+            before, after = (
+                post.poverty(m, g, "ahc", y, k)
+                for k in ("baseline_rate", "reform_rate")
             )
-        return (
-            "Run on its own, it takes relative child poverty after housing "
-            f"costs from {shown[0]} to {shown[1]}."
-        )
+            shown = [cell(v, "pct") for v in (before, after)]
+            if before is WITHHELD:
+                out.append(
+                    f"Its effect on the share of {people} in relative "
+                    "poverty is withheld."
+                )
+            elif is_figure(before) and shown[0] == shown[1]:
+                out.append(
+                    f"Run on its own, it leaves the share of {people} in "
+                    f"relative poverty after housing costs at {shown[0]}, "
+                    "to one decimal place."
+                )
+            else:
+                out.append(
+                    f"Run on its own, it takes the share of {people} in "
+                    "relative poverty after housing costs from "
+                    f"{shown[0]} to {shown[1]}."
+                )
+        return " ".join(out)
 
     def table_official():
         rows = []
@@ -1129,50 +1167,60 @@ def blocks(post) -> dict:
         return chart(
             post,
             "outlook",
-            "Relative child poverty in Scotland under current law",
-            f"Share of children, {post.label(span[0])} to "
-            f"{post.label(span[-1])}, before any measure in the Budget",
+            "Relative poverty in Scotland under current law",
+            f"Share of each group after housing costs, {post.label(span[0])} "
+            f"to {post.label(span[-1])}, before any measure in the Budget",
             "year",
             [post.label(y) for y in span],
-            [
-                {"key": "ahc", "name": BASES["ahc"], "color": "primary"},
-                {"key": "bhc", "name": BASES["bhc"], "color": "quinary"},
-            ],
-            lambda b, lab: _times(
+            group_series(GROUPS),
+            lambda g, lab: _times(
                 post.projected(
-                    "poverty",
-                    int(lab[:4]),
-                    measure=f"relative_{b}",
-                    group=CHILDREN,
+                    "poverty", int(lab[:4]), measure="relative_ahc", group=g
                 ),
                 100,
             ),
-            yLabel="Share of children (%)",
+            yLabel="Share of the group (%)",
             format={"decimals": 1, "suffix": "%"},
             valueLabels=False,
             source=SOURCE + ", current-law outlook",
-            reads="outlook.json poverty, children",
+            reads="outlook.json poverty",
         )
 
-    def table_outlook():
-        rows = []
-        for y in outlook_years(post):
-            row = [post.label(y)]
-            for b in ("bhc", "ahc"):
-                row.append(
+    def table_outlook_income():
+        rows = [
+            [
+                post.label(y),
+                *(
                     cell(post.projected("median_income", y, basis=b), "gbp")
-                )
-            for b in ("bhc", "ahc"):
-                rate = post.projected(
-                    "poverty", y, measure=f"relative_{b}", group="children"
-                )
-                row.append(cell(rate, "pct"))
-            rows.append(row)
+                    for b in BASES
+                ),
+            ]
+            for y in outlook_years(post)
+        ]
+        head = [f"{BASES[b]} (£ a year)" for b in BASES]
+        return table(["Year", *head], rows)
+
+    def table_outlook_poverty():
+        rows = [
+            [
+                post.label(y),
+                *(
+                    cell(
+                        post.projected(
+                            "poverty", y, measure=f"relative_{b}", group=g
+                        ),
+                        "pct",
+                    )
+                    for g in GROUPS
+                    for b in BASES
+                ),
+            ]
+            for y in outlook_years(post)
+        ]
         head = [
-            "Median income before housing costs (£ a year)",
-            "Median income after housing costs (£ a year)",
-            "Children in relative poverty before housing costs",
-            "Children in relative poverty after housing costs",
+            f"{GROUPS[g][0]}, {BASES[b].lower()}"
+            for g in GROUPS
+            for b in BASES
         ]
         return table(["Year", *head], rows)
 
@@ -1211,7 +1259,8 @@ def blocks(post) -> dict:
             table_deciles,
             table_winners,
             figure_poverty,
-            table_poverty,
+            table_poverty_all,
+            table_poverty_children,
             figure_bands,
             figure_councils,
             table_ruk,
@@ -1221,7 +1270,8 @@ def blocks(post) -> dict:
             table_official,
             bullets_gaps,
             figure_outlook,
-            table_outlook,
+            table_outlook_income,
+            table_outlook_poverty,
             table_unmodelled,
         )
     }
@@ -1422,8 +1472,9 @@ def inline(post, name, args):
         "price_base": lambda: post.price_base,
         "decile": lambda m, y, d: prose(post.decile(m, y, d), "sgbp"),
         "winners": lambda y, k: cell(post.winners(y, k), "pct"),
-        "poverty": lambda m, b, y, k: cell(
-            post.poverty(m, b, y, k), "count" if k == "change_count" else "pct"
+        "poverty": lambda m, g, b, y, k: cell(
+            post.poverty(m, g, b, y, k),
+            "count" if k == "change_count" else "pct",
         ),
         "gini": lambda b, y: prose(post.gini(b, y), "gini"),
         "band": lambda y, b: prose(post.band(y, b), "sgbp"),

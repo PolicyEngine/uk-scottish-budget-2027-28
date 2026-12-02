@@ -91,15 +91,27 @@ A household gains or loses when its net income changes by more than £1 a year.
 
 <!-- end -->
 <!-- if:poverty -->
-### Relative child poverty
+### Relative poverty
+
+{{prose?:poverty|one to three sentences on poverty, for all people and for children}}
 
 {{block:figure_poverty}}
 
-**Table {{tab#poverty}}: Children in relative poverty in Scotland, all measures together**
+<!-- end -->
+<!-- if:poverty_all -->
+**Table {{tab#poverty_all}}: People in relative poverty in Scotland, all measures together**
 
-{{block:table_poverty}}
+{{block:table_poverty_all}}
 
-A child is in relative poverty when their household's income is below 60% of the UK median in the same year. The change in children is to the nearest 100. Figures may not subtract exactly because of rounding. Scotland's statutory targets also use absolute poverty, low income with material deprivation and persistent poverty, which this briefing does not estimate.
+<!-- end -->
+<!-- if:poverty_children -->
+**Table {{tab#poverty_children}}: Children in relative poverty in Scotland, all measures together**
+
+{{block:table_poverty_children}}
+
+<!-- end -->
+<!-- if:poverty -->
+A person is in relative poverty when their household's income is below 60% of the UK median in the same year. Changes in the number of people are to the nearest 100. Figures may not subtract exactly because of rounding. Scotland's statutory child poverty targets also use absolute poverty, low income with material deprivation and persistent poverty, which this briefing does not estimate.
 
 <!-- end -->
 <!-- if:gini -->
@@ -181,9 +193,13 @@ Our baseline projects incomes in Scotland under current law, on the OBR's Octobe
 
 {{block:figure_outlook}}
 
-**Table {{tab#outlook}}: Incomes and relative child poverty in Scotland under current law**
+**Table {{tab#outlook_income}}: Median income in Scotland under current law**
 
-{{block:table_outlook}}
+{{block:table_outlook_income}}
+
+**Table {{tab#outlook_poverty}}: Relative poverty in Scotland under current law**
+
+{{block:table_outlook_poverty}}
 
 Median income is equivalised household net income, in {{price_base}} prices. {{prose?:outlook|one or two sentences on the path, or delete}}
 

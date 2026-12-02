@@ -31,6 +31,14 @@ BASELINE = "b" * 64
 RECEIPT = {"results_sha256": "f" * 64, "forecast_fingerprint": BASELINE}
 
 
+RATES = {
+    "all": (0.16, 0.155),
+    "children": (0.2, 0.19),
+    "working_age": (0.5, 0.6),
+    "pensioners": (0.5, 0.6),
+}
+
+
 def measure(measure_id, value=-0.05, **rest):
     return {
         "id": measure_id,
@@ -111,8 +119,8 @@ def results(ids=("a", "b")):
                 "year": y,
                 "group": g,
                 "basis": b,
-                "baseline_rate": 0.2 if g == "children" else 0.5,
-                "reform_rate": 0.19 if g == "children" else 0.6,
+                "baseline_rate": RATES[g][0],
+                "reform_rate": RATES[g][1],
                 "change_count": -1234 if i == "package" else None,
             }
             for i in both
@@ -213,10 +221,11 @@ def outlook():
             {
                 "year": y,
                 "measure": f"relative_{b}",
-                "group": "children",
-                "value": 0.2,
+                "group": g,
+                "value": 0.22 if g == "children" else 0.18,
             }
             for y in years
+            for g in ("all", "children", "working_age", "pensioners")
             for b in ("bhc", "ahc")
         ],
     }
@@ -347,7 +356,7 @@ def test_withheld_package_rows():
     hide(res, "council_tax_bands", year=2027, band="H")
     text = article(res)
     assert "| 2028-29 | withheld | withheld | withheld |" in text
-    poverty = chart(text, "relative child poverty")["data"]
+    poverty = chart(text, "Change in relative poverty")["data"]
     assert poverty[1] == {"year": "2028-29 (withheld)"}
     assert chart(text, "council tax band")["data"][7]["band"] == (
         "H (part withheld)"
@@ -565,19 +574,76 @@ def test_a_baseline_row_without_an_origin_still_renders():
     assert "- **Baseline.** Current law.\n" in text
 
 
-def test_child_poverty_reads_the_childrens_rows_only():
-    """The results may hold poverty for other groups beside them."""
-    text = article(results(("a",)))
-    assert "goes from 20.0% under current law to 19.0%" in text
-    assert "after housing costs from 20.0% to 19.0%" in text
-    assert "60.0%" not in text
-    alone = results(("a",))
-    alone["poverty"] = [
-        r for r in alone["poverty"] if r["group"] == "children"
-    ]
-    assert article(alone) == text
-    alone["poverty"] = []
-    assert "Relative child poverty" not in article(alone)
+def table_under(text, caption):
+    """The body rows of the table with that caption."""
+    part = text[text.index(caption) :].split("\n\n")[1]
+    return part.splitlines()[2:]
+
+
+def test_poverty_is_reported_for_all_people_and_for_children():
+    text = article(results(("a",)), outlook=outlook())
+    top = text[: text.index("These figures cover")]
+    for people, before, after in (
+        ("people", "16.0%", "15.5%"),
+        ("children", "20.0%", "19.0%"),
+    ):
+        assert (
+            f"The share of {people} in relative poverty after housing costs "
+            f"goes from {before} under current law to {after} with the "
+            "measures in 2027-28."
+        ) in top
+        assert (
+            f"it takes the share of {people} in relative poverty after "
+            f"housing costs from {before} to {after}."
+        ) in text
+    bars = chart(text, "Change in relative poverty")
+    assert [s["name"] for s in bars["series"]] == ["All people", "Children"]
+    assert bars["data"][0] == {
+        "year": "2027-28",
+        "all": -0.5,
+        "children": -1.0,
+    }
+    everyone = table_under(text, ": People in relative poverty")
+    assert everyone[0].startswith("| 2027-28 | 16.0% | 15.5% | −1,200 |")
+    children = table_under(text, ": Children in relative poverty")
+    assert children[0].startswith("| 2027-28 | 20.0% | 19.0% | −1,200 |")
+    ahead = chart(text, "under current law")["data"][0]
+    assert ahead == {"year": "2024-25", "all": 18.0, "children": 22.0}
+    assert table_under(text, "poverty in Scotland under current law**")[0] == (
+        "| 2024-25 | 18.0% | 18.0% | 22.0% | 22.0% |"
+    )
+    # The other groups' figures stay on the dashboard
+    assert "60.0%" not in text and "Working" not in text
+
+
+def test_results_with_child_poverty_only_still_render():
+    res = results(("a",))
+    res["poverty"] = [r for r in res["poverty"] if r["group"] == "children"]
+    text = article(res)
+    assert "The share of children in relative poverty" in text
+    assert "share of people in relative poverty" not in text
+    assert ": People in relative poverty" not in text
+    bars = chart(text, "Change in relative poverty")
+    assert [s["key"] for s in bars["series"]] == ["children"]
+    res["poverty"] = []
+    text = article(res)
+    assert "### Relative poverty" not in text
+    assert "Change in relative poverty" not in text
+
+
+def test_one_group_can_be_withheld_and_the_other_shown():
+    res = results(("a",))
+    hide(res, "poverty", measure_id="package", group="children", year=2027)
+    hide(res, "poverty", measure_id="a", group="children", year=2027)
+    text = article(res)
+    assert "The share of people in relative poverty after" in text
+    assert (
+        "The shares of children in relative poverty are withheld for" in text
+    )
+    assert "effect on the share of children in relative poverty is" in text
+    bars = chart(text, "Change in relative poverty")
+    assert bars["data"][0] == {"year": "2027-28 (part withheld)", "all": -0.5}
+    assert "Withheld for Children: year 2027-28" in bars["subtitle"]
 
 
 def test_a_withheld_headline_says_so():
@@ -588,7 +654,7 @@ def test_a_withheld_headline_says_so():
     hide(res, "scotland_vs_rest_of_uk", year=2027, scenario="current_law")
     text = article(res)
     top = text[: text.index("These figures cover")]
-    assert top.count("withheld for 2027-28.") == 4
+    assert top.count("withheld for 2027-28.") == 5
     assert "withheld of people" not in text and "to withheld" not in top
 
 

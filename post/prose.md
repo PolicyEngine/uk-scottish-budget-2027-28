@@ -2,7 +2,7 @@
 empty to keep the marker (or, where optional, to leave the sentence out).
 Figures come from tokens, never typed: {{cost:MEASURE:2027}},
 {{cost_phrase:MEASURE:2027}}, {{decile:MEASURE:2027:1}},
-{{poverty:package:ahc:2027:reform_rate}}, {{winners:2027:gain_share}},
+{{poverty:package:all:ahc:2027:reform_rate}} (or children), {{winners:2027:gain_share}},
 {{gini:ahc:2027}}, {{household:ID:change}}, {{official:MEASURE:2027}} (with its
 basis). `first` stands for the first year: {{cost:MEASURE:first}}.
 A token whose figure is withheld stops the render: reword the sentence.
@@ -44,6 +44,10 @@ Also, for each measure id: measure.ID (what it changes), note.ID and gap.ID
 ## winners
 
 <!-- Optional. one or two sentences on who gains and loses, and which measure accounts for it -->
+
+## poverty
+
+<!-- Optional. one to three sentences on poverty, for all people and for children -->
 
 ## gini
 
