@@ -88,9 +88,9 @@ def freeze_2027() -> dict:
 
 
 def cap_2027() -> dict:
-    """Scottish council tax bills up 5% in cash terms in 2027-28 (a cap
+    """Scottish council tax bills up 3% in cash terms in 2027-28 (a cap
     that every council is assumed to reach)."""
-    return council_tax_growth_change("scotland", 2027, 0.05)
+    return council_tax_growth_change("scotland", 2027, 0.03)
 
 
 @dataclass(frozen=True)
@@ -482,8 +482,8 @@ MEASURES: tuple[Measure, ...] = (
             id="council_tax_cap",
             name="Council tax rises capped",
             description=(
-                "Council tax bills rise by no more than 5% in 2027-28; "
-                "every council is assumed to raise them by the full 5%."
+                "Council tax bills rise by no more than 3% in 2027-28; "
+                "every council is assumed to raise them by the full 3%."
             ),
             parameter_changes_factory=cap_2027,
         ),
@@ -494,24 +494,26 @@ MEASURES: tuple[Measure, ...] = (
         basis_note=(
             "Measured against the OBR's forecast growth in Scottish council "
             "tax receipts, 3.86% in 2027-28: about 3.7% on each bill, as "
-            "the number of homes grows too."
+            "the number of homes grows too. Council tax is a cost to "
+            "councils; any Scottish Government funding to councils for the "
+            "cap is not modelled."
         ),
         internal_note=(
             "The alternative to council_tax_freeze: keep one at G1, never "
             "both (same path). Scored as every council rising to the cap "
             "(g from council_tax_growth_change, as the freeze). The "
             "baseline g is 3.86% for 2027-28 (bills about 3.73% with "
-            "weight growth 0.13%), so a cap above it, like this 5% "
-            "placeholder, RAISES bills against the baseline (a yield, "
-            "placeholder_sign +1); only a cap below about 3.7% is a "
-            "saving (then sign -1). If the statement sets a cap, change 0.05 in "
-            "cap_2027, the description and the sign. FAI (1 Dec 2026) "
-            "expects no explicit cap; last year's rise was 7.1% on "
-            "average Band D."
+            "weight growth 0.13%), so this 3% cap binds: bills about 0.7% "
+            "below the baseline, a cost (placeholder_sign -1). A cap at "
+            "or above about 3.7% changes no bill here: don't run it, "
+            "record it on the ledger. If the statement sets a cap below "
+            "that, change 0.03 in cap_2027 and the description. FAI "
+            "(1 Dec 2026) expects no explicit cap; last year's rise was "
+            "7.1% on average Band D."
         ),
         issues=(4,),
         data_limits=("council_tax_is_an_input",),
-        placeholder_sign=1,
+        placeholder_sign=-1,
     ),
     Measure(
         reform=Reform(
