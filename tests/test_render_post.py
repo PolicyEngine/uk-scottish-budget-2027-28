@@ -8,6 +8,8 @@ import hashlib
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -71,6 +73,8 @@ def results(ids=("a", "b")):
             "dataset": "the build",
             "dataset_sha256": "d" * 64,
             "forecast": {"vintage": rp.FORECAST},
+            "disclosure_floor": 3,
+            "headline_floor": 3,
             "years": [
                 {"year": y, "label": f"{y}-{(y + 1) % 100:02d}"} for y in YEARS
             ],
@@ -179,6 +183,7 @@ def results(ids=("a", "b")):
             {
                 "id": "h",
                 "label": "Example household",
+                "year": 2027,
                 "baseline_net_income": 100.0,
                 "reform_net_income": 110.0,
                 "change": 10.0,
@@ -242,6 +247,14 @@ def hide(res, table, **keys):
             if isinstance(value, float):
                 row[key] = None
         row.update(survey_households=None, withheld=FLOOR)
+
+
+def provisional(res):
+    """The same as a G2 file."""
+    for m in [res["meta"], *res["measures"]]:
+        if m["status"] == "published":
+            m["status"] = "provisional"
+    return res
 
 
 def article(res, prose="", **options):
@@ -452,7 +465,7 @@ def test_a_measure_not_run_yet_is_listed():
     )
     text = article(res)
     assert row(text, "Measure b") == (
-        "| Measure b | Not run yet | −51 (static) |"
+        "| Measure b | Not run yet | −51 (static), 2027-28 |"
     )
 
 
@@ -594,7 +607,7 @@ def test_poverty_is_reported_for_all_people_and_for_children():
         ) in top
         assert (
             f"it takes the share of {people} in relative poverty after "
-            f"housing costs from {before} to {after}."
+            f"housing costs from {before} to {after} in 2027-28."
         ) in text
     bars = chart(text, "Change in relative poverty")
     assert [s["name"] for s in bars["series"]] == ["All people", "Children"]
@@ -922,9 +935,7 @@ def test_final_passes_once_everything_is_written(files, written):
     files(results(), CSV)
     written()
     assert rp.main([*files.args, "--final"]) == 0
-    res = results()
-    res["meta"]["status"] = "provisional"
-    files(res, CSV)
+    files(provisional(results()), CSV)
     assert rp.main([*files.args, "--final"]) == 1
 
 
@@ -1071,18 +1082,471 @@ def test_posts_json_changes_only_this_entry():
 
 
 def test_a_provisional_run_marks_the_entry():
-    res = results()
-    res["meta"]["status"] = "provisional"
-    post = rp.Post(res, receipt=RECEIPT)
+    post = rp.Post(provisional(results()), receipt=RECEIPT)
     rp.render(TEMPLATE, post, "")
     entry = rp.posts_entry({"post": dict(ENTRY)}, post)
     assert "provisional" in entry["unfilled"]
 
 
-def test_what_combine_writes_renders(day, tmp_path, monkeypatch):  # noqa: F811
-    """From stub partials through combine: the fields are the pipeline's
-    own, so a rename there fails here."""
-    ids = ["starter_basic_thresholds", "scp_increase"]
+# ---------------------------------------------- the review of 7869efc
+
+
+UNSIGNED = "Awaiting sign-off after reconciliation."
+
+
+def unsigned(res, name="b"):
+    """The file the final combine writes for a measure not signed off: the
+    row keeps its status and has no figure in any table."""
+    for m in res["measures"]:
+        if m["id"] == name:
+            m.update(
+                status="provisional", reason=UNSIGNED, budgetary_impact=None
+            )
+    for table, rows in res.items():
+        if table not in ("meta", "measures", "official_costings"):
+            res[table] = [r for r in rows if r.get("measure_id") != name]
+    return res
+
+
+def test_a_measure_awaiting_sign_off_is_a_marker(files, written):
+    """It is one we model, so it is not listed with those we don't."""
+    files(unsigned(results()), CSV)
+    written()
+    assert rp.main([*files.args, "--final"]) == 1
+    assert not files.out.exists()
+    text = article(unsigned(results()))
+    outside = text[text.index("Measures outside our estimates\n") :]
+    assert "Measure b" not in outside and "Measure held" in outside
+    assert (
+        "[[FILL: Measure b has no figures yet. Awaiting sign-off"
+        in (text[: text.index("## The combined effect")])
+    )
+    assert "what the one measure for households" in text
+
+
+def test_the_statuses_we_model_are_the_dashboards():
+    source = ROOT / "dashboard/src/components/policies/policyStatus.js"
+    line = re.search(
+        r"MODELLED_STATUSES = new Set\(\[(.*?)\]\)", source.read_text()
+    )
+    assert set(re.findall(r'"([\w-]+)"', line[1])) == set(rp.MODELLED)
+
+
+@pytest.mark.parametrize(
+    "status", ["provisional", "placeholder", "pending", "ledger", "unknown"]
+)
+def test_figures_with_a_status_that_contradicts_them_stop_the_render(status):
+    res = results()
+    res["measures"][1]["status"] = status
+    with pytest.raises(rp.RenderError, match="Measure b has figures"):
+        article(res)
+
+
+def test_a_provisional_file_has_provisional_measures():
+    assert "has no figures" not in article(provisional(results()))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Measure a costs £12.3 million in 2027-28.",
+        "It costs £ 12 a week.",
+        "It costs 12m.",
+        "It costs 12 million pounds.",
+        "It costs twelve million.",
+        "Poverty falls to 17.4%.",
+        "Poverty falls by 0.4 percentage points.",
+        "Poverty falls by 0.4 points.",
+        "Poverty falls by 4 per cent.",
+        "It lifts 10,000 children out of poverty.",
+        "A cost of {{cost:a:2027}}, or £50m.",
+    ],
+)
+def test_a_typed_figure_stops_the_render(files, written, text):
+    files(results(), CSV)
+    written(text)
+    assert rp.main(files.args) == 1
+    assert not files.out.exists()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "TBC",
+        "The cost is TBD.",
+        "TODO: check the cost",
+        "A cost of £XXm.",
+        "A cost of £Xm.",
+        "It rises to {{given:£XX}} a week.",
+        "tbc",
+        "A cost of £X million.",
+        "A fall of XX%.",
+        "[TBD]",
+    ],
+)
+def test_a_note_to_self_stops_the_render(files, written, text):
+    files(results(), CSV)
+    written(text)
+    assert rp.main([*files.args, "--final"]) == 1
+    assert not files.out.exists()
+    assert rp.main(files.args) == 1, "not in a draft either: no host finds it"
+    assert not files.out.exists()
+
+
+def test_a_note_to_self_in_the_costings_file_stops_the_render():
+    res = apart(results())
+    costings = [reason("a", y, "TBC") for y in YEARS]
+    with pytest.raises(rp.RenderError, match="TBC"):
+        article(res, costings=costings)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "On 3 December 2026, for 2027-28 to 2031-32, Bands E to H change.",
+        "See [the document](https://example.com/2,000-homes/50%25?x=£5m).",
+        "It covers 16- and 17-year-olds and 32 councils (section 5.2).",
+        "We estimate {{cost_phrase:a:2027}}, as Figure {{fig:cost}} shows.",
+    ],
+)
+def test_ordinary_sentences_pass(files, written, text):
+    files(results(), CSV)
+    written(text)
+    assert rp.main([*files.args, "--final"]) == 0
+
+
+def test_a_figure_from_a_document_is_marked_as_given(files, written, capsys):
+    """What the Budget sets, with its source: shown as written, and listed
+    so that someone checks it."""
+    files(results(), CSV)
+    written("The payment rises to {{given:£40 a week}} in April 2027.")
+    assert rp.main([*files.args, "--final"]) == 0
+    assert "rises to £40 a week in April 2027." in files.out.read_text()
+    assert "check against its source, cost: £40 a week" in (
+        capsys.readouterr().err
+    )
+
+
+def test_a_provisional_article_says_so_itself(files, written, capsys):
+    """Without its posts.json entry, as --out writes it."""
+    files(provisional(results()), CSV)
+    written()
+    assert rp.main(files.args) == 0
+    markers = rp.find_markers(files.out.read_text())
+    assert len(markers) == 1 and "provisional" in markers[0]
+    assert "the results are provisional" in capsys.readouterr().err
+    files.out.unlink()
+    assert rp.main([*files.args, "--final"]) == 1
+    assert not files.out.exists()
+
+
+def test_out_says_what_is_not_ready(files, written, capsys):
+    files(results(), CSV)
+    assert rp.main(files.args) == 0
+    assert "not ready to publish" in capsys.readouterr().err
+    written()
+    assert rp.main(files.args) == 0
+    assert "not ready" not in capsys.readouterr().err
+
+
+# Ties, and what the dashboard writes for each (Math.round and toFixed on
+# the same floating-point numbers, worked out with Node)
+POUNDS = [(-12.5, "−£12"), (12.5, "+£13"), (-0.5, "£0"), (0.5, "+£1")]
+SHARES = [(0.1745, "17.4%"), (0.0185, "1.8%"), (0.0005, "0.1%")]
+GINIS = [(-0.00035, "−0.0003"), (0.00045, "+0.0004"), (-0.00005, "−0.0001")]
+
+
+@pytest.mark.parametrize("value, shown", POUNDS)
+def test_pounds_round_as_the_dashboard_does(value, shown):
+    res = results(("a",))
+    for r in res["decile_impact"]:
+        if r["decile"] == 1:
+            r["avg_change_gbp"] = value
+    assert row(article(res), "1 (lowest)") == f"| 1 (lowest) | {shown} |"
+
+
+@pytest.mark.parametrize("value, shown", SHARES)
+def test_shares_round_as_the_dashboard_does(value, shown):
+    res = results(("a",))
+    for r in res["winners_losers"]:
+        r["gain_share"] = value
+    assert f"| 2027-28 | {shown} |" in article(res)
+
+
+@pytest.mark.parametrize("value, shown", GINIS)
+def test_the_gini_rounds_as_the_dashboard_does(value, shown):
+    res = results(("a",))
+    for r in res["gini_change"]:
+        r["value"] = value
+    assert f"changes by {shown} before housing costs" in article(res)
+
+
+def test_costs_round_as_the_dashboard_does():
+    res = results(("a",))
+    res["measures"][0] = measure("a", -0.0125)
+    text = article(res)
+    assert "We estimate a cost of £12 million in 2027-28" in text
+    assert row(text, "Measure a", "by measure, static").count("−12") == 5
+    res["measures"][0] = measure("a", 0.0125)
+    assert "a yield of £13 million in 2027-28" in article(res)
+
+
+@pytest.mark.parametrize("value", [-12.5, 12.5, -0.5, 37.5, 12.34, -0.004])
+def test_a_bars_label_is_its_tables_figure(value):
+    """app-v2 labels a bar with toFixed (formatChartValue)."""
+    res = results(("a",))
+    res["measures"][0] = measure("a", value / 1000 if abs(value) > 10 else -1)
+    for r in res["council_tax_bands"]:
+        r["avg_change_gbp"] = value
+    text = article(res)
+    bar = chart(text, "council tax band")["data"][0]["y2027"]
+    assert rp.to_fixed(bar, 0) == rp.nearest(value)
+    if abs(value) > 10:
+        bar = chart(text, "Cost to the Scottish")["data"][0]["a"]
+        assert rp.to_fixed(bar, 0) == rp.nearest(value)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node")
+def test_the_rounding_is_the_dashboards_own_code(tmp_path):
+    """The dashboard's formatters, run on every tie there is to a few
+    places, against the post's."""
+    utils = ROOT / "dashboard/src"
+    for name, path in {
+        "format": "utils/format.js",
+        "money": "components/finances/moneyFormat.js",
+    }.items():
+        (tmp_path / f"{name}.mjs").write_text((utils / path).read_text())
+    gini = (utils / "components/living/giniData.js").read_text()
+    points = (utils / "components/poverty/povertyData.js").read_text()
+    assert "Math.abs(value).toFixed(decimals)" in gini
+    assert "* 100000) / 1000" in points
+    grid = {
+        "pounds": [i / 2 for i in range(-401, 402)],
+        "shares": [i / 10_000 for i in range(0, 10_001)],
+        "ginis": [i / 100_000 for i in range(-300, 301)],
+        "costs": [i / 10_000 for i in range(-9_994, 9_995, 7)]
+        + [i / 10_000 for i in range(-995, 996, 5)],
+    }
+    script = tmp_path / "run.mjs"
+    script.write_text(
+        'import * as f from "./format.mjs";\n'
+        'import * as m from "./money.mjs";\n'
+        f"const g = {json.dumps(grid)};\n"
+        "const gini = (v) => Math.abs(v).toFixed(4);\n"
+        "console.log(JSON.stringify({\n"
+        "  pounds: g.pounds.map(f.formatChangeGbp),\n"
+        "  shares: g.shares.map(f.formatShare),\n"
+        "  ginis: g.ginis.map(gini),\n"
+        "  costs: g.costs.map((v) => Math.round(m.shownBn(v) * 1000)),\n"
+        "}));\n"
+    )
+    made = subprocess.run(
+        ["node", str(script)], capture_output=True, text=True, check=True
+    )
+    theirs = json.loads(made.stdout)
+    ours = {
+        "pounds": [rp.FORMATS["sgbp"](v) for v in grid["pounds"]],
+        "shares": [rp.FORMATS["pct"](v) for v in grid["shares"]],
+        "ginis": [
+            rp.FORMATS["gini"](v).lstrip("+" + rp.MINUS) for v in grid["ginis"]
+        ],
+        "costs": [int(rp.nearest(1000 * v)) for v in grid["costs"]],
+    }
+    for name, values in ours.items():
+        wrong = [
+            (v, a, b)
+            for v, a, b in zip(grid[name], values, theirs[name])
+            if a != b
+        ]
+        assert not wrong, f"{name}: {wrong[:5]}"
+
+
+def test_choose_a_measure_goes_with_its_drop_down():
+    res = results()
+    for figure in res["measures"][0]["budgetary_impact"]:
+        figure.update(value_bn=None, survey_households=None, withheld=FLOOR)
+    hide(res, "decile_impact", measure_id="a")
+    text = article(res)
+    for title in ("Cost to the Scottish budget", "income decile"):
+        made = chart(text, title)
+        assert "select" not in made
+        assert "Choose" not in made["subtitle"]
+    both = chart(article(results()), "Cost to the Scottish budget")
+    assert both["subtitle"].endswith(". Choose a measure")
+
+
+def test_the_floor_is_the_results_own():
+    assert "rests on fewer than three survey households" in article(results())
+    res = results()
+    res["meta"].update(disclosure_floor=10, headline_floor=10)
+    assert "rests on fewer than ten survey households" in article(res)
+    res["meta"].update(headline_floor=3)
+    with pytest.raises(rp.RenderError, match="floors"):
+        article(res)
+
+
+def test_the_withholding_rule_is_stated_as_the_pipeline_applies_it():
+    text = " ".join(article(results()).split())
+    assert "other figures where subtraction would give it back" not in text
+    assert "Where the parts of one run add up to a total" in text
+
+
+def test_an_official_figure_we_do_not_have_stops_a_sentence():
+    res = results()
+    res["official_costings"] = [
+        r for r in res["official_costings"] if r["measure_id"] != "a"
+    ]
+    for token in ("official", "official_phrase"):
+        with pytest.raises(rp.RenderError, match="not available"):
+            article(res, f"## cost\n\nIt costs {{{{{token}:a:2027}}}}.\n")
+
+
+@pytest.mark.parametrize("marker", [True, False])
+def test_an_unfilled_note_is_never_ready(files, written, marker):
+    files(results(), CSV)
+    written()
+    path = files.folder / "post/meta.json"
+    meta = json.loads(path.read_text())
+    note = "confirm the authors"
+    meta["post"]["unfilled"] = rp.fill(note) if marker else note
+    path.write_text(json.dumps(meta))
+    assert rp.main([*files.args, "--final"]) == 1
+    assert not files.out.exists()
+    app = host(files.folder, check=True)
+    add_cover(app)
+    assert rp.main([*files.args[:-2], "--app-v2", str(app)]) == 0
+    entry = (app / rp.POSTS).read_text()
+    assert rp.find_markers(entry), "app-v2's check finds it too"
+
+
+def test_other_posts_are_never_replaced():
+    """Entries joined on one line, as a formatter may leave them."""
+    others = [{"filename": "a.md"}, {"filename": "b.md"}]
+    own = {"filename": f"{rp.SLUG}.md"}
+    text = (
+        "[\n  "
+        + ", ".join(
+            json.dumps(e, indent=2).replace("\n", "\n  ")
+            for e in [*others, own]
+        )
+        + "\n]\n"
+    )
+    assert json.loads(text) == [*others, own]
+    try:
+        out = rp.write_entry(text, ENTRY)
+    except rp.RenderError:
+        return
+    assert json.loads(out) == [*others, ENTRY]
+
+
+def test_a_yield_is_never_written_as_a_cost():
+    res = results()
+    res["measures"][0] = measure("a", 0.05)
+    for r in res["official_costings"]:
+        if r["measure_id"] == "a":
+            r["official_value_bn"] = 0.051
+    for token in ("cost", "official"):
+        with pytest.raises(rp.RenderError, match="yield"):
+            article(res, f"## cost\n\nIt costs {{{{{token}:a:2027}}}}.\n")
+    text = article(
+        res,
+        "## cost\n\nWe estimate {{cost_phrase:a:2027}}; the Commission's "
+        "figure is {{official_phrase:a:2027}}.\n",
+    )
+    assert (
+        "We estimate a yield of £50 million in 2027-28; the Commission's "
+        "figure is a yield of £51 million in 2027-28 (static)."
+    ) in text
+
+
+def test_the_commissions_figures_have_their_own_decimal_places():
+    res = results()
+    for r in res["official_costings"]:
+        if r["measure_id"] == "a":
+            r["official_value_bn"] = -0.0004
+    text = article(res, costings=[reason("a", y, "Why.") for y in YEARS])
+    rows = official_rows(text, "a")
+    assert "| PolicyEngine, static | −50 |" in rows[0]
+    assert "| Commission, static | −0.4 |" in rows[1]
+    assert "| −51.4 |" in row(text, "Scottish Fiscal Commission, the same")
+
+
+def test_the_gini_is_a_coefficient():
+    text = article(results())
+    assert "The Gini coefficient of" in text and "Gini index" not in text
+
+
+@pytest.mark.parametrize("table", ["households", "income_tax_curve"])
+def test_a_years_figures_are_read_by_year(table):
+    res = results()
+    for r in res[table]:
+        r["year"] = 2028
+    with pytest.raises(rp.RenderError, match="No row"):
+        article(res)
+
+
+def test_the_curve_is_the_policy_years():
+    res = results()
+    res["income_tax_curve"] += [
+        {**r, "year": 2028, "rest_of_uk": 0.0}
+        for r in copy.deepcopy(res["income_tax_curve"])
+    ]
+    bars = chart(article(res), "rest-of-UK schedule")["data"]
+    assert bars[0]["scotland_current_law"] == 30.0
+
+
+def test_the_rest_of_uk_column_says_the_measures_are_in():
+    head = row(article(results()), "Household", "Net income of example")
+    assert (
+        "| With the measures, on the rest-of-UK income tax schedule |" in head
+    )
+
+
+def test_an_unmodelled_measures_costing_is_its_first_years():
+    res = results()
+    held = next(m for m in res["measures"] if m["id"] == "held")
+    held["first_year"] = 2028
+    res["official_costings"].append(
+        {
+            "measure_id": "held",
+            "year": 2028,
+            "official_value_bn": 0.016,
+            "basis": "static",
+        }
+    )
+    assert row(article(res), "Measure held") == (
+        "| Measure held | The data lack it | +16 (static), 2028-29 |"
+    )
+
+
+def test_the_wording_names_the_fiscal_year():
+    res = results()
+    res["measures"][1]["first_year"] = 2028
+    hide(res, "poverty", measure_id="b", group="children", year=2028)
+    text = article(res)
+    assert row(text, "Measure b", "The measures we model").endswith(
+        "| From 2028-29 |"
+    )
+    assert "From April" not in text
+    assert "relative poverty is withheld for 2028-29." in text
+    assert "from 16.0% to 15.5% in 2028-29." in text
+
+
+def test_the_councils_message_fits_the_case(files, capsys):
+    res = results()
+    res["council_impact"] = []
+    files(res, CSV)
+    assert rp.main([*files.args, "--councils"]) == 0
+    said = capsys.readouterr().err
+    assert "no council rows" in said and "--councils" not in said
+    files(results(), CSV)
+    assert rp.main(files.args) == 0
+    assert "--councils, once signed off" in capsys.readouterr().err
+
+
+def combined(day, tmp_path, ids, provisional):  # noqa: F811
+    """What combine writes from stub partials, with every table the post
+    reads, and its receipt."""
     package = _package(ids)
     shown = {"n_records": 900, "survey_households": "30+"}
     package["poverty"] = [
@@ -1119,8 +1583,8 @@ def test_what_combine_writes_renders(day, tmp_path, monkeypatch):  # noqa: F811
         "starter_basic_thresholds,2027,-0.4,SFC,behavioural,Behaviour.,basis\n"
         "scp_increase,2027,-0.1,SFC,static,,\n"
     )
-    res, receipt = pipeline.combine(
-        provisional=True,
+    return pipeline.combine(
+        provisional=provisional,
         out_dir=day,
         calculate=fake_calculate,
         curve=lambda year, reforms: [
@@ -1132,6 +1596,13 @@ def test_what_combine_writes_renders(day, tmp_path, monkeypatch):  # noqa: F811
         ],
         official=costings,
     )
+
+
+def test_what_combine_writes_renders(day, tmp_path, monkeypatch):  # noqa: F811
+    """From stub partials through combine: the fields are the pipeline's
+    own, so a rename there fails here."""
+    ids = ["starter_basic_thresholds", "scp_increase"]
+    res, receipt = combined(day, tmp_path, ids, provisional=True)
     # combine names a file outside the repository by its name only
     monkeypatch.setattr(rp, "ROOT", tmp_path)
     reasons = rp.read_costings(res, receipt)
@@ -1162,3 +1633,18 @@ def test_what_combine_writes_renders(day, tmp_path, monkeypatch):  # noqa: F811
         dataset_sha256=res["meta"]["dataset_sha256"],
     )
     assert rp.outlook_problem(made, res, receipt) is None
+
+
+def test_what_the_final_combine_writes_for_an_unsigned_measure(
+    day,  # noqa: F811
+    tmp_path,
+):
+    res, receipt = combined(
+        day, tmp_path, ["starter_basic_thresholds"], provisional=False
+    )
+    scp = next(m for m in res["measures"] if m["id"] == "scp_increase")
+    assert scp["status"] == "provisional" and scp["reason"] == UNSIGNED
+    text = article(res, receipt=receipt)
+    outside = text[text.index("Measures outside our estimates\n") :]
+    assert f"| {scp['name']} |" not in outside
+    assert f"[[FILL: {scp['name']} has no figures yet." in text

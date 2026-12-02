@@ -117,7 +117,7 @@ A person is in relative poverty when their household's income is below 60% of th
 <!-- if:gini -->
 ### Inequality
 
-The Gini index of income inequality in Scotland changes by {{gini:bhc:first}} before housing costs and by {{gini:ahc:first}} after housing costs in {{first}}. {{prose?:gini|one sentence on later years, or delete}}
+The Gini coefficient of household income in Scotland changes by {{gini:bhc:first}} before housing costs and by {{gini:ahc:first}} after housing costs in {{first}}. {{prose?:gini|one sentence on later years, or delete}}
 
 <!-- end -->
 <!-- if:bands -->
@@ -239,7 +239,7 @@ Our estimates come from PolicyEngine's [Scottish Budget 2027-28 dashboard](https
 - **Baseline.** Current law.
 <!-- end -->
 - **Net income.** Earnings, pensions, other income and benefits, less direct taxes, council tax, student loan repayments and pension contributions.
-- **Withheld figures.** We withhold a figure that rests on fewer than three survey households, and other figures where subtraction would give it back. The tables read "withheld" in its place, and a chart has no bar there and says so.
+- **Withheld figures.** We withhold a figure that rests on fewer than {{floor}} survey households. Where the parts of one run add up to a total, as a measure's deciles add up to its cost, we withhold other parts with it, so that the total less the parts shown does not give it back. The tables read "withheld" in its place, and a chart has no bar there and says so.
 
 Every PolicyEngine figure in this briefing comes from the dashboard's published results (SHA-256 starting {{sha}}). Every official figure comes from the Scottish Budget 2027-28 documents or the Scottish Fiscal Commission's December 2026 publication, linked above.
 

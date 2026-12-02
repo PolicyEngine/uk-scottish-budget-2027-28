@@ -1,7 +1,7 @@
 """Render the app-v2 briefing from the dashboard's published results.
 
-Every figure in the post comes from ``results.json`` (and ``outlook.json``);
-none is typed by hand. Run from the repository root:
+Every figure of ours comes from ``results.json`` (and ``outlook.json``):
+the render stops on one typed in ``prose.md``. Run from the repository root:
 
     uv run python post/render_post.py --app-v2 ../policyengine-app-v2
 
@@ -11,7 +11,8 @@ writes into that checkout:
 
 What it reads:
   template.md   the article; tokens in double braces
-  prose.md      the sentences people write; they may use the same tokens
+  prose.md      the sentences people write; they may use the same tokens,
+                and ``{{given:...}}`` for a figure a document states
   meta.json     the posts.json entry
 
 A figure or sentence that is still to come renders as ``[[FILL: ...]]``,
@@ -23,9 +24,10 @@ no figure from the results file. Without it, a placeholder file, or a file
 whose SHA-256 is not its receipt's, is refused, and so is a costings file
 other than the one the receipt names.
 
-An article that still holds a marker, or whose results are not final, is
-written into an app-v2 checkout only if that checkout has the test that
-refuses one (``HOST_CHECK``).
+An article that still holds a marker, or whose results are not final (it
+then holds one that says so), is written into an app-v2 checkout only if that
+checkout has the test that refuses one (``HOST_CHECK``). A plain note to self
+("TBC") stops the render, as that test does not find it.
 
 Council areas are below region level, so their section needs ``--councils``,
 given once the council check is signed off.
@@ -36,9 +38,11 @@ import csv
 import hashlib
 import io
 import json
+import math
 import re
 import sys
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
+from fractions import Fraction
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -66,6 +70,24 @@ MARKERS = (
         r"(?!\()"
     ),
 )
+# Notes to self that no marker rule finds: TBC, TODO, £XXm.
+NOTE = re.compile(
+    r"(?<![A-Za-z0-9])(?i:TBC|TBD|TODO|FIXME)(?![A-Za-z0-9])"
+    r"|£\s?[Xx?_]"
+    r"|(?<![A-Za-z0-9])(?:X{2,}(?:m|bn|k)?(?![A-Za-z0-9])|X+\s?%)"
+)
+# A figure typed in a sentence: an amount, a share, a count. Years, dates,
+# ages and section numbers are none. Only a token writes "million".
+FIGURE = re.compile(
+    r"£\s?\d[\d,.]*"
+    r"|\d[\d,.]*\s?(?:%|percent(?:age)?\b|pp\b|points?\b|(?:m|mn|bn|k|p)\b"
+    r"|thousand\b)"
+    r"|\d{1,3}(?:,\d{3})+"
+    r"|(?:[\w.,]+\s)?(?:millions?|billions?|per\s?cent|percentage\spoints?)\b"
+    r"|%",
+    re.I,
+)
+LINK_TARGET = re.compile(r"\]\([^)]*\)")
 CHART = re.compile(r"^```chart[ \t]*\r?\n(.*?)^```[ \t]*\r?$", re.M | re.S)
 # One package run of all the measures together. Its tables carry this id.
 PACKAGE = "package"
@@ -91,6 +113,9 @@ GROUPS = {
 GROUP_COLOURS = {"all": "primary", "children": "quinary"}
 BASES = {"ahc": "After housing costs", "bhc": "Before housing costs"}
 COLOURS = ("primary", "tertiary", "quinary")
+# The statuses of a measure we model, as the dashboard has them
+# (MODELLED_STATUSES, dashboard/src/components/policies/policyStatus.js).
+MODELLED = ("placeholder", "provisional", "published")
 NUMBERS = "no one two three four five six seven eight nine ten".split()
 # The rows of the placeholder post's tables, and of its example households.
 SLOTS = ("m1", "m2")
@@ -140,36 +165,55 @@ def fill(text) -> str:
 # ------------------------------------------------------------- formats
 
 
-def rnd(x, places=0) -> Decimal:
-    quantum = Decimal(1).scaleb(-places)
-    out = Decimal(repr(float(x))).quantize(quantum, rounding=ROUND_HALF_UP)
-    return out + 0 if out else Decimal(0).quantize(quantum)
+# The dashboard writes the same figures with JavaScript's Math.round and
+# toFixed, on the same floating-point numbers. The post rounds as they do, so
+# a tie never reads one way here and another there: scaling a share by 100
+# stays in floating point, as there (formatShare), and the rounding is exact.
 
 
-def num(x, places=0) -> str:
-    d = rnd(x, places)
+def math_round(x) -> int:
+    """Math.round: to the nearest whole number, a half towards +infinity."""
+    return math.floor(Fraction(x) + Fraction(1, 2))
+
+
+def nearest(x, places=0) -> Decimal:
+    """Math.round to ``places``: pounds and millions of pounds."""
+    return Decimal(math_round(x * 10**places)).scaleb(-places)
+
+
+def to_fixed(x, places) -> Decimal:
+    """``Math.abs(x).toFixed(places)`` with the sign: shares and the Gini."""
+    size = math_round(Fraction(abs(x)) * 10**places)
+    return Decimal(-size if x < 0 else size).scaleb(-places)
+
+
+def num(d: Decimal, places=0) -> str:
     return (MINUS if d < 0 else "") + f"{abs(d):,.{places}f}"
 
 
-def signed(x, places=0, unit="") -> str:
-    d = rnd(x, places)
+def signed(d: Decimal, places=0, unit="") -> str:
     sign = "+" if d > 0 else MINUS if d < 0 else ""
     return f"{sign}{unit}{abs(d):,.{places}f}"
 
 
+def gbp(x) -> str:
+    d = nearest(x)
+    return (MINUS if d < 0 else "") + "£" + num(abs(d))
+
+
 def count(x) -> str:
-    """A change in a number of children, to the nearest hundred."""
+    """A change in a number of people, to the nearest hundred."""
     if x and abs(x) < 50:
         return f"{'up' if x > 0 else 'down'} by under 50"
-    return signed(rnd(x / 100) * 100)
+    return signed(100 * nearest(x / 100))
 
 
 FORMATS = {
-    "gbp": lambda x: (MINUS if rnd(x) < 0 else "") + "£" + num(abs(x)),
-    "sgbp": lambda x: signed(x, 0, "£"),
-    "pct": lambda x: num(100 * x, 1) + "%",
+    "gbp": gbp,
+    "sgbp": lambda x: signed(nearest(x), 0, "£"),
+    "pct": lambda x: num(to_fixed(100 * x, 1), 1) + "%",
     "count": count,
-    "gini": lambda x: signed(x, 4),
+    "gini": lambda x: signed(to_fixed(x, 4), 4),
 }
 
 
@@ -280,16 +324,27 @@ class Post:
         self.signed_councils = councils
         rows = results["measures"]
         self.baseline = [m for m in rows if m.get("in_baseline")]
+        # Measures we model that have no figures yet: not signed off.
+        self.waiting = []
         if placeholder:
             self.measures = [{"id": s} for s in SLOTS]
             self.unmodelled = [{"id": s} for s in ("u1", "u2")]
         else:
             own = [m for m in rows if not m.get("in_baseline")]
             self.measures = [m for m in own if m.get("budgetary_impact")]
-            self.unmodelled = [m for m in own if not m.get("budgetary_impact")]
+            for m in self.measures:
+                if m.get("status") != self.meta["status"]:
+                    raise RenderError(
+                        f"{m['name']} has figures and status "
+                        f"{m.get('status')!r} in a {self.meta['status']} file"
+                    )
+            rest = [m for m in own if not m.get("budgetary_impact")]
+            self.waiting = [m for m in rest if m.get("status") in MODELLED]
+            self.unmodelled = [m for m in rest if m not in self.waiting]
             if not self.measures:
                 raise RenderError("No measure has figures")
         self.ids = [m["id"] for m in self.measures]
+        self.given = []
         self.outlook_problem = (
             None
             if placeholder
@@ -372,7 +427,7 @@ class Post:
         return self.measure(measure_id)["name"]
 
     def measure(self, measure_id) -> dict:
-        for m in self.measures + self.unmodelled:
+        for m in self.measures + self.waiting + self.unmodelled:
             if m["id"] == measure_id:
                 return m
         raise RenderError(f"No measure {measure_id!r} in the results")
@@ -445,13 +500,23 @@ class Post:
         basis = costing_basis(self.costing(measure_id, year))
         return f"{fmt(value)} ({basis})"
 
+    def official_phrase(self, measure_id, year) -> str:
+        """The same, saying whether it is a cost or a yield, and its year."""
+        places = self.official_places
+        return self.official_text(
+            measure_id, year, lambda x: self.amount(x, year, places)
+        )
+
     def official_sum(self, year):
         """Over the same measures; only where each one has a static
         costing, as ours are."""
         if self.placeholder:
             return Missing(f"official.{year}.sum")
         values = [self.official(m, year, STATIC) for m in self.ids]
-        return sum(values) if all(map(is_figure, values)) else NOT_AVAILABLE
+        if not all(map(is_figure, values)):
+            return NOT_AVAILABLE
+        # To the nearest £1,000 first, so float residue makes no tie
+        return float(nearest(sum(values), 3))
 
     def decile(self, measure_id, year, decile, field="avg_change_gbp"):
         if measure_id == PACKAGE and len(self.ids) == 1:
@@ -546,13 +611,17 @@ class Post:
         )
 
     def curve(self, scenario, gross):
-        """Income tax in Scotland less on the rest-of-UK schedule."""
-        own = self._table("income_tax_curve", scenario, gross=gross)
-        other = self._table("income_tax_curve", "rest_of_uk", gross=gross)
+        """Income tax in Scotland less on the rest-of-UK schedule, in the
+        first policy year."""
+        keys = {"year": self.year, "gross": gross}
+        own = self._table("income_tax_curve", scenario, **keys)
+        other = self._table("income_tax_curve", "rest_of_uk", **keys)
         return own - other if is_figure(own) else own
 
     def household(self, household_id, field):
-        return self._table("households", field, id=household_id)
+        return self._table(
+            "households", field, id=household_id, year=self.year
+        )
 
     def projected(self, table, year, **keys):
         if self.placeholder:
@@ -566,18 +635,30 @@ class Post:
                 return _get(row, "value", f"outlook {table} {year} {keys}")
         raise RenderError(f"outlook.json has no {table} {year} {keys}")
 
-    # How costs are written: one decimal where a figure is under £10m
+    # How costs are written: one decimal where a figure is under £10m, for
+    # our figures and for the Commission's separately
 
     @property
     def cost_places(self) -> int:
-        values = [
+        return places_of(
             self.cost(m, y["year"]) for m in self.ids for y in self.years
-        ]
-        small = [v for v in values if is_figure(v) and 0 < abs(v) < 10]
-        return 1 if small else 0
+        )
+
+    @property
+    def official_places(self) -> int:
+        fields = ("official_value_bn", "official_post_behavioural_bn")
+        return places_of(
+            1000 * row[f]
+            for row in self.results.get("official_costings", [])
+            for f in fields
+            if is_figure(row.get(f))
+        )
 
     def cost_cell(self, value) -> str:
-        return cell(value, lambda x: signed(x, self.cost_places))
+        return cell(value, lambda x: millions(x, self.cost_places))
+
+    def official_cell(self, value) -> str:
+        return cell(value, lambda x: millions(x, self.official_places))
 
     def cost_phrase(self, measure_id, year) -> str:
         value = self.cost(measure_id, year)
@@ -585,8 +666,12 @@ class Post:
             return fill(f"{measure_id}: a cost or yield in {self.label(year)}")
         if value is WITHHELD:
             return f"a withheld amount in {self.label(year)}"
-        amount = num(abs(value), self.cost_places)
-        if not rnd(value, self.cost_places):
+        return self.amount(value, year, self.cost_places)
+
+    def amount(self, value, year, places) -> str:
+        """A figure in £ million as a cost or a yield, and its year."""
+        shown = nearest(value, places)
+        if not shown:
             words = (
                 "no cost"
                 if not value
@@ -594,7 +679,25 @@ class Post:
             )
             return f"{words} in {self.label(year)}"
         kind = "a cost" if value < 0 else "a yield"
-        return f"{kind} of £{amount} million in {self.label(year)}"
+        return (
+            f"{kind} of £{num(abs(shown), places)} million in "
+            f"{self.label(year)}"
+        )
+
+    @property
+    def floor(self) -> str:
+        """The survey households a published figure rests on at least."""
+        if self.placeholder:
+            return fill("meta.disclosure_floor and headline_floor")
+        floors = {
+            self.meta.get(k) for k in ("disclosure_floor", "headline_floor")
+        }
+        if len(floors) > 1 or not floors <= set(range(1, 1000)):
+            raise RenderError(
+                "The template states one floor for every figure; the "
+                f"results' floors are {sorted(map(str, floors))}"
+            )
+        return in_words(floors.pop())
 
     @property
     def price_base(self) -> str:
@@ -612,6 +715,18 @@ class Post:
         return max(self.year, first or self.year)
 
 
+def places_of(values) -> int:
+    return int(any(is_figure(v) and 0 < abs(v) < 10 for v in values))
+
+
+def millions(x, places) -> str:
+    return signed(nearest(x, places), places)
+
+
+def in_words(n) -> str:
+    return NUMBERS[n] if n < len(NUMBERS) else str(n)
+
+
 # -------------------------------------------------------------- blocks
 
 
@@ -627,28 +742,34 @@ def chart(post, number, title, subtitle, x, labels, series, value, **rest):
     """A ```chart block. ``value(key, label)`` is each bar's figure. A
     figure that is withheld or still to come has no bar: a withheld one is
     named in the row's label, and what is to come by a marker. A series
-    withheld throughout is named in the subtitle instead of drawn."""
-    places = rest["format"]["decimals"] + 2
+    withheld throughout is named in the subtitle instead of drawn. ``rule``
+    is how the tables round the same figure."""
+    decimals = rest["format"]["decimals"]
     reads = rest.pop("reads")
+    rule = rest.pop("rule", to_fixed)
+    ask = rest.pop("ask", None)
     labels = list(labels)
     values = {s["key"]: [value(s["key"], v) for v in labels] for s in series}
     throughout = [
         s for s in series if all(v is WITHHELD for v in values[s["key"]])
     ]
-    if throughout and len(throughout) < len(series):
+    drop = throughout and len(throughout) < len(series)
+    if drop:
         series = [s for s in series if s not in throughout]
+    if ask:
+        rest.update(choose(series, ask))
+        if "select" in rest:
+            subtitle += f". Choose a {ask.lower()}"
+    if drop:
         names = ", ".join(s["name"] for s in throughout)
         subtitle += f". Withheld throughout for {names}"
-        if rest.get("select"):
-            rest.pop("select")
-            rest.update(choose(series))
     data, missing, hidden = [], False, {}
     for i, label in enumerate(labels):
         bars, out = {}, []
         for s in series:
             v = values[s["key"]][i]
             if is_figure(v):
-                bars[s["key"]] = float(rnd(v, places))
+                bars[s["key"]] = bar(v, decimals, rule)
             elif isinstance(v, Missing):
                 missing = True
             else:
@@ -687,6 +808,14 @@ def chart(post, number, title, subtitle, x, labels, series, value, **rest):
     return "```chart\n{\n" + ",\n".join(parts) + "\n}\n```"
 
 
+def bar(v, decimals, rule) -> float:
+    """A bar's value, to two more places than its label. The label is
+    app-v2's (formatChartValue, which is toFixed): where it would differ from
+    the figure the tables show, the bar takes that figure."""
+    shown, fine = rule(v, decimals), float(to_fixed(v, decimals + 2))
+    return fine if to_fixed(fine, decimals) == shown else float(shown)
+
+
 def by_measure(post, with_package) -> list:
     """A series for each measure, all together first where it is known."""
     ids = ([PACKAGE] if with_package and len(post.ids) > 1 else []) + post.ids
@@ -704,15 +833,11 @@ def group_series(groups) -> list:
     ]
 
 
-def choose(series, label="Measure") -> dict:
+def choose(series, label) -> dict:
     """The chart's drop-down, where there is a choice to make."""
     if len(series) < 2:
         return {"legend": False}
     return {"select": {"label": label, "default": series[0]["key"]}}
-
-
-def asks(series) -> str:
-    return ". Choose a measure" if len(series) > 1 else ""
 
 
 GBP = {"decimals": 0, "prefix": "£", "signed": True, "separator": True}
@@ -799,11 +924,22 @@ def blocks(post) -> dict:
                 else post.measure(m)["description"].rstrip(".")
             )
             start = (
-                fill(f"measures.{m}.first_year, or From April {first}")
+                fill(f"measures.{m}.first_year, or From {first_label}")
                 if post.placeholder
-                else f"From April {post.focus(m)}"
+                else f"From {post.label(post.focus(m))}"
             )
             rows.append([name(m), what, start])
+        for m in post.waiting:
+            i = m["id"]
+            why = (m.get("reason") or "").strip()
+            to_do = f"{m['name']} has no figures yet. {why}".strip()
+            rows.append(
+                [
+                    name(i),
+                    fill(to_do),
+                    f"From {post.label(post.focus(i))}",
+                ]
+            )
         return table(["Measure", "What changes", "When"], rows, left=3)
 
     def table_baseline():
@@ -822,7 +958,7 @@ def blocks(post) -> dict:
             post,
             "cost",
             f"Cost to the Scottish budget, static, {labels[0]} to {labels[-1]}",
-            "£ million a year; a negative number is a cost" + asks(series),
+            "£ million a year; a negative number is a cost",
             "year",
             labels,
             series,
@@ -834,7 +970,8 @@ def blocks(post) -> dict:
                 "separator": True,
             },
             reads="measures.budgetary_impact.value_bn; package cost",
-            **choose(series),
+            rule=nearest,
+            ask="Measure",
         )
 
     def table_cost():
@@ -848,7 +985,7 @@ def blocks(post) -> dict:
             rows.append(
                 [
                     "Scottish Fiscal Commission, the same measures, static",
-                    *map(post.cost_cell, sums),
+                    *map(post.official_cell, sums),
                 ]
             )
         return table([" ", *labels], rows)
@@ -860,7 +997,7 @@ def blocks(post) -> dict:
             "deciles",
             "Change in household net income by Scottish income decile, "
             + first_label,
-            "Percentage of net income" + asks(series),
+            "Percentage of net income",
             "decile",
             range(1, 11),
             series,
@@ -868,7 +1005,7 @@ def blocks(post) -> dict:
             yLabel="Change in net income (%)",
             format={"decimals": 2, "suffix": "%", "signed": True},
             reads="decile_impact.pct_change; package deciles",
-            **choose(series),
+            ask="Measure",
         )
 
     def table_deciles():
@@ -903,7 +1040,8 @@ def blocks(post) -> dict:
             )
             if not is_figure(before):
                 return before
-            return 100 * (after - before)
+            # As the dashboard works it out, to a thousandth of a point
+            return math_round((after - before) * 100_000) / 1000
 
         return chart(
             post,
@@ -958,7 +1096,7 @@ def blocks(post) -> dict:
             "bands",
             "Change in household net income by council tax band, all "
             "measures together",
-            "Average, £ a year per household. Choose a year",
+            "Average, £ a year per household",
             "band",
             "ABCDEFGH",
             series,
@@ -966,7 +1104,8 @@ def blocks(post) -> dict:
             yLabel="Average change (£ a year)",
             format=GBP,
             reads="council_tax_bands.avg_change_gbp",
-            **choose(series, "Year"),
+            rule=nearest,
+            ask="Year",
         )
 
     def figure_councils():
@@ -980,7 +1119,7 @@ def blocks(post) -> dict:
             post,
             "councils",
             f"Change in household net income by council area, {first_label}",
-            "Average, £ a year per household" + asks(series),
+            "Average, £ a year per household",
             "council",
             names,
             series,
@@ -989,7 +1128,8 @@ def blocks(post) -> dict:
             orientation="horizontal",
             format=GBP,
             reads="council_impact.avg_change_gbp",
-            **choose(series),
+            rule=nearest,
+            ask="Measure",
         )
 
     def table_ruk():
@@ -1046,6 +1186,7 @@ def blocks(post) -> dict:
             format=GBP,
             valueLabels=False,
             reads="income_tax_curve, each Scottish column less rest_of_uk",
+            rule=nearest,
         )
 
     def table_households():
@@ -1054,7 +1195,7 @@ def blocks(post) -> dict:
             "reform_net_income": ("With the measures", "gbp"),
             "change": ("Change", "sgbp"),
             "rest_of_uk_net_income": (
-                "On the rest-of-UK income tax schedule",
+                "With the measures, on the rest-of-UK income tax schedule",
                 "gbp",
             ),
             "scotland_minus_rest_of_uk": (
@@ -1120,42 +1261,38 @@ def blocks(post) -> dict:
             if before is WITHHELD:
                 out.append(
                     f"Its effect on the share of {people} in relative "
-                    "poverty is withheld."
+                    f"poverty is withheld for {post.label(y)}."
                 )
             elif is_figure(before) and shown[0] == shown[1]:
                 out.append(
                     f"Run on its own, it leaves the share of {people} in "
-                    f"relative poverty after housing costs at {shown[0]}, "
-                    "to one decimal place."
+                    f"relative poverty after housing costs at {shown[0]} "
+                    f"in {post.label(y)}, to one decimal place."
                 )
             else:
                 out.append(
                     f"Run on its own, it takes the share of {people} in "
                     "relative poverty after housing costs from "
-                    f"{shown[0]} to {shown[1]}."
+                    f"{shown[0]} to {shown[1]} in {post.label(y)}."
                 )
         return " ".join(out)
 
     def table_official():
         rows = []
         for m in post.ids:
-            ours = [post.cost(m, y) for y in years]
-            rows.append([name(m), "PolicyEngine, static", ours])
+            ours = [post.cost_cell(post.cost(m, y)) for y in years]
+            rows.append([name(m), "PolicyEngine, static", *ours])
             found = False
             for basis in (STATIC, BEHAVIOUR):
                 values = [post.official(m, y, basis) for y in years]
                 if any(v is not NOT_AVAILABLE for v in values):
                     found = True
-                    rows.append([name(m), f"Commission, {basis}", values])
+                    theirs = map(post.official_cell, values)
+                    rows.append([name(m), f"Commission, {basis}", *theirs])
             if not found:
-                rows.append(
-                    [name(m), "Commission", [NOT_AVAILABLE] * len(years)]
-                )
-        return table(
-            ["Measure", "Estimate", *labels],
-            [[a, b, *map(post.cost_cell, values)] for a, b, values in rows],
-            left=2,
-        )
+                none = [post.official_cell(NOT_AVAILABLE)] * len(years)
+                rows.append([name(m), "Commission", *none])
+        return table(["Measure", "Estimate", *labels], rows, left=2)
 
     def bullets_gaps():
         return "\n".join(
@@ -1236,14 +1373,17 @@ def blocks(post) -> dict:
                 why = (m.get("reason") or "").rstrip(".") or (
                     f"{{{{prose:reason.{i}|why we don't model {i}}}}}"
                 )
+            y = post.year if post.placeholder else post.focus(i)
             costing = post.official_text(
-                i, first, lambda x: signed(x, post.cost_places)
+                i, y, lambda x: millions(x, post.official_places)
             )
+            if is_figure(post.official(i, y)):
+                costing += f", {post.label(y)}"
             rows.append([title, why, costing])
         head = [
             "Measure",
             "Why",
-            f"Scottish Fiscal Commission, {first_label} (£ million)",
+            "Scottish Fiscal Commission, first year (£ million)",
         ]
         return table(head, rows, left=2)
 
@@ -1429,6 +1569,9 @@ def not_ready(article, entry, status, app_v2=None) -> list[str]:
     cover = entry.get("image")
     if app_v2 and not (cover and (app_v2 / COVERS / cover).is_file()):
         out.append(f"no cover image at {COVERS}/{cover}")
+    note = entry.get("unfilled")
+    if note and not find_markers(note):
+        out.append(f"posts.json: {note}")
     if status != "published":
         out.append(f"the results are {status}")
     return out
@@ -1440,6 +1583,9 @@ SECTION = re.compile(r"<!-- if:(!?)(\w+) -->\n(.*?)<!-- end -->\n", re.S)
 BLOCK = re.compile(r"\{\{block:(\w+)\}\}")
 PROSE = re.compile(r"\{\{prose(\??):([\w.]+)\|([^}]*)\}\}")
 TOKEN = re.compile(r"\{\{(\w+)((?::[\w.]+)*)\}\}")
+# A figure a document states, such as a rate the Budget sets. The author
+# types it with its source beside it, and the render lists it to check.
+GIVEN = re.compile(r"\{\{given:([^{}]+)\}\}")
 DEFINED = re.compile(r"\{\{(fig|tab)#(\w+)\}\}")
 REFERRED = re.compile(r"\{\{(fig|tab):(\w+)\}\}")
 
@@ -1458,15 +1604,26 @@ def read_prose(text) -> dict:
 def inline(post, name, args):
     """A figure in a sentence: {{name:arg:arg}}."""
     a = [str(post.year) if x == "first" else x for x in args.split(":") if x]
-    places = post.cost_places
+
+    def a_cost(places):
+        def text(x):
+            if x > 0:
+                raise RenderError(
+                    f"{{{{{name}{args}}}}} is a yield: use {name}_phrase, "
+                    "which says so"
+                )
+            return f"£{num(abs(nearest(x, places)), places)} million"
+
+        return text
+
     figures = {
-        "cost": lambda m, y: prose(
-            post.cost(m, y), lambda x: f"£{num(abs(x), places)} million"
-        ),
+        "cost": lambda m, y: prose(post.cost(m, y), a_cost(post.cost_places)),
         "cost_phrase": post.cost_phrase,
         "official": lambda m, y: post.official_text(
-            m, y, lambda x: f"£{num(abs(x), places)} million"
+            m, y, a_cost(post.official_places)
         ),
+        "official_phrase": post.official_phrase,
+        "floor": lambda: post.floor,
         "first": lambda: post.years[0]["label"],
         "last": lambda: post.years[-1]["label"],
         "price_base": lambda: post.price_base,
@@ -1510,8 +1667,7 @@ def _count(post) -> str:
     if post.placeholder:
         return fill("count of measures with figures")
     n = len(post.measures)
-    word = NUMBERS[n] if n < len(NUMBERS) else str(n)
-    return f"{word} measure" + ("" if n == 1 else "s")
+    return f"{in_words(n)} measure" + ("" if n == 1 else "s")
 
 
 def render(template, post, prose_text="") -> str:
@@ -1562,22 +1718,55 @@ def render(template, post, prose_text="") -> str:
         text = re.sub(r"(?<=\S)[ \t]+$", "", text, flags=re.M)
         parts[i] = re.sub(r"\n{3,}", "\n\n", text)
     out = "".join(parts)
+    note = find_note(out)
+    if note:
+        raise RenderError(f"A note to self is left in the article: {note!r}")
+    if not post.placeholder and post.meta["status"] != "published":
+        # In the article itself, so that it never passes for a final one
+        status = post.meta["status"]
+        out = (
+            f"> {fill(f'the results are {status}: render the final file')}"
+            + (f"\n\n{out.lstrip()}")
+        )
     return out.strip() + "\n"
+
+
+def find_note(text) -> str | None:
+    """A note to self in plain text, outside links' addresses."""
+    found = NOTE.search(LINK_TARGET.sub("]", text))
+    return found and found[0]
 
 
 def sentence(post, slot) -> str:
     """A written sentence. A withheld figure in it is an error: the
-    sentence has to be reworded, not patched."""
+    sentence has to be reworded, not patched. So are a typed figure, which
+    no file vouches for, and a note to self."""
+    text = post.prose[slot]
+    note = find_note(text)
+    if note:
+        raise RenderError(f"prose.md, {slot}: a note to self, {note!r}")
+    bare = LINK_TARGET.sub("]", TOKEN.sub("", GIVEN.sub("", text)))
+    typed = FIGURE.search(bare)
+    if typed:
+        raise RenderError(
+            f"prose.md, {slot}: {typed[0]!r} is typed. Use a figure's token, "
+            "or {{given:...}} for a figure a document states"
+        )
 
     def token(m):
         if m[1] in ("fig", "tab"):
             return m[0]
         text = str(inline(post, m[1], m[2]))
-        if "withheld" in text:
-            raise RenderError(f"prose.md, {slot}: {m[0]} is withheld")
+        for word in ("withheld", "not available"):
+            if word in text:
+                raise RenderError(f"prose.md, {slot}: {m[0]} is {word}")
         return text
 
-    return TOKEN.sub(token, post.prose[slot])
+    def given(m):
+        post.given.append((slot, m[1]))
+        return m[1]
+
+    return GIVEN.sub(given, TOKEN.sub(token, text))
 
 
 # ------------------------------------------------------------ the files
@@ -1651,8 +1840,10 @@ def posts_entry(meta, post) -> dict:
         if text
         else fill("one or two sentences with the headline results")
     )
-    if not entry.get("unfilled"):
-        entry.pop("unfilled", None)
+    note = entry.pop("unfilled", None)
+    if note:
+        # A marker, so that app-v2's check refuses it too
+        entry["unfilled"] = note if find_markers(note) else fill(note)
     if not post.placeholder and post.meta["status"] != "published":
         entry["unfilled"] = fill(
             f"the results are {post.meta['status']}; render the final file"
@@ -1680,7 +1871,15 @@ def write_entry(text, entry) -> str:
         out = "[\n" + body + ",\n" + text[2:]
     else:
         raise RenderError("posts.json does not start as a list")
-    json.loads(out)
+    before, after = (
+        [e for e in json.loads(x) if e.get("filename") != f"{SLUG}.md"]
+        for x in (text, out)
+    )
+    if before != after or len(json.loads(out)) != len(after) + 1:
+        raise RenderError(
+            "posts.json is not laid out as expected: writing this post's "
+            "entry would change another's"
+        )
     return out
 
 
@@ -1702,8 +1901,12 @@ def report(post) -> None:
         say("no package deciles in the results: its rows are left out")
     if post.outlook_problem:
         say(f"the outlook is left out: {post.outlook_problem}")
-    if not post.has("councils"):
+    if not post.results.get("council_impact"):
+        say("council areas are left out: no council rows in the results")
+    elif not post.has("councils"):
         say("council areas are left out (--councils, once signed off)")
+    for slot, text in post.given:
+        say(f"check against its source, {slot}: {text}")
 
 
 def main(argv=None) -> int:
@@ -1747,9 +1950,11 @@ def main(argv=None) -> int:
     problems = not_ready(article, entry, post.meta["status"], args.app_v2)
     text = json.dumps(entry, ensure_ascii=False)
     print(f"{len(find_markers(article) + find_markers(text))} markers left")
-    if args.final and problems:
+    if problems and not args.placeholder:
+        print("not ready to publish:", file=sys.stderr)
         for problem in problems:
             print(f"  {problem[:100]}", file=sys.stderr)
+    if args.final and problems:
         return 1
     host_checks = args.app_v2 and (args.app_v2 / HOST_CHECK).is_file()
     if args.app_v2 and problems and not host_checks:
