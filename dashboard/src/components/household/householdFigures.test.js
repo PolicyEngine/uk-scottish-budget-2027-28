@@ -39,7 +39,7 @@ describe("household figures", () => {
   });
 
   it("says the household against the rest of the UK in words", () => {
-    expect(restOfUkLine(household, false)).toBe("£50 a year more than on the rest-of-UK income tax schedule");
+    expect(restOfUkLine(household, false)).toBe("£50 a year better off than on the rest-of-UK income tax schedule");
     expect(restOfUkLine({ ...household, scotland_minus_rest_of_uk: 0 }, false)).toBe(
       "The same net income as on the rest-of-UK income tax schedule",
     );

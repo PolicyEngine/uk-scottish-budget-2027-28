@@ -16,7 +16,8 @@ export const HOUSEHOLD_COLUMNS = [
   // payment and runs with the measures (household.rest_of_uk_twin), so the
   // labels say so until a fuller comparison exists (plan part C)
   { key: "rest_of_uk_net_income", label: "Same household on the rest-of-UK income tax schedule", change: false },
-  { key: "scotland_minus_rest_of_uk", label: "Scotland minus rest of UK: income tax only", change: true },
+  // A difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500
+  { key: "scotland_minus_rest_of_uk", label: "Net income: Scotland minus the rest-of-UK schedule", change: true },
 ];
 
 /** "is-gain", "is-loss" or "is-none" for a change in £ (rounded to the pound). */
@@ -49,7 +50,7 @@ export function restOfUkLine(household, placeholder) {
   if (isWord(gap, placeholder)) return `Against the rest-of-UK income tax schedule: ${figureText(gap, { placeholder })}`;
   const pounds = Math.round(gap);
   if (pounds === 0) return "The same net income as on the rest-of-UK income tax schedule";
-  return `${formatGbp(Math.abs(gap))} a year ${pounds > 0 ? "more" : "less"} than on the rest-of-UK income tax schedule`;
+  return `${formatGbp(Math.abs(gap))} a year ${pounds > 0 ? "better" : "worse"} off than on the rest-of-UK income tax schedule`;
 }
 
 /** The CSV rows of the table: words stay words ("Placeholder", "withheld"). */
