@@ -89,6 +89,7 @@ const YEARS = [
 const ok = (keys, value) => ({ ...keys, value, survey_households: "30+" });
 const held = (keys) => ({ ...keys, value: null, survey_households: null, withheld: "rests on too few survey households" });
 const GROUPS = ["all", "children", "working_age", "pensioners"];
+const MEASURES = ["absolute_bhc", "absolute_ahc", "relative_bhc", "relative_ahc"];
 const DOC = {
   meta: {
     years: YEARS,
@@ -105,23 +106,27 @@ const DOC = {
       ),
     ),
   ),
+  median_income_uk: YEARS.flatMap(({ year }, i) => ["bhc", "ahc"].map((basis) => ok({ year, basis }, (basis === "bhc" ? 32000 : 29000) + 500 * i))),
   inequality: YEARS.flatMap(({ year }) => ["bhc", "ahc"].map((basis) => ok({ year, basis, measure: "gini" }, basis === "bhc" ? 0.3 : 0.33))),
+  inequality_uk: YEARS.flatMap(({ year }) => ["bhc", "ahc"].map((basis) => ok({ year, basis, measure: "gini" }, basis === "bhc" ? 0.32 : 0.35))),
   poverty: YEARS.flatMap(({ year }) =>
-    ["relative_bhc", "relative_ahc"].flatMap((measure) =>
+    MEASURES.flatMap((measure) =>
       GROUPS.map((group) =>
-        year === 2025 && measure === "relative_ahc" && group === "children" ? held({ year, measure, group }) : ok({ year, measure, group }, 0.2),
+        year === 2025 && measure === "relative_ahc" && group === "children"
+          ? held({ year, measure, group })
+          : ok({ year, measure, group }, measure.startsWith("absolute") ? 0.15 : 0.2),
       ),
     ),
   ),
   people_in_poverty: YEARS.flatMap(({ year }) =>
-    ["relative_bhc", "relative_ahc"].flatMap((measure) =>
+    MEASURES.flatMap((measure) =>
       GROUPS.map((group) =>
         year === 2025 && measure === "relative_ahc" && group === "children" ? held({ year, measure, group }) : ok({ year, measure, group }, 100),
       ),
     ),
   ),
-  poverty_depth_ahc: YEARS.flatMap(({ year }) =>
-    ["below_40_pc_of_uk_median", "below_50_pc_of_uk_median", "below_60_pc_of_uk_median"].map((measure, i) => ok({ year, measure }, 0.05 * (i + 1))),
+  poverty_depth: YEARS.flatMap(({ year }) =>
+    MEASURES.flatMap((measure) => [40, 50, 60].map((line, i) => ok({ year, measure, line }, (measure.startsWith("absolute") ? 0.04 : 0.05) * (i + 1)))),
   ),
 };
 
@@ -287,14 +292,57 @@ describe("the outlook's cards", () => {
     expect(within(growth).getByRole("heading", { name: "Growth across the distribution" })).toBeTruthy();
     expect(growth.textContent).toContain("Withheld: the 3rd tenth in 2025-26.");
     expect(screen.getByTestId("outlook-incomes").textContent).toContain(
-      "Median household income after housing costs: £27,000 in 2024-25 and £28,000 in 2026-27, in 2027-28 prices.",
+      "Median household income in Scotland after housing costs: £27,000 in 2024-25 and £28,000 in 2026-27, in 2027-28 prices (UK: £29,000 and £30,000).",
     );
-    expect(screen.getByTestId("outlook-inequality").textContent).toContain("The Gini coefficient after housing costs: 0.330");
+    expect(screen.getByTestId("outlook-inequality").textContent).toContain(
+      "The Gini coefficient in Scotland after housing costs: 0.330 in 2024-25 and 0.330 in 2026-27 (UK: 0.350 and 0.350).",
+    );
+  });
+
+  it("draws the UK's line beside Scotland's on both housing costs, and Scotland's alone from a file without it", () => {
+    const names = (id) => [...screen.getByTestId(id).querySelectorAll(".series-toggle button, .series-toggle-item")].map((b) => b.textContent);
+    render(<LivingCards doc={DOC} />);
+    for (const id of ["outlook-incomes", "outlook-inequality"]) {
+      expect(names(id)).toEqual(["Scotland, after housing costs", "Scotland, before housing costs", "UK, after housing costs", "UK, before housing costs"]);
+      expect(screen.getByTestId(id).querySelectorAll(".recharts-line")).toHaveLength(4);
+    }
+    cleanup();
+    const { median_income_uk: _incomes, inequality_uk: _gini, ...older } = DOC;
+    render(<LivingCards doc={older} />);
+    for (const id of ["outlook-incomes", "outlook-inequality"]) {
+      expect(names(id)).toEqual(["Scotland, after housing costs", "Scotland, before housing costs"]);
+      expect(screen.getByTestId(id).textContent).not.toContain("UK:");
+    }
+  });
+
+  it("opens every poverty card on absolute poverty before housing costs, and one choice moves all three", () => {
+    render(<PovertyCards doc={DOC} />);
+    const cards = ["outlook-poverty", "outlook-depth", "outlook-poverty-groups"].map((id) => screen.getByTestId(id));
+    const options = (card) => within(card).getByRole("button", { name: /^Options:/ }).getAttribute("aria-label");
+    for (const card of cards) expect(options(card)).toContain("Absolute · Before housing costs");
+    expect(cards[0].textContent).toContain("People in Scotland in absolute poverty before housing costs: 15.0% in 2024-25 and 15.0% in 2026-27.");
+    expect(cards[1].textContent).toContain("People below half of the 2024-25 UK median income, held constant in real terms, before housing costs: 8.0% in 2024-25");
+    expect(cards[2].textContent).toContain("the highest rate of absolute poverty before housing costs");
+    // All people and the three groups, a line each
+    expect(cards[0].querySelectorAll(".recharts-line")).toHaveLength(4);
+    fireEvent.click(within(cards[1]).getByRole("button", { name: /^Options:/ }));
+    fireEvent.click(within(screen.getByText("Poverty line").closest(".control-bar-group")).getByRole("radio", { name: "Relative" }));
+    for (const card of cards) expect(options(card)).toContain("Relative · Before housing costs");
+    expect(cards[0].textContent).toContain("in relative poverty before housing costs: 20.0% in 2024-25");
+    expect(window.location.search).toContain("ls_poverty=relative_bhc");
+    cleanup();
+    // The address keeps the choice
+    render(<PovertyCards doc={DOC} />);
+    expect(screen.getByTestId("outlook-poverty").textContent).toContain("in relative poverty before housing costs");
+    window.history.replaceState(null, "", "/");
   });
 
   it("draws poverty, its depth and its change by group, with the withheld named and in the table", () => {
+    window.history.replaceState(null, "", "/?ls_poverty=relative_ahc");
     render(<PovertyCards doc={DOC} />);
+    window.history.replaceState(null, "", "/");
     expect(screen.getByTestId("outlook-poverty").textContent).toContain("People in Scotland in relative poverty after housing costs: 20.0% in 2024-25");
+    expect(screen.getByTestId("outlook-poverty-withheld").textContent).toBe("Withheld: Children, 2025-26.");
     // Change in poverty by group (povertyByGroup.test.jsx has its own tests) compares the file's first and
     // last year; children's rate is withheld in 2025-26, so it is named once that year is one of the two
     const groups = screen.getByTestId("outlook-poverty-groups");

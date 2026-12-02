@@ -13,6 +13,7 @@ import ViewToggle from "../ViewToggle";
 import UnitLabel from "../households/UnitLabel";
 import { TENTHS, outlookGroupings, useGrowthGroups } from "../living/growthGroups";
 import { METHOD_ANCHORS } from "../methodology/anchors";
+import { housingWords, lineCaveat, lineDefinition, lineTerm, measureShown, measuresIn, medianWords, povertyMeasureOptions, povertyWords, usePovertyMeasure } from "./povertyMeasure";
 import {
   AXIS_LINE,
   AXIS_TITLE_STYLE,
@@ -31,6 +32,7 @@ import { chartMotion } from "../../utils/chartMotion";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import {
   WITHHELD,
+  comparisonClause,
   formatChange,
   formatGbp,
   formatGini,
@@ -53,11 +55,17 @@ const BASES = [
 ];
 const basisWords = (basis) => (basis === "ahc" ? "after housing costs" : "before housing costs");
 
-// Before and after housing costs: one colour, AHC solid, BHC dashed
-const BASIS_LINES = (match) => [
-  { key: "ahc", label: "After housing costs", colour: SERIES_COLOURS[0], match: { ...match, basis: "ahc" } },
-  { key: "bhc", label: "Before housing costs", colour: SERIES_COLOURS[3], dash: BEFORE_DASH, match: { ...match, basis: "bhc" } },
+// Scotland's lines in the theme's teals, the UK's beside them in its reference grey; on both, after housing costs is
+// solid and before is dashed
+const AREA_LINES = (match, ukTable) => [
+  { key: "ahc", label: "Scotland, after housing costs", colour: SERIES_COLOURS[0], match: { ...match, basis: "ahc" } },
+  { key: "bhc", label: "Scotland, before housing costs", colour: SERIES_COLOURS[3], dash: BEFORE_DASH, match: { ...match, basis: "bhc" } },
+  { key: "uk_ahc", label: "UK, after housing costs", colour: CHART_COLOURS.reference, table: ukTable, match: { ...match, basis: "ahc" } },
+  { key: "uk_bhc", label: "UK, before housing costs", colour: CHART_COLOURS.reference, dash: BEFORE_DASH, table: ukTable, match: { ...match, basis: "bhc" } },
 ];
+
+/** The lines a file has: Scotland's, and the UK's where the file has their table. */
+const areaLines = (doc, match, ukTable) => AREA_LINES(match, ukTable).filter((line) => !line.table || (doc?.[line.table] ?? []).length > 0);
 
 // The State Pension age rises from 66 to 67 between 2026 and 2028. The model's people keep the ages they have in
 // the data, so in 2028-29 everyone aged 66 is under it at once: on the first data run of the baseline (2 December
@@ -213,7 +221,7 @@ function OutlookTable({ rows, lines, format, testId }) {
  * table (ViewToggle), a key of the lines, the withheld points named under
  * it, and the CSV and image downloads.
  */
-function OutlookLineCard({ id, icon, title, description, doc, rows, lines, format, yTick, unit, axis, info, csvSpec, controls, testId }) {
+function OutlookLineCard({ id, icon, title, subject = null, description, doc, rows, lines, format, yTick, unit, axis, info, csvSpec, controls, testId }) {
   const chartRef = useRef(null);
   const [view, setView] = useState("chart");
   const [hovered, setHovered] = useState(null);
@@ -246,14 +254,15 @@ function OutlookLineCard({ id, icon, title, description, doc, rows, lines, forma
         rows.length
           ? {
               chartRef,
-              name: id,
+              name: subject ? `${id}-${subject}`.replace(/[^a-z0-9]+/gi, "-").toLowerCase() : id,
               exportOptions: {
-                title,
+                // What the card's Options choose is not in the plot: off the page, the title says it
+                title: subject ? `${title} (${subject})` : title,
                 logo: CHART_LOGO,
                 legendItems: lines.map((l) => ({ color: l.colour, label: l.label, type: "line" })),
                 notes: held.length ? [`Withheld: ${held.join("; ")}.`] : [],
               },
-              csv: () => lineCsv(rows, lines, { title, ...csvSpec }),
+              csv: () => lineCsv(rows, lines, { title: subject ? `${title} (${subject})` : title, ...csvSpec }),
             }
           : null
       }
@@ -566,11 +575,11 @@ function DecileGrowthCard({ doc }) {
 
 /** Living standards under current law: growth across the distribution, then incomes and inequality over time. */
 export function LivingCards({ doc }) {
-  const incomeLines = BASIS_LINES({});
+  const incomeLines = areaLines(doc, {}, "median_income_uk");
   const incomeRows = lineRows(doc, "median_income", incomeLines);
   const incomeValues = incomeRows.flatMap((r) => incomeLines.map((l) => r[l.key])).filter((v) => v !== null);
   const priceBase = doc?.meta?.price_base ?? "the Budget year's";
-  const giniLines = BASIS_LINES({ measure: "gini" });
+  const giniLines = areaLines(doc, { measure: "gini" }, "inequality_uk");
   const giniRows = lineRows(doc, "inequality", giniLines);
   const giniValues = giniRows.flatMap((r) => giniLines.map((l) => r[l.key])).filter((v) => v !== null);
   return (
@@ -583,7 +592,10 @@ export function LivingCards({ doc }) {
           id="outlook-incomes"
           icon="trend"
           title="Incomes over time"
-          description={trendSentence(incomeRows, incomeLines[0], formatGbp, { lead: "Median household income after housing costs", tail: `, in ${priceBase} prices` })}
+          description={trendSentence(incomeRows, incomeLines[0], formatGbp, {
+            lead: "Median household income in Scotland after housing costs",
+            tail: `, in ${priceBase} prices${comparisonClause(incomeRows, incomeLines[0], { key: "uk_ahc" }, formatGbp, "UK")}`,
+          })}
           doc={doc}
           rows={incomeRows}
           lines={incomeLines}
@@ -592,8 +604,8 @@ export function LivingCards({ doc }) {
           unit={`£ a year, ${priceBase} prices`}
           axis={levelAxis(incomeValues, 2000)}
           info={{
-            shows: `Median equivalised household net income in Scotland, £ a year in ${priceBase} prices, before and after housing costs, under current law.`,
-            how: ["People in Scotland, each household counted once per member, as Households Below Average Income does."],
+            shows: `Median equivalised household net income in Scotland and in the UK, £ a year in ${priceBase} prices, before and after housing costs, under current law.`,
+            how: ["People, each household counted once per member, as Households Below Average Income does. The UK line is the median of everyone in the UK, Scotland included."],
           }}
           csvSpec={{ units: `£ a year in ${priceBase} prices`, decimals: 0 }}
           testId="outlook-incomes"
@@ -602,7 +614,10 @@ export function LivingCards({ doc }) {
           id="outlook-inequality"
           icon="trend"
           title="Inequality over time"
-          description={trendSentence(giniRows, giniLines[0], formatGini, { lead: "The Gini coefficient after housing costs" })}
+          description={trendSentence(giniRows, giniLines[0], formatGini, {
+            lead: "The Gini coefficient in Scotland after housing costs",
+            tail: comparisonClause(giniRows, giniLines[0], { key: "uk_ahc" }, formatGini, "UK"),
+          })}
           doc={doc}
           rows={giniRows}
           lines={giniLines}
@@ -611,7 +626,8 @@ export function LivingCards({ doc }) {
           unit="Gini coefficient"
           axis={levelAxis(giniValues, 0.01)}
           info={{
-            shows: "The Gini coefficient of equivalised household net income in Scotland, before and after housing costs, under current law: 0 is equal incomes, 1 is all income to one person.",
+            shows: "The Gini coefficient of equivalised household net income in Scotland and in the UK, before and after housing costs, under current law: 0 is equal incomes, 1 is all income to one person.",
+            how: ["People, each household counted once per member, as Households Below Average Income does. The UK line is everyone in the UK, Scotland included."],
           }}
           csvSpec={{ units: "Gini coefficient (0 to 1)", decimals: 4 }}
           testId="outlook-inequality"
@@ -621,24 +637,43 @@ export function LivingCards({ doc }) {
   );
 }
 
-const DEPTH_LINES = [
-  { key: "d60", label: "Below 60% of the UK median", colour: SERIES_COLOURS[0], match: { measure: "below_60_pc_of_uk_median" } },
-  { key: "d50", label: "Below 50%", colour: SERIES_COLOURS[1], match: { measure: "below_50_pc_of_uk_median" } },
-  { key: "d40", label: "Below 40%", colour: SERIES_COLOURS[3], match: { measure: "below_40_pc_of_uk_median" } },
+// How far below the line: the shares of people below 60%, 50% and 40% of the median the measure is drawn from
+const depthLines = (measure) => [
+  { key: "d60", label: "Below 60% of the median", colour: SERIES_COLOURS[0], match: { measure, line: 60 } },
+  { key: "d50", label: "Below 50%", colour: SERIES_COLOURS[1], match: { measure, line: 50 } },
+  { key: "d40", label: "Below 40%", colour: SERIES_COLOURS[3], match: { measure, line: 40 } },
 ];
 
 const PEOPLE = { table: "people_in_poverty", label: "people in poverty", format: (v) => `${formatPeople(v)} people` };
 
-/** Poverty under current law: over time, its depth after housing costs, and its change by group (PovertyByGroupCard). */
+// All people and Households Below Average Income's three groups, which add up to them
+const groupLines = (measure) => [
+  { key: "all", label: "All people", colour: SERIES_COLOURS[0], match: { measure, group: "all" }, extra: PEOPLE },
+  { key: "children", label: "Children", colour: SERIES_COLOURS[1], match: { measure, group: "children" }, extra: PEOPLE },
+  { key: "working_age", label: "Working-age adults", colour: SERIES_COLOURS[4], match: { measure, group: "working_age" }, extra: PEOPLE },
+  { key: "pensioners", label: "Pensioners", colour: SERIES_COLOURS[3], dash: BEFORE_DASH, match: { measure, group: "pensioners" }, extra: PEOPLE },
+];
+
+/**
+ * Poverty under current law: over time, its depth, and its change by group
+ * (PovertyByGroupCard), on one choice of measure: absolute or relative
+ * poverty, before or after housing costs, in each card's Options. They open
+ * on absolute poverty before housing costs, as the Autumn Budget
+ * dashboard's do (povertyMeasure.js).
+ */
 export function PovertyCards({ doc }) {
-  const povertyLines = [
-    { key: "ahc", label: "After housing costs", colour: SERIES_COLOURS[0], match: { measure: "relative_ahc", group: "all" }, extra: PEOPLE },
-    { key: "bhc", label: "Before housing costs", colour: SERIES_COLOURS[3], dash: BEFORE_DASH, match: { measure: "relative_bhc", group: "all" }, extra: PEOPLE },
-  ];
-  const povertyRows = lineRows(doc, "poverty", povertyLines);
-  const depthRows = lineRows(doc, "poverty_depth_ahc", DEPTH_LINES);
-  const shareAxis = (rows, lines) => divergingAxis([0, ...rows.flatMap((r) => lines.map((l) => r[l.key])).filter((v) => v !== null)]);
-  const poverty = "relative poverty (below 60% of the UK median income)";
+  const [chosen, setMeasure] = usePovertyMeasure();
+  const available = measuresIn(doc?.poverty);
+  // A file with no poverty rows still titles its cards as they will be
+  const measure = measureShown(chosen, available) ?? chosen;
+  const lines = groupLines(measure);
+  const rows = lineRows(doc, "poverty", lines);
+  const depth = depthLines(measure);
+  const depthRows = lineRows(doc, "poverty_depth", depth);
+  const shareAxis = (points, of) => divergingAxis([0, ...points.flatMap((r) => of.map((l) => r[l.key])).filter((v) => v !== null)]);
+  const words = povertyWords(measure);
+  const controls = (title) => (available.length > 1 ? <ControlBar name={title} options={povertyMeasureOptions(measure, available, setMeasure)} /> : null);
+  const definitions = [{ ref: lineTerm(measure) }, { ref: "housingCosts" }, { ref: "withheld" }];
   return (
     <>
       <section className="report-section charts-grid">
@@ -646,19 +681,23 @@ export function PovertyCards({ doc }) {
           id="outlook-poverty"
           icon="users"
           title="Poverty over time"
-          description={trendSentence(povertyRows, povertyLines[0], formatShare, { lead: "People in Scotland in relative poverty after housing costs" })}
+          subject={words}
+          description={trendSentence(rows, lines[0], formatShare, { lead: `People in Scotland in ${words}` })}
           doc={doc}
-          rows={povertyRows}
-          lines={povertyLines}
+          rows={rows}
+          lines={lines}
           format={formatShare}
           yTick={pctTick}
-          unit="Share of people (%)"
-          axis={shareAxis(povertyRows, povertyLines)}
+          unit="Share of the group (%)"
+          axis={shareAxis(rows, lines)}
+          controls={controls("Poverty over time")}
           info={{
-            shows: `The share of people in Scotland in ${poverty}, before and after housing costs, under current law, with the number of people.`,
-            how: ["Relative poverty as the Scottish Government measures it: equivalised household income below 60% of the UK median for the same year."],
+            shows: `The share of people in Scotland in ${words}, under current law, for all people and for children, working-age adults and pensioners, with the number of people.`,
+            how: [lineDefinition(measure)],
+            definitions,
+            caveats: [lineCaveat(measure)].filter(Boolean),
           }}
-          csvSpec={{ units: "Share of people (fraction); people in thousands", decimals: 4 }}
+          csvSpec={{ units: "Share of the group (fraction); people in thousands", decimals: 4 }}
           testId="outlook-poverty"
         />
       </section>
@@ -666,22 +705,27 @@ export function PovertyCards({ doc }) {
         <OutlookLineCard
           id="outlook-depth"
           icon="users"
-          title="Depth of poverty (AHC)"
-          description={trendSentence(depthRows, DEPTH_LINES[1], formatShare, { lead: "People below half the UK median after housing costs" })}
+          title="Depth of poverty"
+          subject={housingWords(measure)}
+          description={trendSentence(depthRows, depth[1], formatShare, { lead: `People below half of ${medianWords(measure)}, ${housingWords(measure)}` })}
           doc={doc}
           rows={depthRows}
-          lines={DEPTH_LINES}
+          lines={depth}
           format={formatShare}
           yTick={pctTick}
           unit="Share of people (%)"
-          axis={shareAxis(depthRows, DEPTH_LINES)}
+          axis={shareAxis(depthRows, depth)}
+          controls={controls("Depth of poverty")}
           info={{
-            shows: "How far below the poverty line incomes fall: the share of people in Scotland below 60%, 50% and 40% of the UK median income after housing costs, under current law.",
+            shows: `How far below the poverty line incomes fall: the share of people in Scotland below 60%, 50% and 40% of ${medianWords(measure)}, ${housingWords(measure)}, under current law.`,
+            how: [lineDefinition(measure)],
+            definitions,
+            caveats: [lineCaveat(measure)].filter(Boolean),
           }}
-          csvSpec={{ units: "Share of people (fraction)", decimals: 4 }}
+          csvSpec={{ units: `Share of people (fraction) below 60%, 50% and 40% of ${medianWords(measure)}, ${housingWords(measure)}`, decimals: 4 }}
           testId="outlook-depth"
         />
-        <PovertyByGroupCard doc={doc} shared={sharedInfo(doc)} />
+        <PovertyByGroupCard doc={doc} shared={sharedInfo(doc)} measure={chosen} onMeasureChange={setMeasure} />
       </section>
     </>
   );

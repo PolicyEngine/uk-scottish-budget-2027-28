@@ -14,14 +14,9 @@
 
 import { buildChartCsv, CSV_SOURCE } from "../../utils/chartCsv";
 import { WITHHELD, formatShare, outlookYears } from "./outlookData";
+import { measuresIn } from "./povertyMeasure";
 
 const isValue = (value) => typeof value === "number" && Number.isFinite(value);
-
-/** Relative poverty only, after housing costs first, worded as the tab's other cards. */
-export const POVERTY_MEASURES = [
-  { value: "relative_ahc", label: "After housing costs", words: "after housing costs" },
-  { value: "relative_bhc", label: "Before housing costs", words: "before housing costs" },
-];
 
 /** The group a breakdown divides: its dashed line's name, and who its rates are a share of. */
 export const REFERENCE_GROUPS = {
@@ -86,7 +81,7 @@ export const povertyYears = (doc) => {
 export function breakdownMeasures(doc, breakdown) {
   const cells = breakdown.split ? (doc?.poverty_by_group ?? []).filter((cell) => cell.split === breakdown.split) : (doc?.poverty ?? []);
   const groups = new Set(breakdown.groups.map((group) => group.id));
-  return POVERTY_MEASURES.filter((measure) => cells.some((cell) => cell.measure === measure.value && groups.has(cell.group))).map((measure) => measure.value);
+  return measuresIn(cells.filter((cell) => groups.has(cell.group)));
 }
 
 const NO_CELL = { value: null, withheld: false };
@@ -120,7 +115,7 @@ export const pointChange = (from, to) => (from === null || to === null ? null : 
  *
  * @param {Object} doc - outlook.json
  * @param {Object} breakdown - One of povertyBreakdowns(doc)
- * @param {string} measure - "relative_ahc" or "relative_bhc"
+ * @param {string} measure - One of povertyMeasure.js's four ("absolute_bhc")
  * @param {number|null} from - The start year
  * @param {number} to - The end year
  */
@@ -178,8 +173,8 @@ export function povertyGroupSentence(rows, { of, words, fromLabel, toLabel }) {
       : top.d === 0
         ? `, the same as in ${fromLabel}`
         : `, ${top.d > 0 ? "up" : "down"} ${Math.abs(top.d).toFixed(1)} points since ${fromLabel}`;
-  const poverty = of === "children" ? "relative child poverty" : "relative poverty";
-  return `Under current law, the highest rate of ${poverty} ${words} in ${toLabel} is ${formatShare(top.z)} (${top.label})${change}.`;
+  const poverty = of === "children" ? words.replace(" poverty ", " child poverty ") : words;
+  return `Under current law, the highest rate of ${poverty} in ${toLabel} is ${formatShare(top.z)} (${top.label})${change}.`;
 }
 
 /**
@@ -195,7 +190,7 @@ export function povertyGroupCsv({ title, breakdown, rows, reference, words, from
   return buildChartCsv({
     title,
     units: [
-      `Share of the group's ${members} in relative poverty ${words} (fraction: 0.2 is 20%)`,
+      `Share of the group's ${members} in ${words} (fraction: 0.2 is 20%)`,
       compared && "change in percentage points, from the rates as shown to one decimal place",
       breakdown.people && "people in thousands",
     ]
