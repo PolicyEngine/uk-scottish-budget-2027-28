@@ -4,6 +4,38 @@ import pytest
 from template_registry import TEMPLATE
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--shard",
+        metavar="I/N",
+        help="run part I of N of the selected tests (the engine checks run "
+        "in parts side by side: .github/workflows/engine.yml)",
+    )
+
+
+def part_of(items, shard):
+    """Part I of N of ``items``, for ``shard`` "I/N": every Nth from the
+    Ith, so a file's slow tests spread over the parts, and each item is in
+    exactly one."""
+    try:
+        part, parts = (int(number) for number in shard.split("/"))
+    except ValueError:
+        part = parts = 0
+    if not 1 <= part <= parts:
+        raise pytest.UsageError(f"--shard is I/N, from 1/N to N/N: {shard!r}")
+    return items[part - 1 :: parts]
+
+
+@pytest.hookimpl(trylast=True)  # after -m has deselected
+def pytest_collection_modifyitems(config, items):
+    shard = config.getoption("--shard")
+    if shard:
+        kept = part_of(items, shard)
+        dropped = [item for item in items if item not in kept]
+        config.hook.pytest_deselected(items=dropped)
+        items[:] = kept
+
+
 @pytest.fixture(autouse=True)
 def example_details_kept_apart(monkeypatch, tmp_path):
     """No test reads or writes the example households' kept details in
