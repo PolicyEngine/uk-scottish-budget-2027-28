@@ -103,19 +103,28 @@ describe("withheld figures", () => {
     expect(within(screen.getByTestId("ruk-rows")).getAllByText("withheld").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("withholds a whole decile when a selected measure's cell is withheld, in the CSV too", () => {
+  it("leaves only a withheld block out of its decile, in the CSV too, and withholds the decile when nothing is left", () => {
     const cells = [
       { measure_id: "shown", year: 2027, decile: 1, avg_change_gbp: 5, pct_change: 0.1, survey_households: "30+" },
       { measure_id: "narrow", year: 2027, decile: 1, avg_change_gbp: null, pct_change: null, survey_households: null, withheld: WITHHELD },
     ];
     const points = decilePoints(cells, MEASURES.displayable, 2027, "avg_change_gbp");
-    expect(points[0].withheld).toBe(true);
-    expect(points[0].netChange).toBeNull();
-    const row = decileCsv(points, MEASURES.displayable, { metric: "avg_change_gbp", year: 2027 })
-      .split(/\r\n/)
-      .find((line) => line.startsWith("1,"));
+    // The other policy's figure is still shown; the net adds the figures shown and the block is named
+    expect(points[0].withheld).toBe(false);
+    expect(points[0].netChange).toBe(5);
+    expect(points[0].leftOut).toHaveLength(1);
+    const csv = decileCsv(points, MEASURES.displayable, { metric: "avg_change_gbp", year: 2027 });
+    const row = csv.split(/\r\n/).find((line) => line.startsWith("1,"));
     expect(row).not.toMatch(/,,|,$/);
     expect(row).toContain("withheld");
+    expect(row.split(",").filter((cell) => cell === "5")).toHaveLength(2);
+    expect(csv).toContain("Net change, figures shown");
+    // The withheld policy on its own: no figure at all, so the decile is withheld
+    const alone = MEASURES.displayable.filter((m) => m.id === "narrow");
+    const only = decilePoints(cells, alone, 2027, "avg_change_gbp");
+    expect(only[0].withheld).toBe(true);
+    expect(only[0].netChange).toBeNull();
+    expect(decileCsv(only, alone, { metric: "avg_change_gbp", year: 2027 })).toMatch(/^1,withheld,withheld$/m);
   });
 
   it("marks a withheld council tax band in the card's CSV", () => {

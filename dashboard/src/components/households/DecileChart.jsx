@@ -17,7 +17,7 @@ import {
   useNarrowViewport,
 } from "../../utils/chartTheme";
 import { chartMotion, netDotTitled } from "../../utils/chartMotion";
-import { DECILE_METRICS, stackExtent } from "./decileData";
+import { DECILE_METRICS, isPartial, stackExtent } from "./decileData";
 import UnitLabel from "./UnitLabel";
 
 /** Tick text for the y axis: whole pounds (or the decimals the ticks need), or a percentage. */
@@ -40,19 +40,24 @@ const tooltipFormat = (kind) =>
 /**
  * An income decile's tick: its number, and under a withheld decile the
  * word "withheld" (with a title saying why), so the empty column is never
- * read as no change.
+ * read as no change. A decile that shows figures but leaves a withheld
+ * policy's block out has an asterisk after its number (`partial`), which
+ * the card's note explains.
  */
-export function DecileTick({ x, y, payload, withheld, narrow = false }) {
+export function DecileTick({ x, y, payload, withheld, partial = null, narrow = false }) {
   const decile = Number(payload?.value);
   const isWithheld = withheld.has(decile);
+  const isPartialDecile = Boolean(partial?.has(decile));
   // On a phone a decile is narrower than the word: a short mark instead,
   // with the word in its title and the card's note naming the deciles
   const mark = narrow ? "–" : "withheld";
   return (
     <g transform={`translate(${x},${y})`} className={isWithheld ? "decile-tick is-withheld" : "decile-tick"}>
       {isWithheld && <title>{`Income decile ${decile}: withheld, as it rests on too few survey households`}</title>}
+      {isPartialDecile && <title>{`Income decile ${decile}: a withheld figure is left out of this bar and its net change`}</title>}
       <text dy={12} textAnchor="middle" fontSize={12} fill={CHART_COLOURS.tick}>
         {decile}
+        {isPartialDecile ? "*" : ""}
       </text>
       {/* At either end of the axis the word keeps inside the plot (on a
           phone, "withheld" under decile 10 ran past the card's edge) */}
@@ -78,7 +83,9 @@ export function DecileTick({ x, y, payload, withheld, narrow = false }) {
  * selected measures' own effects in the catalogue's colours, gains above
  * zero and losses below, with the net change as a line and dots when two
  * or more measures move it. One segment's tooltip at a time; the others
- * dim. A withheld decile has no bar, no net and its tick reads "withheld".
+ * dim. A policy's withheld block is left out of its decile (the tick takes
+ * an asterisk and the tooltip names it); a decile with no figure at all has
+ * no bar, no net and its tick reads "withheld".
  *
  * @param {Object} props
  * @param {Array<Object>} props.points - decileData.decilePoints
@@ -96,6 +103,7 @@ export default function DecileChart({ points, metric, activeCount, highlight = n
   const { domain, ticks } = divergingAxis(stackExtent(points, displayable));
   const format = decileTickFormat(kind, ticks);
   const withheld = new Set(points.filter((p) => p.withheld).map((p) => p.decile));
+  const partial = new Set(points.filter(isPartial).map((p) => p.decile));
   const height = narrow ? 420 : 400;
   const showNet = activeCount > 1;
   return (
@@ -105,7 +113,7 @@ export default function DecileChart({ points, metric, activeCount, highlight = n
           <CartesianGrid {...GRID_PROPS} />
           <XAxis
             dataKey="decile"
-            tick={<DecileTick withheld={withheld} narrow={narrow} />}
+            tick={<DecileTick withheld={withheld} partial={partial} narrow={narrow} />}
             axisLine={AXIS_LINE}
             tickLine={false}
             interval={0}

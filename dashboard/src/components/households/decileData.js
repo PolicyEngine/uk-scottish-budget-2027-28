@@ -1,9 +1,14 @@
 // The income decile card's data, from results.json's decile_impact: one
 // cell per measure, year and Scottish income decile, which add across
 // measures (docs/RESULTS_SCHEMA.md). A cell held back by the disclosure
-// rules has its values null and `withheld` set; a decile with any such cell
-// among the selected measures is withheld as a whole, so no total of the
-// cells shown is ever given as the selection's.
+// rules has its values null and `withheld` set. Only that measure's block is
+// left out of its decile: the other selected measures' blocks are drawn, and
+// the net change adds the figures shown and says so (María Juaristi,
+// 2 December 2026). Before, one withheld cell withheld the whole decile, and
+// on the first real figures one thin measure blanked eight deciles of ten.
+// Nothing new is published this way: each block shown is a cell the file
+// already gives, and the file never holds a withheld cell's value. A decile
+// is withheld as a whole only when no selected measure has a figure for it.
 import { buildChartCsv, fiscalYear } from "../../utils/chartCsv";
 
 export const DECILES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -35,51 +40,81 @@ export const metricFor = (option) => (option === "relative" ? "pct_change" : "av
 
 /**
  * Change in household net income by decile for one year, summed over the
- * selected measures: [{decile, value, withheld}]. A decile with any
- * withheld cell among them is withheld (value null). Years are kept apart;
- * `year` undefined reads every year (the template's decileRows).
+ * selected measures' figures: [{decile, value, withheld, partial}]. A
+ * withheld cell is left out of the sum (`partial`); a decile with no figure
+ * at all among them is withheld (value null). Years are kept apart; `year`
+ * undefined reads every year (the template's decileRows).
  */
 export function decileRows(cells, selectedIds, year, metric = "avg_change_gbp") {
   return DECILES.map((decile) => {
     const mine = cells.filter(
       (c) => c.decile === decile && selectedIds.includes(c.measure_id) && (year === undefined || c.year === year),
     );
-    const withheld = mine.some((c) => c[metric] === null || c[metric] === undefined);
-    return { decile, value: withheld ? null : mine.reduce((s, c) => s + c[metric], 0), withheld };
+    const shown = mine.filter((c) => typeof c[metric] === "number");
+    const held = mine.length - shown.length;
+    const withheld = shown.length === 0 && held > 0;
+    return { decile, value: shown.length ? shown.reduce((s, c) => s + c[metric], 0) : null, withheld, partial: shown.length > 0 && held > 0 };
   });
 }
 
 /**
  * The chart's points: per decile, each selected measure's own value under
- * its series key (null where it has no cell), the net change, and whether
- * the decile is withheld. A withheld decile has no values at all: no bar,
- * no net, no dot.
+ * its series key (null where it has no cell, or a withheld one), the net
+ * change of the figures shown, and `leftOut`: the series keys of the
+ * measures whose cell is withheld there. `withheld` is true only when the
+ * decile has a withheld cell and no figure at all: no bar, no net, no dot.
  *
  * @param {Array<Object>} cells - results.json decile_impact
  * @param {Array<{id: string, seriesKey: string}>} measures - The selected measures, in the catalogue's order
  */
 export function decilePoints(cells, measures, year, metric) {
   return DECILES.map((decile) => {
-    const point = { decile, withheld: false, netChange: null };
+    const point = { decile, withheld: false, netChange: null, leftOut: [] };
     let net = 0;
     let any = false;
     for (const measure of measures) {
       const cell = cells.find((c) => c.measure_id === measure.id && c.year === year && c.decile === decile);
       const value = cell?.[metric];
-      if (cell && (value === null || value === undefined)) point.withheld = true;
+      if (cell && (value === null || value === undefined)) point.leftOut.push(measure.seriesKey);
       point[measure.seriesKey] = typeof value === "number" ? value : null;
       if (typeof value === "number") {
         net += value;
         any = true;
       }
     }
-    if (point.withheld) {
-      for (const measure of measures) point[measure.seriesKey] = null;
-    } else if (any) {
-      point.netChange = net;
-    }
+    if (any) point.netChange = net;
+    else point.withheld = point.leftOut.length > 0;
     return point;
   });
+}
+
+/** Whether a decile shows figures but leaves a withheld one out. */
+export const isPartial = (point) => !point.withheld && point.leftOut.length > 0;
+
+/**
+ * The withheld blocks, by measure: [{measure, deciles}] for the measures
+ * with a withheld cell in a decile that still shows other figures, in the
+ * measures' order. The card's note names them.
+ */
+export function leftOutBlocks(points, measures) {
+  return measures
+    .map((measure) => ({
+      measure,
+      deciles: points.filter((p) => isPartial(p) && p.leftOut.includes(measure.seriesKey)).map((p) => p.decile),
+    }))
+    .filter((entry) => entry.deciles.length > 0);
+}
+
+/** "2 to 9", "1, 3 and 5": a list of deciles in words, a run of three or more as a range. */
+export function decileList(deciles) {
+  const runs = [];
+  for (const d of deciles) {
+    const last = runs.at(-1);
+    if (last && d === last[1] + 1) last[1] = d;
+    else runs.push([d, d]);
+  }
+  const parts = runs.flatMap(([a, b]) => (b - a >= 2 ? [`${a} to ${b}`] : a === b ? [`${a}`] : [`${a}`, `${b}`]));
+  return parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
 }
 
 /** Whether a measure moves any decile in `year` (a non-zero or withheld cell). */
@@ -146,14 +181,18 @@ export function decileSentence(points, kind) {
 
 /**
  * The CSV of what the chart plots: the decile, each selected measure's own
- * value and the net change, with "withheld" written in every cell of a
- * withheld decile (never a blank or 0).
+ * value and the net change of the figures shown, with "withheld" written
+ * in a withheld cell (never a blank or 0) and for the net of a decile with
+ * no figure at all.
  */
 export function decileCsv(points, measures, { metric, year }) {
   const spec = DECILE_METRICS[metric];
+  const partial = points.some(isPartial);
   const rows = points.map((point) => {
     const row = { decile: String(point.decile), netChange: point.withheld ? "withheld" : point.netChange };
-    for (const measure of measures) row[measure.seriesKey] = point.withheld ? "withheld" : point[measure.seriesKey];
+    for (const measure of measures) {
+      row[measure.seriesKey] = point.withheld || point.leftOut.includes(measure.seriesKey) ? "withheld" : point[measure.seriesKey];
+    }
     return row;
   });
   return buildChartCsv({
@@ -162,8 +201,9 @@ export function decileCsv(points, measures, { metric, year }) {
     columns: [
       { key: "decile", label: "Income decile" },
       ...measures.map((measure) => ({ key: measure.seriesKey, label: measure.label ?? measure.name, decimals: spec.decimals })),
-      { key: "netChange", label: "Net change", decimals: spec.decimals },
+      { key: "netChange", label: partial ? "Net change, figures shown" : "Net change", decimals: spec.decimals },
     ],
     rows,
+    notes: partial ? ["A withheld figure is left out of its decile's net change"] : [],
   });
 }

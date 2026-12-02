@@ -5,7 +5,17 @@ import Note from "../Note";
 import { MeasureKey, useMeasureKey } from "../MeasureKey";
 import ControlBar from "../ControlBar";
 import DecileChart from "./DecileChart";
-import { DECILE_METRICS, decileCsv, decileHasEffect, decilePoints, decileSentence, metricFor } from "./decileData";
+import {
+  DECILE_METRICS,
+  decileCsv,
+  decileHasEffect,
+  decileList,
+  decilePoints,
+  decileSentence,
+  leftOutBlocks,
+  metricFor,
+} from "./decileData";
+import { shortNameOf } from "../../utils/policyDetails";
 import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import { drawnNames, exportLegendItems, legendMembership, noFigureReason } from "../../utils/legendMembership";
 import { CHART_LOGO } from "../../utils/chartLogo";
@@ -27,7 +37,7 @@ export const DECILE_INFO = {
   ],
   definitions: [{ ref: "incomeGroups" }, { ref: "netIncome" }, { ref: "ownRuns" }, { ref: "withheld" }],
   caveats: [
-    "Deciles with too few survey households for a selected policy are withheld: they have no bar and no net change.",
+    "Where a policy's figure for a decile rests on too few survey households it is withheld: that policy's block is left out of the decile's bar and of its net change, and the note under the chart names it. A decile where no selected policy has a figure has no bar at all.",
   ],
 };
 
@@ -81,10 +91,14 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
   const published = cells.some((c) => c.year === year.year);
   const withheldDeciles = points.filter((p) => p.withheld).map((p) => p.decile);
   const anyWithheld = withheldDeciles.length > 0;
+  // A withheld block in a decile that still shows the other policies' figures
+  const blocks = useMemo(() => leftOutBlocks(points, selected), [points, selected]);
+  const leftOutText = blocks.map(({ measure, deciles }) => `${shortNameOf(measure)} in income decile${deciles.length > 1 ? "s" : ""} ${decileList(deciles)}`).join("; ");
   // On a phone the chart marks a withheld decile "–", not "withheld" (DecileTick)
   const narrow = useNarrowViewport();
   const title = `Impact by income decile, ${year.label}`;
-  const sentence = published ? decileSentence(points, kind) : null;
+  const lead = published ? decileSentence(points, kind) : null;
+  const sentence = lead && blocks.length > 0 ? `${lead} This leaves out withheld figures.` : lead;
   const controls = (
     <ControlBar
       name="Impact by income decile"
@@ -113,7 +127,10 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
             ...(activeCount > 1 ? [{ color: CHART_COLOURS.net, label: "Net change", type: "line" }] : []),
           ],
           logo: CHART_LOGO,
-          notes: anyWithheld ? [`Withheld: income decile ${withheldDeciles.join(", ")}, so no bar and no net change.`] : [],
+          notes: [
+            anyWithheld && `Withheld: income decile ${withheldDeciles.join(", ")}, so no bar and no net change.`,
+            blocks.length > 0 && `Withheld, so left out of the bar and the net change (marked *): ${leftOutText}.`,
+          ].filter(Boolean),
         },
         csv: () => decileCsv(points, selected, { metric, year: year.year }),
         image: activeCount > 0,
@@ -145,11 +162,19 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
       ) : (
         <DecileChart points={points} metric={metric} activeCount={activeCount} highlight={key.highlight} yearLabel={year.label} />
       )}
+      {published && blocks.length > 0 && (
+        <div data-testid="left-out-note">
+          <Note>
+            Withheld, so left out of the bar and the net change (marked *): {leftOutText}. Each rests on too few survey
+            households (<MethodLink anchor="disclosure">disclosure</MethodLink>).
+          </Note>
+        </div>
+      )}
       {published && anyWithheld && (
         <div data-testid="withheld-note">
           <Note>
-            Withheld{narrow ? " (marked –)" : ""}: income decile {withheldDeciles.join(", ")}. A withheld decile rests on
-            too few survey households for at least one selected policy, so it has no bar and no net change (
+            Withheld{narrow ? " (marked –)" : ""}: income decile {withheldDeciles.join(", ")}. No selected policy has a
+            figure there that rests on enough survey households, so it has no bar and no net change (
             <MethodLink anchor="disclosure">disclosure</MethodLink>).
           </Note>
         </div>

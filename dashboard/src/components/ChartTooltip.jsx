@@ -167,6 +167,30 @@ const TOUCH =
   typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(hover: none)").matches;
 
 /**
+ * A bar's withheld blocks, one row each: the measure and the word
+ * "withheld". A row's `leftOut` lists the series keys of the measures whose
+ * figure is withheld there and left out of the bar and of its net change
+ * (households/decileData.js decilePoints).
+ */
+function LeftOutRows({ row, bySeriesKey }) {
+  const keys = Array.isArray(row?.leftOut) ? row.leftOut : [];
+  return keys.map((key) => {
+    const measure = bySeriesKey?.get(String(key)) ?? null;
+    return (
+      <div key={String(key)} className="chart-tooltip-row has-icon" data-testid="tooltip-left-out">
+        <span className="chart-tooltip-name">
+          {measure ? <MeasureRowLabel tip={false} measure={measure} colour={measure.color} name={measure.label ?? measure.name} /> : String(key)}
+        </span>
+        <span className="chart-tooltip-value withheld">withheld</span>
+      </div>
+    );
+  });
+}
+
+/** The net's label: "Net change, figures shown" where a withheld block is left out of it. */
+const netLabelFor = (row, netLabel) => (Array.isArray(row?.leftOut) && row.leftOut.length > 0 ? `${netLabel}, figures shown` : netLabel);
+
+/**
  * One stacked segment's tooltip, for a chart whose Tooltip has
  * shared={false}: the bar's label, the hovered measure and its value, then
  * the bar's net under a hairline. Beside the cursor, so it never covers the
@@ -219,10 +243,11 @@ export function SegmentTooltip({ active, payload, labelOf, format, netKey, netLa
             </div>
           );
         })}
+        <LeftOutRows row={row} bySeriesKey={bySeriesKey} />
         {Number.isFinite(net) && (
           <div className="chart-tooltip-row chart-tooltip-net">
             <span className="chart-tooltip-swatch chart-tooltip-swatch-line" />
-            <span className="chart-tooltip-name">{netLabel}</span>
+            <span className="chart-tooltip-name">{netLabelFor(row, netLabel)}</span>
             <span className="chart-tooltip-value">{text(net)}</span>
           </div>
         )}
@@ -242,9 +267,10 @@ export function SegmentTooltip({ active, payload, labelOf, format, netKey, netLa
     return (
       <div className="chart-tooltip">
         <p className="chart-tooltip-label">{labelOf(row)}</p>
+        <LeftOutRows row={row} bySeriesKey={bySeriesKey} />
         <div className="chart-tooltip-row chart-tooltip-net">
           <span className="chart-tooltip-swatch chart-tooltip-swatch-line" />
-          <span className="chart-tooltip-name">{netLabel}</span>
+          <span className="chart-tooltip-name">{netLabelFor(row, netLabel)}</span>
           <span className="chart-tooltip-value">{text(value)}</span>
         </div>
       </div>
@@ -272,10 +298,11 @@ export function SegmentTooltip({ active, payload, labelOf, format, netKey, netLa
           <span className="chart-tooltip-value">{text(value)}</span>
         </div>
       )}
+      <LeftOutRows row={row} bySeriesKey={bySeriesKey} />
       {Number.isFinite(net) && (
         <div className="chart-tooltip-row chart-tooltip-net">
           <span className="chart-tooltip-swatch chart-tooltip-swatch-line" />
-          <span className="chart-tooltip-name">{netLabel}</span>
+          <span className="chart-tooltip-name">{netLabelFor(row, netLabel)}</span>
           <span className="chart-tooltip-value">{text(net)}</span>
         </div>
       )}

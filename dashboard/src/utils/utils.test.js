@@ -42,7 +42,9 @@ describe("utils", () => {
     ];
     expect(decileRows(cells, ["a"], 2027)[0].value).toBe(5);
     expect(decileRows(cells, ["a"], 2028)[0].value).toBe(7);
-    expect(decileRows(cells, ["a", "b"], 2027)[0].value).toBeNull();
+    // b's cell is withheld: it is left out of the sum, which says so; b alone leaves nothing to show
+    expect(decileRows(cells, ["a", "b"], 2027)[0]).toMatchObject({ value: 5, partial: true, withheld: false });
+    expect(decileRows(cells, ["b"], 2027)[0]).toMatchObject({ value: null, withheld: true });
   });
 
   it("income tax curve gives the gap and marginal rates", () => {

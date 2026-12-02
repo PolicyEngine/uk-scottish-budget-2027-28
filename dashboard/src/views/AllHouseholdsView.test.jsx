@@ -5,7 +5,7 @@ import results from "../test/templateResults.json";
 import AllHouseholdsView from "./AllHouseholdsView";
 import WinnersLosersCard, { winnersCsv, winnersRows } from "../components/households/WinnersLosersCard";
 import CouncilTaxBandsCard, { bandCsv, bandRows } from "../components/households/CouncilTaxBandsCard";
-import { decileCsv, decilePoints, decileRows, decileSentence } from "../components/households/decileData";
+import { decileCsv, decileList, decilePoints, decileRows, decileSentence, leftOutBlocks } from "../components/households/decileData";
 import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
 import { COUNCIL_SHAPES } from "../components/area/councilData";
@@ -76,16 +76,28 @@ describe("All households", () => {
     expect(within(screen.getByTestId("bands-card")).getByText(PENDING)).toBeTruthy();
   });
 
-  it("marks a withheld decile, in the card and in its note, when a selected measure has a withheld cell", () => {
+  it("leaves a withheld block out of its decile and names it, while the other policies' bars stay", () => {
     const cell = results.decile_impact.find((c) => c.withheld && c.year === years[0].year);
     expect(cell).toBeTruthy();
     renderView();
     const card = screen.getByTestId("decile-card");
-    // The note names the withheld deciles, so a phone's short mark is explained
-    expect(within(card).getByTestId("withheld-note").textContent).toMatch(new RegExp(`^Withheld: income decile [0-9, ]*\\b${cell.decile}\\b`));
-    // The chart is drawn, and the withheld decile's tick says so
+    // The note names the policy and its deciles; the decile's tick takes the asterisk, not the word
+    const note = within(card).getByTestId("left-out-note").textContent;
+    expect(note).toMatch(/^Withheld, so left out of the bar and the net change \(marked \*\): /);
+    expect(note).toMatch(new RegExp(`in income deciles? [0-9, toand]*\\b${cell.decile}\\b`));
     expect(card.querySelector(".recharts-surface")).toBeTruthy();
+    expect([...card.querySelectorAll(".decile-tick")].map((tick) => tick.querySelector("text").textContent)).toContain(`${cell.decile}*`);
+    expect(card.querySelector(".decile-tick.is-withheld")).toBeNull();
+    expect(within(card).queryByTestId("withheld-note")).toBeNull();
+  });
+
+  it("withholds the decile itself when the only selected policy is withheld there", () => {
+    const cell = results.decile_impact.find((c) => c.withheld && c.year === years[0].year);
+    renderView(catalogue.displayable.filter((m) => m.id === cell.measure_id));
+    const card = screen.getByTestId("decile-card");
+    expect(within(card).getByTestId("withheld-note").textContent).toMatch(new RegExp(`^Withheld: income decile [0-9, ]*\\b${cell.decile}\\b`));
     expect(card.querySelector(".decile-tick.is-withheld")?.textContent).toContain(`${cell.decile}withheld`);
+    expect(within(card).queryByTestId("left-out-note")).toBeNull();
   });
 
   it("on a phone, explains the short mark a withheld decile gets", () => {
@@ -93,7 +105,8 @@ describe("All households", () => {
     const media = (query) => ({ matches: query === "(max-width: 768px)", media: query, addEventListener() {}, removeEventListener() {} });
     const spy = vi.spyOn(window, "matchMedia").mockImplementation(media);
     try {
-      renderView();
+      // The withheld policy alone, so its decile has no figure at all
+      renderView(catalogue.displayable.filter((m) => m.id === cell.measure_id));
       const card = screen.getByTestId("decile-card");
       // The tick's title says why; under the number, the short mark
       expect(card.querySelector(".decile-tick.is-withheld")?.textContent.endsWith(`${cell.decile}–`)).toBe(true);
@@ -113,7 +126,7 @@ describe("All households", () => {
 });
 
 describe("decile data", () => {
-  it("a withheld cell withholds its decile, and years are kept apart (the template's decileRows)", () => {
+  it("a withheld cell is left out of its decile's sum, and years are kept apart (the template's decileRows)", () => {
     const cells = [
       { measure_id: "a", year: 2027, decile: 1, avg_change_gbp: 5 },
       { measure_id: "a", year: 2028, decile: 1, avg_change_gbp: 7 },
@@ -121,10 +134,12 @@ describe("decile data", () => {
     ];
     expect(decileRows(cells, ["a"], 2027)[0].value).toBe(5);
     expect(decileRows(cells, ["a"], 2028)[0].value).toBe(7);
-    expect(decileRows(cells, ["a", "b"], 2027)[0].value).toBeNull();
+    // b's cell is withheld: it is left out of the sum, which says so; b alone leaves nothing to show
+    expect(decileRows(cells, ["a", "b"], 2027)[0]).toMatchObject({ value: 5, partial: true, withheld: false });
+    expect(decileRows(cells, ["b"], 2027)[0]).toMatchObject({ value: null, withheld: true });
   });
 
-  it("a withheld decile has no bars and no net, and its CSV cells read withheld, never blank", () => {
+  it("a withheld block is left out of its decile and its CSV cell reads withheld; with no figure left, the decile is withheld", () => {
     const measures = [
       { id: "a", seriesKey: "measure:a", label: "A" },
       { id: "b", seriesKey: "measure:b", label: "B" },
@@ -136,13 +151,20 @@ describe("decile data", () => {
       { measure_id: "b", year: 2027, decile: 2, avg_change_gbp: -1, pct_change: 0 },
     ];
     const points = decilePoints(cells, measures, 2027, "avg_change_gbp");
-    expect(points[0]).toMatchObject({ withheld: true, netChange: null, "measure:a": null, "measure:b": null });
-    expect(points[1]).toMatchObject({ withheld: false, netChange: 3 });
+    expect(points[0]).toMatchObject({ withheld: false, netChange: 5, "measure:a": 5, "measure:b": null, leftOut: ["measure:b"] });
+    expect(points[1]).toMatchObject({ withheld: false, netChange: 3, leftOut: [] });
+    expect(leftOutBlocks(points, measures)).toEqual([{ measure: measures[1], deciles: [1] }]);
     const csv = decileCsv(points, measures, { metric: "avg_change_gbp", year: 2027 });
     const lines = csv.trim().split(/\r\n/);
-    expect(lines[2]).toBe("Income decile,A,B,Net change");
-    expect(lines[3]).toBe("1,withheld,withheld,withheld");
+    expect(lines[2]).toBe('Income decile,A,B,"Net change, figures shown"');
+    expect(lines[3]).toBe("1,5,withheld,5");
     expect(lines[4]).toBe("2,4,-1,3");
+    // B alone: decile 1 has no figure, so it is withheld as a whole
+    const alone = decilePoints(cells, [measures[1]], 2027, "avg_change_gbp");
+    expect(alone[0]).toMatchObject({ withheld: true, netChange: null, "measure:b": null });
+    expect(decileCsv(alone, [measures[1]], { metric: "avg_change_gbp", year: 2027 }).split(/\r\n/)).toContain("1,withheld,withheld");
+    expect(decileList([2, 3, 4, 5, 6, 7, 8, 9])).toBe("2 to 9");
+    expect(decileList([1, 3, 4, 10])).toBe("1, 3, 4 and 10");
   });
 
   it("never puts a withheld end into words", () => {
