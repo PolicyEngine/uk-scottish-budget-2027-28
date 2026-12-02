@@ -84,11 +84,11 @@ export function signedPct(value, dp = 2) {
 /**
  * Average change by tenth of people, as results.json's decile_impact gives
  * it for each measure, added up over the answer's measures: { 1: value, …
- * 10: value }. A tenth with a withheld cell is null, whichever the measure:
- * a partial total beside a household's whole change would mislead. (The
- * income decile card, which draws each measure's own block, shows the
- * others and says one is left out.) A tenth with no cell is left out, and
- * with none at all the answer is null.
+ * 10: value }. A withheld cell is left out of its tenth's total, as the
+ * income decile card leaves its block out (María Juaristi's ruling, 2
+ * December 2026: a withheld block does not withhold the tenth), and the card
+ * says which (tenthsLeftOut). A tenth with no figure at all is null. A tenth
+ * with no cell is left out, and with none at all the answer is null.
  *
  * @param {Array<Object>} cells - results.json decile_impact
  * @param {string[]} ids - The answer's measures
@@ -101,9 +101,27 @@ export function tenthTotals(cells, ids, year, metric) {
     if (cell.year !== year || !ids.includes(cell.measure_id)) continue;
     const value = cell[metric];
     const withheld = Boolean(cell.withheld) || typeof value !== "number";
-    totals[cell.decile] = withheld || totals[cell.decile] === null ? null : (totals[cell.decile] ?? 0) + value;
+    totals[cell.decile] = withheld ? (totals[cell.decile] ?? null) : (totals[cell.decile] ?? 0) + value;
   }
   return Object.keys(totals).length ? totals : null;
+}
+
+/**
+ * The withheld cells left out of a tenth that still shows a figure, by
+ * measure: [{ id, tenths }], in the answer's order of measures.
+ */
+export function tenthsLeftOut(cells, ids, year) {
+  const shown = tenthTotals(cells, ids, year, "pct_change") ?? {};
+  return ids
+    .map((id) => ({
+      id,
+      tenths: (cells ?? [])
+        .filter((cell) => cell.year === year && cell.measure_id === id && (cell.withheld || typeof cell.pct_change !== "number"))
+        .map((cell) => cell.decile)
+        .filter((tenth) => typeof shown[tenth] === "number")
+        .sort((a, b) => a - b),
+    }))
+    .filter((entry) => entry.tenths.length > 0);
 }
 
 /**

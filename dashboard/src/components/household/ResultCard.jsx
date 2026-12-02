@@ -7,7 +7,7 @@ import { scrollBelowBars } from "../../utils/pageScroll";
 import AboutResult from "./AboutResult";
 import NetIncomeWaterfall, { WaterfallTitle } from "./NetIncomeWaterfall";
 import { PLACEHOLDER, WITHHELD, toneOf } from "./householdFigures";
-import { PENDING_REASON, PERCENTILE_DEFINITION, positionSummary, shortPlace, signedPct, tenthTotals } from "./incomePlace";
+import { PENDING_REASON, PERCENTILE_DEFINITION, positionSummary, shortPlace, signedPct, tenthTotals, tenthsLeftOut } from "./incomePlace";
 import { decileOf } from "./incomePosition";
 import { MINUS, money, signedMoney } from "./singleYear";
 import useCountUp from "./useCountUp";
@@ -87,7 +87,8 @@ function tenthLine(place, answer, data) {
   const tenth = decileOf(place.position.before) ?? decileOf(place.position.after);
   const average = tenthTotals(data.decile_impact, answer.included, answer.year, "pct_change")?.[tenth];
   if (average === undefined) return "We have not published your tenth's average";
-  return `Average for your income tenth: ${average === null ? "withheld" : signedPct(average)}`;
+  const partial = tenthsLeftOut(data.decile_impact, answer.included, answer.year).some(({ tenths }) => tenths.includes(tenth));
+  return `Average for your income tenth${partial ? ", figures shown" : ""}: ${average === null ? "withheld" : signedPct(average)}`;
 }
 
 /** The percentile tile's figure, caption, line and tip. */

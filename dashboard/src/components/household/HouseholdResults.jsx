@@ -165,7 +165,7 @@ export default function HouseholdResults({
         />
         <section className="report-section">
           {ready(states.sweep) ? (
-            <AcrossEarnings sweep={answer.sweep} salary={answer.salaryUsed} yearLabel={yearLabel} name={name} />
+            <AcrossEarnings sweep={answer.sweep} salary={answer.salaryUsed} yearLabel={yearLabel} name={name} example={example} />
           ) : (
             <div className="charts-grid">
               <PlaceholderCard

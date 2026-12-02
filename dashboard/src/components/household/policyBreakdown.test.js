@@ -228,7 +228,7 @@ describe("policyBridge: the By policy tab", () => {
     const { bridge, tabs } = build({ rows, split: { ...byPolicy, residual: -6 } });
     const step = bridge.rows.find((s) => s.id === "interaction");
     expect(step.label).toBe(INTERACTION_LABEL);
-    expect(step.label).toBe("Together, beyond their sum");
+    expect(step.label).toBe("Interaction between policies");
     expect(step.rounded).toBe(-6);
     expect(step.parts).toEqual([{ id: "universal_credit", label: "Universal Credit", change: -6 }]);
     expect(tabs.some((tab) => tab.id === "interaction")).toBe(false);

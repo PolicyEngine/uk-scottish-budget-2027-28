@@ -2338,103 +2338,9 @@
   color: var(--pe-gray-800);
 }
 
-/* A chosen example's result: the five figures as tiles in one card */
-.household-result-card {
-  padding: var(--card-padding);
-}
-
-.household-result-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-
-.household-result-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 14px 16px;
-  background: var(--pe-gray-50);
-  border: 1px solid var(--card-border);
-  border-radius: var(--pe-radius-md);
-}
-
-.household-result-tile-name {
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--pe-gray-600);
-}
-
-.household-result-tile dd {
-  margin: 0;
-}
-
-.household-result-tile-value {
-  font-size: var(--fs-section);
-  font-weight: 700;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  color: var(--pe-gray-900);
-}
-
-.household-result-tile.is-gain .household-result-tile-value {
-  color: var(--c-gain-text);
-}
-
-.household-result-tile.is-loss .household-result-tile-value {
-  color: var(--c-loss-text);
-}
-
-/* "Placeholder" or "withheld": a word, never a 0 or a blank */
-.household-result-tile-value.is-word,
-.household-table-word {
-  font-weight: 500;
-  color: var(--pe-gray-500);
-}
-
-.household-result-tile-value.is-word {
-  font-size: var(--fs-body);
-}
-
-.household-result-tile-caption {
-  font-size: var(--fs-micro);
-  color: var(--pe-gray-500);
-}
-
 /* The cards under the result card, 20px apart as every card row is */
 .household-results .single-year-result + .report-section {
   margin-top: 20px;
-}
-
-.household-table-scroll {
-  overflow-x: auto;
-}
-
-/* The table takes focus, so the keyboard can scroll it */
-.household-table-scroll:focus-visible {
-  outline: 2px solid var(--pe-teal-700);
-  outline-offset: 2px;
-}
-
-/* On a phone, a line saying the table scrolls sideways */
-.household-table-hint {
-  display: none;
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  color: var(--pe-gray-600);
-}
-
-@media (max-width: 640px) {
-  .household-table-hint {
-    display: block;
-  }
-}
-
-.household-table th[scope="row"] {
-  min-width: 14rem;
 }
 
 /* ---------- Your household's result (the live calculator) ---------- */
@@ -2587,42 +2493,6 @@
   border-left: 3px solid var(--c-loss-text);
 }
 
-/* The measure-by-measure and taxes-and-benefits tables */
-.household-by-measure-table td,
-.household-programmes-table td {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.household-by-measure-table td.is-gain,
-.household-programmes-table td.is-gain {
-  color: var(--c-gain-text);
-}
-
-.household-by-measure-table td.is-loss,
-.household-programmes-table td.is-loss {
-  color: var(--c-loss-text);
-}
-
-.household-by-measure-table tr.is-interaction th {
-  font-weight: 400;
-  font-style: italic;
-  color: var(--pe-gray-500);
-}
-
-.household-by-measure-table tfoot th,
-.household-by-measure-table tfoot td {
-  font-weight: 600;
-  border-top: 1px solid var(--pe-gray-300);
-}
-
-.household-programme-kind {
-  margin-left: 8px;
-  font-size: var(--fs-micro);
-  font-weight: 400;
-  color: var(--pe-gray-500);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .processing-panel {
     animation: none;
@@ -2631,12 +2501,4 @@
   .processing-spinner {
     animation-duration: 2.4s;
   }
-}
-
-/* Which council tax bill the household's result started from */
-.household-council-tax-note {
-  margin: 12px 0 0;
-  font-size: var(--fs-small);
-  line-height: 1.45;
-  color: var(--pe-gray-600);
 }

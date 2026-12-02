@@ -14,6 +14,7 @@ import {
   shortPlace,
   signedPct,
   tenthTotals,
+  tenthsLeftOut,
 } from "./incomePlace";
 
 const answer = exampleToAnswer(EXAMPLE);
@@ -67,13 +68,18 @@ describe("each tenth's average change", () => {
   it.each([
     ["a withheld cell", { avg_change_gbp: null, pct_change: null, withheld: "too few survey households" }],
     ["a cell with no value", { avg_change_gbp: null, pct_change: null }],
-  ])("is withheld where any measure has %s, whichever comes first", (_, held) => {
+  ])("leaves %s out of its tenth's total, whichever measure comes first, and is withheld only with no figure at all", (_, held) => {
     for (const id of ["alpha", "delta"]) {
       const cells = DATA.decile_impact.map((cell) => (cell.measure_id === id && cell.decile === 3 ? { ...cell, ...held } : cell));
-      expect(tenthTotals(cells, IDS, 2027, "avg_change_gbp")[3]).toBeNull();
+      const others = IDS.filter((other) => other !== id);
+      expect(tenthTotals(cells, IDS, 2027, "avg_change_gbp")[3]).toBe(tenthTotals(DATA.decile_impact, others, 2027, "avg_change_gbp")[3]);
       expect(tenthTotals(cells, IDS, 2027, "avg_change_gbp")[2]).toBe(12);
-      // A measure the answer does not apply holds nothing back
-      expect(tenthTotals(cells, IDS.filter((other) => other !== id), 2027, "avg_change_gbp")[3]).not.toBeNull();
+      expect(tenthsLeftOut(cells, IDS, 2027)).toEqual([{ id, tenths: [3] }]);
+      // A measure the answer does not apply is not named
+      expect(tenthsLeftOut(cells, others, 2027)).toEqual([]);
+      // Nothing but the withheld cell: no figure, so withheld, and nothing is left out of one
+      expect(tenthTotals(cells, [id], 2027, "avg_change_gbp")[3]).toBeNull();
+      expect(tenthsLeftOut(cells, [id], 2027)).toEqual([]);
     }
   });
 

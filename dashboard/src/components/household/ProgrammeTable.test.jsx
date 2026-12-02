@@ -264,10 +264,10 @@ describe("the household table's policy tabs", () => {
     show(together);
     fireEvent.click(screen.getByRole("tab", { name: "By policy" }));
     const row = document.querySelector('[data-policy="interaction"]');
-    expect(row.textContent).toBe("Together, beyond their sum−£12");
+    expect(row.textContent).toBe("Interaction between policies−£12");
     expect(row.nextElementSibling.textContent).toBe("Universal Credit−£12");
     // It has no tab of its own
-    expect(tabs().map((tab) => tab.textContent)).not.toContain("Together, beyond their sum");
+    expect(tabs().map((tab) => tab.textContent)).not.toContain("Interaction between policies");
   });
 
   it("gives an older answer's policies their change without the rows", () => {

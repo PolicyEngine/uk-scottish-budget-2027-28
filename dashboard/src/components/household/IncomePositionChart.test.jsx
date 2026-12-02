@@ -29,15 +29,18 @@ function choose(card, option) {
   if (pill.getAttribute("aria-expanded") !== "true") fireEvent.click(pill);
   fireEvent.click(within(card).getByRole("radio", { name: option }));
 }
-/** The file with one measure's cell in one tenth held back. */
-const held = (...tenths) => ({
+const heldBack = (ids) => (...tenths) => ({
   ...DATA,
   decile_impact: DATA.decile_impact.map((cell) =>
-    cell.measure_id === "beta" && tenths.includes(cell.decile)
+    ids(cell.measure_id) && tenths.includes(cell.decile)
       ? { ...cell, avg_change_gbp: null, pct_change: null, survey_households: null, withheld: "too few survey households" }
       : cell,
   ),
 });
+/** The file with every measure's cell in some tenths held back. */
+const held = heldBack(() => true);
+/** The file with one measure's cell in some tenths held back. */
+const partly = heldBack((id) => id === "beta");
 
 describe("Where you sit", () => {
   it("has its heading and both cards, named and dated", () => {
@@ -119,6 +122,18 @@ describe("Where you sit", () => {
     const tenthRow = within(compare()).getAllByRole("listitem")[1];
     expect(tenthRow.querySelector("strong").textContent).toBe("withheld");
     expect(tenthRow.querySelector(".position-compare-bar")).toBeNull();
+  });
+
+  it("leaves one policy's withheld figure out of its tenth's bar, marks the tenth and names the policy", () => {
+    show({ data: partly(3, 4, 5) });
+    const tenth = (n) => compare().querySelector(`[data-tenth="${n}"]`);
+    expect(tenth(3).querySelectorAll("rect[rx]")).toHaveLength(1);
+    expect(tenth(3).textContent).toBe("3*");
+    expect(tenth(2).textContent).toBe("2");
+    expect(screen.queryByTestId("tenths-withheld")).toBeNull();
+    expect(screen.getByTestId("tenths-left-out").textContent).toContain("Withheld, so left out of the bar (marked *): Beta freeze in tenths 3 to 5. Each rests on too few survey households");
+    choose(compare(), "You, your tenth and the middle income");
+    expect(within(compare()).getAllByRole("listitem")[1].textContent).toContain("Average in your tenth (the fifth; figures shown)");
   });
 
   it("reads each income and each tenth from the keyboard", () => {

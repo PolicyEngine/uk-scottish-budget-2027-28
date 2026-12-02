@@ -31,7 +31,7 @@ const SAME_CHANGE = 0.025;
 const MATCH_POUNDS = 1;
 
 /** The row for what the policies do together beyond the sum of each alone. */
-export const INTERACTION_LABEL = "Together, beyond their sum";
+export const INTERACTION_LABEL = "Interaction between policies";
 
 /** Rows the policies move together and that cancel out, so no policy's own rows show them. */
 export const CANCEL_OUT_LABEL = "Changes that cancel out";

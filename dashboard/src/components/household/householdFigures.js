@@ -40,28 +40,3 @@ export function figureText(value, { placeholder = false, change = false } = {}) 
 
 /** Whether a figure shows as a word (Placeholder, withheld) rather than an amount. */
 export const isWord = (value, placeholder) => placeholder || value === null || value === undefined;
-
-/**
- * The card's one line against the rest of the UK, from
- * scotland_minus_rest_of_uk: net income in Scotland less the same
- * household's on the rest-of-UK income tax schedule (income tax only).
- */
-export function restOfUkLine(household, placeholder) {
-  const gap = household.scotland_minus_rest_of_uk;
-  if (isWord(gap, placeholder)) return `Against the rest-of-UK income tax schedule: ${figureText(gap, { placeholder })}`;
-  const pounds = Math.round(gap);
-  if (pounds === 0) return "The same net income as on the rest-of-UK income tax schedule";
-  return `${formatGbp(Math.abs(gap))} a year ${pounds > 0 ? "better" : "worse"} off than on the rest-of-UK income tax schedule`;
-}
-
-/** The CSV rows of the table: words stay words ("Placeholder", "withheld"). */
-export function householdCsvRows(households, placeholder) {
-  return households.map((household) => {
-    const row = { household: household.label };
-    for (const column of HOUSEHOLD_COLUMNS) {
-      const value = household[column.key];
-      row[column.key] = isWord(value, placeholder) ? figureText(value, { placeholder }) : Math.round(value);
-    }
-    return row;
-  });
-}

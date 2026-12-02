@@ -29,7 +29,9 @@ import {
   UNSELECTED_OPACITY,
   useNarrowViewport,
 } from "../../utils/chartTheme";
+import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import { MethodLink } from "../../utils/methodLink";
+import { shortNameOf } from "../../utils/policyDetails";
 import {
   HIGHEST_PERCENTILE,
   LOWEST_PERCENTILE,
@@ -41,7 +43,7 @@ import {
   percentileOn,
 } from "./incomePosition";
 import { money, signedMoney } from "./singleYear";
-import { logEdges, percentileWords, positionSummary, signedPct, tenthTotals } from "./incomePlace";
+import { logEdges, percentileWords, positionSummary, signedPct, tenthTotals, tenthsLeftOut } from "./incomePlace";
 import "./IncomePosition.css";
 
 const BEFORE = CHART_COLOURS.before;
@@ -396,7 +398,7 @@ const WITHHELD_LENGTH = 52;
 /** A tenth's place: "lowest 10%", "20th–30th percentile", "highest 10%". */
 const tenthRange = (i) => (i === 1 ? "lowest 10%" : i === 10 ? "highest 10%" : `${ordinal((i - 1) * 10)}–${ordinal(i * 10)} percentile`);
 
-function GainsView({ width, narrow, unit, percents, averages, held, decile, ownPct, ownChange, grow, shown = GAINS_KEYS }) {
+function GainsView({ width, narrow, unit, percents, averages, held, partial = [], decile, ownPct, ownChange, grow, shown = GAINS_KEYS }) {
   const on = (key) => shown.includes(key);
   const left = narrow ? 44 : 56;
   const right = 12;
@@ -434,7 +436,8 @@ function GainsView({ width, narrow, unit, percents, averages, held, decile, ownP
       typeof pct === "number" ? `${signedPct(pct)} of net income` : null,
       typeof pounds === "number" ? `${signedMoney(pounds)} a year` : null,
     ].filter(Boolean);
-    return `Tenth ${i} (${tenthRange(i)}): ${parts.join(", ") || (held.includes(i) ? "withheld" : "not published")}`;
+    const leaves = partial.includes(i) ? " (leaves out a withheld figure)" : "";
+    return `Tenth ${i} (${tenthRange(i)}): ${parts.join(", ") || (held.includes(i) ? "withheld" : "not published")}${leaves}`;
   };
 
   return (
@@ -468,6 +471,7 @@ function GainsView({ width, narrow, unit, percents, averages, held, decile, ownP
               )}
               <text x={cx} y={top + plotH + 16} textAnchor="middle" fontSize={11} fontWeight={mine ? 700 : 400} fill={mine ? CHART_COLOURS.highlight : CHART_COLOURS.tick}>
                 {i + 1}
+                {partial.includes(i + 1) ? "*" : ""}
                 {missing && !withheld ? " *" : ""}
                 {missing && !withheld && <title>{tipText(i + 1)}</title>}
               </text>
@@ -772,8 +776,16 @@ export default function IncomePositionChart({ answer, place, cells, yearLabel, p
   const { net, included, year } = answer;
   const percents = useMemo(() => tenthTotals(cells, included, year, "pct_change"), [cells, included, year]);
   const averages = useMemo(() => tenthTotals(cells, included, year, "avg_change_gbp"), [cells, included, year]);
-  // The tenths with a withheld cell
+  // The tenths with no figure at all, and those whose total leaves a withheld figure out
   const held = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter((t) => percents?.[t] === null || averages?.[t] === null);
+  const leftOut = useMemo(() => tenthsLeftOut(cells, included, year), [cells, included, year]);
+  const partial = [...new Set(leftOut.flatMap(({ tenths }) => tenths))];
+  const catalogue = useMeasureCatalogue();
+  const nameOf = (id) => {
+    const measure = catalogue?.byId?.get(id);
+    return measure ? shortNameOf(measure) : (answer.byPolicy?.measures.find((m) => m.id === id)?.name ?? id);
+  };
+  const leftOutText = leftOut.map(({ id, tenths }) => `${nameOf(id)} in ${tenths.length === 1 ? "tenth" : "tenths"} ${decileList(tenths)}`).join("; ");
 
   const ownChange = net.change;
   const ownPct = net.before > 0 ? (ownChange / net.before) * 100 : 0;
@@ -789,7 +801,7 @@ export default function IncomePositionChart({ answer, place, cells, yearLabel, p
     { key: "you", label: "Your household", gbp: ownChange, pct: ownPct, you: true },
     {
       key: "tenth",
-      label: `Average in your tenth (the ${tenthWord})`,
+      label: `Average in your tenth (the ${tenthWord}${partial.includes(decile) ? "; figures shown" : ""})`,
       gbp: averages?.[decile] ?? null,
       pct: percents?.[decile] ?? null,
       word: held.includes(decile) ? "withheld" : "Not published",
@@ -847,7 +859,10 @@ export default function IncomePositionChart({ answer, place, cells, yearLabel, p
             { key: "gbp", label: "Average change (£ a year)", decimals: 2 },
           ],
           rows: Array.from({ length: 10 }, (_, i) => ({ tenth: i + 1, pct: cellText(percents, i + 1), gbp: cellText(averages, i + 1) })),
-          notes: [`Your household: tenth ${decile}, ${signedPct(ownPct)}, ${signedMoney(ownChange)} a year`],
+          notes: [
+            `Your household: tenth ${decile}, ${signedPct(ownPct)}, ${signedMoney(ownChange)} a year`,
+            leftOutText && `Withheld, so left out of the average: ${leftOutText}`,
+          ].filter(Boolean),
         })
       : buildChartCsv({
           title: `You, your tenth and the middle income in Scotland, ${yearLabel}`,
@@ -1023,7 +1038,7 @@ export default function IncomePositionChart({ answer, place, cells, yearLabel, p
               <div ref={compareRef} role="img" aria-label={compareAlt}>
                 {compareBy === "tenths" ? (
                   percents || averages ? (
-                    <GainsView width={width} narrow={narrow} unit={unit} percents={percents} averages={averages} held={held} decile={decile} ownPct={ownPct} ownChange={ownChange} grow={grow} shown={gainsShown} />
+                    <GainsView width={width} narrow={narrow} unit={unit} percents={percents} averages={averages} held={held} partial={partial} decile={decile} ownPct={ownPct} ownChange={ownChange} grow={grow} shown={gainsShown} />
                   ) : (
                     <p className="single-year-quiet">The changes by tenth are not available for this year.</p>
                   )
@@ -1034,8 +1049,16 @@ export default function IncomePositionChart({ answer, place, cells, yearLabel, p
               {compareBy === "tenths" && held.length > 0 && (
                 <div data-testid="tenths-withheld">
                   <Note>
-                    Withheld: {held.length === 1 ? "tenth" : "tenths"} {decileList(held)}. A policy&apos;s figure there rests on too few survey
+                    Withheld: {held.length === 1 ? "tenth" : "tenths"} {decileList(held)}. Every policy&apos;s figure there rests on too few survey
                     households, so the tenth has no bar (<MethodLink anchor={METHOD_ANCHORS.disclosure}>disclosure</MethodLink>).
+                  </Note>
+                </div>
+              )}
+              {compareBy === "tenths" && leftOut.length > 0 && (
+                <div data-testid="tenths-left-out">
+                  <Note>
+                    Withheld, so left out of the bar (marked *): {leftOutText}. {leftOut.length === 1 && leftOut[0].tenths.length === 1 ? "It rests" : "Each rests"} on too
+                    few survey households (<MethodLink anchor={METHOD_ANCHORS.disclosure}>disclosure</MethodLink>).
                   </Note>
                 </div>
               )}
