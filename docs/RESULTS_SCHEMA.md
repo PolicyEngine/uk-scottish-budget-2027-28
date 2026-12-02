@@ -14,7 +14,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `local_area_dataset`, `local_area_dataset_sha256` | string or null | The local-area file the council cells come from (`data_build.LOCAL_AREA`); null when the file has no council cells (the pre-release file names the pinned build, with no SHA-256) |
 | `forecast` | `{vintage, source_url}` | The forecast overlay |
 | `basis` | object | The declared basis (METHOD.md) |
-| `years` | list of `{year, label}` | Policy years, e.g. `{2027, "2027-28"}` |
+| `years` | list of `{year, label}` | The five policy years, 2027-28 to 2031-32, e.g. `{2027, "2027-28"}`. Each measure's cost and every table below has all five, except `households[]` and `income_tax_curve[]`, which are for the Budget year |
 | `disclosure_floor` | int | Survey households (not Microcosm rows) below which a decile, band or council cell is withheld (3, from `dashboard/src/lib/disclosureFloors.json`) |
 | `headline_floor` | int | Survey households below which a Scotland-wide figure is withheld (3, from the same file): each measure's cost, and the winners and losers, poverty and rest-of-UK rows |
 

@@ -48,7 +48,7 @@ function BarList({ rows, years, placeholder }) {
                   <span className="bar-list-axis" style={{ left: "50%" }} />
                   <span
                     className="bar-list-bar"
-                    style={{ background: yearColour(i), width, left: v < 0 ? `calc(50% - ${width})` : "50%" }}
+                    style={{ background: yearColour(i, years.length), width, left: v < 0 ? `calc(50% - ${width})` : "50%" }}
                   />
                 </div>
                 <span className="w-20 shrink-0 text-right text-xs">
@@ -69,7 +69,8 @@ export default function BudgetaryImpactChart({ measures, years, placeholder }) {
   const narrow = useNarrow();
   const rows = budgetRows(measures, years);
   const withheld = rows.some((r) => r.withheld.size);
-  const height = Math.max(240, 44 * rows.length + 60);
+  // A bar for each year in each measure's row: 44px a row with two years.
+  const height = Math.max(240, (16 * years.length + 12) * rows.length + 60);
   const format = (v, row, key) =>
     row?.withheld?.has(key) ? "withheld" : `${formatBn(v)}${placeholder ? " (placeholder)" : ""}`;
   return (
@@ -102,7 +103,7 @@ export default function BudgetaryImpactChart({ measures, years, placeholder }) {
               <Tooltip content={<ChartTooltip format={format} />} />
               <Legend verticalAlign="top" height={28} />
               {years.map((y, i) => (
-                <Bar key={y.year} dataKey={y.label} name={y.label} fill={yearColour(i)} />
+                <Bar key={y.year} dataKey={y.label} name={y.label} fill={yearColour(i, years.length)} />
               ))}
             </BarChart>
           </ResponsiveContainer>

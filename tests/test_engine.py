@@ -188,6 +188,7 @@ def test_the_baseline_pays_the_under_one_premium_part_year_then_full():
         (2028, 41.35),
         (2029, 42.15),
         (2030, 43.10),
+        (2031, 44.00),
     )
     for year, weekly in weekly_by_year:
         s = presets(year)["lone_parent_under_one"]["situation"]
@@ -234,7 +235,7 @@ def test_a_measure_on_the_standard_rate_carries_the_under_one_total():
     too: its rate plus the premium, where the premium is £40 less its
     2027-28 rate, the share of the year in 2027-28, then raised by
     September CPI to the nearest 5p. With the statement's rate, recompute
-    both years of ``under_one`` in the measure; the overlay stays."""
+    every year of ``under_one`` in the measure; the overlay stays."""
     from scottish_budget.forecast import (
         SCP_CONTRIB,
         UNDER_ONE_SHARE_OF_2027,
@@ -490,7 +491,10 @@ def _value(parameters, path, instant):
 
 
 def test_no_placeholder_sits_below_its_baseline_in_any_policy_year():
-    """Uprated amounts: a raise never turns into a cut in 2028-29."""
+    """Uprated amounts: a raise never turns into a cut in a later year.
+    A value held flat is a freeze, not an uprated amount: it is checked in
+    the Budget year only, as the baseline's uprating may pass it later (the
+    basic band's top, held at £30,559, from 2029-30)."""
     from scottish_budget.forecast import forecast_parameters
 
     params = forecast_parameters()
@@ -506,7 +510,8 @@ def test_no_placeholder_sits_below_its_baseline_in_any_policy_year():
         for path, values in m.reform.parameter_changes.items():
             if not isinstance(next(iter(values.values())), float):
                 continue
-            for year in POLICY_YEARS:
+            held = len(set(values.values())) == 1
+            for year in POLICY_YEARS[:1] if held else POLICY_YEARS:
                 base = _value(params, path, f"{year}-06-01")
                 assert values[str(year)] >= base, (m.id, path, year, base)
 

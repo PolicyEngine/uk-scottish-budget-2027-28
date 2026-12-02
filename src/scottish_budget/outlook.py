@@ -2,7 +2,7 @@
 computed once and kept.
 
 The Outlook tab's Living standards and Poverty sub-tabs show current law in
-Scotland from 2024-25 to 2030-31: policyengine-uk's current law on the
+Scotland from 2024-25 to 2031-32: policyengine-uk's current law on the
 forecast overlay, with the decisions made before the 3 December 2026
 statement that the overlay adds (``scottish_budget.forecast``). None of it
 depends on the Budget's measures, so it is computed once, kept as a file,
@@ -86,9 +86,10 @@ ROOT = Path(__file__).resolve().parents[2]
 PROJECTIONS_FILE = ROOT / "data_outputs" / "outlook" / "projections.json"
 PUBLIC_FILE = ROOT / "dashboard" / "public" / "data" / "outlook.json"
 
-# 2024-25, the data year, to 2030-31, the year of the child poverty targets.
+# 2024-25, the data year, to 2031-32, the last policy year (2030-31 is the
+# year of the child poverty targets).
 FIRST_YEAR = 2024
-END_YEAR = 2030
+END_YEAR = 2031
 YEARS = tuple(range(FIRST_YEAR, END_YEAR + 1))
 # Incomes in 2027-28 prices, the Budget year, as on the rest of the page.
 PRICE_BASE_YEAR = BUDGET_YEAR

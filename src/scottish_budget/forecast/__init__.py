@@ -76,19 +76,20 @@ PENNY_HUNDREDTH = Decimal("0.0001")
 # is listed in tests/test_forecast.py with its reason. docs/METHOD.md
 # ("Baseline") lists these items and the ones not modelled.
 SCP_CONTRIB = "gov.contrib.scotland.scottish_child_payment"
-# The last year the dashboard shows: 2030-31, the outlook's last year (the
-# year of the child poverty targets). Current policy runs to it.
-CURRENT_POLICY_LAST_YEAR = 2030
+# The last year the dashboard shows: 2031-32, the last policy year and the
+# outlook's last year. Current policy runs to it.
+CURRENT_POLICY_LAST_YEAR = 2031
 # The under-one total a week is the standard rate plus the premium, kept
 # apart here as (standard rate, premium) on this forecast. 2027-28 is a part
 # year on the SFC's timing (María, 1 December): half the £10.80 premium
 # (£40 less the £29.20 standard rate) over the year
 # (``UNDER_ONE_SHARE_OF_2027``). The premium then rises each April by
 # September CPI to the nearest 5p, as the standard rate does (the SFC's
-# method, its Figure A.13); the SFC costs it in every year to 2030-31. The
-# engine needs one total, and the overlay is read without the engine, so
-# both parts are stored: tests/test_engine.py checks each against the
-# forecast, so a change to its CPI fails there until both are recomputed.
+# method, its Figure A.13); the SFC costs it in every year to 2030-31, and
+# 2031-32 follows by the same method. The engine needs one total, and the
+# overlay is read without the engine, so both parts are stored:
+# tests/test_engine.py checks each against the forecast, so a change to its
+# CPI fails there until both are recomputed.
 #
 # What a statement can move, and where it goes (docs/RUNBOOK.md):
 # - the start date: change ``UNDER_ONE_SHARE_OF_2027`` (1.0 for 1 April
@@ -105,6 +106,7 @@ UNDER_ONE_PARTS = {
     "2028": (30.20, 11.15),
     "2029": (30.80, 11.35),
     "2030": (31.50, 11.60),
+    "2031": (32.15, 11.85),
 }
 UNDER_ONE_WEEKLY = {
     year: round(standard + premium, 2)

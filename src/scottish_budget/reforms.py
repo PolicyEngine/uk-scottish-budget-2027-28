@@ -44,6 +44,7 @@ from scottish_budget.measures.scottish_property_rates import (
 )
 from scottish_budget.measures.young_parent_top_up import young_parent_top_up
 from scottish_budget.models import Reform
+from scottish_budget.years import POLICY_YEARS
 
 ROUTES = (
     "dashboard-param",
@@ -128,20 +129,27 @@ class Measure:
         return ORIGINS[self.origin] if self.origin is not None else None
 
 
-def _years(v2027, v2028):
-    """Explicit values for both policy years.
+def _years(*values):
+    """Explicit values, one for each policy year, 2027-28 to 2031-32.
 
-    An uprated amount is given for 2028-29 as well, uprated by about the
-    October 2026 forecast's CPI (3.42%) and rounded to 5p, so a placeholder
-    never sits below its own baseline in 2028-29 (a bounded change returns
-    to the old path afterwards).
+    An uprated amount is given for every later year as well, so a
+    placeholder never sits below its own baseline (a bounded change returns
+    to the old path afterwards): 2028-29 is the 2027-28 amount uprated by
+    about the October 2026 forecast's CPI (3.42%) and rounded to 5p, and
+    each year after is the year before raised by the forecast's September
+    CPI to the nearest 5p, as the release uprates Scottish benefits.
     """
-    return {"2027": v2027, "2028": v2028}
+    return dict(zip(map(str, POLICY_YEARS), values, strict=True))
 
 
 def _flat(value):
-    """The same value in both policy years (frozen or cash amounts)."""
-    return {"2027": value, "2028": value}
+    """The same value in every policy year (frozen or cash amounts).
+
+    A frozen threshold can fall below a baseline that rises with inflation:
+    the basic band's top, held at £30,559, does from 2029-30, so that
+    placeholder raises tax there.
+    """
+    return {str(year): value for year in POLICY_YEARS}
 
 
 MEASURES: tuple[Measure, ...] = (
@@ -151,7 +159,7 @@ MEASURES: tuple[Measure, ...] = (
             name="Starter and basic rate thresholds raised",
             description=(
                 "Top of the starter band to £17,116 and top of the basic "
-                "band to £30,559, both held in 2028-29."
+                "band to £30,559, both held to 2031-32."
             ),
             parameter_changes={
                 **threshold_change(f"{SCOT_RATES}[1].threshold", _flat(4_546)),
@@ -271,17 +279,20 @@ MEASURES: tuple[Measure, ...] = (
             name="Scottish Child Payment raised",
             description=(
                 "Scottish Child Payment of £30.00 a week in 2027-28, "
-                "uprated in 2028-29."
+                "uprated each year to 2031-32."
             ),
             parameter_changes={
-                **threshold_change(f"{SCP}.amount", _years(30.00, 31.05)),
+                **threshold_change(
+                    f"{SCP}.amount", _years(30.00, 31.05, 31.65, 32.35, 33.00)
+                ),
                 # A child under one is paid the under-one total in place
                 # of the standard rate, so the rise reaches babies only
                 # here: the new standard rate plus the premium, which is
                 # £40 less the 2027-28 standard rate (half of it over
                 # 2027-28, then uprated by September CPI to 5p).
                 **threshold_change(
-                    f"{SCP_CONTRIB}.under_one", _years(35.00, 41.40)
+                    f"{SCP_CONTRIB}.under_one",
+                    _years(35.00, 41.40, 42.20, 43.15, 44.00),
                 ),
             },
         ),
@@ -300,8 +311,9 @@ MEASURES: tuple[Measure, ...] = (
             "DELIBERATE): the new standard rate plus the premium, where the "
             "premium is £40 less the 2027-28 standard rate, half of it in "
             "2027-28 (forecast UNDER_ONE_SHARE_OF_2027), then uprated by "
-            "September CPI to 5p. With the statement's rate, recompute both "
-            "years; pytest -m engine checks them. The overlay stays as it is."
+            "September CPI to 5p. With the statement's rate, recompute "
+            "every year of both; pytest -m engine checks them. The overlay "
+            "stays as it is."
         ),
         placeholder_sign=-1,
     ),
@@ -322,11 +334,11 @@ MEASURES: tuple[Measure, ...] = (
             "In the baseline for part of 2027-28 on the Scottish Fiscal "
             "Commission's timing, an average of £34.60 a week over the "
             "year, then the full rate: £41.35 a week in 2028-29, rising "
-            "with inflation to £43.10 in 2030-31."
+            "with inflation to £44.00 in 2031-32."
         ),
         internal_note=(
             "Baseline row: the forecast overlay's CURRENT_POLICY switches "
-            "the release's contributed reform on from 2027 to 2030, "
+            "the release's contributed reform on from 2027 to 2031, "
             "under_one UNDER_ONE_WEEKLY. If the statement sets the start "
             "date or another standard rate, recompute those there; a "
             "higher premium is a new measure."
@@ -364,10 +376,12 @@ MEASURES: tuple[Measure, ...] = (
             id="carer_supplement_increase",
             name="Scottish Carer Supplement raised",
             description=(
-                "Carer Supplement of £12.50 in 2027-28, uprated in 2028-29."
+                "Carer Supplement of £12.50 in 2027-28, uprated each year "
+                "to 2031-32."
             ),
             parameter_changes=threshold_change(
-                f"{CARER}.supplement", _years(12.50, 12.95)
+                f"{CARER}.supplement",
+                _years(12.50, 12.95, 13.20, 13.50, 13.75),
             ),
         ),
         route="dashboard-param",
