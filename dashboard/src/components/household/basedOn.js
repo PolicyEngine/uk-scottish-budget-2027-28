@@ -1,0 +1,128 @@
+// What a household's result is based on: the short facts of "About this
+// result" (AboutResult.jsx), each a label, its value and how it was chosen,
+// as the Autumn Budget 2026 dashboard's assumptionItems
+// (personal/SingleYearResults.jsx there). An example's come from its row of
+// results.json, your own household's from the form's answers; a fact
+// neither holds is left out.
+import { isRenting, parseAmount } from "./householdApi";
+import councils from "./scottishCouncils.json";
+import { money } from "./singleYear";
+
+const COUNCIL_NAMES = new Map(councils.map(({ id, name }) => [id, name]));
+const LANDLORDS = { RENT_PRIVATELY: "a private landlord", RENT_FROM_COUNCIL: "the council", RENT_FROM_HA: "a housing association" };
+
+const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+const exempt = "A home where everyone is under 18, or 18 or 19 and at school or college, is exempt.";
+const grownTo = (yearLabel) => `grown to ${yearLabel} under current law and with the policies`;
+const lessDiscount = (council) =>
+  council.single_person_discount > 0 ? `, less the ${Math.round(council.single_person_discount * 100)}% single person discount` : "";
+
+/**
+ * Which council tax bill an example's result started from: Scotland's
+ * average Band D for its band, less the single person discount for one
+ * adult, for 2026-27, grown to the year by each side's council tax growth.
+ */
+export function exampleCouncilTax(council, yearLabel) {
+  if (!council || !isNumber(council.bill)) return null;
+  const item = { id: "council-tax", label: `Council tax in ${council.year_label}` };
+  if (council.exempt) return { ...item, value: "None", detail: exempt };
+  const value = `${money(council.bill)}${council.band ? ` · band ${council.band}` : ""}`;
+  if (council.basis !== "scotland") return { ...item, value, detail: `The bill, ${grownTo(yearLabel)}.` };
+  const band = council.band ? `band ${council.band}` : "the household's band";
+  return {
+    ...item,
+    value,
+    detail: `Estimated from Scotland's average Band D and ${band}${lessDiscount(council)}, ${grownTo(yearLabel)}.`,
+  };
+}
+
+/**
+ * Which council tax bill your household's result started from: your own,
+ * or the estimate from your council's Band D (or Scotland's average) and
+ * band, for 2026-27, grown to the year by each side's council tax growth.
+ */
+export function yourCouncilTax(council, inputs, yearLabel) {
+  if (!council || !isNumber(council.bill)) return null;
+  const item = { id: "council-tax", label: `Council tax in ${council.year_label}` };
+  if (council.basis === "entered") return { ...item, value: money(council.bill), detail: `Your bill, ${grownTo(yearLabel)}.` };
+  // Nobody counts as a resident: everyone is under 18, or 18 or 19 and at
+  // school or college (a student), and such a home is exempt
+  // (calculator.council_tax_estimate)
+  if (council.exempt) return { ...item, value: "None", detail: `${exempt} Enter your bill in the form if you pay one.` };
+  const from =
+    council.basis === "council"
+      ? `${COUNCIL_NAMES.get(inputs?.local_authority) ?? "your council"}'s Band D`
+      : "Scotland's average Band D (choose your council for its own)";
+  const band = inputs?.council_tax_band ?? "";
+  return {
+    ...item,
+    value: `${money(council.bill)} · band ${band}`,
+    detail: `Estimated from ${from} and band ${band}${lessDiscount(council)}, ${grownTo(yearLabel)}. Enter your bill in the form if it differs.`,
+  };
+}
+
+/** An example's facts: what its row of results.json says. */
+export function exampleBasis(answer) {
+  const { salaryUsed, yearLabel } = answer;
+  return [
+    salaryUsed > 0 && {
+      id: "earnings",
+      label: `Earnings in ${yearLabel}`,
+      value: money(salaryUsed),
+      detail: "The first adult's pay before tax.",
+    },
+    exampleCouncilTax(answer.councilTax, yearLabel),
+  ].filter(Boolean);
+}
+
+/** Your household's facts: the form's answers, and the council tax they gave. */
+export function yourBasis(answer, inputs) {
+  const { yearLabel } = answer;
+  const own = parseAmount(inputs.employment_income);
+  const partner = inputs.has_partner ? parseAmount(inputs.partner_employment_income) : null;
+  return [
+    (own > 0 || partner > 0) && {
+      id: "earnings",
+      label: `Earnings in ${yearLabel}`,
+      value: partner === null ? money(own) : `${money(own)}, partner ${money(partner)}`,
+      detail: "Pay before tax, as you entered it.",
+    },
+    yourCouncilTax(answer.councilTax, inputs, yearLabel),
+    isRenting(inputs.tenure) && {
+      id: "rent",
+      label: "Rent",
+      value: `${money(parseAmount(inputs.monthly_rent))} a month`,
+      detail: `From ${LANDLORDS[inputs.tenure]}.`,
+    },
+    inputs.claims_universal_credit
+      ? {
+          id: "benefits",
+          label: "Universal Credit",
+          value: "Claimed if entitled",
+          detail: "What your answers entitle you to, and the Scottish Child Payment that goes with it.",
+        }
+      : {
+          id: "benefits",
+          label: "Universal Credit",
+          value: "Not claimed",
+          detail: "Nor the Scottish Child Payment that goes with it.",
+        },
+  ].filter(Boolean);
+}
+
+/**
+ * Whether most of a change comes from council tax policies while the bill
+ * they act on is an estimate, as the Autumn Budget's caveat on assumed fuel
+ * and electricity spending: their part has the change's sign and is more
+ * than half of it.
+ *
+ * @param {Object} answer
+ * @param {Array<{id: string, topic: string}>} measures - The catalogue's
+ */
+export function mostlyFromEstimatedCouncilTax(answer, measures) {
+  const { byPolicy, councilTax, net } = answer;
+  if (!byPolicy || !net.change || !councilTax || councilTax.basis === "entered") return false;
+  const topics = new Map(measures.map((measure) => [measure.id, measure.topic]));
+  const part = byPolicy.measures.filter((row) => topics.get(row.id) === "council_tax").reduce((sum, row) => sum + row.change, 0);
+  return part / net.change > 0.5;
+}

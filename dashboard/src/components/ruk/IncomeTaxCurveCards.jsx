@@ -125,7 +125,7 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLa
   );
 }
 
-/** A curve card: its lines' toggle as the key, the chart, the CSV and image downloads. Also drawn by the Household calculator (household/ExampleEarningsCards.jsx). */
+/** A curve card: its lines' toggle as the key, the chart, the CSV and image downloads. */
 export function CurveCard({
   id,
   icon,
