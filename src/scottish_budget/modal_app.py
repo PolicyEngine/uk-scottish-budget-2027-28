@@ -104,18 +104,26 @@ def build_image() -> modal.Image:
 
 IMAGE = build_image()
 # include_source=False: the package is in the image already, at /app/src.
-app = modal.App(limits.APP_NAME, image=IMAGE, include_source=False)
+app = modal.App(
+    limits.APP_NAME, image=IMAGE, include_source=False, tags=limits.APP_TAGS
+)
 cache = modal.Volume.from_name(limits.DATASET_VOLUME, create_if_missing=True)
 
-# A run's container, but for how many there may be.
-RUN = {
-    "cpu": limits.CPU,
-    "memory": limits.MEMORY_MB,
-    "timeout": limits.TIMEOUT_S,
-    "retries": limits.RETRIES,
-    "single_use_containers": True,
-    "volumes": {limits.CACHE_MOUNT: cache.with_mount_options(read_only=True)},
-}
+
+def run_options(kind: str) -> dict:
+    """A run's container, by kind (``modal_limits``)."""
+    return {
+        "cpu": limits.CPU,
+        "memory": limits.MEMORY_MB[kind],
+        "timeout": limits.TIMEOUT_S,
+        "retries": limits.RETRIES,
+        "single_use_containers": True,
+        "volumes": {
+            limits.CACHE_MOUNT: cache.with_mount_options(read_only=True)
+        },
+        "max_containers": limits.CONTAINERS[kind],
+    }
+
 
 Partials = list[tuple[str, bytes]]
 
@@ -164,16 +172,17 @@ def prime_dataset(names: list[str]) -> dict[str, str]:
     """The named pinned files in the cache: each one reused if its bytes hash
     to the pin, and downloaded otherwise (``dataset_cache``)."""
     with _errors_on_one_line():
+        cleared = dataset_cache.clear_leftovers(Path(limits.CACHE_MOUNT))
         done = dataset_cache.ensure_cached(
             [dataset_cache.PINNED[name] for name in names],
             Path(limits.CACHE_MOUNT),
         )
-        if "downloaded" in done.values():
+        if cleared or "downloaded" in done.values():
             cache.commit()
         return done
 
 
-@app.function(**RUN, max_containers=limits.CONTAINERS[limits.NATIONAL])
+@app.function(**run_options(limits.NATIONAL))
 def run_measure(measure_id: str) -> Partials:
     """One measure's national run, as ``generate --reforms ID`` makes it."""
     return _partials(
@@ -182,7 +191,7 @@ def run_measure(measure_id: str) -> Partials:
     )
 
 
-@app.function(**RUN, max_containers=limits.CONTAINERS[limits.COUNCILS])
+@app.function(**run_options(limits.COUNCILS))
 def run_councils(measure_id: str) -> Partials:
     """One measure's council run, as ``generate --councils`` makes it."""
     return _partials(
@@ -191,7 +200,7 @@ def run_councils(measure_id: str) -> Partials:
     )
 
 
-@app.function(**RUN, max_containers=limits.CONTAINERS[limits.PACKAGE])
+@app.function(**run_options(limits.PACKAGE))
 def run_package(provisional: bool) -> Partials:
     """The package run, as ``generate --package`` makes it."""
     return _partials(
@@ -205,7 +214,12 @@ def run_package(provisional: bool) -> Partials:
 # An app and a Volume of its own, so it needs no secret and leaves nothing in
 # the dataset cache.
 
-smoke_app = modal.App(limits.SMOKE_APP_NAME, image=IMAGE, include_source=False)
+smoke_app = modal.App(
+    limits.SMOKE_APP_NAME,
+    image=IMAGE,
+    include_source=False,
+    tags=limits.APP_TAGS,
+)
 smoke_cache = modal.Volume.from_name(
     limits.SMOKE_VOLUME, create_if_missing=True
 )

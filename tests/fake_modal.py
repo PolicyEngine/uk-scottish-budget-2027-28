@@ -99,9 +99,10 @@ class Function:
 
 
 class App:
-    def __init__(self, name, *, image, include_source):
+    def __init__(self, name, *, image, include_source, tags=None):
         self.name, self.image = name, image
         self.include_source = include_source
+        self.tags = tags
         self.functions, self.running = {}, False
 
     def function(self, **options):

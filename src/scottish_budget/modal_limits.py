@@ -16,6 +16,8 @@ UV_VERSION = "0.13.0"
 # One ephemeral app per command: nothing is deployed, served or left running.
 APP_NAME = "scottish-budget-2027-28-runs"
 SMOKE_APP_NAME = f"{APP_NAME}-smoke"
+# For billing: Modal groups an app's cost by its tags.
+APP_TAGS = {"project": "scottish-budget-2027-28"}
 
 # The three kinds of run, in the order they are planned and reported: a
 # measure's national run, the package run and a measure's council run.
@@ -48,9 +50,15 @@ IMAGE_PATHS = (
     ":(glob)dashboard/src/lib/*.json",
 )
 
-# A run's container. A measure peaks at 15 to 17 GB here (docs/RUNBOOK.md).
+# A run's container. Locally a measure and the package peak at 15 to 17 GB,
+# and a council run at 3.7 GB (docs/RUNBOOK.md), so each kind asks for about
+# twice its peak.
 CPU = 2.0
-MEMORY_MB = 32 * 1024
+MEMORY_MB = {
+    NATIONAL: 32 * 1024,
+    PACKAGE: 32 * 1024,
+    COUNCILS: 16 * 1024,
+}
 TIMEOUT_S = 45 * 60
 # No retries: a failed run fails, and is run again on purpose.
 RETRIES = 0
@@ -59,6 +67,10 @@ RETRIES = 0
 # figures never wait for them.
 MAX_CONTAINERS = 16
 CONTAINERS = {NATIONAL: 10, PACKAGE: 1, COUNCILS: 5}
+# The most memory a command asks for at once: 10 + 1 of 32 GiB and 5 of 16.
+PEAK_MEMORY_GIB = sum(
+    CONTAINERS[kind] * MEMORY_MB[kind] // 1024 for kind in MEMORY_MB
+)
 
 # The one container that fills the dataset cache.
 PRIME_CPU = 1.0

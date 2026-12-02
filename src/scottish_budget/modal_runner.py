@@ -30,6 +30,7 @@ import re
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
@@ -76,6 +77,15 @@ PLAIN_ERRORS = frozenset(
     }
 )
 LONGEST_MESSAGE = 400
+# The tables ``combine`` reads from each kind's partial. One without its
+# tables stops here, not in ``combine``.
+REQUIRED = {
+    NATIONAL: ("budgetary_impact", "decile_impact"),
+    PACKAGE: ("measures", "winners_losers", "poverty"),
+    COUNCILS: ("council_impact",),
+}
+# The lock held while a command writes partials to a folder (``launch_lock``).
+LOCK_NAME = ".modal-run.lock"
 
 
 class ModalRunError(RuntimeError):
@@ -263,9 +273,10 @@ def modal_session(
     modal_output: bool = False,
 ) -> Iterator[Remote]:
     """One ephemeral app for a command: the dataset cache filled first with
-    ``files``, then ``remote`` (above). The app, and every container in it,
-    stops when the block ends. ``modal_output`` also shows Modal's own output
-    (the image build, the containers' logs).
+    ``files``, one at a time, then ``remote`` (above), whose ``unavailable``
+    attribute says which of the files could not be cached, and why. The app,
+    and every container in it, stops when the block ends. ``modal_output``
+    also shows Modal's own output (the image build, the containers' logs).
 
     Modal's ``app.run()`` swallows a Ctrl-C, so a block can end without an
     error before every result has come: the caller counts them."""
@@ -286,15 +297,27 @@ def modal_session(
     try:
         with shown, modal_app.app.run():
             say(f"Modal app: {modal_app.app.get_dashboard_url()}")
-            cached = modal_app.prime_dataset.remote(list(files))
-            for name, how in cached.items():
-                say(f"dataset cache: {name} {how}")
+            # One file at a time: a file that cannot be cached costs only the
+            # runs that read it (``remote.unavailable``).
+            unavailable: dict[str, Exception] = {}
+            for name in files:
+                try:
+                    cached = modal_app.prime_dataset.remote([name])
+                except modal.exception.NotFoundError:
+                    raise
+                except Exception as error:
+                    unavailable[name] = error
+                    say(f"dataset cache: {name} FAILED {error_line(error)}")
+                else:
+                    for done, how in cached.items():
+                        say(f"dataset cache: {done} {how}")
 
             def remote(kind: str, arguments: Sequence) -> Iterable:
                 return functions[kind].map(
                     arguments, order_outputs=True, return_exceptions=True
                 )
 
+            remote.unavailable = unavailable
             started = True
             yield remote
     except modal.exception.NotFoundError as error:
@@ -365,6 +388,12 @@ def check_returned(run: Run, returned) -> bytes:
         raise ModalRunError(f"sent back {run.path} without a partial in it")
     if partial.get("measure_id") != run.id:
         raise ModalRunError(f"sent back another run's partial as {run.path}")
+    missing = [key for key in REQUIRED[run.kind] if key not in partial]
+    if missing:
+        raise ModalRunError(
+            f"sent back {run.path} without {', '.join(missing)}, which "
+            "combine reads"
+        )
     if run.kind == PACKAGE and partial.get("provisional") != run.argument:
         raise ModalRunError("sent back the package run of the other mode")
     if partial.get("fingerprint") != run.fingerprint:
@@ -394,6 +423,86 @@ def write_partial(path: Path, data: bytes) -> Path:
     return path
 
 
+def check_not_newer(path: Path, started_at: float) -> None:
+    """Refuse to replace a partial that another run wrote after this command
+    started: a delayed command, or a local run beside it, must not undo a
+    newer result."""
+    if path.exists() and path.stat().st_mtime > started_at:
+        raise ModalRunError(
+            f"{repo_path(path)} was written by another run since this command "
+            "started, so it is kept and this run's result is not written"
+        )
+
+
+def write_whole_set(
+    entries: Sequence[tuple[Path, bytes]], started_at: float
+) -> None:
+    """Every partial of ``entries`` or none: written as temporary files first,
+    each then replaced, so a failure before the first replacement leaves the
+    folder as it was."""
+    for path, _ in entries:
+        check_not_newer(path, started_at)
+    parts = []
+    try:
+        for path, data in entries:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            part = path.with_name(f".{path.name}.{uuid.uuid4().hex}.part")
+            part.write_bytes(data)
+            parts.append((part, path))
+        for part, path in parts:
+            os.replace(part, path)
+    finally:
+        for part, _ in parts:
+            part.unlink(missing_ok=True)
+
+
+def _alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+@contextlib.contextmanager
+def launch_lock(out_dir: Path) -> Iterator[None]:
+    """At most one command writes partials to ``out_dir`` at a time, so a
+    delayed one can never overwrite a newer one's results. The lock is a file
+    holding the process id, removed only by the process that made it; one
+    whose process is gone is taken over."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / LOCK_NAME
+    while True:
+        try:
+            descriptor = os.open(
+                path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600
+            )
+            break
+        except FileExistsError:
+            try:
+                pid = int(path.read_text().split()[0])
+            except (OSError, ValueError, IndexError):
+                pid = 0
+            if pid and _alive(pid):
+                raise ModalRunError(
+                    f"another modal-run (process {pid}) is writing partials "
+                    f"to {repo_path(out_dir)}: wait for it to finish, or stop "
+                    "it"
+                ) from None
+            path.unlink(missing_ok=True)
+    with os.fdopen(descriptor, "w") as lock:
+        lock.write(f"{os.getpid()}\n")
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError, IndexError):
+            if path.read_text().split()[0] == str(os.getpid()):
+                path.unlink()
+
+
 @dataclass
 class Report:
     """What became of each run."""
@@ -419,14 +528,25 @@ def run_on_modal(
 ) -> Report:
     """Send the runs to Modal and write each partial as it comes back.
 
-    Every run is in the report: a run refused here, a container that failed,
-    a result that is not the run's partial and an app that stops early are
-    each reported for the runs they cost, and what was written stays."""
+    Every run is in the report: a run refused here, a run whose dataset file
+    could not be cached, a container that failed, a result that is not the
+    run's partial and an app that stops early are each reported for the runs
+    they cost, and what was written stays. A partial that another run wrote
+    since this command started is kept, so a delayed command never undoes a
+    newer result. The council partials are written as a set: if one council
+    run of the command fails, none of the others' is written, since
+    ``combine`` refuses part of a set."""
     report = Report()
+    started_at = time.time()
+    held: list[tuple[Run, bytes]] = []
 
     def fail(run: Run, error: BaseException) -> None:
         report.failed[run] = error_line(error)
         say(f"{run.name}: FAILED {report.failed[run]}")
+
+    def written(run: Run, path: Path, data: bytes) -> None:
+        report.written[run] = path
+        say(_written_line(run, path, data))
 
     for run in runs:
         if run.refusal is not None:
@@ -438,17 +558,28 @@ def run_on_modal(
     try:
         if waiting:
             with session(files_read(waiting), say) as remote:
-                say("sent: " + ", ".join(run.name for run in waiting))
+                unavailable = getattr(remote, "unavailable", {})
+                for run in list(waiting):
+                    error = unavailable.get(FILE_READ[run.kind])
+                    if error is not None:
+                        waiting.remove(run)
+                        fail(run, error)
+                if waiting:
+                    say("sent: " + ", ".join(run.name for run in waiting))
                 for run, returned in collect(remote, list(waiting)):
                     waiting.remove(run)
                     try:
                         data = check_returned(run, returned)
-                        path = write_partial(Path(out_dir) / run.path, data)
+                        if run.kind == COUNCILS:
+                            held.append((run, data))
+                            continue
+                        path = Path(out_dir) / run.path
+                        check_not_newer(path, started_at)
+                        write_partial(path, data)
                     except Exception as error:
                         fail(run, error)
                     else:
-                        report.written[run] = path
-                        say(_written_line(run, path, data))
+                        written(run, path, data)
     except (Exception, KeyboardInterrupt) as error:
         stopped = error
         if not waiting:
@@ -457,7 +588,48 @@ def run_on_modal(
     # After the block too: Modal's app.run() swallows a Ctrl-C.
     for run in waiting:
         fail(run, stopped)
+    _write_councils(
+        runs, held, report, Path(out_dir), started_at, fail, written
+    )
     return report
+
+
+def _write_councils(
+    runs: Sequence[Run],
+    held: Sequence[tuple[Run, bytes]],
+    report: Report,
+    out_dir: Path,
+    started_at: float,
+    fail: Callable[[Run, BaseException], None],
+    written: Callable[[Run, Path, bytes], None],
+) -> None:
+    """The held council partials, if every council run the command sent came
+    back whole; otherwise none, each reported."""
+    if not held:
+        return
+    sent = [r for r in runs if r.kind == COUNCILS and r.refusal is None]
+    if any(run in report.failed for run in sent):
+        for run, _ in held:
+            fail(
+                run,
+                ModalRunError(
+                    "came back whole, but another council run of this "
+                    "command failed, so no council partial is written "
+                    "(combine refuses part of a set): run the councils again "
+                    "together"
+                ),
+            )
+        return
+    try:
+        write_whole_set(
+            [(out_dir / run.path, data) for run, data in held], started_at
+        )
+    except Exception as error:
+        for run, _ in held:
+            fail(run, error)
+    else:
+        for run, data in held:
+            written(run, out_dir / run.path, data)
 
 
 # --- The command -----------------------------------------------------------
@@ -486,8 +658,11 @@ def plan_lines(
         f"first, the dataset cache (Volume {limits.DATASET_VOLUME}, by "
         f"SHA-256): {', '.join(files) or 'nothing to read'}",
         f"then each run in its own container: {limits.CPU:g} CPU, "
-        f"{limits.MEMORY_MB // 1024} GiB, {limits.TIMEOUT_S // 60} minutes at "
-        f"most, no retries, at most {limits.MAX_CONTAINERS} at once",
+        f"{limits.MEMORY_MB[NATIONAL] // 1024} GiB "
+        f"({limits.MEMORY_MB[COUNCILS] // 1024} GiB for a council run), "
+        f"{limits.TIMEOUT_S // 60} minutes at most, no retries, at most "
+        f"{limits.MAX_CONTAINERS} at once (at most "
+        f"{limits.PEAK_MEMORY_GIB} GiB of memory)",
     ]
     for run in runs:
         if run.refusal is not None:
@@ -537,12 +712,20 @@ def prime(
     check_tree(root)
     import_modal()
     try:
-        with session(list(PINNED_FILES), say):
-            pass
+        with session(list(PINNED_FILES), say) as remote:
+            unavailable = getattr(remote, "unavailable", {})
     except Exception as error:
         raise ModalRunError(
             f"The dataset cache was not filled: {error_line(error)}"
         ) from error
+    if unavailable:
+        raise ModalRunError(
+            "The dataset cache was not filled: "
+            + "; ".join(
+                f"{name}: {error_line(error)}"
+                for name, error in unavailable.items()
+            )
+        )
     return 0
 
 
@@ -557,7 +740,8 @@ def modal_run(
     otherwise 1, with the failed runs and their errors listed."""
     commit = check_tree(root)
     import_modal()
-    report = run_on_modal(runs, out_dir, say, session)
+    with launch_lock(Path(out_dir)):
+        report = run_on_modal(runs, out_dir, say, session)
     # For the PR record: which runs went to Modal, and from which commit.
     say(
         json.dumps(

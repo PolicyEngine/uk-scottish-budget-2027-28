@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import tomllib
 import traceback
 from pathlib import Path
@@ -73,6 +74,11 @@ def invented(run: Run, **changes) -> bytes:
     }
     if run.kind == PACKAGE:
         partial["provisional"] = run.argument
+        partial |= {"measures": [], "winners_losers": [], "poverty": []}
+    elif run.kind == COUNCILS:
+        partial["council_impact"] = []
+    else:
+        partial |= {"budgetary_impact": [], "decile_impact": []}
     return (json.dumps({**partial, **changes}, indent=2) + "\n").encode()
 
 
@@ -238,17 +244,22 @@ def test_results_are_their_runs_in_whatever_order_they_come(runs, send):
     answers[first.kind, first.argument] = last
     written = []
 
+    # The councils are written as a set, once every council run is in.
+    alone = [run for run in runs if run.kind != COUNCILS]
+
     def say(line):
         if ": written " in line:
             written.append(line)
-        if len(written) == len(runs) - 1:
+        if len(written) == len(alone) - 1:
             others_written.set()
 
     report = modal_runner.run_on_modal(
         runs, send.out, say, session_of(answers)
     )
     assert report.failed == {} and len(report.written) == len(runs)
-    assert written[-1].startswith(f"{first.name}: written")
+    first_lines = [line for line in written if not line.startswith("councils")]
+    assert first_lines[-1].startswith(f"{first.name}: written")
+    assert all(line.startswith("councils") for line in written[len(alone) :])
     for run in runs:
         [(path, data)] = answers_for(runs)[run.kind, run.argument]
         assert (send.out / path).read_bytes() == data
@@ -377,10 +388,14 @@ def test_what_combine_would_refuse_is_never_written(
     answers = answers_for(runs)
     answers[kind, run.argument] = [(run.path, invented(run, **changes))]
     report, _ = send(runs, answers)
-    assert list(report.failed) == [run]
+    # A council set with a refused result is not written at all.
+    set_lost = [r for r in runs if r.kind == COUNCILS and r != run]
+    lost = set_lost if kind == COUNCILS else []
+    assert set(report.failed) == {run, *lost}
     assert why in report.failed[run]
+    assert all("part of a set" in report.failed[r] for r in lost)
     assert here.read_bytes() == b"as it was"
-    assert set(report.written) == set(runs) - {run}
+    assert set(report.written) == set(runs) - {run, *lost}
 
 
 def test_one_failed_run_leaves_the_others_written(runs, send):
@@ -393,9 +408,15 @@ def test_one_failed_run_leaves_the_others_written(runs, send):
     assert failed == {
         f"national {SIGNED}": "CombineError: an invented refusal",
         f"councils {UNSIGNED}": "TimeoutError: over its # s",
+        # The council set is whole or not written at all.
+        f"councils {SIGNED}": (
+            "ModalRunError: came back whole, but another council run of this "
+            "command failed, so no council partial is written (combine "
+            "refuses part of a set): run the councils again together"
+        ),
     }
     assert files_under(send.out) == sorted(
-        [f"{UNSIGNED}.json", "package.json", f"councils/{SIGNED}.json"]
+        [f"{UNSIGNED}.json", "package.json"]
     )
     assert (
         f"national {SIGNED}: FAILED CombineError: an invented refusal" in said
@@ -427,10 +448,14 @@ def test_a_run_modal_sends_no_result_for_is_reported(runs, send):
             "ModalRunError: Modal did not send back one result"
         ),
         f"councils {SIGNED}": "ConnectionError: reset by peer",
+        # The council set is whole or not written at all.
+        f"councils {UNSIGNED}": (
+            "ModalRunError: came back whole, but another council run of this "
+            "command failed, so no council partial is written (combine "
+            "refuses part of a set): run the councils again together"
+        ),
     }
-    assert files_under(send.out) == sorted(
-        ["package.json", f"councils/{UNSIGNED}.json"]
-    )
+    assert files_under(send.out) == sorted(["package.json"])
 
 
 def test_an_app_that_never_starts_fails_every_run(runs, send):
@@ -490,7 +515,7 @@ def test_an_app_that_stops_badly_after_the_last_result_costs_nothing(
 
     report, said = send(runs, {}, session)
     assert report.failed == {} and set(report.written) == set(runs)
-    assert said[-1] == "note: Modal: ConnectionError: lost while stopping"
+    assert "note: Modal: ConnectionError: lost while stopping" in said
 
 
 def test_a_run_that_changes_nobody_is_flagged_as_generate_flags_it(
@@ -820,26 +845,33 @@ def test_a_failure_exits_1_and_lists_the_ids_errors_and_how_to_rerun(
     answers[PACKAGE, True] = RunFailed("CombineError: an invented refusal")
     assert command(answers) == 1
     out, err = capsys.readouterr()
-    assert sorted(err.splitlines()[:-1]) == [
-        f"error: councils {SIGNED}: MemoryError: killed at # bytes",
-        f"error: national {UNSIGNED}: KeyError: 'gov.no_such_path'",
-        "error: package provisional: CombineError: an invented refusal",
-    ]
+    assert sorted(err.splitlines()[:-1]) == sorted(
+        [
+            f"error: councils {SIGNED}: MemoryError: killed at # bytes",
+            f"error: councils {UNSIGNED}: ModalRunError: came back whole, "
+            "but another council run of this command failed, so no council "
+            "partial is written (combine refuses part of a set): run the "
+            "councils again together",
+            f"error: national {UNSIGNED}: KeyError: 'gov.no_such_path'",
+            "error: package provisional: CombineError: an invented refusal",
+        ]
+    )
     assert err.splitlines()[-1].endswith(
         "uv run --extra model --with modal==1.6.2 python -m scottish_budget.cli modal-run "
-        f"--measures {UNSIGNED} --councils {SIGNED} --package provisional"
+        f"--measures {UNSIGNED} --councils {SIGNED} {UNSIGNED} "
+        "--package provisional"
     )
     record = json.loads(out.splitlines()[-1])["modal_runs"]
     assert sorted(record["failed"]) == sorted(
         [
             f"national {UNSIGNED}",
             f"councils {SIGNED}",
+            f"councils {UNSIGNED}",
             "package provisional",
         ]
     )
-    assert sorted(record["written"]) == sorted(
-        [f"{SIGNED}.json", f"{UNSIGNED}.json"]
-    )
+    # The council set is not written, so neither is UNSIGNED's, which came back.
+    assert record["written"] == [f"{SIGNED}.json"]
 
 
 def test_only_ids_file_names_and_statuses_are_printed(command, runs, capsys):
@@ -875,7 +907,10 @@ def test_the_dry_run_plans_and_checks_and_sends_nothing(
     assert f"package.json (of {SIGNED}, {UNSIGNED})" in out
     assert limits.APP_NAME in out and limits.DATASET_VOLUME in out
     assert "national file, local-area file" in out
-    assert "2 CPU, 32 GiB, 45 minutes at most, no retries, at most 16" in out
+    assert (
+        "2 CPU, 32 GiB (16 GiB for a council run), 45 minutes at most, no "
+        "retries, at most 16 at once (at most 432 GiB of memory)" in out
+    )
     assert "check: git tree clean at " in out
     assert "check: modal 1.6.2 importable" in out
     assert out.splitlines()[-1] == "Dry run: nothing was sent."
@@ -1146,15 +1181,21 @@ def pinned_here(monkeypatch):
 
 
 def test_the_guards_of_a_run(app):
-    """2 CPU, 32 GiB, 45 minutes, no retries, at most 16 containers over the
-    three functions, and one run to a container."""
+    """2 CPU, 32 GiB (16 for a council run), 45 minutes, no retries, at most
+    16 containers over the three functions, and one run to a container."""
     runs = {
         name: app.app.functions[name].options
         for name in ("run_measure", "run_councils", "run_package")
     }
+    assert {name: o["memory"] for name, o in runs.items()} == {
+        "run_measure": 32 * 1024,
+        "run_councils": 16 * 1024,
+        "run_package": 32 * 1024,
+    }
+    # 10 + 1 containers of 32 GiB, 5 of 16: the ceiling the dry run prints.
+    assert limits.PEAK_MEMORY_GIB == 11 * 32 + 5 * 16
     for options in runs.values():
         assert options["cpu"] == 2.0
-        assert options["memory"] == 32 * 1024
         assert options["timeout"] == 45 * 60
         assert options["retries"] == 0
         assert options["single_use_containers"] is True
@@ -1169,6 +1210,9 @@ def test_the_guards_of_a_run(app):
     # Nothing is served, and nothing but the runs and the cache is defined.
     assert set(app.app.functions) == {*runs, "prime_dataset"}
     assert app.app.include_source is False
+    # Modal groups an app's cost by its tags.
+    assert app.app.tags == {"project": "scottish-budget-2027-28"}
+    assert app.smoke_app.tags == app.app.tags
 
 
 def test_only_the_container_that_fills_the_cache_has_the_token(app):
@@ -1381,11 +1425,11 @@ def test_a_containers_partial_is_a_local_runs_byte_for_byte(
     )
     events = [e for e in fake_modal.EVENTS if e[0] != "commit"]
     assert events[0] == ("start", limits.APP_NAME)
-    assert events[1] == (
-        "remote",
-        "prime_dataset",
-        (["national file", "local-area file"],),
-    )
+    # Each file in a call of its own, so one that fails costs only its runs.
+    assert events[1:3] == [
+        ("remote", "prime_dataset", (["national file"],)),
+        ("remote", "prime_dataset", (["local-area file"],)),
+    ]
     assert events[-1] == ("stop", limits.APP_NAME)
     assert said[1:5] == [
         "Modal app: https://modal.com/id/ap-invented",
@@ -1779,3 +1823,196 @@ def test_the_smoke_test_without_modal_says_how_to_start_it(
     assert (
         "uv run --extra model --with modal==1.6.2" in capsys.readouterr().err
     )
+
+
+# --- Several runs, one folder ----------------------------------------------
+
+
+def test_a_failed_council_run_leaves_the_council_folder_as_it_was(runs, send):
+    here = send.out / "councils" / f"{SIGNED}.json"
+    here.parent.mkdir(parents=True)
+    here.write_bytes(b"as it was")
+    answers = answers_for(runs)
+    answers[COUNCILS, UNSIGNED] = TimeoutError("late")
+    report, _ = send(runs, answers)
+    assert here.read_bytes() == b"as it was"
+    assert [path.name for path in here.parent.iterdir()] == [f"{SIGNED}.json"]
+    assert {run.kind for run in report.failed} == {COUNCILS}
+
+
+def test_a_council_run_refused_here_does_not_cost_the_others(registry, send):
+    """A measure that is not computable is not in combine's set of councils."""
+    runs = modal_runner.plan(councils=["energy_payment_bands_a_d", SIGNED])
+    sent = [run for run in runs if run.refusal is None]
+    report, _ = send(runs, {}, session_of(answers_for(sent)))
+    assert [run.id for run in report.written] == [SIGNED]
+    assert [run.id for run in report.failed] == ["energy_payment_bands_a_d"]
+
+
+def _written_meanwhile(path: Path):
+    """What another run wrote to ``path`` after a command started."""
+
+    def say(line):
+        if line.startswith("sent:"):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"newer")
+            later = time.time() + 60
+            os.utime(path, (later, later))
+
+    return say
+
+
+def test_a_partial_another_run_wrote_meanwhile_is_kept(runs, send):
+    """A delayed command, or a local run beside it, never undoes a newer
+    result."""
+    national = runs[0]
+    here = send.out / national.path
+    report = modal_runner.run_on_modal(
+        runs,
+        send.out,
+        _written_meanwhile(here),
+        session_of(answers_for(runs)),
+    )
+    assert here.read_bytes() == b"newer"
+    assert "written by another run since" in report.failed[national]
+    assert set(report.written) == set(runs) - {national}
+
+
+def test_a_newer_council_partial_keeps_the_whole_set_out(runs, send):
+    council = next(run for run in runs if run.kind == COUNCILS)
+    here = send.out / council.path
+    report = modal_runner.run_on_modal(
+        runs,
+        send.out,
+        _written_meanwhile(here),
+        session_of(answers_for(runs)),
+    )
+    councils_sent = {run for run in runs if run.kind == COUNCILS}
+    assert here.read_bytes() == b"newer"
+    assert set(report.failed) == councils_sent
+    assert all("written by another run" in e for e in report.failed.values())
+    assert [path.name for path in here.parent.iterdir()] == [here.name]
+    assert set(report.written) == set(runs) - councils_sent
+
+
+@pytest.mark.parametrize(
+    "kind, key",
+    [
+        (NATIONAL, "budgetary_impact"),
+        (NATIONAL, "decile_impact"),
+        (PACKAGE, "measures"),
+        (PACKAGE, "winners_losers"),
+        (PACKAGE, "poverty"),
+        (COUNCILS, "council_impact"),
+    ],
+)
+def test_a_partial_without_a_table_combine_reads_is_refused(
+    kind, key, runs, send
+):
+    run = next(r for r in runs if r.kind == kind and r.id != SIGNED)
+    partial = json.loads(invented(run))
+    del partial[key]
+    answers = answers_for(runs)
+    answers[kind, run.argument] = [
+        (run.path, (json.dumps(partial, indent=2) + "\n").encode())
+    ]
+    report, _ = send(runs, answers)
+    assert f"without {key}" in report.failed[run]
+    assert not (send.out / run.path).exists()
+
+
+def test_one_command_writes_partials_to_a_folder_at_a_time(tmp_path):
+    lock = tmp_path / modal_runner.LOCK_NAME
+    with modal_runner.launch_lock(tmp_path):
+        assert lock.read_text().split() == [str(os.getpid())]
+        with pytest.raises(ModalRunError, match="another modal-run"):
+            with modal_runner.launch_lock(tmp_path):
+                pass
+        assert lock.exists()
+    assert not lock.exists()
+
+
+def test_a_lock_whose_process_is_gone_is_taken_over(tmp_path):
+    gone = subprocess.Popen([sys.executable, "-c", ""])
+    gone.wait()
+    lock = tmp_path / modal_runner.LOCK_NAME
+    lock.write_text(f"{gone.pid}\n")
+    with modal_runner.launch_lock(tmp_path):
+        assert lock.read_text().split() == [str(os.getpid())]
+    assert not lock.exists()
+
+
+def test_the_command_refuses_to_start_while_another_writes(
+    command, runs, send
+):
+    send.out.mkdir(parents=True)
+    (send.out / modal_runner.LOCK_NAME).write_text(f"{os.getpid()}\n")
+    with pytest.raises(ModalRunError, match="another modal-run"):
+        command(answers_for(runs))
+    assert files_under(send.out) == [modal_runner.LOCK_NAME]
+
+
+def test_a_file_that_cannot_be_cached_costs_only_its_runs(
+    app, registry, engine_stubs, pinned_here, monkeypatch, tmp_path
+):
+    """The national runs do not wait for the local-area file."""
+
+    def only_the_national_file(files, cache):
+        [pinned] = files
+        if pinned.name == "local-area file":
+            raise dataset_cache.DatasetCacheError("gone")
+        return {pinned.name: "reused"}
+
+    monkeypatch.setattr(dataset_cache, "ensure_cached", only_the_national_file)
+    runs = modal_runner.plan([SIGNED], [SIGNED], "provisional")
+    said = []
+    report = modal_runner.run_on_modal(runs, tmp_path / "out", said.append)
+    assert {run.name: e for run, e in report.failed.items()} == {
+        f"councils {SIGNED}": "DatasetCacheError: gone"
+    }
+    assert {run.name for run in report.written} == {
+        f"national {SIGNED}",
+        "package provisional",
+    }
+    assert (
+        "dataset cache: local-area file FAILED DatasetCacheError: gone" in said
+    )
+
+
+def test_priming_reports_the_files_it_could_not_cache(repository, monkeypatch):
+    root, _ = repository
+    monkeypatch.setitem(sys.modules, "modal", fake_modal)
+
+    @contextlib.contextmanager
+    def session(files, say):
+        def remote(kind, arguments):
+            return iter(())
+
+        remote.unavailable = {
+            "local-area file": RunFailed("DatasetCacheError: gone")
+        }
+        yield remote
+
+    with pytest.raises(ModalRunError, match="local-area file: .*gone"):
+        modal_runner.prime(print, session, root)
+
+
+def test_unfinished_copies_are_removed_once_they_are_old(tmp_path):
+    """Left by a container that was stopped mid-copy: never used, since a file
+    appears only whole."""
+    folder = tmp_path / "sha256"
+    folder.mkdir()
+    old, young, whole = (
+        folder / ".a.x.part",
+        folder / ".b.y.part",
+        folder / ("c" * 64),
+    )
+    for path, age in ((old, 7200), (young, 60), (whole, 9999)):
+        path.write_bytes(b"invented")
+        os.utime(path, (1000, 1000))
+        os.utime(path, (time.time() - age, time.time() - age))
+    assert dataset_cache.clear_leftovers(tmp_path) == [old.name]
+    assert sorted(path.name for path in folder.iterdir()) == sorted(
+        [young.name, whole.name]
+    )
+    assert dataset_cache.clear_leftovers(tmp_path / "nowhere") == []

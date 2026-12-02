@@ -31,6 +31,9 @@ from scottish_budget.data_build import DATA_BUILD, LOCAL_AREA
 from scottish_budget.engine import ROOT, sha256_file
 
 BLOCK = 1 << 20
+# An unfinished copy left by a container that was stopped is removed once it
+# is this old; a copy still being written is younger.
+LEFTOVER_AGE_S = 3600.0
 # Attempts per file, and the first wait: each wait doubles, up to the cap
 # (2 + 4 + 8 + 16 + 30 s over six attempts).
 ATTEMPTS = 6
@@ -134,6 +137,22 @@ def copy_checked(
     finally:
         part.unlink(missing_ok=True)
     return target
+
+
+def clear_leftovers(
+    cache: Path, now: Callable[[], float] = time.time
+) -> list[str]:
+    """Remove unfinished copies (``copy_checked``'s ``.part`` files) that a
+    container stopped mid-copy left in the cache: only the priming container
+    writes there, and an unfinished copy is never used, since a file appears
+    only whole. Returns their names."""
+    removed = []
+    folder = Path(cache) / "sha256"
+    for part in sorted(folder.glob(".*.part")) if folder.is_dir() else ():
+        if now() - part.stat().st_mtime > LEFTOVER_AGE_S:
+            part.unlink(missing_ok=True)
+            removed.append(part.name)
+    return removed
 
 
 def ensure_cached(
