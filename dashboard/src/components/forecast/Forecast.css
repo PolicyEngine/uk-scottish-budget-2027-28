@@ -1,0 +1,13 @@
+/* Forecast changes (ForecastChangesPanel.jsx): the note beside a card's key
+   that names the forecast still to come. Colours are tokens only
+   (docs/COLOURS.md). */
+.forecast-pending-chip {
+  display: block;
+  width: fit-content;
+  margin: 8px auto 0;
+  padding: 2px 10px;
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+  border: 1px dashed var(--pe-gray-300);
+  border-radius: 999px;
+}

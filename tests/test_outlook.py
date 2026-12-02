@@ -43,6 +43,13 @@ def population(year, rich_poor=()):
     }
     a["relative_bhc"] = eq_bhc < 0.6 * np.median(eq_bhc)
     a["relative_ahc"] = eq_ahc < 0.6 * a["uk_median_ahc"]
+    # For poverty by group: a tenure for each survey household, and each
+    # household's four people as one benefit unit (one or two adults, the
+    # rest dependent children; every fourth household has a pensioner).
+    a["tenure"] = np.array(list(outlook.TENURE))[source % len(outlook.TENURE)]
+    a["bu_adults"] = 1 + source % 2
+    a["bu_children"] = 4 - a["bu_adults"]
+    a["bu_has_pensioner"] = source % 4 == 0
     for household in rich_poor:
         a["relative_ahc"][source == household] = True
     return a
@@ -117,9 +124,11 @@ def test_the_public_file_is_floored_banded_and_in_budget_year_prices():
         "meta",
         "median_income",
         "income_growth_by_decile",
+        "income_growth_by_quintile",
         "inequality",
         "poverty",
         "people_in_poverty",
+        "poverty_by_group",
         "poverty_depth_ahc",
     }
     assert outlook.public_problems(doc) == []
@@ -147,6 +156,114 @@ def test_the_public_file_is_floored_banded_and_in_budget_year_prices():
         for c in doc[table]
         if "withheld" not in c
     )
+    # The same growth by fifth: five rows for each year and basis, each
+    # with `quintile` and no `decile`.
+    fifths = doc["income_growth_by_quintile"]
+    assert len(fifths) == 5 * 2 * (len(outlook.YEARS) - 1)
+    assert all("quintile" in c and "decile" not in c for c in fifths)
+    assert all(
+        c["value"] == pytest.approx(1.03 / 1.02 - 1, abs=1e-3)
+        for c in fifths
+        if c["basis"] == "bhc" and "withheld" not in c
+    )
+    # Sixty survey households: only the children's split by parents has
+    # 30 in each of its groups (exactly the floor), so it alone is
+    # published, and the file names it.
+    assert [s["id"] for s in doc["meta"]["poverty_splits"]] == [
+        "children_by_parents"
+    ]
+    assert {r["split"] for r in doc["poverty_by_group"]} == {
+        "children_by_parents"
+    }
+    assert doc["meta"]["floors"]["split_floor"] == 30
+
+
+def test_a_split_of_poverty_is_whole_or_absent(monkeypatch):
+    """A split is published when every one of its groups rests on enough
+    survey households in every year, with its labels in the meta; a split
+    with one small group is left out whole. Within a published split, a
+    withheld group takes the other groups with it."""
+    monkeypatch.setattr(outlook, "SPLIT_MIN_HOUSEHOLDS", 12)
+    doc = outlook.build_outlook(projections())
+    published = [split["id"] for split in doc["meta"]["poverty_splits"]]
+    # Twelve households to a tenure (24 for social rent) and 30 to each
+    # kind of parents; no family has no children or one child, so those
+    # two splits have an empty group and are left out whole.
+    assert published == ["tenure", "children_by_parents"]
+    tenure = doc["meta"]["poverty_splits"][0]
+    assert tenure["of"] == "all"
+    assert [g["id"] for g in tenure["groups"]] == [
+        "owned_outright",
+        "mortgage",
+        "social_rent",
+        "private_rent",
+    ]
+    assert all(g["label"] for g in tenure["groups"])
+    assert {r["split"] for r in doc["poverty_by_group"]} == set(published)
+    rows = [r for r in doc["poverty_by_group"] if r["split"] == "tenure"]
+    assert len(rows) == 4 * 2 * len(outlook.YEARS)
+    assert outlook.public_problems(doc) == []
+    # A group's rate is withheld (fewer than 3 in or out of poverty) or
+    # shown with a band; where one is withheld, all four are.
+    blocks = {}
+    for r in doc["poverty_by_group"]:
+        blocks.setdefault((r["year"], r["measure"], r["split"]), []).append(r)
+    for block in blocks.values():
+        held = ["withheld" in r for r in block]
+        assert all(held) or not any(held)
+    # A withheld rate has no value; a shown one is a share with a band.
+    for r in doc["poverty_by_group"]:
+        if "withheld" in r:
+            assert r["value"] is None and r["survey_households"] is None
+        else:
+            assert 0 <= r["value"] <= 1 and r["survey_households"]
+
+
+def test_family_arrays_count_each_benefit_units_children_and_adults():
+    benunit = np.array([7, 7, 7, 9, 9, 3])
+    child = np.array([False, True, True, False, False, False])
+    kind = np.array(
+        ["WORKING_AGE_ADULT", "CHILD", "CHILD", "PENSIONER", "PENSIONER"]
+        + ["WORKING_AGE_ADULT"]
+    )
+    family = outlook.family_arrays(benunit, child, kind)
+    assert list(family["bu_children"]) == [2, 2, 2, 0, 0, 0]
+    assert list(family["bu_adults"]) == [1, 1, 1, 2, 2, 1]
+    assert list(family["bu_has_pensioner"]) == [False] * 3 + [True] * 2 + [
+        False
+    ]
+    a = {
+        "type": kind,
+        "tenure": np.array(["RENT_PRIVATELY"] * 3 + ["OWNED_OUTRIGHT"] * 3),
+        **family,
+    }
+    groups = outlook.split_groups(a)
+    assert (
+        list(groups["family_type"]["lone_parent"]) == [True] * 3 + [False] * 3
+    )
+    assert list(groups["family_type"]["pensioner"]) == [False] * 3 + [
+        True
+    ] * 2 + [False]
+    assert list(groups["family_type"]["single_no_children"]) == [False] * 5 + [
+        True
+    ]
+    assert list(groups["children_by_parents"]["lone_parent"]) == [
+        False,
+        True,
+        True,
+        False,
+        False,
+        False,
+    ]
+    assert list(groups["children_by_number"]["two_children"]) == [
+        False,
+        True,
+        True,
+        False,
+        False,
+        False,
+    ]
+    assert list(groups["tenure"]["private_rent"]) == [True] * 3 + [False] * 3
 
 
 def test_a_change_from_the_year_before_never_withholds_a_rate():

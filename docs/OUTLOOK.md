@@ -56,9 +56,11 @@ People in Scotland, each household counted once per member, as HBAI does. Income
 |---|---|---|---|
 | `median_income` | `year`, `basis` (`bhc`, `ahc`) | Median income, £ a year in 2027-28 prices (deflated by the forecast's CPI, or CPI after housing costs) | 3 survey households |
 | `income_growth_by_decile` | `year`, `basis`, `decile` (1–10) | Real change in each decile's median on the year before (Scottish deciles, re-ranked each year; 0.012 = 1.2%) | 3 in the decile, both years |
+| `income_growth_by_quintile` | `year`, `basis`, `quintile` (1–5) | The same for each fifth (two deciles). A tenth of Scotland's sample is small, so the page shows fifths first | 3 in the fifth, both years |
 | `inequality` | `year`, `basis`, `measure` (`gini`) | Gini coefficient | 3 |
 | `poverty` | `year`, `measure` (`relative_bhc`, `relative_ahc`), `group` (`all`, `children`, `working_age`, `pensioners`) | Share of people below 60% of the UK median (`in_relative_poverty_*`, as the Scottish Government measures it); groups are `hbai_person_type` | 3 in and 3 out of poverty |
 | `people_in_poverty` | as `poverty` | People in poverty, thousands | as `poverty` |
+| `poverty_by_group` | `year`, `measure`, `split`, `group` | The group's poverty rate. Splits, with the Autumn Budget dashboard's definitions: `tenure` (outright owners, mortgage holders, social renters, private renters) and `family_type` (lone-parent families, couples with children, single adults and couples without children, pensioner families; by benefit unit) divide all people; `children_by_parents` (lone parent, couple) and `children_by_number` (one, two, three or more children in the family) divide children. `meta.poverty_splits` lists the splits in the file, with labels | 3 in and 3 out of poverty, and 30 in every group of the split in every year |
 | `poverty_depth_ahc` | `year`, `measure` (`below_40_pc_of_uk_median`, `below_50_...`, `below_60_...`) | Share of people below that share of the UK median after housing costs | 3 in every slice between the lines |
 
 Every cell has `value` and `survey_households`, a band (`10–29` or `30+`, or `<10` where the floor allows it). Never an exact count. A withheld cell has `value: null`, `survey_households: null` and a `withheld` reason. The public-data guards read these keys, so the file is checked like `results.json`.
@@ -67,7 +69,8 @@ Every cell has `value` and `survey_households`, a band (`10–29` or `30+`, or `
 - **Rates:** a rate needs 3 survey households on each side.
 - **Change from the year before:** differences between a figure's years are not a disclosure concern (María's ruling, 1 December 2026), so no figure is withheld for its change from the year before. Each year's rate still needs the floor on both sides. (Until 2 December 2026 a precaution withheld a rate whose change rested on one or two survey households. On the first data run it withheld a large share of the poverty rates, whole years among them, so it was dropped.)
 - **Depth:** the three depth shares are nested, so each slice between them must clear the floor.
-- **Group totals:** when one group's rate is withheld, the other groups in that year and measure go with it, so the total cannot give it back.
+- **Group totals:** when one group's rate is withheld, the other groups in that year and measure go with it, so the total cannot give it back. The same holds within each split of `poverty_by_group`.
+- **Small groups:** a split of poverty is published only when every one of its groups rests on 30 or more survey households in every year (`meta.floors.split_floor`; María Juaristi, 2 December 2026). A smaller group's rate moves by points when one or two households cross the line. So a split is whole or absent; the counts are never in the file.
 
 `meta` gives:
 - `status` and `placeholder`. A real run's file has `status` "pre-measures outlook" and `placeholder: false`. A released page accepts nothing else (`dashboard/scripts/check-public-files.mjs`, from #32), and `tests/test_outlook.py` pins both values. A file not made from a run on the certified data (a test's synthetic projections, or any projections without the run's dataset SHA-256) is `placeholder: true`, with "synthetic" in `status` and `notice`. The release check also refuses a file whose forecast vintage is missing or differs from `results.json`'s;
@@ -81,11 +84,11 @@ Every cell has `value` and `survey_households`, a band (`10–29` or `30+`, or `
 ## The page
 
 The six placeholder cards in `dashboard/src/views/OutlookView.jsx` read these tables, on #32's branch:
-- **Growth across the distribution:** `income_growth_by_decile`.
+- **Growth across the distribution:** `income_growth_by_quintile` (fifths, shown first) and `income_growth_by_decile`.
 - **Incomes over time:** `median_income`.
 - **Inequality over time:** `inequality`.
 - **Poverty over time:** `poverty`, group `all`.
 - **Depth of poverty (AHC):** `poverty_depth_ahc`.
-- **Who is in poverty:** `poverty` and `people_in_poverty` by group.
+- **Change in poverty by group:** `poverty` by group, and each split of `poverty_by_group` that `meta.poverty_splits` lists.
 
 The tab says the figures are current law before the Budget, on the forecast named in `meta.forecast`. Official outturn lines (the Scottish Government's *Poverty and Income Inequality in Scotland*) are a later addition.

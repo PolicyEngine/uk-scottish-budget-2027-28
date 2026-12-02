@@ -1,0 +1,321 @@
+.policy-selector {
+  position: relative;
+  z-index: 1000;
+}
+
+.policy-selector-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 18px;
+  background: var(--pe-surface);
+  border: 1px solid var(--pe-gray-300);
+  border-radius: 6px;
+  font-family: var(--pe-font-family-primary);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--pe-gray-700);
+  cursor: pointer;
+  /* Only the colours move: a width or badge never tweens, so changing the
+     value does not flicker */
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  min-width: 220px;
+  height: 40px;
+  box-sizing: border-box;
+}
+
+.policy-selector-toggle:hover {
+  border-color: var(--pe-teal-700);
+}
+
+.policy-selector-toggle:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
+.policy-selector-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  background: var(--pe-teal-700);
+  color: var(--band-ink);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  border-radius: var(--card-radius);
+  flex-shrink: 0;
+}
+
+.policy-selector-label {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--pe-gray-700);
+}
+
+.policy-selector-icon {
+  font-size: 0.7rem;
+  color: var(--pe-gray-500);
+  transition: transform 0.2s ease;
+  flex-shrink: 0;
+  margin-left: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .policy-selector-toggle {
+    transition: none;
+  }
+}
+
+/* The menu: wide enough for every short name on one line, its rows
+   scrolling inside it under a footer that stays in view */
+.policy-selector-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, calc(100vw - 32px));
+  /* Never taller than the screen below the sticky title row */
+  max-height: min(70vh, calc(100dvh - var(--nav-offset, 0px) - var(--title-row-height, 68px) - 24px));
+  overflow: hidden;
+  background: var(--c-surface);
+  border: 1px solid var(--pe-gray-200);
+  border-radius: var(--pe-radius-md);
+  box-shadow: 0 8px 24px var(--shadow-strong);
+}
+
+/* Only the phone's sheet has a title and a scrim */
+.policy-selector-sheet-title,
+.policy-selector-scrim {
+  display: none;
+}
+
+.policy-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* One row per policy on a grid: checkbox, icon and name over its
+   category, the info tip at the right; a hairline between rows. The rows
+   sit on the menu's own surface, edge to edge: no inset tinted panel
+   behind them (Vahid, 28 October) */
+.policy-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 12px 0 18px;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.policy-item + .policy-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 12px;
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+/* The hairline gives way to a hovered row and the one after */
+.policy-item:hover::before,
+.policy-item:hover + .policy-item::before {
+  border-top-color: transparent;
+}
+
+.policy-item:hover {
+  background: var(--pe-gray-50);
+}
+
+/* A chosen row: its checked box, and a teal fill on hover. No standing
+   tint, which with every policy chosen made a tinted box inside the menu */
+.policy-item.is-selected:hover {
+  background: var(--pe-teal-50);
+}
+
+.policy-item-label {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  flex: 1;
+  align-items: center;
+  column-gap: 14px;
+  min-width: 0;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.policy-item input[type="checkbox"],
+.policy-item input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--pe-teal-700);
+  cursor: pointer;
+}
+
+.policy-item input[type="checkbox"]:focus-visible,
+.policy-item input[type="radio"]:focus-visible {
+  outline: 2px solid var(--band-teal);
+  outline-offset: 2px;
+}
+
+.policy-item-label .mrl {
+  gap: 12px;
+}
+
+.policy-item-label .mrl-icon {
+  width: 28px;
+  height: 28px;
+}
+
+.policy-item-label .mrl-text {
+  gap: 2px;
+  line-height: 1.3;
+}
+
+/* The short name on one line in the wide menu; it wraps (two lines at
+   most) only on a narrow screen */
+.policy-selector-name {
+  min-width: 0;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--pe-gray-800);
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.policy-item-label .mrl-caption {
+  font-size: var(--fs-micro);
+  color: var(--pe-gray-500);
+}
+
+/* The info tip: a 32px target, centred on the row */
+.policy-item .info-tip {
+  width: 32px;
+  height: 32px;
+}
+
+@media (max-width: 768px) {
+  .policy-selector-toggle {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .policy-selector-icon {
+    margin-left: auto;
+  }
+
+  /* A sheet from the foot of the screen, over a scrim */
+  .policy-selector-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+  }
+
+  .policy-selector-scrim.popover-motion,
+  .policy-selector-dropdown.popover-motion {
+    transform-origin: bottom center;
+  }
+
+  .policy-selector-dropdown {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 85dvh;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -8px 24px var(--shadow-strong);
+  }
+
+  .policy-selector-sheet-title {
+    display: block;
+    flex: none;
+    padding: 16px 20px 8px;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    color: var(--pe-gray-800);
+    border-bottom: 1px solid var(--pe-gray-200);
+  }
+}
+
+/* Select all, clear and Done, kept in view at the list's foot */
+.policy-selector-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--pe-surface);
+  border-top: 1px solid var(--pe-gray-200);
+}
+
+.policy-selector-action,
+.policy-selector-done {
+  min-height: 40px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  border-radius: var(--pe-radius-md);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.policy-selector-action:hover:not(:disabled) {
+  border-color: var(--pe-teal-700);
+}
+
+.policy-selector-done:hover {
+  background: var(--c-highlight);
+  border-color: var(--c-highlight);
+}
+
+.policy-selector-action {
+  color: var(--pe-gray-700);
+  background: var(--pe-surface);
+  border: 1px solid var(--pe-gray-300);
+}
+
+.policy-selector-action:disabled {
+  color: var(--pe-gray-400);
+  cursor: default;
+}
+
+.policy-selector-done {
+  margin-left: auto;
+  color: var(--band-ink);
+  background: var(--band-teal);
+  border: 1px solid var(--band-teal);
+}
+
+.policy-selector-action:focus-visible,
+.policy-selector-done:focus-visible {
+  outline: 2px solid var(--band-teal);
+  outline-offset: 2px;
+}
+
+/* One at a time: the pill names the chosen policy, cut short with "…"
+   where the band is narrow */
+.policy-selector-chosen {
+  display: inline-block;
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}

@@ -65,7 +65,18 @@ HEADLINE_KEYS = (
     "share_paying_more",
     "taxpayers",
 )
-FLOORED_TABLES = ("decile_impact", "council_tax_bands", "council_impact")
+FLOORED_TABLES = (
+    "decile_impact",
+    "council_tax_bands",
+    "council_impact",
+    "age_impact",
+    "growth_effect",
+)
+# Scotland-wide figures whose value key is ``value`` (the Gini's change).
+HEADLINE_VALUE_TABLES = ("gini_change",)
+# The household scatter: a cell is shown with its band or is not in the
+# table at all, so every row needs a band at or above the floor.
+SCATTER_TABLE = "household_scatter"
 # The fields of a council row: nothing else may ride along on one.
 COUNCIL_FIELDS = (
     "measure_id",
@@ -336,10 +347,33 @@ def floor_problems(results: dict) -> list[str]:
             where = "{} cell {}/{}/{}".format(
                 table,
                 cell.get("measure_id"),
-                cell.get("decile", cell.get("band", cell.get("council_code"))),
+                cell.get(
+                    "decile",
+                    cell.get(
+                        "band", cell.get("council_code", cell.get("age_band"))
+                    ),
+                ),
                 cell.get("year"),
             )
             checks.append((where, cell, cell_floor, VALUE_KEYS))
+    for table in HEADLINE_VALUE_TABLES:
+        for row in results.get(table, []):
+            where = f"{table} {row.get('measure_id')} {row.get('year')} {row.get('basis')}"
+            checks.append((where, row, headline_floor, VALUE_KEYS))
+    for row in results.get(SCATTER_TABLE, []):
+        where = "{} cell {}/{}/{}/{}".format(
+            SCATTER_TABLE,
+            row.get("measure_id"),
+            row.get("year"),
+            row.get("income_band"),
+            row.get("change_band"),
+        )
+        if "withheld" in row or row.get("households") is None:
+            problems.append(
+                f"{where}: a cell under the floor is left out of the table, "
+                "never written as a row"
+            )
+        checks.append((where, row, cell_floor, ("households",)))
     for m in results.get("measures", []):
         for figure in m.get("budgetary_impact") or []:
             where = f"measure {m.get('id')} {figure.get('year')} cost"
@@ -463,6 +497,10 @@ def validate_results(results: dict) -> None:
         "poverty",
         "council_tax_bands",
         "council_impact",
+        "age_impact",
+        "gini_change",
+        "growth_effect",
+        SCATTER_TABLE,
     ):
         for cell in results.get(table, []):
             measure_id = cell.get("measure_id")
