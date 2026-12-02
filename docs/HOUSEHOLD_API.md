@@ -34,7 +34,7 @@ Modes (`CALCULATOR_MEASURES`): `published` (the default, and the only one the de
     "council_tax": 1500
   },
   "include": ["by_measure"],
-  "measures": ["scp_increase", "energy_payment_bands_a_d"]
+  "measures": ["scp_increase", "young_parent_top_up"]
 }
 ```
 

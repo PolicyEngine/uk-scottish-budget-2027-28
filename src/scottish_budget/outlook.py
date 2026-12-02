@@ -17,7 +17,7 @@ Two stages, as the Autumn Budget 2026 dashboard's living-standards outlook
    the distinct survey households on every side it rests on, and the
    forecast's price indices. Saved to ``data_outputs/outlook/`` (git-ignored:
    exact counts are never committed). Heavy: run it under the lock
-   (``make outlook``), one simulation of about 20 minutes.
+   (``make outlook``), one simulation of about 4 minutes.
 2. ``build_outlook``: no engine, seconds. Every figure is floored on survey
    households, counts become bands, incomes are put in 2027-28 prices, and
    the document is written to ``dashboard/public/data/outlook.json``
