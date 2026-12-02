@@ -189,7 +189,9 @@ def test_the_docs_state_the_overlays_cap_mitigation_share():
         "model-risk-register.md",
     ):
         text = (DOCS / name).read_text(encoding="utf-8")
-        stated = re.findall(r"(\d+%) of (?:its|the) cap reduction", text)
+        stated = re.findall(
+            r"(\d+%) (?:of (?:its|the) cap reduction|share)", text
+        )
         assert stated, name
         assert set(stated) == {share}, name
     runbook = (DOCS / "RUNBOOK.md").read_text(encoding="utf-8")

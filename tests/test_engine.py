@@ -432,7 +432,25 @@ def test_household_calculate_carries_the_current_policy():
     alone = Simulation(situation=s, scenario=forecast_scenario())
     without = float(alone.calculate("household_net_income", YEAR).sum())
     with_layer = calculate(s, YEAR)["household_net_income"]
-    assert with_layer - without == pytest.approx(TAKE_UP * 7_800, abs=0.01)
+    assert with_layer - without == pytest.approx(7_800, abs=0.01)
+
+
+def test_a_hand_built_household_gets_the_mitigation_in_full():
+    """``calculate`` pays a capped family its cap reduction or, if lower, its
+    rent, where the population baseline pays the overlay's share of it; a
+    family outside Scotland gets none."""
+    for rent in (7_800, 30_000):
+        s = _capped_family(rent)
+        reduction = sum(_baseline(s, "benefit_cap_reduction"))
+        population = sum(_baseline(s, "ebr_council_tax_rebate"))
+        rows = calculate(s, YEAR, programmes=True)["programmes"]
+        (row,) = [r for r in rows if r["id"] == "energy_bills_rebate"]
+        assert row["value"] == pytest.approx(min(reduction, rent), abs=0.01)
+        assert population == pytest.approx(TAKE_UP * row["value"], abs=0.01)
+    england = _capped_family(7_800, region="NORTH_EAST")
+    rows = calculate(england, YEAR, programmes=True)["programmes"]
+    (row,) = [r for r in rows if r["id"] == "energy_bills_rebate"]
+    assert row["value"] == 0
 
 
 def test_the_calculator_names_the_mitigation_for_what_it_is():
@@ -443,6 +461,7 @@ def test_the_calculator_names_the_mitigation_for_what_it_is():
     (row,) = [r for r in rows if r["id"] == "energy_bills_rebate"]
     assert row["value"] > 0
     assert row["label"].startswith("Benefit cap mitigation")
+    assert "if the council awards" in row["label"]
 
 
 def test_a_measure_on_the_same_variable_adds_to_the_layer():

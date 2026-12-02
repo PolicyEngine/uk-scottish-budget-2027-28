@@ -16,7 +16,8 @@ for every person, so only the income tax schedule changes and Scottish
 benefits stay. The input variable names are checked against the pinned
 release by tests/test_engine_households.py (run with the model extra).
 
-Every calculation runs on the forecast overlay, as the population runs do.
+Every calculation runs on the forecast overlay, as the population runs do,
+except that benefit cap mitigation is paid in full (``household_scenario``).
 
 Take-up: in a hand-built situation ``would_claim_uc`` and
 ``would_claim_scp`` default to true, so a household gets Universal Credit
@@ -31,6 +32,7 @@ draws in the Microcosm file instead (María Juaristi, 13 November 2026).
 """
 
 import copy
+import functools
 
 from scottish_budget.years import BUDGET_YEAR
 
@@ -385,9 +387,45 @@ def council_tax_growth(parameters, year: int) -> float:
 # share the row: name both here if one is added.
 PROGRAMME_LABELS = {
     "energy_bills_rebate": (
-        "Benefit cap mitigation (Discretionary Housing Payment)"
+        "Benefit cap mitigation, if the council awards a Discretionary "
+        "Housing Payment"
     ),
 }
+
+# Population runs pay each capped family the overlay's share of its
+# mitigation (``forecast.CAP_MITIGATION_TAKE_UP``), which makes the total
+# match what councils spent and is no one family's payment. A hand-built
+# household claims what it is eligible for, so it gets the payment in full,
+# up to the rent it still has to meet: Scottish Government guidance expects a family that applies
+# to get the most the scheme allows (DHP guidance manual, paragraph 6.5).
+HOUSEHOLD_MITIGATION_SHARE = 1.0
+
+
+def household_scenario(scenario=None):
+    """``forecast.with_forecast(scenario)`` for a hand-built household: the
+    same forecast and baseline, with benefit cap mitigation at
+    ``HOUSEHOLD_MITIGATION_SHARE`` instead of the overlay's share. The
+    forecast and the population runs do not read it."""
+    from policyengine_uk.utils.scenario import Scenario
+
+    from scottish_budget.forecast import (
+        current_policy_modifiers,
+        forecast_scenario,
+    )
+    from scottish_budget.measures.benefit_cap_mitigation import (
+        benefit_cap_mitigation,
+    )
+
+    baseline = forecast_scenario()
+    for modifier in current_policy_modifiers():
+        if getattr(modifier, "func", None) is benefit_cap_mitigation:
+            modifier = functools.partial(
+                modifier.func,
+                *modifier.args,
+                **{**modifier.keywords, "take_up": HOUSEHOLD_MITIGATION_SHARE},
+            )
+        baseline = baseline + Scenario(simulation_modifier=modifier)
+    return baseline if scenario is None else baseline + scenario
 
 
 def programme_rows(sim, year: int) -> list[dict]:
@@ -444,7 +482,6 @@ def calculate(
     from policyengine_uk import Simulation
 
     from scottish_budget.engine import deepen_recursion_limit
-    from scottish_budget.forecast import with_forecast
 
     deepen_recursion_limit()
     if not isinstance(reforms, (list, tuple)):
@@ -454,7 +491,7 @@ def calculate(
         situation = not_claiming(situation, year, benefits=benefits)
     sim = Simulation(
         situation=situation,
-        scenario=with_forecast(combined_scenario(reforms)),
+        scenario=household_scenario(combined_scenario(reforms)),
     )
     if council_tax_bill is not None:
         import numpy as np
