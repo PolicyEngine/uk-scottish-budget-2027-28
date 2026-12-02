@@ -59,7 +59,10 @@ MEMORY_MB = {
     PACKAGE: 32 * 1024,
     COUNCILS: 16 * 1024,
 }
-TIMEOUT_S = 45 * 60
+# On 2 December 2026, with five policy years, a measure took 23 to 31 minutes
+# in its container, the package 37 and a council run 3 to 5. Modal can also
+# restart a run it preempts, so the limit is well above them.
+TIMEOUT_S = 90 * 60
 # No retries: a failed run fails, and is run again on purpose.
 RETRIES = 0
 # At most 16 containers at once over the three kinds, a ceiling on what a
