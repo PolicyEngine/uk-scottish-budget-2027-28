@@ -184,11 +184,13 @@ SCOTTISH_COUNCILS = (
 # boundaries (Rent Service Scotland; the BroadRentalMarketAreas layer at
 # https://maps.data.gov.scot/arcgis/rest/services/BroadRentalMarketAreas/MapServer,
 # also https://www.data.gov.uk/dataset/broad-rental-market-areas), read on
-# 2 December 2026 at each council's main towns. BRMAs follow postcodes, not
-# council boundaries, and two councils straddle two; each takes the BRMA of
-# most of its people (judged from its towns, not a population count):
-# - Argyll and Bute: Oban and Lorn are in Highland and Islands; Helensburgh,
-#   Dunoon, Bute, Kintyre, Islay, Mull and Mid Argyll are in Argyll and Bute.
+# 2 December 2026 at each council's main towns (one to nine points each,
+# no population weighting). BRMAs follow postcodes, not council boundaries;
+# among the towns sampled two councils straddle two, and each takes the BRMA
+# of most of its people (judged from its towns, not a population count):
+# - Argyll and Bute: Oban is in Highland and Islands; Helensburgh, Dunoon,
+#   Bute, Kintyre, Islay, Mull, Mid Argyll, Connel and Taynuilt are in
+#   Argyll and Bute.
 # - East Renfrewshire: Barrhead and Neilston are in Renfrewshire/Inverclyde;
 #   Newton Mearns, Giffnock, Clarkston, Thornliebank, Busby and Eaglesham
 #   are in Greater Glasgow.
