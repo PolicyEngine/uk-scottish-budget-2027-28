@@ -2,16 +2,25 @@ import { describe, expect, it } from "vitest";
 import {
   LEFT_OUT_NOTE,
   PACKAGE,
+  SCATTER_DOTS,
+  aboutHouseholds,
+  allocateDots,
   cellSentence,
-  changeAxisLabels,
   changeBandLabel,
   changeBands,
   changeKind,
+  changeLimits,
   changePhrase,
-  dotRadius,
+  changeTick,
+  clampToAxis,
+  dotsSentence,
+  fitChangeAxis,
+  fitChangeAxisAcrossYears,
+  householdsPerDot,
   incomeAxis,
   incomeBandLabel,
   incomeTick,
+  panelDots,
   placeCells,
   readBins,
   scatterCsv,
@@ -19,7 +28,6 @@ import {
   scatterSentence,
   scatterShares,
   scatterView,
-  shownBands,
 } from "./scatterData";
 
 // Synthetic bins and rows written for these tests, not results: £10,000
@@ -160,18 +168,29 @@ describe("what the card shows", () => {
     expect(view(["a", "b"], 2028)).toEqual({ kind: "notice", reason: "no-rows", run: "package" });
   });
 
-  it("gives one policy's cells for the year, each at the middle of its income band and in its change band", () => {
+  it("gives one policy's cells for the year, each in its income band and its change band", () => {
     const shown = view(["a"]);
     expect(shown.kind).toBe("cells");
     expect(shown.run).toBe("measure");
-    expect(shown.cells.map((c) => [c.income, c.x, c.band, c.kind, c.households])).toEqual([
-      [0, 5000, 3, "none", 4000],
-      [10000, 15000, 4, "gain", 1200],
-      [20000, 25000, 2, "loss", 600],
-      // The open-ended income band: half a band past its edge
-      [50000, 55000, 6, "gain", 200],
+    expect(shown.cells.map((c) => [c.income, c.band, c.kind, c.households])).toEqual([
+      [0, 3, "none", 4000],
+      [10000, 4, "gain", 1200],
+      [20000, 2, "loss", 600],
+      [50000, 6, "gain", 200],
     ]);
     expect(shown.cells[3]).toMatchObject({ incomeOpen: true, open: "upper", lower: 500, upper: null });
+  });
+
+  it("gives the year's dots with its cells: about 500, each for the same number of households, only in cells the table holds", () => {
+    const shown = view(["a"]);
+    expect(shown.dots).toHaveLength(SCATTER_DOTS);
+    // 6,000 households over 500 dots
+    expect(shown.perDot).toBe(12);
+    expect(shown.dots.every((dot) => shown.cells.includes(dot.cell))).toBe(true);
+    // The open-ended band's dots sit at the end of the change axis, marked
+    const open = shown.dots.filter((dot) => dot.cell.open === "upper");
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.every((dot) => dot.clamped === "high" && dot.change === shown.changeAxis.domain[1])).toBe(true);
   });
 
   it("gives the package's cells when every scored policy is selected, never a sum of the policies' own", () => {
@@ -180,13 +199,15 @@ describe("what the card shows", () => {
     expect(shown.cells.map((c) => c.households)).toEqual([3800, 1500]);
   });
 
-  it("keeps the rows of the change axis, the income axis and the dots' scale the same in every year of a run", () => {
+  it("keeps the change axis and the income axis the same in every year of a run", () => {
     const [first, second] = [view(["a"], 2027), view(["a"], 2028)];
-    expect(second.bands).toEqual(first.bands);
+    expect(second.changeAxis).toEqual(first.changeAxis);
     expect(second.axis).toEqual(first.axis);
-    // The largest group of either year
-    expect(first.maxHouseholds).toBe(4100);
-    expect(second.maxHouseholds).toBe(4100);
+    // Fitted to both years' dots: 2028 alone would stop at its £500
+    expect(first.changeAxis.ticks).toEqual([-250, 0, 250, 500]);
+    // Each year's dots are its own cells', never another year's
+    expect(second.dots.every((dot) => dot.cell.year === 2028)).toBe(true);
+    expect(second.dots).toHaveLength(SCATTER_DOTS);
   });
 
   it("has no cell for a group the table leaves out, and never a zero in its place", () => {
@@ -205,63 +226,183 @@ describe("what the card shows", () => {
   });
 });
 
+// One year of one run, written for these tests: 100,000 households in three
+// income bands, so a dot is 200 households
+const CLOUD = [
+  row("a", 2027, 0, -1, 1, 30000),
+  row("a", 2027, 0, 1, 100, 10000),
+  row("a", 2027, 10000, -100, -1, 20000),
+  row("a", 2027, 10000, -1, 1, 15000),
+  row("a", 2027, 10000, 100, 500, 5000),
+  row("a", 2027, 50000, 500, null, 19900),
+  // Half a dot's worth
+  row("a", 2027, 50000, null, -500, 100),
+];
+
+describe("the dots", () => {
+  const cells = placeCells(CLOUD, bins);
+  const dots = panelDots(cells, bins);
+  const dotsIn = (cell) => dots.filter((dot) => dot.cell === cell).length;
+
+  it("draws about 500 dots, each standing for the same number of households", () => {
+    expect(SCATTER_DOTS).toBe(500);
+    expect(dots).toHaveLength(500);
+    expect(householdsPerDot(cells)).toBe(200);
+    // Each cell's dots are its households over the households in a dot
+    expect(cells.map(dotsIn)).toEqual([150, 50, 100, 75, 25, 100, 0]);
+    expect(new Set(dots.map((dot) => dot.key)).size).toBe(500);
+  });
+
+  it("puts a dot on its cell's side of the zero line, and a no-change dot on it", () => {
+    for (const dot of dots) {
+      if (dot.cell.kind === "gain") expect(dot.change).toBeGreaterThan(0);
+      else if (dot.cell.kind === "loss") expect(dot.change).toBeLessThan(0);
+      else expect(dot.change).toBe(0);
+    }
+    expect(dots.some((dot) => dot.cell.kind === "loss")).toBe(true);
+  });
+
+  it("keeps a dot within its cell's two bands, in the same place on every call", () => {
+    for (const dot of dots) {
+      const { cell } = dot;
+      expect(dot.income).toBeGreaterThanOrEqual(cell.income);
+      expect(dot.income).toBeLessThan(cell.income + bins.incomeWidth);
+      if (!cell.open && cell.kind !== "none") {
+        expect(dot.change).toBeGreaterThanOrEqual(cell.lower);
+        expect(dot.change).toBeLessThan(cell.upper);
+      }
+    }
+    expect(panelDots(cells, bins)).toEqual(dots);
+  });
+
+  it("has no dot for a cell the table does not hold, and none for a cell much smaller than a dot", () => {
+    // Every dot carries one of the table's cells: income bands £20,000 to £50,000 have none
+    expect(dots.every((dot) => cells.includes(dot.cell))).toBe(true);
+    expect(dots.some((dot) => dot.income >= 20000 && dot.income < 50000)).toBe(false);
+    // 100 households, half a dot: no dot, though the table and the file list it
+    const small = cells.find((cell) => cell.households === 100);
+    expect(dotsIn(small)).toBe(0);
+    expect(scatterCsv(cells, { year: 2027, bins, run: "measure" })).toContain('"£50,000 or more",−£500 or less,50000,open-ended,open-ended,-500,100');
+    expect(panelDots([], bins)).toEqual([]);
+  });
+
+  it("marks a dot in an open-ended change band, which has no place in £", () => {
+    const open = dots.filter((dot) => dot.cell.open === "upper");
+    expect(open).toHaveLength(100);
+    expect(open.every((dot) => dot.edge === "upper")).toBe(true);
+    expect(dots.filter((dot) => !dot.cell.open).every((dot) => dot.edge === null)).toBe(true);
+  });
+
+  it("shares the dots out by households, to the total exactly", () => {
+    const groups = [
+      { key: "a", households: 4000 },
+      { key: "b", households: 1200 },
+      { key: "c", households: 600 },
+      { key: "d", households: 200 },
+    ];
+    // 333.3, 100, 50 and 16.7 dots: the largest remainder takes the last one
+    expect(allocateDots(groups)).toEqual([333, 100, 50, 17]);
+    expect(allocateDots(groups, 10)).toEqual([7, 2, 1, 0]);
+    expect(allocateDots([{ key: "a", households: 0 }])).toEqual([0]);
+  });
+
+  it("says how many households a dot is, to a round number", () => {
+    expect(dotsSentence(5200)).toBe("Each dot is about 5,000 households: right of the line they gain, left they lose.");
+    expect(aboutHouseholds(5600)).toBe(6000);
+    expect(aboutHouseholds(1400)).toBe(1000);
+    // Under 1,000 the Autumn Budget's nearest 1,000 would misstate it
+    expect(aboutHouseholds(640)).toBe(600);
+    expect(aboutHouseholds(12)).toBe(10);
+    expect(aboutHouseholds(0.4)).toBe(1);
+  });
+});
+
 describe("the axes", () => {
-  it("gives a row to each band from the lowest to the highest with a cell, and always to no change and its neighbours", () => {
-    const bands = changeBands(bins);
-    const at = (...indexes) => indexes.map((band) => ({ band }));
-    expect(shownBands(bands, at(3)).map((b) => b.index)).toEqual([2, 3, 4]);
-    expect(shownBands(bands, at(4, 5)).map((b) => b.index)).toEqual([2, 3, 4, 5]);
-    expect(shownBands(bands, at(0, 6)).map((b) => b.index)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    // Run "a" over its two years: bands 2 to 6
-    expect(view(["a"]).bands.map((b) => b.index)).toEqual([2, 3, 4, 5, 6]);
-  });
+  const at = (...changes) => changes.map((change) => ({ change, edge: null }));
 
-  it("labels the edge between two rows, £0 on the no-change row and an open-ended row as or more or or less", () => {
-    const labels = changeAxisLabels(changeBands(bins), 40);
-    expect(labels.filter((l) => l.type === "edge").map((l) => [l.at, l.text])).toEqual([
-      [1, "−£500"],
-      [2, "−£100"],
-      // The no-change row's own edges, −£1 and £1, give way to its £0
-      [5, "£100"],
-      [6, "£500"],
-    ]);
-    expect(labels.filter((l) => l.type !== "edge")).toEqual([
-      { at: 0.5, text: "or less", type: "open" },
-      { at: 3.5, text: "£0", type: "zero" },
-      { at: 6.5, text: "or more", type: "open" },
+  it("fits the change axis to the dots on each side of £0, on round steps", () => {
+    expect(fitChangeAxis(at(-40, 120, 310), bins)).toEqual({
+      domain: [-100, 400],
+      ticks: [-100, 0, 100, 200, 300, 400],
+      capped: { low: false, high: false },
+    });
+    // A side with no dots gets half a step of room
+    expect(fitChangeAxis(at(0, 0), bins)).toEqual({ domain: [-5, 5], ticks: [0], capped: { low: false, high: false } });
+    expect(fitChangeAxis(at(12, 30), bins).domain).toEqual([-5, 40]);
+    expect(fitChangeAxis(at(0, 2400), readBins({ ...BINS, change_edges: [-5000, -1, 1, 5000] })).ticks.map(changeTick)).toEqual([
+      "£0",
+      "£1k",
+      "£2k",
+      "£3k",
     ]);
   });
 
-  it("drops the labels that would touch in short rows, counting out from the no-change row", () => {
-    const short = changeAxisLabels(changeBands(bins), 10);
-    expect(short.filter((l) => l.type === "open")).toEqual([]);
-    expect(short.find((l) => l.type === "zero")).toBeTruthy();
-    expect(short.filter((l) => l.type === "edge").map((l) => l.text)).toEqual(["−£500", "£500"]);
+  it("never runs the change axis past the bins' outer edges", () => {
+    expect(changeLimits(bins)).toEqual([-500, 500]);
+    const axis = fitChangeAxis(at(-4000, 3000), bins);
+    expect(axis.domain).toEqual([-500, 500]);
+    expect(axis.ticks).toEqual([-500, -250, 0, 250, 500]);
+    expect(axis.capped).toEqual({ low: true, high: true });
+    // An open-ended band's dots alone take their side to its edge
+    const open = fitChangeAxis([{ change: 500, edge: "upper" }], bins);
+    expect(open.domain).toEqual([-50, 500]);
+    expect(open.capped).toEqual({ low: false, high: true });
   });
 
-  it("keeps the no-change row's edges when they are more than £1 from zero", () => {
-    const wide = changeBands(readBins({ ...BINS, change_edges: [-100, -10, 10, 100] }));
-    expect(changeAxisLabels(wide, 40).map((l) => l.text)).toEqual(["−£100", "−£10", "£10", "£100", "or less", "£0", "or more"]);
-    // Too short for a label between its two edges
-    expect(changeAxisLabels(wide, 20).some((l) => l.type === "zero")).toBe(false);
+  it("stops a side short when a few far dots would squash the rest", () => {
+    // 29 gains of £10 to £38 and one of £400
+    const gains = [...Array.from({ length: 29 }, (_, i) => 10 + i), 400];
+    const axis = fitChangeAxis(at(...gains), bins);
+    expect(axis.domain).toEqual([-5, 40]);
+    expect(axis.capped.high).toBe(true);
+    // Too few dots to call any of them far: all are shown
+    expect(fitChangeAxis(at(10, 20, 400), bins).domain[1]).toBe(500);
+  });
+
+  it("draws a dot beyond the axis, or in an open-ended band, at the edge it lies past", () => {
+    const placed = clampToAxis(
+      [
+        { key: "in", change: 20, edge: null },
+        { key: "far", change: 400, edge: null },
+        { key: "low", change: -90, edge: null },
+        { key: "more", change: 500, edge: "upper" },
+        { key: "less", change: -500, edge: "lower" },
+      ],
+      [-50, 40],
+    );
+    expect(placed.map((dot) => [dot.key, dot.change, dot.clamped])).toEqual([
+      ["in", 20, undefined],
+      ["far", 40, "high"],
+      ["low", -50, "low"],
+      ["more", 40, "high"],
+      ["less", -50, "low"],
+    ]);
+  });
+
+  it("fits one change axis across the years of a run", () => {
+    const first = placeCells(CLOUD, bins);
+    const second = placeCells([row("a", 2028, 0, -500, -100, 500), row("a", 2028, 0, -1, 1, 500)], bins);
+    expect(fitChangeAxis(panelDots(second, bins), bins).domain).toEqual([-500, 50]);
+    expect(fitChangeAxisAcrossYears([first, second], bins)).toEqual({
+      domain: [-500, 500],
+      ticks: [-500, -250, 0, 250, 500],
+      capped: { low: false, high: true },
+    });
   });
 
   it("runs the income axis in £ to one band past the open-ended band's edge", () => {
     const axis = incomeAxis(bins, []);
     expect(axis.domain).toEqual([0, 60000]);
     expect(axis.ticks).toEqual([0, 10000, 20000, 30000, 40000, 50000]);
-    expect(axis.ticks.map((t) => incomeTick(t, bins))).toEqual(["£0", "£10k", "£20k", "£30k", "£40k", "£50k+"]);
+    // In £ thousands, as the axis title says
+    expect(axis.ticks.map((t) => incomeTick(t, bins))).toEqual(["0", "10", "20", "30", "40", "50+"]);
     // A wider range takes a rounder step
     const wide = readBins({ ...BINS, income_width: 5000, income_max: 150000 });
     expect(incomeAxis(wide, []).ticks).toEqual([0, 25000, 50000, 75000, 100000, 125000, 150000]);
   });
 
-  it("sizes a dot by area, with a floor it can be seen at", () => {
-    expect(dotRadius(4000, 4000, 16)).toBe(16);
-    // A quarter of the households: a quarter of the area, half the radius
-    expect(dotRadius(1000, 4000, 16)).toBe(8);
-    expect(dotRadius(1, 4000, 16)).toBe(2);
-    expect(dotRadius(0, 4000, 16)).toBe(0);
+  it("writes a change tick in pounds, with a true minus", () => {
+    expect([-2500, -500, 0, 250, 1000].map(changeTick)).toEqual(["−£2.5k", "−£500", "£0", "£250", "£1k"]);
   });
 });
 
