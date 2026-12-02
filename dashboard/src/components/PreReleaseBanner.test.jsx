@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import PreReleaseBanner, { bannerText, MOCK_TEXT, PRE_RELEASE_TEXT } from "./PreReleaseBanner";
 import basePathConfig from "../lib/basePath.json";
-import { CANONICAL_URL, isReleased, robotsHeaders, siteMetadata } from "../lib/release.mjs";
+import { CANONICAL_URL, OG_IMAGE, isReleased, robotsHeaders, siteMetadata } from "../lib/release.mjs";
 
 const root = resolve(__dirname, "../..");
 
@@ -65,15 +65,15 @@ describe("pre-release safeguards", () => {
   });
 
   it("released: the page's one address and what a link preview shows", () => {
-    expect(CANONICAL_URL).toBe(`https://policyengine.org${basePathConfig.basePath}`);
-    expect(CANONICAL_URL).toBe("https://policyengine.org/uk/budgets/scottish-2027-28");
+    expect(CANONICAL_URL).toBe(`https://www.policyengine.org${basePathConfig.basePath}`);
+    expect(CANONICAL_URL).toBe("https://www.policyengine.org/uk/budgets/scottish-2027-28");
     const meta = siteMetadata(true);
     expect(meta.alternates.canonical).toBe(CANONICAL_URL);
     expect(meta.openGraph.url).toBe(CANONICAL_URL);
     for (const tag of [meta.openGraph, meta.twitter]) {
       expect(tag.title).toBe(meta.title);
       expect(tag.description).toBe(meta.description);
-      expect(tag.images).toBeUndefined();
+      expect(tag.images).toEqual([OG_IMAGE]);
     }
   });
 });

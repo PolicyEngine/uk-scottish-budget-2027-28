@@ -8,11 +8,14 @@
 // refuses a released build whose results.json isn't the published file.
 // A released page also says where it lives (canonical) and what a link
 // preview shows (Open Graph and Twitter), from its title and description.
-// There is no preview image yet: the social card is still to come.
+// The card image is public/assets/scottish-budget-2027-28-og.png (drawn by
+// scripts/og-image.jsx), given in full under the base path.
 import basePathConfig from "./basePath.json" with { type: "json" };
 
-// policyengine.org, where the app's zone route serves this page.
-export const SITE_URL = "https://policyengine.org";
+// www.policyengine.org, where the app's zone route serves this page: the
+// bare policyengine.org redirects there (307), and the site's sitemap and
+// the other zones' canonicals (the Milburn review's) use it.
+export const SITE_URL = "https://www.policyengine.org";
 // The page's one address, whichever host serves it.
 export const CANONICAL_URL = `${SITE_URL}${basePathConfig.basePath}`;
 
@@ -40,6 +43,14 @@ const RELEASED_TITLE = "Scottish Budget 2027-28 | PolicyEngine";
 const RELEASED_DESCRIPTION =
   "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income and age, and Scottish income tax beside the rest of the UK's.";
 
+// The link preview's card, 1200 by 630.
+export const OG_IMAGE = {
+  url: `${CANONICAL_URL}/assets/scottish-budget-2027-28-og.png`,
+  width: 1200,
+  height: 630,
+  alt: "Scottish Budget 2027-28. PolicyEngine UK",
+};
+
 export const RELEASED_METADATA = {
   title: RELEASED_TITLE,
   description: RELEASED_DESCRIPTION,
@@ -51,8 +62,14 @@ export const RELEASED_METADATA = {
     url: CANONICAL_URL,
     title: RELEASED_TITLE,
     description: RELEASED_DESCRIPTION,
+    images: [OG_IMAGE],
   },
-  twitter: { card: "summary", title: RELEASED_TITLE, description: RELEASED_DESCRIPTION },
+  twitter: {
+    card: "summary_large_image",
+    title: RELEASED_TITLE,
+    description: RELEASED_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
 };
 
 export function siteMetadata(released = isReleased()) {
