@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,18 +16,29 @@ def _triggers(workflow):
     return workflow.get("on", workflow.get(True))
 
 
-def test_deploy_runs_only_on_manual_dispatch():
-    triggers = _triggers(_load("deploy.yml"))
-    keys = set(triggers) if isinstance(triggers, dict) else {triggers}
-    assert keys == {"workflow_dispatch"}
-
-
-def test_ci_installs_from_the_lock_and_times_out():
-    text = (WORKFLOWS / "ci.yml").read_text()
+@pytest.mark.parametrize("name", ["ci.yml", "engine.yml"])
+def test_ci_installs_from_the_lock_and_times_out(name):
+    text = (WORKFLOWS / name).read_text()
     assert "uv sync --frozen" not in text
     assert "uv sync --locked" in text
-    for job in _load("ci.yml")["jobs"].values():
+    for job in _load(name)["jobs"].values():
         assert job.get("timeout-minutes"), job.get("name")
+
+
+def test_the_engine_checks_run_on_main_and_on_pull_requests_that_change_them():
+    triggers = _triggers(_load("engine.yml"))
+    assert set(triggers) == {"pull_request", "push", "workflow_dispatch"}
+    assert triggers["push"] == {"branches": ["main"]}
+    paths = triggers["pull_request"]["paths"]
+    for path in (
+        "src/**",
+        "tests/**",
+        "pyproject.toml",
+        "uv.lock",
+        "dashboard/src/lib/*.json",
+    ):
+        assert path in paths
+    assert "engine" not in _load("ci.yml")["jobs"]
 
 
 def test_the_household_api_deploys_from_main_when_the_calculator_changes():

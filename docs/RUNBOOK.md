@@ -108,7 +108,7 @@ Only what the statement announces is a dropdown policy (María Juaristi, 1 Decem
 
 ## Production setup (for the dashboard owner, before the event)
 
-`deploy.yml` (the page) runs on manual dispatch only and does nothing: the page deploys through the Vercel project below. The household calculator's service deploys through `deploy-api.yml` ([`HOUSEHOLD_API.md`](HOUSEHOLD_API.md)). Before 3 December:
+The page deploys through the Vercel project below. The household calculator's service deploys through `deploy-api.yml` ([`HOUSEHOLD_API.md`](HOUSEHOLD_API.md)). Before 3 December:
 
 1. Done (decided on 2 December 2026, issue #13): the address is `/uk/budgets/scottish-2027-28`, of the form `/uk/budgets/<event>`, as `dashboard/src/lib/basePath.json` has it.
 2. Create the Vercel project in the `policy-engine` team from `PolicyEngine/uk-scottish-budget-2027-28`, root directory `dashboard/`, framework Next.js, build `bun run build`, production branch `main`.
