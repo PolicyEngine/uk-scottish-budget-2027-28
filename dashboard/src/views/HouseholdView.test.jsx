@@ -121,8 +121,8 @@ describe("Household calculator", () => {
     const missing = within(result).getAllByTestId("not-available");
     expect(missing).toHaveLength(1);
     expect(missing[0].closest(".chart-card").textContent).toContain("Where the household sits");
-    // Pressing it again puts the result away
-    fireEvent.click(within(first).getByRole("button"));
+    // Your household puts the result away
+    fireEvent.click(screen.getByTestId("household-yours"));
     expect(screen.queryByTestId("household-result")).toBeNull();
   });
 
@@ -135,12 +135,13 @@ describe("Household calculator", () => {
   });
 
   it("writes a model file's figures with their signs, a null figure as withheld and none as No change", () => {
-    render(<HouseholdView {...props(MODEL)} />);
-    const [single, pensioner] = screen.getAllByTestId("household-card");
-    expect(single.querySelector(".household-card-figure").textContent).toBe("+£120 a year");
-    expect(single.textContent).toContain("£180 a year worse off than on the rest-of-UK income tax schedule");
-    expect(pensioner.querySelector(".household-card-figure").textContent).toBe("No change");
-    expect(pensioner.textContent).toContain("Against the rest-of-UK income tax schedule: withheld");
+    const [first, second] = MODEL.households;
+    const withheld = { ...second, id: "carer_test", label: "Carer, test", change: null };
+    render(<HouseholdView {...props({ ...MODEL, households: [first, second, withheld] })} />);
+    const figures = screen.getAllByTestId("household-card").map((card) => card.querySelector(".household-card-figure").textContent);
+    expect(figures).toEqual(["+£120 a year", "No change", "withheld"]);
+    // The line against the rest of the UK is the result's, not the card's
+    expect(document.body.textContent).not.toContain("rest-of-UK");
   });
 });
 
@@ -301,7 +302,8 @@ describe("An example household's full result", () => {
   it("shows the chosen example's own result, and another's when another is chosen", () => {
     const result = openExample(fileOf(FULL, OTHER));
     expect(within(result).getByTestId("household-by-measure").textContent).toContain("Beta payment");
-    fireEvent.click(within(screen.getAllByTestId("household-card")[1]).getByRole("button"));
+    // The cards have folded into chips
+    fireEvent.click(screen.getByRole("option", { name: /Couple, test/ }));
     const other = screen.getByTestId("household-result");
     expect(other.textContent).toContain("Couple, test");
     const split = within(other).getByTestId("household-by-measure");
@@ -406,7 +408,7 @@ describe("Household calculator, with the calculator's service", () => {
   it("opens a live form: answers start at typical values and every field can be changed", () => {
     stubService(() => reply(200, answer()));
     const form = openForm();
-    expect(screen.getByTestId("household-yours").textContent).toContain("Answer a few questions");
+    expect(screen.getByTestId("household-yours").textContent).toContain("See how the measures change your income, in about a minute.");
     expect(form.textContent).not.toContain(NOT_AVAILABLE_NOTICE);
     expect(salaryBox(form).value).toBe("35000");
     for (const field of form.querySelectorAll(".household-field input, .household-field select")) expect(field.disabled).toBe(false);
