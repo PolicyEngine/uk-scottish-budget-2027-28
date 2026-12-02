@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { cloneElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import results from "../../public/data/results.json";
+import results from "../test/templateResults.json";
 import AllHouseholdsView from "./AllHouseholdsView";
 import WinnersLosersCard, { winnersCsv, winnersRows } from "../components/households/WinnersLosersCard";
 import CouncilTaxBandsCard, { bandCsv, bandRows } from "../components/households/CouncilTaxBandsCard";

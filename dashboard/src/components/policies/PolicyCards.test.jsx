@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import results from "../../../public/data/results.json";
+import results from "../../test/templateResults.json";
 import PoliciesView from "../../views/PoliciesView";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
 import { yearLabel } from "../../utils/displayYears";

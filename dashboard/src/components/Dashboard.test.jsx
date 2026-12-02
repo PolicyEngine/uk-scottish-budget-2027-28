@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import results from "../../public/data/results.json";
+import results from "../test/templateResults.json";
 import Dashboard, { POLICIES_INACTIVE, SUBS, VIEWS, YEAR_INACTIVE } from "./Dashboard";
 import { NOT_AVAILABLE } from "./NotAvailable";
 import { SKELETON_SUB_TABS } from "./publication/ViewSkeleton";

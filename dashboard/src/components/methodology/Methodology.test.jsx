@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import results from "../../../public/data/results.json";
+import results from "../../test/templateResults.json";
 import MethodologyView from "../../views/MethodologyView";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
 import MethodologyPage, { BASIS_LABELS, METHOD_CONTENTS, REPORT, ReportCard } from "./MethodologyPage";

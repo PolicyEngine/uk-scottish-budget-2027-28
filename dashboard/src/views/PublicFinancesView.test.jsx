@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import results from "../../public/data/results.json";
+import results from "../test/templateResults.json";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
 import PublicFinancesView from "./PublicFinancesView";
 

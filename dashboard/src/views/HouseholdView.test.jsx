@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import results from "../../public/data/results.json";
+import results from "../test/templateResults.json";
 import { calculatorMeasures } from "../utils/calculatorOnlyMeasures";
 import { FORM_GROUPS, NOT_AVAILABLE_NOTICE } from "../components/household/HouseholdForm";
 import { HOUSEHOLD_COLUMNS } from "../components/household/householdFigures";

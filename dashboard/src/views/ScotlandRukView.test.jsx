@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { cloneElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import results from "../../public/data/results.json";
+import results from "../test/templateResults.json";
 import ScotlandRukView from "./ScotlandRukView";
 import RukSharesCard, { rukCsv, rukRows } from "../components/ruk/RukSharesCard";
 import IncomeTaxCurveCards from "../components/ruk/IncomeTaxCurveCards";

@@ -26,8 +26,11 @@ function runGuard(envFiles) {
   mkdirSync(join(dir, "scripts"));
   cpSync(resolve(dashboard, "scripts/check-public-files.mjs"), join(dir, "scripts/check-public-files.mjs"));
   cpSync(resolve(dashboard, "src/lib"), join(dir, "src/lib"), { recursive: true });
-  // The committed pre-release files: placeholder results, a forecast pending
-  cpSync(resolve(dashboard, "public/data"), join(dir, "public/data"), { recursive: true });
+  // The pre-release files (placeholder results, a forecast pending), from the frozen template copies in
+  // src/test/: the committed public files are the final ones from the day on, which a released build accepts
+  mkdirSync(join(dir, "public/data"), { recursive: true });
+  cpSync(resolve(dashboard, "src/test/templateResults.json"), join(dir, "public/data/results.json"));
+  cpSync(resolve(dashboard, "src/test/templateForecasts.json"), join(dir, "public/data/sfc_forecasts.json"));
   symlinkSync(resolve(dashboard, "node_modules"), join(dir, "node_modules"), "dir");
   for (const [name, text] of Object.entries(envFiles)) writeFileSync(join(dir, name), text);
   const env = { ...process.env };
