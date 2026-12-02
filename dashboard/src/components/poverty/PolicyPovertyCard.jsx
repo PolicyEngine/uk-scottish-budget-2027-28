@@ -201,8 +201,9 @@ function PolicyCard({ rows, selected = [], year, basis = "ahc", onBasisChange = 
         <div data-testid="poverty-withheld-note">
           <Note>
             Withheld: {held.length === read.policies.length ? "each selected policy's own change" : held.map((step) => step.name).join("; ")}. A
-            figure resting on too few survey households is withheld, and where one policy&apos;s figure for a year is withheld so is
-            every other policy&apos;s (<MethodLink anchor="disclosure">disclosure</MethodLink>).
+            figure resting on too few survey households is withheld. Where the figure for all the policies is shown, other
+            policies&apos; figures are withheld with it, so that it cannot be worked out (
+            <MethodLink anchor="disclosure">disclosure</MethodLink>).
           </Note>
         </div>
       )}
