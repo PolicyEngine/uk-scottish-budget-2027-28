@@ -363,6 +363,45 @@ def test_mitigation_is_checked_for_each_family_in_a_household():
     assert sum(_baseline(s, "ebr_council_tax_rebate")) == 0
 
 
+def _lodging_family(paid):
+    """The capped family of ``_capped_family``, lodging with a homeowner it
+    is not related to: the household has no rent, and the family pays the
+    householder ``paid`` a year."""
+    s = _capped_family(0, tenure="OWNED_OUTRIGHT")
+    y = str(YEAR)
+    family = list(s["people"])
+    s["people"]["owner"] = {"age": {y: 60}}
+    s["people"]["adult_1"]["rent_paid_as_lodger"] = {y: paid}
+    s["benunits"] = {
+        "benunit": {"members": family},
+        "owner": {"members": ["owner"]},
+    }
+    s["households"]["household"]["members"] = [*family, "owner"]
+    return s
+
+
+def test_a_capped_family_that_lodges_is_mitigated_up_to_its_own_rent():
+    """A DHP covers the claimant's housing costs. A capped family that
+    lodges with a homeowner has rent of its own in its Universal Credit,
+    in a household whose rent is nil: its mitigation is limited to what it
+    pays, not to the household's rent (which gave it nothing)."""
+    s = _lodging_family(7_800)
+    family, owner = _baseline(s, "uc_housing_costs_element")
+    assert family == pytest.approx(7_800, abs=0.01) and owner == 0
+    reduction = sum(_baseline(s, "benefit_cap_reduction"))
+    assert reduction > 7_800
+    assert sum(_baseline(s, "ebr_council_tax_rebate")) == pytest.approx(
+        7_800, abs=0.01
+    )
+    # Rent above the cap's reduction: the reduction is the limit.
+    dear = _lodging_family(30_000)
+    reduction = sum(_baseline(dear, "benefit_cap_reduction"))
+    assert 0 < reduction < 30_000
+    assert sum(_baseline(dear, "ebr_council_tax_rebate")) == pytest.approx(
+        reduction, abs=0.01
+    )
+
+
 def test_household_calculate_carries_the_current_policy():
     """The example households and the calculator run on the baseline with
     its modifiers, not on the forecast alone."""

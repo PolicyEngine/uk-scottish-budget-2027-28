@@ -476,7 +476,7 @@ MEASURES: tuple[Measure, ...] = (
         internal_note=(
             "Baseline row: no DHP variable, so the forecast overlay's "
             "current_policy_modifiers runs measures/benefit_cap_mitigation.py "
-            "(DHP eligibility for each benefit unit, up to the rent, take-up "
+            "(DHP eligibility for each benefit unit, up to its own rent, take-up "
             "1.0, from 2024) in every run. No modifier here: it would pay "
             "it twice."
         ),
