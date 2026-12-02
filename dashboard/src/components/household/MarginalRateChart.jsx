@@ -22,7 +22,7 @@ import { MINUS, marginalRates, marginalRateSentence, money, rateAt } from "./sin
 import ChartDownloadMenu from "../ChartDownloadMenu";
 import ChartTooltip from "../ChartTooltip";
 import SeriesToggle from "../SeriesToggle";
-import { AFTER_COLOUR, BEFORE_COLOUR, LEGEND_ITEMS, RowLegend, earningsChartHeight, exportItem, poundsShort } from "./EarningsChart";
+import { AFTER_COLOUR, BEFORE_COLOUR, LEGEND_ITEMS, RowLegend, earningsChartHeight, exportItem, poundsShort, tipPlacement } from "./EarningsChart";
 import { breakdownRows, describeParts, drawnKey, partsInUse, rateAxis, stepAt } from "./marginalRateParts";
 import { SWEEP_COMPONENTS, hiddenParts, sweepChips } from "./sweepComponents";
 import TitleIcon from "../TitleIcon";
@@ -556,8 +556,10 @@ export default function MarginalRateChart({ sweep, salary, yearLabel, name = nul
           <div
             ref={tipRef}
             className="mtr-tooltip"
-            // Its top is set before paint (tipRef, above)
-            style={pointer.x > pointer.width / 2 ? { right: pointer.width - pointer.x + 12 } : { left: pointer.x + 12 }}
+            // Beside the pointer as the net income card's box is beside its
+            // guide, so on a phone it never runs past the plot's edge; its
+            // top is set before paint (tipRef, above)
+            style={tipPlacement(pointer.x, pointer.width)}
           >
             <RateTooltip active payload={[{ payload: { ...pointer.row, income: Math.round(pointer.income / 100) * 100 } }]} yearLabel={yearLabel} parts={parts} view={view} focusPart={focus} />
           </div>

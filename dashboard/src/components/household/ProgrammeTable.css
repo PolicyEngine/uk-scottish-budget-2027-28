@@ -96,11 +96,14 @@
   color: var(--pe-gray-600);
 }
 
+/* At the line's top, not its baseline: a chevron's empty space has none of
+   its own, so a name after one would sit lower than its figures */
 .programme-toggle,
 .programme-leaf {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  vertical-align: top;
 }
 
 .programme-toggle {
@@ -228,6 +231,10 @@
   .breakdown-tabs {
     flex: 0 1 auto;
     flex-wrap: wrap;
+  }
+
+  .breakdown-tabs-bar .breakdown-no-effect {
+    padding: 8px;
   }
 }
 

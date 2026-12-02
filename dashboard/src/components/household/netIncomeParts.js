@@ -29,17 +29,8 @@ export const NET_LAYERS = [
   { key: "national_insurance", label: "National Insurance", color: CHART_COLOURS.mtrNationalInsurance },
   { key: "student_loan", label: "Student loan", color: CHART_COLOURS.mtrStudentLoan },
   { key: "council_tax", label: "Council tax", color: CHART_COLOURS.netCouncilTax },
-  {
-    key: "child_benefit_charge",
-    label: "Child Benefit charge",
-    color: CHART_COLOURS.mtrChildBenefit,
-    legendKey: "child_benefit",
-  },
-  {
-    key: "pension_contributions",
-    label: "Pension contributions",
-    color: CHART_COLOURS.pensionContributions,
-  },
+  { key: "child_benefit_charge", label: "Child Benefit charge", color: CHART_COLOURS.mtrChildBenefit },
+  { key: "pension_contributions", label: "Pension contributions", color: CHART_COLOURS.pensionContributions },
   { key: "other_taxes", label: "Other taxes", color: CHART_COLOURS.mtrOther },
 ];
 

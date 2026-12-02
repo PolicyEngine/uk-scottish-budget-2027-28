@@ -255,6 +255,10 @@ describe("MarginalRateChart", () => {
     fireEvent.mouseMove(plot, { clientX: 200, clientY: 220 });
     expect(tip().style.top).toBe("0px");
     height.mockRestore();
+    // Right of the pointer, or left of it past 60% of the plot
+    expect(tip().style.left).toBe("212px");
+    fireEvent.mouseMove(plot, { clientX: 500, clientY: 200 });
+    expect(tip().style.right).toBe("112px");
     fireEvent.mouseLeave(plot);
     expect(tip()).toBeNull();
     // A tap shows it and lifting the finger clears it
@@ -267,6 +271,15 @@ describe("MarginalRateChart", () => {
     // The mouse move a browser makes up after a tap does not bring it back
     fireEvent.mouseMove(plot, { clientX: 400, clientY: 220 });
     expect(tip()).toBeNull();
+  });
+
+  it("keeps the hover box inside a phone's plot", () => {
+    render(<MarginalRateChart sweep={sweep({ before: STEPS, after: STEPS, own: OWN })} salary={110000} yearLabel="2027-28" />);
+    const plot = document.querySelector(".mtr-plot");
+    plot.getBoundingClientRect = () => ({ left: 0, top: 0, right: 300, bottom: 350, width: 300, height: 350, x: 0, y: 0 });
+    // 220px of room from a pointer near the middle, where the box would otherwise pass the edge
+    fireEvent.touchStart(plot, { touches: [{ clientX: 150, clientY: 200 }] });
+    expect(document.querySelector(".mtr-tooltip").style.left).toBe("80px");
   });
 
   it("clears the hover box when the finger lifts off a line that was redrawn and left the page", () => {
@@ -371,6 +384,13 @@ describe("MarginalRateChart", () => {
     expect(container.querySelector(".recharts-area-area")).toBeNull();
     expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(1);
     expect(container.querySelector(".chart-description").textContent).toMatch(/^At £25,000 your marginal tax rate stays at \d+%, so of your next £1,000 you keep £\d+\.$/);
+  });
+
+  it("draws its axes alone for a sweep with no rates", () => {
+    const { container } = render(<MarginalRateChart sweep={{ ...bareSweep(), rates: [], own: null }} salary={25000} yearLabel="2027-28" />);
+    expect(container.querySelector(".recharts-surface")).not.toBeNull();
+    expect(container.querySelector(".chart-description")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Marginal tax rate across earnings, 2027-28" })).toBeTruthy();
   });
 
   it("works the rate out from the step that holds the salary when the answer has no rates of its own", () => {

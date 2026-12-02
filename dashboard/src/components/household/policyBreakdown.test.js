@@ -66,11 +66,10 @@ const byPolicy = {
   residual: 0,
   combined: 29,
 };
-const net = (list) => list.reduce((sum, p) => sum + (p.group === "tax" || p.group === "pension" ? -1 : 1) * p.change, 0);
+const net = (list, side) => list.reduce((sum, p) => sum + (p.group === "tax" || p.group === "pension" ? -1 : 1) * p[side], 0);
 
 const build = ({ rows = programmes, split = byPolicy, year = 2027 } = {}) => {
-  const change = net(rows);
-  const totals = headlineTotals({ before: 32402.2, after: 32402.2 + change, change });
+  const totals = headlineTotals({ before: net(rows, "before"), after: net(rows, "after"), change: net(rows, "change") });
   const bars = policyRows(split, totals.change, measures, year);
   const groups = groupTotals(roundProgrammeGroups(programmeGroups(rows), totals, bars.all));
   const { tabs, noEffect } = policyTabs({ split: bars, byPolicy: split, groups, measures, year });
@@ -126,6 +125,14 @@ describe("policyTabs", () => {
     expect(tax).toMatchObject({ id: "income_tax", label: "Income tax", before: shownRow(groups, "income_tax").shown.before, change: -53 });
     expect(tax.before).toBe(-3900);
     expect(credit).toMatchObject({ id: "universal_credit", label: "Universal Credit", before: 4200, change: -12 });
+  });
+
+  it("lists a policy's rows in the Summary's order, whatever order the answer has them in", () => {
+    const split = {
+      ...byPolicy,
+      measures: byPolicy.measures.map((m) => (m.id === "intermediate" ? { ...m, programmes: [...m.programmes].reverse() } : m)),
+    };
+    expect(tabOf(build({ split }).tabs, "intermediate").household.map((part) => part.id)).toEqual(["income_tax", "universal_credit"]);
   });
 
   it("shows a row only one policy moves at the Summary's own pounds", () => {
@@ -263,35 +270,62 @@ describe("policyBridge: the By policy tab", () => {
     expect(dust.bridge.rows.map((s) => s.id)).toEqual(["a", "b", "c", "d"]);
     expect(dust.bridge.rows.reduce((sum, s) => sum + s.rounded, 0)).toBe(dust.totals.change);
   });
+});
 
-  it("shows a policy with no net effect by the rows it moves and cancels", () => {
-    const rows = [
-      programme("state_pension", "benefit", 12000, 12000),
-      programme("income_tax", "tax", 100, 54),
-      programme("pension_credit", "benefit", 900, 854),
-    ];
-    const split = {
-      measures: [
-        {
-          id: "thresholds",
-          name: "Thresholds",
-          change: 0,
-          status: "affected",
-          programmes: [
-            { id: "income_tax", label: "Income Tax", group: "tax", change: -46 },
-            { id: "pension_credit", label: "Pension Credit", group: "benefit", change: -46 },
-          ],
-        },
-      ],
-      residual: 0,
-    };
-    const { bridge, tabs } = build({ rows, split });
-    expect(tabs[0].household.map((part) => [part.id, part.change])).toEqual([["income_tax", 46], ["pension_credit", -46]]);
-    expect(bridge.rows).toHaveLength(1);
-    expect(bridge.rows[0].parts).toEqual([
-      { id: "income_tax", label: "Income tax", change: 46 },
-      { id: "pension_credit", label: "Pension Credit", change: -46 },
+describe("a policy whose rows cancel out", () => {
+  // A council tax freeze, for a household whose Council Tax Reduction covers the bill
+  const rows = [
+    programme("state_pension", "benefit", 13000, 13000),
+    programme("council_tax", "tax", 1300, 1253.8),
+    programme("council_tax_reduction", "benefit", 1300, 1253.8),
+    programme("scottish_child_payment", "benefit", 3000, 3083.2),
+  ];
+  const moved = [
+    { id: "council_tax", label: "Council tax", group: "tax", change: -46.2 },
+    { id: "council_tax_reduction", label: "Council Tax Reduction", group: "benefit", change: -46.2 },
+  ];
+  const scp = byPolicy.measures.find((m) => m.id === "scp");
+  const split = (status) => ({
+    measures: [
+      { id: "freeze", name: "Council tax freeze", change: 0, status, programmes: moved },
+      scp,
+      { id: "intermediate", name: "Intermediate rate up 1p", change: 0, status: "not_affected", programmes: [] },
+    ],
+    residual: 0,
+  });
+
+  it.each(["not_affected", "affected"])("has a tab that says why it has no effect on net income, and is not counted as no effect (%s)", (status) => {
+    const { tabs, noEffect, totals } = build({ rows, split: split(status) });
+    // In the answer's order
+    expect(tabs.map((tab) => tab.id)).toEqual(["freeze", "scp"]);
+    const tab = tabOf(tabs, "freeze");
+    expect(tab.effect).toBe(0);
+    expect(tab.household.map((part) => [part.label, part.before, part.after, part.change])).toEqual([
+      ["Council tax", -1300, -1254, 46],
+      ["Council Tax Reduction", 1300, 1254, -46],
     ]);
-    expect(bridge.total).toBe(0);
+    expect(noEffect.map((item) => item.id)).toEqual(["intermediate"]);
+    expect(tabs.reduce((sum, t) => sum + t.effect, 0)).toBe(totals.change);
+  });
+
+  it.each(["not_affected", "affected"])("is a £0 step in By policy, after the others, named with its rows (%s)", (status) => {
+    const { bridge } = build({ rows, split: split(status) });
+    expect(bridge.rows.map((step) => [step.id, step.label, step.rounded])).toEqual([
+      ["scp", "Scottish Child Payment raised", 83],
+      ["freeze", "Council tax freeze", 0],
+    ]);
+    expect(bridge.rows[1].parts).toEqual([
+      { id: "council_tax", label: "Council tax", change: 46 },
+      { id: "council_tax_reduction", label: "Council Tax Reduction", change: -46 },
+    ]);
+    expect(bridge.rows.reduce((sum, step) => sum + step.rounded, 0)).toBe(bridge.total);
+  });
+
+  it("is folded into no effect in an older answer, which does not say what it moves", () => {
+    const older = { ...split("not_affected"), measures: split("not_affected").measures.map((m) => ({ ...m, programmes: undefined })) };
+    const { tabs, noEffect, bridge } = build({ rows, split: older });
+    expect(tabs.map((tab) => tab.id)).toEqual(["scp"]);
+    expect(noEffect.map((item) => item.id)).toEqual(["freeze", "intermediate"]);
+    expect(bridge.rows.map((step) => step.id)).toEqual(["scp"]);
   });
 });

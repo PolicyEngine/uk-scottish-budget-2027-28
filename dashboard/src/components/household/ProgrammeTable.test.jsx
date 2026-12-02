@@ -93,6 +93,28 @@ describe("the household table's Summary", () => {
     expect(rowOf("Net income").classList.contains("breakdown-net-row")).toBe(true);
   });
 
+  it("orders each group as the Autumn Budget's, whatever order the answer's rows come in, the remainder last", () => {
+    const jumbled = [
+      programme("other_taxes", "tax", 10, 10),
+      programme("council_tax", "tax", 1380, 1380),
+      programme("tv_licence", "tax", 180, 180),
+      programme("a_new_tax", "tax", 20, 20, [], "A new tax"),
+      programme("income_tax", "tax", 3900, 3879.8),
+      programme("national_insurance", "tax", 1554, 1554),
+      programme("employment_income", "income", 32000, 32000),
+    ];
+    show(answerOf({ programmes: jumbled, byPolicy: null, net: { before: 24956, after: 24976.2, change: 20.2 } }), { splitStatus: "error" });
+    expect([...document.querySelectorAll(".programme-row.depth-1 th")].map((th) => th.textContent)).toEqual([
+      "Employment income",
+      "Income tax",
+      "National Insurance",
+      "Council tax",
+      "TV licence",
+      "A new tax",
+      "Other taxes",
+    ]);
+  });
+
   it("adds up in whole pounds, in every column", () => {
     show();
     const table = screen.getByRole("table");
@@ -184,7 +206,7 @@ describe("the household table's policy tabs", () => {
     // Every tab has the policies' round icon, the same compact size
     const icons = tabs().map((tab) => tab.querySelector(".mrl-icon.mrl-icon--compact"));
     expect(icons.every((icon) => icon?.querySelector("svg") && icon.getAttribute("aria-hidden") === "true")).toBe(true);
-    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe("breakdown-tab-summary");
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabs()[0].id);
   });
 
   it("walks through a policy's parameters, the rows it moves and its effect, reconciled with the split", () => {
@@ -263,10 +285,55 @@ describe("the household table's policy tabs", () => {
     fireEvent.keyDown(last, { key: "ArrowRight" });
     expect(summary.getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(summary, { key: "End" });
-    expect(screen.getByRole("tabpanel").id).toBe("breakdown-panel-scp_increase");
-    expect(last.getAttribute("aria-controls")).toBe("breakdown-panel-scp_increase");
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(last.id);
+    expect(last.getAttribute("aria-controls")).toBe(screen.getByRole("tabpanel").id);
+    expect(summary.hasAttribute("aria-controls")).toBe(false);
     fireEvent.keyDown(last, { key: "Home" });
-    expect(screen.getByRole("tabpanel").id).toBe("breakdown-panel-summary");
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(summary.id);
+  });
+
+  it("gives each of two tables on one page its own ids", () => {
+    render(
+      <>
+        <ProgrammeTable {...propsFor()} />
+        <ProgrammeTable {...propsFor(answerOf(), { example: { id: "x", label: "Example" } })} />
+      </>,
+    );
+    const ids = [...document.querySelectorAll("[role='tab'], [role='tabpanel']")].map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("gives a policy whose rows cancel out its tab and its £0 in By policy, never '+N with no effect'", () => {
+    // Council Tax Reduction covers the bill: the freeze takes as much off it
+    const covered = answerOf({
+      programmes: [...programmes.map((row) => (row.id === "council_tax" ? { ...row, after: row.after - 48, change: -48 } : row)), programme("council_tax_reduction", "benefit", 500, 452)],
+      net: { ...net, before: net.before + 500, after: net.after + 500 },
+      byPolicy: {
+        ...byPolicy,
+        measures: byPolicy.measures.map((row) =>
+          row.id === "council_tax_freeze"
+            ? {
+                ...row,
+                programmes: [
+                  { id: "council_tax", label: "Council tax", group: "tax", change: -48 },
+                  { id: "council_tax_reduction", label: "Council Tax Reduction", group: "benefit", change: -48 },
+                ],
+              }
+            : row,
+        ),
+      },
+    });
+    show(covered);
+    expect(tabs().map((tab) => tab.textContent)).toContain("Council tax freeze");
+    expect(screen.queryByText(/with no effect for you/)).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Council tax freeze" }));
+    expect(cells(rowOf("Council tax"))).toEqual(["−£1,380", "−£1,332", "+£48"]);
+    expect(cells(rowOf("Council Tax Reduction"))).toEqual(["£500", "£452", "−£48"]);
+    expect(cells(rowOf("Effect on your net income"))).toEqual(["—", "—", "—"]);
+    fireEvent.click(screen.getByRole("tab", { name: "By policy" }));
+    const step = document.querySelector('[data-policy="council_tax_freeze"]');
+    expect(step.textContent).toBe("Council tax freeze£0");
+    expect([step.nextElementSibling.textContent, step.nextElementSibling.nextElementSibling.textContent]).toEqual(["Council tax+£48", "Council Tax Reduction−£48"]);
   });
 
   it("keeps the tab row while the split by policy loads, and says so quietly when it fails", () => {

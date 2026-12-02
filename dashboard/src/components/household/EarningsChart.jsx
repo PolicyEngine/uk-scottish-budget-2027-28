@@ -305,7 +305,8 @@ export default function EarningsChart({ initialView = "after", sweep, salary, ye
   const yHi = yTicks[yTicks.length - 1];
 
   const left = axisWidth(yTicks, poundsShort);
-  const right = 16;
+  // The marginal rate card's: half the last tick's label fits in it
+  const right = 20;
   const { plotH, top } = earningsLayout(narrow);
   const height = earningsChartHeight(narrow);
   const plotW = Math.max(width - left - right, 40);

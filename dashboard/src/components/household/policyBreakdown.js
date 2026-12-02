@@ -33,7 +33,7 @@ const MATCH_POUNDS = 1;
 /** The row for what the policies do together beyond the sum of each alone. */
 export const INTERACTION_LABEL = "Together, beyond their sum";
 
-/** Rows that move and cancel out, so no policy's change shows them. */
+/** Rows the policies move together and that cancel out, so no policy's own rows show them. */
 export const CANCEL_OUT_LABEL = "Changes that cancel out";
 
 /**
@@ -56,11 +56,12 @@ export const parameterChange = (row) => formatChange(row.before, row.after, row.
 // Groups whose amounts the table shows as negative (singleYear.js programmeGroups)
 const NEGATIVE_GROUPS = new Set(["tax", "pension"]);
 
-/** The rows one measure moves, as effects on the household, in the Summary's names and before figures. */
+/** The rows one measure moves, as effects on the household: in the Summary's order and names, with its before figures. */
 function partsFor(programmes, groups) {
-  const summary = new Map(groups.flatMap((group) => group.rows).map((row) => [row.id, row]));
-  return (programmes ?? []).map((row) => {
-    const shown = summary.get(row.id);
+  const rows = groups.flatMap((group) => group.rows);
+  const parts = (programmes ?? []).map((row) => {
+    const index = rows.findIndex(({ id }) => id === row.id);
+    const shown = rows[index];
     const raw = (NEGATIVE_GROUPS.has(row.group) ? -1 : 1) * row.change;
     return {
       id: row.id,
@@ -70,8 +71,11 @@ function partsFor(programmes, groups) {
       // Where this measure alone moves the row, the Summary's own whole
       // pounds: the same amount is never shown £1 apart in the two tabs
       pin: shown && Math.abs(shown.change - raw) < SAME_CHANGE ? shown.shown.change : null,
+      // A row the Summary does not show goes last
+      place: shown ? index : rows.length,
     };
   });
+  return parts.sort((a, b) => a.place - b.place);
 }
 
 /**
@@ -117,8 +121,11 @@ function pinnedParts(parts, effect) {
 }
 
 /**
- * The policy tabs, one per measure that changes this household (in the
- * answer's order), and the measures folded into "+N with no effect".
+ * The policy tabs, one per measure that changes this household, in the
+ * answer's order, and the measures folded into "+N with no effect". A
+ * measure that moves rows which cancel out (a council tax freeze, for a
+ * household whose Council Tax Reduction falls by as much) changes it too:
+ * its tab says why its effect on net income is none.
  *
  * @param {Object} options
  * @param {ReturnType<import("./singleYear").policyRows>|null} options.split
@@ -129,37 +136,38 @@ function pinnedParts(parts, effect) {
  */
 export function policyTabs({ split, byPolicy, groups, measures, year }) {
   if (!split) return { tabs: [], noEffect: [] };
-  const programmesOf = new Map((byPolicy?.measures ?? []).map((row) => [row.id, row.programmes]));
-  const tabs = split.all
-    .filter((bar) => bar.id !== "interaction")
-    .map((bar) => {
-      const measure = measures.find((m) => m.id === bar.id) ?? { id: bar.id, name: bar.name, color: bar.color };
-      return {
-        id: bar.id,
-        measure,
-        label: shortNameOf(measure),
-        name: bar.name,
-        // The tab's one line: what the measure does, as its Policies card says
-        how: measureSummary(measure),
-        parameters: parameterRowsFor(measure, year),
-        household: reconcileParts(partsFor(programmesOf.get(bar.id), groups), bar.change, bar.rounded),
-        // The waterfall's whole pounds (policyRows), the Summary's split by policy
-        effect: bar.rounded,
-      };
-    });
-  return { tabs, noEffect: split.noEffectItems ?? [] };
+  const rowOf = new Map((byPolicy?.measures ?? []).map((row) => [row.id, row]));
+  const tabFor = ({ id, name, color }, change, effect) => {
+    const measure = measures.find((m) => m.id === id) ?? { id, name, color };
+    return {
+      id,
+      measure,
+      label: shortNameOf(measure),
+      name,
+      // The tab's one line: what the measure does, as its Policies card says
+      how: measureSummary(measure),
+      parameters: parameterRowsFor(measure, year),
+      household: reconcileParts(partsFor(rowOf.get(id)?.programmes, groups), change, effect),
+      effect,
+    };
+  };
+  // In the waterfall's whole pounds (policyRows), the Summary's split by policy
+  const affected = split.all.filter((bar) => bar.id !== "interaction").map((bar) => tabFor(bar, bar.change, bar.rounded));
+  const cancelling = split.noEffectItems.map((item) => tabFor(item, 0, 0)).filter((tab) => tab.household.length > 0);
+  const order = [...rowOf.keys()];
+  const tabs = [...affected, ...cancelling].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  return { tabs, noEffect: split.noEffectItems.filter((item) => !cancelling.some((tab) => tab.id === item.id)) };
 }
 
 /**
  * The table's By policy tab: the waterfall's own steps (policyRows(...).rows,
  * in the same order, the interaction row included), each with the Summary
- * rows its tab says it moves, and the total, so the waterfall, this tab and
- * the Summary show one set of figures. What the policies' own rows leave of
- * each Summary row is shown too, when every policy's are known: under the
- * interaction row when there is one, else, where it is £1 or more, as
- * changes that cancel out (a policy with no net effect can still move a tax
- * and a benefit by the same amount). Less than that is the rows' own
- * rounding to whole pounds, not a change.
+ * rows its tab says it moves; then the policies whose rows cancel out, at
+ * £0; and the total, so the waterfall, this tab and the Summary show one
+ * set of figures. What the policies' own rows leave of each Summary row is
+ * shown too, when every policy's are known: under the interaction row when
+ * there is one, else, where it is £1 or more, as changes that cancel out.
+ * Less than that is the rows' own rounding to whole pounds, not a change.
  *
  * @param {Object} options
  * @param {ReturnType<import("./singleYear").policyRows>} options.split
@@ -172,13 +180,20 @@ export function policyBridge({ split, tabs, groups, totals }) {
   const byTab = new Map(tabs.map((tab) => [tab.id, tab]));
   const assigned = new Map();
   let complete = true;
-  const steps = split.rows.map((step) => {
-    if (step.id === "interaction") return { ...step, label: INTERACTION_LABEL, parts: [] };
-    const parts = byTab.get(step.id)?.household ?? [];
+  const partsOf = (id) => {
+    const parts = byTab.get(id)?.household ?? [];
     if (!parts.length) complete = false;
-    for (const { id, raw } of parts) assigned.set(id, (assigned.get(id) ?? 0) + raw);
-    return { ...step, parts: parts.map(({ id, label, change }) => ({ id, label, change })) };
-  });
+    for (const part of parts) assigned.set(part.id, (assigned.get(part.id) ?? 0) + part.raw);
+    return parts.map((part) => ({ id: part.id, label: part.label, change: part.change }));
+  };
+  const steps = [
+    ...split.rows.map((step) =>
+      step.id === "interaction" ? { ...step, label: INTERACTION_LABEL, parts: [] } : { ...step, parts: partsOf(step.id) },
+    ),
+    ...tabs
+      .filter((tab) => tab.effect === 0 && tab.household.length > 0)
+      .map(({ id, name, label }) => ({ id, name, label, rounded: 0, parts: partsOf(id) })),
+  ];
   if (complete) {
     const left = groups
       .flatMap((group) => group.rows)

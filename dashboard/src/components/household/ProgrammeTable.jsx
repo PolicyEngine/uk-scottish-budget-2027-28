@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { PlaceholderCard } from "../ChartCard";
 import ChartDownloadMenu from "../ChartDownloadMenu";
@@ -12,7 +12,7 @@ import { buildChartCsv } from "../../utils/chartCsv";
 import { CHART_COLOURS, useNarrowViewport } from "../../utils/chartTheme";
 import { HOUSEHOLD_SOURCE } from "./chartViews";
 import { parameterChange, policyBridge, policyTabs } from "./policyBreakdown";
-import { groupTotals, money, programmeGroups, programmeNotes, roundProgrammeGroups, signedMoney } from "./singleYear";
+import { PROGRAMME_LABELS, groupTotals, money, programmeGroups, programmeNotes, roundProgrammeGroups, signedMoney } from "./singleYear";
 import "./ProgrammeTable.css";
 
 /** "+£60", "−£12", or a muted "—" for no change. */
@@ -24,6 +24,13 @@ const changeClass = (value) => {
   if (rounded < 0) return "is-loss";
   return "is-zero";
 };
+
+// The table's order within a group, as the Autumn Budget's (its names' list:
+// income tax before council tax), whatever order the answer's rows come in;
+// a row not in the list after them, and the remainders last
+const NAMES = Object.keys(PROGRAMME_LABELS);
+const place = ({ id }) => (id.startsWith("other_") ? NAMES.length + 1 : NAMES.includes(id) ? NAMES.indexOf(id) : NAMES.length);
+const inOrder = (programmes) => [...programmes].sort((a, b) => place(a) - place(b));
 
 // Each group in words: what "up" means for it (taxes are negative amounts,
 // so a rise in the amount is a fall in what you pay). Market income, taxes
@@ -120,7 +127,7 @@ const titleFor = (yearLabel) => `Your income, taxes and benefits, ${yearLabel}`;
 
 function Breakdown({ answer, measures, totals, rows: split = null, splitStatus = "ready", yearLabel, example = null }) {
   const narrow = useNarrowViewport();
-  const groups = groupTotals(roundProgrammeGroups(programmeGroups(answer.programmes), totals, split?.all));
+  const groups = groupTotals(roundProgrammeGroups(programmeGroups(inOrder(answer.programmes)), totals, split?.all));
   // One tab per policy that changes this household, from the split by
   // policy once it is in (policyBreakdown.js)
   const { tabs, noEffect } = policyTabs({ split, byPolicy: answer.byPolicy, groups, measures, year: answer.year });
@@ -163,6 +170,9 @@ function Breakdown({ answer, measures, totals, rows: split = null, splitStatus =
   const fileTitle = fileNames ? `${title}: ${fileNames}` : title;
   const sentence = breakdownSentence(groups);
 
+  // Two results (an example's and the visitor's own) can be on one page:
+  // each table's tabs and panel have their own ids
+  const baseId = useId();
   const tableRef = useRef(null);
   const csv = byPolicy
     ? () => bridgeCsv(bridge, fileTitle)
@@ -221,7 +231,7 @@ function Breakdown({ answer, measures, totals, rows: split = null, splitStatus =
         </div>
         <ChartDownloadMenu download={download} chartTitle={tabTitle} ariaLabel={`Download table: ${tabTitle}`} />
       </div>
-      <BreakdownTabs tabs={tabs} byPolicy={bridge !== null} value={tab} onChange={setTab} noEffect={noEffect} note={pendingNote} />
+      <BreakdownTabs baseId={baseId} tabs={tabs} byPolicy={bridge !== null} value={tab} onChange={setTab} noEffect={noEffect} note={pendingNote} />
       {/* Each tab's one line: the Summary's sentence, or what the policy does */}
       {tab === "summary" && <p className="chart-description breakdown-tab-line">{sentence}</p>}
       {byPolicy && (
@@ -246,7 +256,7 @@ function Breakdown({ answer, measures, totals, rows: split = null, splitStatus =
           {showBoth ? "Show change only" : "Show all columns"}
         </button>
       )}
-      <div className="programme-table-wrap" role="tabpanel" id={`breakdown-panel-${tab}`} aria-labelledby={`breakdown-tab-${tab}`}>
+      <div className="programme-table-wrap" role="tabpanel" id={`${baseId}-panel-${tab}`} aria-labelledby={`${baseId}-tab-${tab}`}>
         {byPolicy ? (
           <BridgeTable bridge={bridge} tableRef={tableRef} title={tabTitle} />
         ) : activePolicy ? (
@@ -517,7 +527,7 @@ function TabLabel({ label, icon }) {
  * move to a tab and show it; only the chosen tab is in the Tab order. On a
  * phone the row scrolls sideways.
  */
-function BreakdownTabs({ tabs, value, onChange, noEffect, note = null, byPolicy = false }) {
+function BreakdownTabs({ baseId, tabs, value, onChange, noEffect, note = null, byPolicy = false }) {
   const refs = useRef({});
   const all = [
     { id: "summary", label: "Summary", icon: "list" },
@@ -552,9 +562,9 @@ function BreakdownTabs({ tabs, value, onChange, noEffect, note = null, byPolicy 
               }}
               type="button"
               role="tab"
-              id={`breakdown-tab-${tab.id}`}
+              id={`${baseId}-tab-${tab.id}`}
               aria-selected={selected}
-              aria-controls={selected ? `breakdown-panel-${tab.id}` : undefined}
+              aria-controls={selected ? `${baseId}-panel-${tab.id}` : undefined}
               tabIndex={selected ? 0 : -1}
               className={`breakdown-tab${selected ? " is-selected" : ""}`}
               onClick={() => onChange(tab.id)}
