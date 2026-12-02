@@ -25,6 +25,7 @@ import csv
 import math
 from pathlib import Path
 
+from scottish_budget.national import COST_DECIMALS
 from scottish_budget.reforms import CAUSES, MEASURES
 from scottish_budget.years import POLICY_YEARS
 
@@ -179,7 +180,10 @@ def reconcile(results: dict, official: list[dict]) -> list[dict]:
         elif our is None or theirs is None:
             flag = "no figure to compare"
         else:
-            gap = round(our - theirs, 3)
+            # To the precision our costs are kept at (£0.1m): rounded to
+            # £1m first, a £1.5m gap on an £18m costing read as £2m and
+            # 11%, over the threshold, when it is 8%.
+            gap = round(our - theirs, COST_DECIMALS)
             if theirs:
                 gap_pct = round(100 * gap / abs(theirs), 1)
             big = (
