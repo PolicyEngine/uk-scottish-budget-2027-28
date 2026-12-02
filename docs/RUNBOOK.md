@@ -26,6 +26,35 @@ On 26 November (policyengine 6.20.3, build b891aa69, cached data) a measure took
 
 Council runs (`generate --councils --reforms ID`) load only the Scottish rows of the local-area file: on 1 December a measure by council took 55 seconds and peaked at 3.7 GB (the first one also downloads the file). `make councils IDS="a b c"` runs one per measure under the lock. They write to `data_outputs/partials/councils/`, and `combine` adds their cells to `council_impact`. With no council partial `combine` writes no council table, so the national figures never wait for the council runs. Once there is one, `combine` needs one for every scored measure, since the map adds up the selected measures' cells: run the rest, or delete `data_outputs/partials/councils/` to publish without council results. The package is not run by council: beside the measures' cells, its cell in a council less the other measures' would give back a withheld one. Unit tests, lint and the household engine tests (`pytest -m engine`) do not need the lock.
 
+## Runs on Modal
+
+The measures, councils and package runs can go to Modal instead, each run in a container of its own, all side by side (`src/scottish_budget/modal_runner.py`, `modal_app.py`). The partials come back into `data_outputs/partials/` byte for byte, so `combine` and everything after it is unchanged and runs here. Nothing heavy runs on this machine: no lock and no memory wait. The local commands above remain the fallback, run by run.
+
+Before the day, on the commit the runs will use (the image took about 12 minutes to build for the Autumn Budget, once per `uv.lock`):
+
+```
+uv run --with modal==1.6.2 python scripts/modal_smoke.py                    # invented data, no secret
+uv run --with modal==1.6.2 python -m scottish_budget.cli modal-run --prime  # both dataset files into the cache
+```
+
+On the day, from a committed tree:
+
+```
+make modal-runs IDS="a b c" COUNCILS=1 PACKAGE=provisional DRY_RUN=1  # the plan and the checks; contacts nothing
+make modal-runs IDS="a b c" COUNCILS=1 PACKAGE=provisional            # G2
+make modal-runs PACKAGE=final                                         # G4
+```
+
+`make modal-runs` is `uv run --with modal==1.6.2 python -m scottish_budget.cli modal-run --measures a b c --councils --package provisional`; `--councils a b` without `--measures` runs those councils only. Start it with `python -m`: the `scottish-budget` script runs the project's own Python, which has no modal (a launcher's tool, not in `uv.lock`).
+
+- It needs a Modal token for the policyengine workspace (`uv run --with modal==1.6.2 modal token new`) and that workspace's secret `pe-uk-private-hf-read-token`. Only the container that fills the dataset cache gets the secret; `HUGGING_FACE_TOKEN` is not needed here.
+- A dirty tree is refused: the containers get the commit's files and nothing else. A partial is written, whole or not at all, only if `combine` would accept it: the run's own file, this checkout's fingerprints, the pinned engine and dataset.
+- 2 CPU, 32 GiB and 45 minutes a container, one run in each, no retries, at most 16 at once (10 measures, 5 councils, the package).
+- A run that fails is listed with its error and the command that runs it again, and the exit code is 1; the other partials are written. In an unexpected error's message each number shows as `#`: run that measure locally to read it. `--modal-output` shows the image build and the containers' logs. Ctrl-C, or this machine going to sleep, stops the app and loses only the runs still going.
+- Before relying on it, compare one partial with a local run's (`modal-run --partial-dir data_outputs/modal_check`, then `cmp`): Linux and macOS can differ in a float's last digit.
+- Which runs went to Modal, and from which commit, goes in the PR record: the `modal_runs` line the command prints.
+- Disclosure: the Volume is a dataset cache only (the two pinned files, by SHA-256), never partials: the runs cannot write to it, and their partials come back as return values alone. Logs and prints carry no figure or count. Results from mock policies stay local in `data_outputs/` and are never committed or pushed. Delete the Volume after the event.
+
 ## Gates
 
 | Gate | When | What | Command |
