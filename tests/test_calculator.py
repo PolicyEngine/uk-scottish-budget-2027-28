@@ -37,7 +37,7 @@ from scottish_budget.household import (
 )
 from scottish_budget.household_examples import example_rows
 from scottish_budget.sweep import NET_INCOME_PARTS, SWEEP_POINTS
-from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
+from scottish_budget.years import BUDGET_YEAR, CALCULATOR_YEARS, POLICY_YEARS
 
 
 def ids(measures):
@@ -235,10 +235,13 @@ def test_answers_out_of_range_are_refused_naming_the_field(household, field):
 
 
 def test_only_the_policy_years_are_asked_about():
-    for year in POLICY_YEARS:
+    for year in CALCULATOR_YEARS:
         assert HouseholdImpactRequest(year=year).year == year
-    with pytest.raises(ValidationError):
-        HouseholdImpactRequest(year=min(POLICY_YEARS) - 1)
+    # 2026-27 is a policy year for the population results, not here: the
+    # calculator starts at the Budget year.
+    for year in {min(POLICY_YEARS), min(CALCULATOR_YEARS) - 1}:
+        with pytest.raises(ValidationError):
+            HouseholdImpactRequest(year=year)
     with pytest.raises(ValidationError):
         HouseholdImpactRequest(include=["sweep"])
 

@@ -75,7 +75,12 @@ from scottish_budget.reforms import (
     not_computable_reason,
     signed_off,
 )
-from scottish_budget.years import BASIS, POLICY_YEARS, fiscal_year_label
+from scottish_budget.years import (
+    BASIS,
+    BUDGET_YEAR,
+    POLICY_YEARS,
+    fiscal_year_label,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 PARTIAL_DIR = ROOT / "data_outputs" / "partials"
@@ -150,6 +155,10 @@ def _status(m: Measure) -> tuple[str, str | None]:
         ):
             return "pending", "Not run: the measure changes only its baseline."
         return "pending", "Not run yet: no parameter values or modifier."
+    if m.population_held:
+        # Modelled and in the household calculator; its population results
+        # are left out of the file until the data behind them are reviewed.
+        return "held", m.population_held
     return "provisional", None
 
 
@@ -435,7 +444,11 @@ def package_measures(provisional: bool) -> list[Measure]:
     sign-off switch is off)."""
     from scottish_budget.reforms import computable
 
-    return [m for m in computable() if provisional or signed_off(m)]
+    return [
+        m
+        for m in computable()
+        if not m.population_held and (provisional or signed_off(m))
+    ]
 
 
 def run_package(
@@ -974,10 +987,15 @@ def combine(
     kept = [m for m in MEASURES if not m.placeholder]
     rows, cells, winners, poverty, scored = [], [], [], [], []
     ages, ginis, growth, scatter = [], [], [], []
-    not_yet_run = []
+    not_yet_run, calculator_only = [], []
     for m in kept:
         row = _measure_row(m)
         partial = partials.get(m.id)
+        if row["status"] == "held":
+            # No population figures; its household results still show.
+            calculator_only.append(m)
+            rows.append(row)
+            continue
         if row["status"] == "provisional":
             if partial is None and provisional:
                 # A partial G2: this measure's run has not finished. It is
@@ -1066,8 +1084,14 @@ def combine(
         changes = what_changes_rows(kept, parameters)
         for row in rows:
             row["what_changes"] = changes.get(row["id"])
+    # What the household examples and the income tax curves apply: the
+    # scored measures and those held from the population results, in the
+    # registry's order.
+    applied = [m for m in kept if m in scored or m in calculator_only]
     curve_rows, curves = (
-        income_tax_curve_tables(scored, curve) if with_households else ([], [])
+        income_tax_curve_tables(applied, curve)
+        if with_households
+        else ([], [])
     )
     status = "provisional" if provisional else "published"
     results = {
@@ -1088,6 +1112,7 @@ def combine(
             "forecast": _forecast_meta(),
             "basis": BASIS,
             "years": _years_meta(),
+            "budget_year": BUDGET_YEAR,
             "disclosure_floor": DISCLOSURE_FLOOR,
             "headline_floor": HEADLINE_FLOOR,
             "scatter_bins": _scatter_bins(),
@@ -1101,7 +1126,7 @@ def combine(
         "council_impact": councils,
         "official_costings": official_costings(official),
         "households": (
-            household_rows(scored, calculate) if with_households else []
+            household_rows(applied, calculate) if with_households else []
         ),
         "income_tax_curve": curve_rows,
         "income_tax_curves": curves,
@@ -1127,6 +1152,8 @@ def combine(
         # outlook, is on the same one.
         "forecast_fingerprint": forecast_fingerprint(),
         "measures_scored": [m.id for m in scored],
+        # Modelled, in the calculator, but with no population results here.
+        "measures_held": [m.id for m in calculator_only],
         "not_yet_run": [m.id for m in not_yet_run],
         "changes_nobody": [
             m.id for m in scored if changes_nobody(partials[m.id])

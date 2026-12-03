@@ -32,7 +32,7 @@ from scottish_budget.household_examples import (  # noqa: E402
     DETAIL_FIELDS,
     example_rows,
 )
-from scottish_budget.years import POLICY_YEARS  # noqa: E402
+from scottish_budget.years import CALCULATOR_YEARS  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +68,7 @@ def together(measures):
     runs = calculate_together(
         [
             {
-                "situation": in_years(preset, POLICY_YEARS),
+                "situation": in_years(preset, CALCULATOR_YEARS),
                 "council_tax_bill": preset["council_tax"],
                 "sweep": True,
                 "twin": True,
@@ -77,7 +77,7 @@ def together(measures):
         ],
         next(iter(presets().values()))["year"],
         [m.reform for m in measures],
-        POLICY_YEARS,
+        CALCULATOR_YEARS,
     )
     return dict(zip(presets(), runs, strict=True))
 
@@ -146,7 +146,7 @@ def test_its_twin_its_sweep_and_its_later_years_are_too(
         net(with_earnings(situation, year, 50_000)), abs=0.005
     )
     # In that year alone, its council tax bill grown to it
-    later = POLICY_YEARS[-1]
+    later = CALCULATOR_YEARS[-1]
     assert run["net_income_by_year"][str(later)] == pytest.approx(
         net(in_years(preset, [later]), later), abs=0.005
     )
@@ -192,7 +192,7 @@ def test_every_example_adds_up_and_is_kept(
             )
             assert round(moved, 2) == part["change"], (key, part["id"])
         assert [m["id"] for m in row["measures"]] == [m.id for m in two]
-        assert [y["year"] for y in row["by_year"]] == list(POLICY_YEARS)
+        assert [y["year"] for y in row["by_year"]] == list(CALCULATOR_YEARS)
     # A single earner: more pay never means less net income
     single = next(row for row in rows if row["id"] == "single_45k")
     nets = [point["baseline"] for point in single["sweep"]["points"]]

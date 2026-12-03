@@ -318,7 +318,9 @@ class Post:
         self.meta = results["meta"]
         self.placeholder = placeholder
         self.years = self.meta["years"]
-        self.year = self.years[0]["year"]
+        # The Budget year, where the results name one (the first listed in
+        # a file from before 2026-27 was added).
+        self.year = self.meta.get("budget_year", self.years[0]["year"])
         self.receipt = receipt or {}
         self.costings = list(costings)
         self.signed_councils = councils
@@ -848,7 +850,8 @@ def blocks(post) -> dict:
     years = [y["year"] for y in post.years]
     labels = [y["label"] for y in post.years]
     by_label = dict(zip(labels, years))
-    first, first_label = years[0], labels[0]
+    first = post.year
+    first_label = next(y["label"] for y in post.years if y["year"] == first)
     focus = post.year
     name = post.name
 
@@ -1624,7 +1627,11 @@ def inline(post, name, args):
         ),
         "official_phrase": post.official_phrase,
         "floor": lambda: post.floor,
-        "first": lambda: post.years[0]["label"],
+        "first": lambda: next(
+            y["label"] for y in post.years if y["year"] == post.year
+        ),
+        # The first year the tables list, which can be before the Budget's.
+        "from": lambda: post.years[0]["label"],
         "last": lambda: post.years[-1]["label"],
         "price_base": lambda: post.price_base,
         "decile": lambda m, y, d: prose(post.decile(m, y, d), "sgbp"),

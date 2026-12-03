@@ -102,6 +102,17 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         blocks=False,
     ),
     DataLimit(
+        id="scottish_council_tax_reduction_undercounted",
+        inputs=("council_tax_reduction",),
+        reason=(
+            "In our data about 152,000 Scottish households get Council Tax "
+            "Reduction, against over 450,000 in official figures, so the "
+            "payment to homes on it in Bands E to H is understated."
+        ),
+        issue=3,
+        blocks=False,
+    ),
+    DataLimit(
         id="council_tax_is_an_input",
         inputs=("council_tax",),
         reason=(

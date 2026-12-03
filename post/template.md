@@ -232,7 +232,7 @@ These results:
 Our estimates come from PolicyEngine's [Scottish Budget 2027-28 dashboard](https://www.policyengine.org/uk/budgets/scottish-2027-28): {{label}}. The data are [Microcosm UK](https://www.policyengine.org/uk/model/data), built from 2024-25 survey data and projected to each year. Prices and earnings follow the Office for Budget Responsibility's [October 2026 Economic and fiscal outlook](https://obr.uk/efo/economic-and-fiscal-outlook-october-2026/) in every simulation, with and without the measures; the Scottish Fiscal Commission's costings rest on its own December 2026 forecast.
 
 - **Static.** Each estimate holds behaviour fixed.
-- **Years.** Each figure is for a fiscal year, April to March, from {{first}} to {{last}}, in cash terms unless we say otherwise. A change that stops early returns to current law afterwards.
+- **Years.** Each figure is for a fiscal year, April to March, from {{from}} to {{last}}, in cash terms unless we say otherwise. A change that stops early returns to current law afterwards.
 <!-- if:baseline -->
 - **Baseline.** Current law and the decisions in Table {{tab:baseline}}.
 <!-- end -->

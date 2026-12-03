@@ -70,7 +70,7 @@ from scottish_budget.sweep import (
     sweep_answer,
     sweep_grid,
 )
-from scottish_budget.years import POLICY_YEARS, YEARS_FILE
+from scottish_budget.years import CALCULATOR_YEARS, YEARS_FILE
 
 ROOT = Path(__file__).resolve().parents[2]
 # Where the runs are kept. Read when ``example_rows`` is called, so a test
@@ -169,7 +169,7 @@ def side_digest(
         {
             "households": households,
             "year": year,
-            "years": list(POLICY_YEARS),
+            "years": list(CALCULATOR_YEARS),
             "measures": [[m.id, measure_fingerprint(m)] for m in in_force],
             "forecast": forecast_fingerprint(),
             "versions": installed_versions(),
@@ -293,7 +293,7 @@ def run_side(
         if runs is not None:
             return runs
     runs = together(
-        households, year, [m.reform for m in in_force], list(POLICY_YEARS)
+        households, year, [m.reform for m in in_force], list(CALCULATOR_YEARS)
     )
     if cache_path is not None:
         # Read again: another side's runs may have been kept meanwhile
@@ -309,7 +309,7 @@ def by_year(applied, before: dict, after: dict, alone) -> list[dict]:
     nets = [run["net_income_by_year"] for run in (before, after)]
     singles = [after] * len(applied) if alone is None else alone
     rows = []
-    for year in POLICY_YEARS:
+    for year in CALCULATOR_YEARS:
         base, new = (net[str(year)] for net in nets)
         rows.append(
             {
@@ -421,7 +421,7 @@ def example_rows(
     def side(in_force, **wanted):
         households = [
             {
-                "situation": in_years(preset, POLICY_YEARS, pension),
+                "situation": in_years(preset, CALCULATOR_YEARS, pension),
                 "council_tax_bill": preset.get("council_tax"),
                 **wanted,
             }

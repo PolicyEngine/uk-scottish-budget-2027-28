@@ -7,7 +7,7 @@ import pytest
 
 from scottish_budget import partials, pipeline, sign_off
 from scottish_budget.publication import validate_results
-from scottish_budget.years import POLICY_YEARS
+from scottish_budget.years import CALCULATOR_YEARS, POLICY_YEARS
 
 SHA = "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
 BUILD = "uk-frs-calibration-attempt-20261122T100732Z-b891aa69"
@@ -161,7 +161,7 @@ def test_provisional_file_passes_validation(day):
     assert h["id"] == "single_25k" and h["short"] and h["description"]
     assert h["people"] == {"adults": 1, "child_ages": []}
     assert h["sweep"]["own_point"]["employment_income"] == h["earnings"]
-    assert [y["year"] for y in h["by_year"]] == list(POLICY_YEARS)
+    assert [y["year"] for y in h["by_year"]] == list(CALCULATOR_YEARS)
     assert {m["id"] for m in h["by_measure"]} == {
         "starter_basic_thresholds",
         "scp_increase",
@@ -528,11 +528,16 @@ def test_scotland_wide_figures_carry_a_band_never_a_count(day):
     cost = partial["budgetary_impact"][0]
     del cost["survey_households"]
     path.write_text(json.dumps(partial))
-    with pytest.raises(PublicationError, match="2027 cost: no survey-house"):
+    first = POLICY_YEARS[0]
+    with pytest.raises(
+        PublicationError, match=f"{first} cost: no survey-house"
+    ):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
     cost.update(survey_households="10–29", n_survey_households=12)
     path.write_text(json.dumps(partial))
-    with pytest.raises(PublicationError, match="2027 cost: an exact survey"):
+    with pytest.raises(
+        PublicationError, match=f"{first} cost: an exact survey"
+    ):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
     del cost["n_survey_households"]
     cost["survey_households"] = "<10"

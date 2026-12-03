@@ -136,8 +136,19 @@ STATUSES = (
     "not-computable",
     "ledger",
     "pending",
+    "held",
 )
 RESULT_STATUSES = ("pre-release template", "provisional", "published")
+# The tables that hold a measure's own figures for the population.
+FIGURE_TABLES = (
+    "decile_impact",
+    "council_impact",
+    "age_impact",
+    "gini_change",
+    "growth_effect",
+    "household_scatter",
+    "poverty",
+)
 
 
 class PublicationError(ValueError):
@@ -470,6 +481,19 @@ def validate_results(results: dict) -> None:
                 )
             if not m.get("reason"):
                 problems.append(f"measure {m['id']}: no reason given")
+        if status == "held":
+            # Modelled, but with no population results: no figure of its
+            # own anywhere in the file, and a public reason.
+            if m.get("budgetary_impact") is not None:
+                problems.append(f"measure {m['id']}: held but has a figure")
+            if not m.get("reason"):
+                problems.append(f"measure {m['id']}: held with no reason")
+            for table in FIGURE_TABLES:
+                if any(
+                    r.get("measure_id") == m.get("id")
+                    for r in results.get(table, [])
+                ):
+                    problems.append(f"measure {m['id']}: held but in {table}")
         if m.get("publish") and m.get("placeholder"):
             problems.append(f"measure {m['id']}: placeholder marked publish")
         if (

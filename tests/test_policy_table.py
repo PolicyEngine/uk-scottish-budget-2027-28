@@ -262,7 +262,12 @@ def young_parent_top_up(sim, weekly_amount=8.0, max_age=25, start_year=2027):
 
 
 def energy_payment_scotland(
-    sim, amount=90, year=2027, country="SCOTLAND", bands=("A", "B", "C", "D")
+    sim,
+    amount=90,
+    year=2027,
+    country="SCOTLAND",
+    bands=("A", "B", "C", "D"),
+    ctr_bands=(),
 ):
     return sim
 
@@ -346,6 +351,14 @@ def test_a_one_off_payment_is_in_its_year_only():
     )
     assert values(row, "after") == [90.0, 0.0]
     assert out["display"] == "switch"
+    also = functools.partial(
+        energy_payment_scotland, ctr_bands=("E", "F", "G", "H")
+    )
+    (row,) = what_changes(structural(also), None, YEARS)["rows"]
+    assert row["label"] == (
+        "Payment to each home in council tax Bands A to D, and to homes on "
+        "Council Tax Reduction in Bands E to H, £ paid once"
+    )
     assert table._bands_words(("A", "B", "E")) == "A, B and E"
     assert table._bands_words(("A", "B")) == "A and B"
 
