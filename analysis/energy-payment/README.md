@@ -30,44 +30,44 @@ uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-
 
 - `pe.uk.managed_microsimulation()` on policyengine 6.20.3, policyengine-uk 2.179.2, certified dataset `microcosm_uk_2024_25` (build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69`).
 - Period 2026 (2026-27): the First Minister expects payment in early 2027.
-- Households with `country == "SCOTLAND"`: 7,198 survey households, weighted with `household_weight`.
+- Households with `country == "SCOTLAND"`: 7,198 records, weighted with `household_weight`. The dataset holds each survey household as several weighted records, so the 7,198 records come from 1,684 distinct survey households (`source_household_id`). Every sample size below counts distinct survey households.
 - Static: no behavioural response, and no change in CTR take-up.
 - Deciles are tenths of weighted households in Scotland ranked by `equiv_household_net_income`. The share of income uses `household_net_income`.
-- No population figure is published on fewer than 30 survey households.
+- No population figure is published on fewer than 30 distinct survey households.
 
 ## Results
 
 | | PolicyEngine estimate | Survey households | Published |
 | - | -: | -: | -: |
-| Households in Scotland | 2.58 million | 7,198 | |
-| Households receiving £100 | 1.86 million (72%) | 4,112 | more than 1.9 million (Scottish Budget) |
+| Households in Scotland | 2.58 million | 1,684 | |
+| Households receiving £100 | 1.86 million (72%) | 1,382 | more than 1.9 million (Scottish Budget) |
 | Cost at £100 each | £186 million | | £190 million (1.9 million × £100) |
-| Bands A to D | 1.85 million | 4,070 | |
-| Bands E to H on CTR | about 12,000 | 42 | about 23,400 (458,950 × 5.1%, [CTR statistics, March 2026](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/pages/7/)) |
-| Households with a CTR award | about 150,000 | 367 | 458,950 (March 2026) |
+| Bands A to D | 1.85 million | 1,371 | |
+| Bands E to H on CTR | not published (under 30) | 21 | about 23,400 (458,950 × 5.1%, [CTR statistics, March 2026](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/pages/7/)) |
+| Households with a CTR award | about 150,000 | 176 | 458,950 (March 2026) |
 
-The model gives a CTR award to about a third of the administrative caseload, so its estimate of the extension to bands E to H is about half the published count. The post sizes the extension from the Scottish Government's statistics.
+The model gives a CTR award to about a third of the administrative caseload, and only 21 survey households in bands E to H have one. That is below the floor of 30, so `results.json` holds no weighted estimate of the extension. The post sizes the extension from the Scottish Government's statistics.
 
 ### The extension by band
 
-The sample does not support a split of the extension by band. Of the 42 survey households in bands E to H with a CTR award, 28 are in band E, 12 in band F, 2 in band G and none in band H. Each is below 30, so `results.json` records the counts and no weighted figure.
+The sample does not support a split of the extension by band. Of the 21 survey households in bands E to H with a CTR award, 14 are in band E, 6 in band F, 1 in band G and none in band H. Each is below 30, so `results.json` records the counts and no weighted figure.
 
-The same limit rules out a split of the extension by income decile: the largest decile cell holds 18 survey households.
+The same limit rules out a split of the extension by income decile: the largest decile cell holds 10 survey households.
 
 ### Income deciles (the whole rule)
 
 | Decile | Average gain (£) | Share receiving | Gain (% of net income) | Survey households |
 | -: | -: | -: | -: | -: |
-| 1 | 88 | 88% | 0.53 | 914 |
-| 2 | 83 | 83% | 0.30 | 566 |
-| 3 | 81 | 81% | 0.24 | 542 |
-| 4 | 81 | 81% | 0.20 | 628 |
-| 5 | 73 | 73% | 0.15 | 524 |
-| 6 | 78 | 78% | 0.16 | 569 |
-| 7 | 75 | 75% | 0.13 | 599 |
-| 8 | 59 | 59% | 0.08 | 532 |
-| 9 | 58 | 58% | 0.07 | 716 |
-| 10 | 44 | 44% | 0.04 | 1,608 |
+| 1 | 88 | 88% | 0.53 | 386 |
+| 2 | 83 | 83% | 0.30 | 346 |
+| 3 | 81 | 81% | 0.24 | 366 |
+| 4 | 81 | 81% | 0.20 | 396 |
+| 5 | 73 | 73% | 0.15 | 352 |
+| 6 | 78 | 78% | 0.16 | 357 |
+| 7 | 75 | 75% | 0.13 | 345 |
+| 8 | 59 | 59% | 0.08 | 278 |
+| 9 | 58 | 58% | 0.07 | 303 |
+| 10 | 44 | 44% | 0.04 | 310 |
 
 ### England check
 
@@ -85,5 +85,5 @@ Bills are Scotland's average band D charge for 2026-27 (£1,653.44) times the ba
 
 ## Limits
 
-- Scotland's CTR scheme also gives partial relief to households in bands E to H on incomes above the main scheme's limits. PolicyEngine UK does not model it, and the announcement does not say whether those households qualify.
-- The Scottish Government has not published a qualifying date.
+- Scotland also has a separate bands E to H relief with its own income rules. PolicyEngine UK does not model it, and the announcement does not say whether households receiving only that relief qualify.
+- Neither the Budget nor the Deputy First Minister's letter gives a qualifying date.

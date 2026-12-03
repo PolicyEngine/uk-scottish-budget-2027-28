@@ -12,36 +12,43 @@
   "year": 2026,
   "min_survey_households": 30,
   "scotland": {
-    "survey_households": 7198,
+    "survey_households": 1684,
+    "records": 7198,
     "households": 2578593.75,
     "recipients": 1857603.375,
+    "recipients_survey_households": 1382,
     "cost_gbp": 185760347.71806356,
     "bands_a_d_households": 1845897.75,
-    "bands_a_d_survey_households": 4070,
+    "bands_a_d_survey_households": 1371,
     "bands_e_h_households": 732695.9375,
-    "bands_e_h_survey_households": 3128,
-    "bands_e_h_on_ctr_households": 11705.619140625,
-    "bands_e_h_on_ctr_survey_households": 42,
+    "bands_e_h_survey_households": 715,
+    "bands_e_h_on_ctr_households": null,
+    "bands_e_h_on_ctr_survey_households": 21,
+    "bands_e_h_on_ctr_records": 42,
     "bands_e_h_on_ctr_by_band": {
       "E": {
-        "survey_households": 28,
+        "survey_households": 14,
+        "records": 28,
         "households": null
       },
       "F": {
-        "survey_households": 12,
+        "survey_households": 6,
+        "records": 12,
         "households": null
       },
       "G": {
-        "survey_households": 2,
+        "survey_households": 1,
+        "records": 2,
         "households": null
       },
       "H": {
         "survey_households": 0,
+        "records": 0,
         "households": null
       }
     },
     "ctr_households": 149193.515625,
-    "ctr_survey_households": 367,
+    "ctr_survey_households": 176,
     "other_band_households": 0.0,
     "bands": {
       "A": 490051.9375,
@@ -61,17 +68,19 @@
   "deciles": [
     {
       "decile": 1,
-      "survey_households": 914,
+      "survey_households": 386,
+      "records": 914,
       "households": 257870.203125,
       "avg_gain_gbp": 87.58165682804918,
       "share_receiving": 0.8758165836334229,
       "gain_pct_of_net_income": 0.5289063438689068,
       "avg_net_income": 16559.009765625,
-      "e_h_on_ctr_survey_households": 18
+      "e_h_on_ctr_survey_households": 10
     },
     {
       "decile": 2,
-      "survey_households": 566,
+      "survey_households": 346,
+      "records": 566,
       "households": 257562.125,
       "avg_gain_gbp": 83.18982367179782,
       "share_receiving": 0.8318982124328613,
@@ -81,7 +90,8 @@
     },
     {
       "decile": 3,
-      "survey_households": 542,
+      "survey_households": 366,
+      "records": 542,
       "households": 258244.25,
       "avg_gain_gbp": 81.37830092805658,
       "share_receiving": 0.8137829899787903,
@@ -91,17 +101,19 @@
     },
     {
       "decile": 4,
-      "survey_households": 628,
+      "survey_households": 396,
+      "records": 628,
       "households": 257845.828125,
       "avg_gain_gbp": 81.07581081245786,
       "share_receiving": 0.810758113861084,
       "gain_pct_of_net_income": 0.20342083405972375,
       "avg_net_income": 39856.19921875,
-      "e_h_on_ctr_survey_households": 7
+      "e_h_on_ctr_survey_households": 6
     },
     {
       "decile": 5,
-      "survey_households": 524,
+      "survey_households": 352,
+      "records": 524,
       "households": 257955.15625,
       "avg_gain_gbp": 73.19604728461759,
       "share_receiving": 0.7319604754447937,
@@ -111,7 +123,8 @@
     },
     {
       "decile": 6,
-      "survey_households": 569,
+      "survey_households": 357,
+      "records": 569,
       "households": 257675.265625,
       "avg_gain_gbp": 77.63110613232496,
       "share_receiving": 0.7763110399246216,
@@ -121,7 +134,8 @@
     },
     {
       "decile": 7,
-      "survey_households": 599,
+      "survey_households": 345,
+      "records": 599,
       "households": 257620.015625,
       "avg_gain_gbp": 75.09862974619705,
       "share_receiving": 0.7509862780570984,
@@ -131,7 +145,8 @@
     },
     {
       "decile": 8,
-      "survey_households": 532,
+      "survey_households": 278,
+      "records": 532,
       "households": 257902.9375,
       "avg_gain_gbp": 59.32568327052479,
       "share_receiving": 0.5932568311691284,
@@ -141,7 +156,8 @@
     },
     {
       "decile": 9,
-      "survey_households": 716,
+      "survey_households": 303,
+      "records": 716,
       "households": 255368.0,
       "avg_gain_gbp": 57.93161495535007,
       "share_receiving": 0.5793161988258362,
@@ -151,7 +167,8 @@
     },
     {
       "decile": 10,
-      "survey_households": 1608,
+      "survey_households": 310,
+      "records": 1608,
       "households": 260550.078125,
       "avg_gain_gbp": 44.14732869470383,
       "share_receiving": 0.4414733052253723,
