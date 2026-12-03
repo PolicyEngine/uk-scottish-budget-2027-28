@@ -143,6 +143,11 @@ const GINI = ["a", "b", "c", "package"].flatMap((measure_id) =>
 const only = (rows, measure_id) => rows.filter((r) => r.measure_id === measure_id);
 const withCatalogue = (node) => render(<MeasureCatalogueProvider catalogue={catalogue}>{node}</MeasureCatalogueProvider>);
 
+const SAMPLING_FIFTHS =
+  "Scotland's survey sample is small, so small differences between fifths, or from year to year, may be sampling error, most of all for the lowest fifth.";
+const SAMPLING_TENTHS =
+  "Scotland's survey sample is small, so small differences between tenths, or from year to year, may be sampling error, most of all for the lowest tenth.";
+
 describe("growth across the distribution, the data", () => {
   it("reads growth under current law from the outlook, by tenths or fifths, or says there is none for the year", () => {
     expect(currentLawGrowth(null, 2028, "ahc")).toBeNull();
@@ -508,6 +513,7 @@ describe("Growth across the distribution, with the policies", () => {
     expect(new Set(spec.exportOptions.legendItems.map((item) => item.color)).size).toBe(5);
     expect(spec.exportOptions.notes).toEqual([
       "Withheld: the 2nd and 5th fifths in 2028-29.",
+      SAMPLING_FIFTHS,
       "From 2028-29 the State Pension age is 67 for everyone in the model, which overstates the fall in the lowest incomes.",
     ]);
     const csv = spec.csv().replace(/^﻿/, "").split("\r\n");
@@ -559,6 +565,18 @@ describe("Growth across the distribution, with the policies", () => {
     choose("Effect (pp)");
     expect(card().querySelector(".recharts-surface").textContent).toContain("2027-28");
     expect(screen.queryByTestId("growth-current-law-note")).toBeNull();
+  });
+
+  it("says the sample is small under the chart, whichever bars are drawn, worded for the groups shown", () => {
+    show(BOTH);
+    expect(screen.getByTestId("growth-sampling").textContent).toBe(SAMPLING_FIFTHS);
+    openOptions();
+    choose("Effect (pp)");
+    expect(screen.getByTestId("growth-sampling").textContent).toBe(SAMPLING_FIFTHS);
+    choose("Tenths");
+    expect(screen.getByTestId("growth-sampling").textContent).toBe(SAMPLING_TENTHS);
+    expect(downloadOf("growth-with-policies-effect-by-decile-ahc").exportOptions.notes).toContain(SAMPLING_TENTHS);
+    expect(downloadOf("growth-with-policies-effect-by-decile-ahc").csv()).toContain(`# ${SAMPLING_TENTHS}`);
   });
 
   it("notes the State Pension age where growth itself is drawn for 2028-29, worded for the groups shown", () => {

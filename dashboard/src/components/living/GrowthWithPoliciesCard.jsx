@@ -3,7 +3,7 @@ import ChartCard, { PlaceholderCard } from "../ChartCard";
 import ControlBar from "../ControlBar";
 import Note from "../Note";
 import ViewToggle from "../ViewToggle";
-import { GrowthChart, GrowthTable, PENSION_AGE_YEAR, RampKey, STATE_PENSION_AGE_CAVEAT, pensionAgeNote } from "../outlook/OutlookCards";
+import { GrowthChart, GrowthTable, PENSION_AGE_YEAR, RampKey, STATE_PENSION_AGE_CAVEAT, pensionAgeNote, samplingNote } from "../outlook/OutlookCards";
 import { growthSentence as currentLawSentence, withheldDeciles } from "../outlook/outlookData";
 import { BASES } from "./housingCosts";
 import { tickDecimals } from "../../utils/chartTheme";
@@ -67,6 +67,7 @@ function growthInfo({ mode, withBaseline, subject, groups }) {
     ],
     definitions: [groups.definition, { ref: "housingCosts" }, { ref: "real" }, { ref: "points" }, { ref: "withheld" }],
     caveats: [
+      samplingNote(groups),
       `A figure resting on too few survey households is withheld. Growth ${subject.withLabel.toLowerCase()} is withheld wherever growth under current law or the effect is.`,
       "These figures do not add up across policies, so the chart shows one policy on its own or all of them together.",
       withBaseline && STATE_PENSION_AGE_CAVEAT,
@@ -188,7 +189,7 @@ function GrowthCard({ rows, selected = [], years = [], outlook = null, outlookPe
       ]}
     />
   );
-  const imageNotes = [heldNote, baselineNote, pensionAge && pensionAgeNote(groups, { alone: true })].filter(Boolean);
+  const imageNotes = [heldNote, baselineNote, samplingNote(groups), pensionAge && pensionAgeNote(groups, { alone: true })].filter(Boolean);
   const download = hasFigures
     ? {
         chartRef,
@@ -200,7 +201,10 @@ function GrowthCard({ rows, selected = [], years = [], outlook = null, outlookPe
             withBaseline,
             withLabel: subject.withLabel,
             groups,
-            notes: withBaseline && byYear.some((y) => y.hasBaseline && y.year >= PENSION_AGE_YEAR) ? [pensionAgeNote(groups, { alone: true })] : [],
+            notes: [
+              samplingNote(groups),
+              withBaseline && byYear.some((y) => y.hasBaseline && y.year >= PENSION_AGE_YEAR) && pensionAgeNote(groups, { alone: true }),
+            ].filter(Boolean),
           }),
         image: !noEffect,
       }
@@ -213,6 +217,9 @@ function GrowthCard({ rows, selected = [], years = [], outlook = null, outlookPe
           {heldNote} {heldCount === 1 ? "It rests" : "Each rests"} on too few survey households (<MethodLink anchor="disclosure">disclosure</MethodLink>).
         </p>
       )}
+      <div data-testid="growth-sampling">
+        <Note>{samplingNote(groups)}</Note>
+      </div>
       {baselineNote && (
         <div data-testid="growth-current-law-note">
           <Note>{baselineNote}</Note>

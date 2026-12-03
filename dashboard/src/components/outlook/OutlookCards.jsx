@@ -295,6 +295,10 @@ export function pensionAgeNote(groups, { alone = false } = {}) {
   const note = groups.id === "tenths" ? STATE_PENSION_AGE_NOTE : STATE_PENSION_AGE_NOTE.replace("the lowest tenth's income", "the lowest incomes");
   return alone ? note.replace(" (see Caveats)", "") : note;
 }
+/** The sampling note for a growth chart's groups: Scotland's survey sample is small. */
+export function samplingNote(groups) {
+  return `Scotland's survey sample is small, so small differences between ${groups.plural}, or from year to year, may be sampling error, most of all for the lowest ${groups.share}.`;
+}
 const GROWTH_HEIGHT = 320;
 const GROWTH_WHAT = "real change on the year before";
 
@@ -515,6 +519,9 @@ function DecileGrowthCard({ doc }) {
           {heldNote}
         </p>
       )}
+      <div data-testid="outlook-decile-growth-sampling">
+        <Note>{samplingNote(groups)}</Note>
+      </div>
       {pensionAge && (
         <div data-testid="outlook-decile-growth-pension-age">
           <Note>{pensionAgeNote(groups)}</Note>
@@ -542,12 +549,12 @@ function DecileGrowthCard({ doc }) {
                 title,
                 logo: CHART_LOGO,
                 legendItems: groups.legend,
-                notes: [heldNote, pensionAge && pensionAgeNote(groups, { alone: true })].filter(Boolean),
+                notes: [heldNote, samplingNote(groups), pensionAge && pensionAgeNote(groups, { alone: true })].filter(Boolean),
               },
               csv: () =>
                 growthCsv(rows, {
                   title: `${title}${period ? `, ${period}` : ""}, ${basisWords(basis)}`,
-                  notes: pensionAge ? [pensionAgeNote(groups, { alone: true })] : [],
+                  notes: [samplingNote(groups), pensionAge && pensionAgeNote(groups, { alone: true })].filter(Boolean),
                   groups,
                 }),
             }
@@ -562,7 +569,7 @@ function DecileGrowthCard({ doc }) {
             groups.about,
             firstYear && rows.length && firstYear.year < rows[0].year ? `${firstYear.label} has no bars: the forecast has no year before it to compare with.` : null,
           ],
-          caveats: shared.caveats,
+          caveats: [samplingNote(groups), ...shared.caveats],
           sources: shared.sources,
           method: shared.method,
         },

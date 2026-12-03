@@ -151,6 +151,11 @@ const docTo = (first, last) => {
   return { ...DOC, meta: { ...DOC.meta, years }, income_growth_by_decile: growthCells(years.slice(1).map((y) => y.year)) };
 };
 
+const SAMPLING_FIFTHS =
+  "Scotland's survey sample is small, so small differences between fifths, or from year to year, may be sampling error, most of all for the lowest fifth.";
+const SAMPLING_TENTHS =
+  "Scotland's survey sample is small, so small differences between tenths, or from year to year, may be sampling error, most of all for the lowest tenth.";
+
 describe("the outlook's data", () => {
   it("formats changes, shares and people", () => {
     expect(formatChange(0.012)).toBe("+1.2%");
@@ -409,10 +414,25 @@ describe("the outlook's cards", () => {
     expect(within(growth).getByTestId("outlook-decile-growth-withheld")).toBeTruthy();
   });
 
+  it("says on the card and in its downloads that the sample is small, worded for the groups shown", () => {
+    const doc = docTo(2024, 2029);
+    const fifths = { ...doc, income_growth_by_quintile: fifthCells([2025, 2026, 2027, 2028, 2029]) };
+    render(<LivingCards doc={fifths} />);
+    expect(screen.getByTestId("outlook-decile-growth-sampling").textContent).toBe(SAMPLING_FIFTHS);
+    expect(downloadOf("outlook-quintile-growth").exportOptions.notes).toContain(SAMPLING_FIFTHS);
+    expect(downloadOf("outlook-quintile-growth").csv()).toContain(`# ${SAMPLING_FIFTHS}`);
+    cleanup();
+    render(<LivingCards doc={docTo(2024, 2027)} />);
+    expect(screen.getByTestId("outlook-decile-growth-sampling").textContent).toBe(SAMPLING_TENTHS);
+    // In the table view too
+    fireEvent.click(within(screen.getByTestId("outlook-decile-growth")).getByRole("radio", { name: "Show as table" }));
+    expect(screen.getByTestId("outlook-decile-growth-sampling").textContent).toBe(SAMPLING_TENTHS);
+  });
+
   it("notes the State Pension age only once the years shown reach 2028-29", () => {
     render(<LivingCards doc={docTo(2024, 2027)} />);
     expect(screen.queryByTestId("outlook-decile-growth-pension-age")).toBeNull();
-    expect(downloadOf("outlook-decile-growth").exportOptions.notes).toEqual([]);
+    expect(downloadOf("outlook-decile-growth").exportOptions.notes).toEqual([SAMPLING_TENTHS]);
     cleanup();
     render(<LivingCards doc={docTo(2024, 2028)} />);
     expect(screen.getByTestId("outlook-decile-growth-pension-age").textContent).toBe(STATE_PENSION_AGE_NOTE);
@@ -431,6 +451,7 @@ describe("the outlook's cards", () => {
     // The notes, without the page's pointer to its Caveats list
     expect(spec.exportOptions.notes).toEqual([
       "Withheld: the 1st tenth in 2028-29.",
+      SAMPLING_TENTHS,
       "From 2028-29 the State Pension age is 67 for everyone in the model, which overstates the fall in the lowest tenth's income.",
     ]);
     const csv = spec.csv().split("\r\n");
