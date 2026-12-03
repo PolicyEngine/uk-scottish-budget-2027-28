@@ -1,5 +1,5 @@
 {
-  "floor_survey_households": 30,
+  "floor_survey_households": 3,
   "comparison": {
     "2026_current_law": {
       "taxpayers": {
@@ -41,14 +41,6 @@
           "share": 0.503,
           "n_survey_households": 37
         },
-        "same": {
-          "share": null,
-          "n_survey_households": 0
-        },
-        "more": {
-          "share": null,
-          "n_survey_households": 63
-        },
         "same_or_more": {
           "share": 0.497,
           "n_survey_households": 63
@@ -58,14 +50,6 @@
         "less": {
           "share": 0.584,
           "n_survey_households": 1023
-        },
-        "same": {
-          "share": 0.022,
-          "n_survey_households": 37
-        },
-        "more": {
-          "share": 0.394,
-          "n_survey_households": 793
         },
         "same_or_more": {
           "share": 0.416,
@@ -90,18 +74,18 @@
         "share": 0.591
       },
       "same": {
-        "people_rounded": null,
+        "people_rounded": 60000,
         "n_records": 72,
         "n_survey_households": 22,
-        "publishable": false,
-        "share": null
+        "publishable": true,
+        "share": 0.018
       },
       "more": {
-        "people_rounded": null,
+        "people_rounded": 1300000,
         "n_records": 4571,
         "n_survey_households": 823,
-        "publishable": false,
-        "share": null
+        "publishable": true,
+        "share": 0.391
       },
       "same_or_more": {
         "people_rounded": 1360000,
@@ -115,14 +99,6 @@
           "share": 0.659,
           "n_survey_households": 50
         },
-        "same": {
-          "share": null,
-          "n_survey_households": 0
-        },
-        "more": {
-          "share": null,
-          "n_survey_households": 49
-        },
         "same_or_more": {
           "share": 0.341,
           "n_survey_households": 49
@@ -132,14 +108,6 @@
         "less": {
           "share": 0.587,
           "n_survey_households": 1035
-        },
-        "same": {
-          "share": null,
-          "n_survey_households": 22
-        },
-        "more": {
-          "share": null,
-          "n_survey_households": 800
         },
         "same_or_more": {
           "share": 0.413,
@@ -164,18 +132,18 @@
         "share": 0.552
       },
       "same": {
-        "people_rounded": null,
+        "people_rounded": 70000,
         "n_records": 62,
         "n_survey_households": 23,
-        "publishable": false,
-        "share": null
+        "publishable": true,
+        "share": 0.02
       },
       "more": {
-        "people_rounded": null,
+        "people_rounded": 1430000,
         "n_records": 4847,
         "n_survey_households": 853,
-        "publishable": false,
-        "share": null
+        "publishable": true,
+        "share": 0.428
       },
       "same_or_more": {
         "people_rounded": 1490000,
@@ -186,19 +154,11 @@
       },
       "with_property_income": {
         "less": {
-          "share": null,
+          "share": 0.032,
           "n_survey_households": 4
         },
-        "same": {
-          "share": null,
-          "n_survey_households": 1
-        },
-        "more": {
-          "share": null,
-          "n_survey_households": 90
-        },
         "same_or_more": {
-          "share": null,
+          "share": 0.968,
           "n_survey_households": 90
         }
       },
@@ -206,14 +166,6 @@
         "less": {
           "share": 0.587,
           "n_survey_households": 1036
-        },
-        "same": {
-          "share": null,
-          "n_survey_households": 22
-        },
-        "more": {
-          "share": null,
-          "n_survey_households": 799
         },
         "same_or_more": {
           "share": 0.413,
@@ -238,18 +190,18 @@
         "share": 0.592
       },
       "same": {
-        "people_rounded": null,
+        "people_rounded": 60000,
         "n_records": 60,
         "n_survey_households": 22,
-        "publishable": false,
-        "share": null
+        "publishable": true,
+        "share": 0.017
       },
       "more": {
-        "people_rounded": null,
+        "people_rounded": 1300000,
         "n_records": 4569,
         "n_survey_households": 822,
-        "publishable": false,
-        "share": null
+        "publishable": true,
+        "share": 0.391
       },
       "same_or_more": {
         "people_rounded": 1360000,
@@ -263,14 +215,6 @@
           "share": 0.659,
           "n_survey_households": 50
         },
-        "same": {
-          "share": null,
-          "n_survey_households": 0
-        },
-        "more": {
-          "share": null,
-          "n_survey_households": 49
-        },
         "same_or_more": {
           "share": 0.341,
           "n_survey_households": 49
@@ -280,14 +224,6 @@
         "less": {
           "share": 0.587,
           "n_survey_households": 1036
-        },
-        "same": {
-          "share": null,
-          "n_survey_households": 22
-        },
-        "more": {
-          "share": null,
-          "n_survey_households": 799
         },
         "same_or_more": {
           "share": 0.413,
@@ -394,16 +330,16 @@
         "publishable": true
       },
       "advanced": {
-        "people_rounded": null,
+        "people_rounded": 10000,
         "n_records": 68,
         "n_survey_households": 20,
-        "publishable": false
+        "publishable": true
       },
       "top": {
-        "people_rounded": null,
+        "people_rounded": 0,
         "n_records": 27,
         "n_survey_households": 7,
-        "publishable": false
+        "publishable": true
       }
     },
     "higher_and_above_with_thresholds_raised": {
@@ -413,19 +349,20 @@
       "publishable": true
     },
     "static_yield": {
-      "gbp_m": 212.6,
+      "gbp_m": 212.8,
       "gbp_m_rounded": 215,
-      "higher_threshold_only_gbp_m": 194.0,
+      "higher_threshold_only_gbp_m": 194.2,
       "advanced_and_top_gbp_m": 18.5,
-      "higher_threshold_per_1000_gbp_m": 179.0,
+      "higher_threshold_per_1000_gbp_m": 179.2,
       "taxpayers_paying_more": {
-        "people_rounded": 870000,
-        "n_records": 3303,
-        "n_survey_households": 601,
+        "people_rounded": 880000,
+        "n_records": 3305,
+        "n_survey_households": 602,
         "publishable": true
       },
       "mean_extra_gbp": 243,
-      "share_of_change_at_228_293_424": 0.918
+      "share_of_change_at_228_293_424": 0.915,
+      "with_property_rates_in_both_runs_gbp_m": 212.6
     },
     "official": {
       "ready_reckoner_per_1000_gbp_m": {
@@ -434,7 +371,19 @@
         "top": 1
       },
       "ready_reckoner_scaled_to_3_5_percent_gbp_m": 185.4,
-      "sfc_january_2026_gbp_m": 124
+      "sfc_january_2026_gbp_m": 124,
+      "sfc_january_2026_by_threshold_gbp_m": {
+        "static": {
+          "higher": 126,
+          "advanced": 9,
+          "top": 4
+        },
+        "after_behaviour": {
+          "higher": 116,
+          "advanced": 7,
+          "top": 1
+        }
+      }
     }
   },
   "checks": {
@@ -443,21 +392,32 @@
     "income_tax_all_types_gbp_bn": {
       "2026_current_law": 23.77,
       "2027_announced": 25.28
-    },
-    "property_rates_static_yield_2027_gbp_m": 142.6,
-    "taxpayers_with_property_income_2027": {
+    }
+  },
+  "property_income_2027": {
+    "taxpayers_with_taxable_property_income": {
       "people_rounded": 210000,
       "n_records": 671,
       "n_survey_households": 92,
       "publishable": true,
       "share_of_taxpayers": 0.064
+    },
+    "survey_households_with_any_property_income_less_taxable": 1,
+    "property_income_of_taxpayers_gbp_m": 2723,
+    "property_income_share_of_taxpayers_total_income": 0.02,
+    "property_rates_static_yield_gbp_m": 142.6,
+    "official": {
+      "scottish_government_share_of_taxpayers_2023": 0.045,
+      "scottish_government_share_of_total_income_2023": 0.012,
+      "sfc_net_property_income_2027_gbp_m": 1664,
+      "sfc_static_costing_2027_gbp_m": 83,
+      "sfc_final_costing_2027_gbp_m": 76
     }
   },
   "provenance": {
     "policyengine_version": "6.20.3",
     "model_version": "2.179.2",
     "certified_data_build_id": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
-    "certified_data_artifact_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
-    "runtime_dataset": "microcosm_uk_2024_25"
+    "certified_data_artifact_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
   }
 }

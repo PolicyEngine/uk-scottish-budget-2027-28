@@ -1,19 +1,29 @@
 """Scottish income tax in 2027-28 against the rest-of-UK schedule, and the
 freeze of the higher, advanced and top rate thresholds.
 
-Run from the repository root, in the repository's environment (certified
-bundle: policyengine 6.20.3, policyengine-uk 2.179.2, Microcosm build
-b891aa69), with HUGGING_FACE_TOKEN set:
+Run from the repository root, in the repository's environment (the
+dashboard's certified bundle, ``scottish_budget.data_build.DATA_BUILD``),
+with HUGGING_FACE_TOKEN set or a local copy of the certified file named:
 
     uv run --extra model python analysis/income-tax-2027/run.py [dataset.h5]
 
-It builds six simulations, one at a time, with the dashboard's own engine
+To run on a later policyengine release, name it with its build and the
+SHA-256 of its file, in an environment that has it (``bundle.py`` and the
+README):
+
+    uv run --no-project --with 'policyengine[uk]==X.Y.Z' \\
+        python analysis/income-tax-2027/run.py \\
+        --bundle X.Y.Z --build BUILD_ID --sha256 SHA256 [dataset.h5]
+
+It builds eight simulations, one at a time, with the dashboard's own engine
 (``scottish_budget.engine.build_microsimulation``: the certified data on the
-October 2026 forecast), keeps each one's person arrays in ``.cache/`` (never
+October 2026 forecast), keeps each one's person arrays in
+``.cache/income-tax-2027/<policyengine version>-<SHA-256 prefix>/`` (never
 committed) and writes ``results.json`` beside this file. It reads ``src/``
 and changes nothing in it.
 """
 
+import argparse
 import functools
 import gc
 import json
@@ -25,6 +35,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(HERE))
 
 CACHE = ROOT / ".cache" / "income-tax-2027"
 SCOT = "gov.hmrc.income_tax.rates.scotland.rates"
@@ -47,6 +58,7 @@ PERSON = (
     "adjusted_net_income",
     "employment_income",
     "taxable_property_income_after_allowances",
+    "property_income",
     "property_income_tax",
 )
 
@@ -91,16 +103,27 @@ def scenarios():
             parameter_changes=_thresholds({**ANNOUNCED, 3: RAISED[3]}),
             simulation_modifier=prop,
         ),
+        # The freeze scored on its own: the same two counterfactuals
+        # without the Budget's property income rates in either run.
+        "main_rates_upper_raised": Scenario(
+            parameter_changes=_thresholds({**ANNOUNCED, **RAISED})
+        ),
+        "main_rates_higher_raised": Scenario(
+            parameter_changes=_thresholds({**ANNOUNCED, 3: RAISED[3]})
+        ),
     }
 
 
-def simulate(name, scenario, dataset_path):
+def simulate(name, scenario, dataset_path, cache, build):
+    from bundle import provenance
+
     from scottish_budget.engine import (
         build_microsimulation,
+        simulation_provenance,
         survey_household_ids,
     )
 
-    target = CACHE / f"{name}.npz"
+    target = cache / f"{name}.npz"
     if target.exists():
         return
     sim = build_microsimulation(dataset_path, scenario)
@@ -146,32 +169,42 @@ def simulate(name, scenario, dataset_path):
             out[f"age_{year}"] = np.asarray(
                 sim.calculate("age", year, map_to="person").values, float
             )
-    if name == "current_law":
-        bundle = dict(getattr(sim, "policyengine_bundle", {}) or {})
-        keys = (
-            "policyengine_version",
-            "model_version",
-            "certified_data_build_id",
-            "certified_data_artifact_sha256",
-            "runtime_dataset",
-        )
-        (CACHE / "provenance.json").write_text(
-            json.dumps({k: bundle.get(k) for k in keys}, default=str)
-        )
+    # The bundle the simulation ran on, as the simulation reports it: it
+    # must be the one asked for, file and all.
+    ran = simulation_provenance(sim)
+    reported = dict(getattr(sim, "policyengine_bundle", {}) or {})
+    assert ran["runtime_dataset_sha256"] == build.sha256, ran
+    assert ran["runtime_dataset"] == build.id, ran
+    assert reported.get("policyengine_version") == build.policyengine
+    assert reported.get("model_version") == build.engine
+    (cache / "provenance.json").write_text(json.dumps(provenance(build)))
     np.savez_compressed(target, **out)
     del sim
     gc.collect()
 
 
 def main():
-    dataset_path = sys.argv[1] if len(sys.argv) > 1 else None
-    CACHE.mkdir(parents=True, exist_ok=True)
+    from bundle import cache_key, use_bundle
+
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("dataset", nargs="?", help="a local copy of the file")
+    parser.add_argument("--bundle", help="policyengine release to run on")
+    parser.add_argument("--build", help="its UK build id")
+    parser.add_argument("--sha256", help="SHA-256 of its UK file")
+    parser.add_argument(
+        "--out", default=str(HERE / "results.json"), help="where to write"
+    )
+    args = parser.parse_args()
+    build = use_bundle(args.bundle, args.build, args.sha256)
+    cache = CACHE / cache_key(build)
+    cache.mkdir(parents=True, exist_ok=True)
+    print("bundle", build.label, "sha256", build.sha256, flush=True)
     for name, scenario in scenarios().items():
-        simulate(name, scenario, dataset_path)
+        simulate(name, scenario, args.dataset, cache, build)
         print("done", name, flush=True)
     from summarise import summarise
 
-    summarise(CACHE, HERE / "results.json")
+    summarise(cache, Path(args.out), build)
 
 
 if __name__ == "__main__":

@@ -5,12 +5,14 @@ from pathlib import Path
 
 import numpy as np
 
-FLOOR = 30  # survey households under any published population figure
+# Survey households under any published population figure: 3, as the
+# dashboard (30 until 4 December 2026).
+FLOOR = 3
 # Weighted people are published to the nearest 10,000 only, and shares to
 # three decimal places (0.1 percentage points): the precision of the post.
 # Unrounded, two published figures can differ by a group under the floor
-# (the taxpayers the property rates add, on 4 survey households), and a
-# withheld share can be had back from the totals and the shares beside it.
+# (one or two survey households), and a withheld share can be had back from
+# the totals and the shares beside it.
 PEOPLE_TO = 10_000
 SHARE_DP = 3
 ALLOWANCE = 12_570
@@ -42,6 +44,23 @@ SFC = {
 # Scottish Government ready reckoners, 2027-28: cost of raising a threshold
 # by £1,000 (higher, advanced, top), £ million.
 RECKONER = (157, 5, 1)
+# Scottish Fiscal Commission, January 2026, Figures A.4 to A.6: freezing
+# the higher, advanced and top thresholds in 2027-28 against its baseline
+# of bands raised with CPI inflation, £ million.
+SFC_FREEZE = {"static": (126, 9, 4), "after_behaviour": (116, 7, 1)}
+# Property income. Scottish Government, Scottish Income Tax 2027 to 2028:
+# technical factsheet (3 December 2026): about 4.5% of Scottish taxpayers
+# have property income, about 1.2% of their total income (2023-24 outturn).
+# Scottish Fiscal Commission, December 2026: net property income of Scottish
+# taxpayers of £1,664 million in 2027-28 (paragraph A.5); the 6p raises £83
+# million static and £76 million after behaviour (Figure A.2).
+PROPERTY_OFFICIAL = {
+    "scottish_government_share_of_taxpayers_2023": 0.045,
+    "scottish_government_share_of_total_income_2023": 0.012,
+    "sfc_net_property_income_2027_gbp_m": 1664,
+    "sfc_static_costing_2027_gbp_m": 83,
+    "sfc_final_costing_2027_gbp_m": 76,
+}
 
 
 def households(source, mask):
@@ -135,7 +154,103 @@ def bands(weight, source, payer, taxable, gift, thresholds):
     return out
 
 
-def summarise(cache: Path, target: Path):
+def freeze_block(w, source, scot, frozen, raised, higher_only):
+    """The freeze of the upper thresholds in 2027-28: ``frozen`` against
+    ``raised`` (all three thresholds up 3.5%) and ``higher_only`` (the
+    higher rate threshold alone), which differ in nothing else."""
+    taxable = frozen["non_savings_income_after_allowances_2027"]
+    gift = frozen["gift_aid_grossed_up_2027"]
+    # The same taxable income in both runs, but for one survey household
+    # with savings and dividend income only, whose allowances the model
+    # sets against a different income type (see static_yield below).
+    taxable_raised = raised["non_savings_income_after_allowances_2027"]
+    assert households(source, np.abs(taxable - taxable_raised) > 0.01) <= 1
+    payer = scot & (frozen["income_tax_2027"] > 0)
+    slices = {
+        "higher": (FROZEN[0], RAISED[0]),
+        "advanced": (FROZEN[1], RAISED[1]),
+        "top": (FROZEN[2], RAISED[2]),
+    }
+    freeze = {
+        "counterfactual_thresholds": [44_746, 77_177, 129_503],
+        "brought_into_band": {
+            name: count(
+                w,
+                source,
+                payer & (taxable > low + gift) & (taxable <= high + gift),
+            )
+            for name, (low, high) in slices.items()
+        },
+        # Higher and above only: a band's count with the thresholds raised,
+        # beside its frozen count, would give the withheld slices.
+        "higher_and_above_with_thresholds_raised": bands(
+            w, source, payer, taxable_raised, gift, RAISED
+        )["higher_and_above"],
+    }
+    change = frozen["income_tax_2027"] - raised["income_tax_2027"]
+    assert (change[~scot] == 0).all()
+    # Two records of one survey household, with savings and dividend income
+    # only, pay £33 less with the thresholds frozen: under £0.1 million.
+    # Asserted, not published: an amount beside the £33 would give the
+    # people behind one survey household.
+    lower = scot & (change < -0.01)
+    assert households(source, lower) <= 1
+    assert (w * change)[lower].sum() > -0.1e6
+    affected = scot & (change > 1)
+    at_steps = affected & np.isclose(
+        change[:, None], [227.64, 292.95, 423.84], atol=1.0
+    ).any(axis=1)
+    # The share at the three steps leaves the rest by subtraction.
+    assert households(source, affected & ~at_steps) >= FLOOR
+    total = float((w * change)[scot].sum())
+    higher = float(
+        (w * (frozen["income_tax_2027"] - higher_only["income_tax_2027"]))[
+            scot
+        ].sum()
+    )
+    freeze["static_yield"] = {
+        "gbp_m": round(total / 1e6, 1),
+        "gbp_m_rounded": int(5 * round(total / 5e6)),
+        "higher_threshold_only_gbp_m": round(higher / 1e6, 1),
+        "advanced_and_top_gbp_m": round((total - higher) / 1e6, 1),
+        "higher_threshold_per_1000_gbp_m": round(higher / 1e6 / 1.084, 1),
+        "taxpayers_paying_more": count(w, source, affected),
+        "mean_extra_gbp": round(
+            float((w * change)[affected].sum() / w[affected].sum())
+        ),
+        "share_of_change_at_228_293_424": rounded_share(
+            w[at_steps].sum(), w[affected].sum()
+        ),
+    }
+    freeze["official"] = {
+        "ready_reckoner_per_1000_gbp_m": dict(
+            zip(("higher", "advanced", "top"), RECKONER)
+        ),
+        "ready_reckoner_scaled_to_3_5_percent_gbp_m": round(
+            RECKONER[0] * 1.084 + RECKONER[1] * 2.177 + RECKONER[2] * 4.363, 1
+        ),
+        "sfc_january_2026_gbp_m": 124,
+        "sfc_january_2026_by_threshold_gbp_m": {
+            name: dict(zip(("higher", "advanced", "top"), values))
+            for name, values in SFC_FREEZE.items()
+        },
+    }
+    return freeze
+
+
+def check_provenance(cache: Path, build):
+    """The bundle the cached arrays were run on: it must be the one asked
+    for, and the cache folder must be that bundle's."""
+    from bundle import cache_key, provenance
+
+    found = json.loads((cache / "provenance.json").read_text())
+    assert found == provenance(build), (found, provenance(build))
+    assert cache.name == cache_key(build), (cache.name, cache_key(build))
+    return found
+
+
+def summarise(cache: Path, target: Path, build):
+    ran_on = check_provenance(cache, build)
     sims = {p.stem: np.load(p) for p in sorted(cache.glob("*.npz"))}
     base = sims["current_law"]
     twin = sims["rest_of_uk"]
@@ -143,6 +258,8 @@ def summarise(cache: Path, target: Path):
     main_only = sims["announced_main_rates_only"]
     raised = sims["upper_raised"]
     higher_only = sims["higher_raised"]
+    main_raised = sims["main_rates_upper_raised"]
+    main_higher_only = sims["main_rates_higher_raised"]
 
     # Checks on what was run.
     assert np.allclose(announced["scot_thresholds_2027"][1:3], [4106, 17547])
@@ -151,6 +268,20 @@ def summarise(cache: Path, target: Path):
     assert np.allclose(
         higher_only["scot_thresholds_2027"][3:], (RAISED[0],) + FROZEN[1:]
     )
+    for frozen, both, one in (
+        (announced, raised, higher_only),
+        (main_only, main_raised, main_higher_only),
+    ):
+        assert np.allclose(frozen["scot_thresholds_2027"][1:3], [4106, 17547])
+        assert np.allclose(frozen["scot_thresholds_2027"][3:], FROZEN)
+        assert np.allclose(
+            both["scot_thresholds_2027"][:3],
+            frozen["scot_thresholds_2027"][:3],
+        )
+        assert np.allclose(both["scot_thresholds_2027"][3:], RAISED)
+        assert np.allclose(
+            one["scot_thresholds_2027"][3:], (RAISED[0],) + FROZEN[1:]
+        )
     for sim in sims.values():
         assert np.allclose(
             sim["scot_thresholds_2026"], base["scot_thresholds_2026"]
@@ -194,7 +325,10 @@ def summarise(cache: Path, target: Path):
                     "n_survey_households": cell["n_survey_households"],
                 }
                 for name, cell in part.items()
-                if name != "taxpayers"
+                # Two-way only: a "same" share for taxpayers without
+                # property income, beside the one for all taxpayers, would
+                # give the one survey household with property income there.
+                if name in ("less", "same_or_more")
             }
         payer = scot & (ours > 0)
         below = payer & (base[f"total_income_{year}"] <= CROSSOVER)
@@ -238,79 +372,19 @@ def summarise(cache: Path, target: Path):
         model["sfc"] = SFC[year]
         out["bands"][str(year)] = model
 
-    taxable = announced["non_savings_income_after_allowances_2027"]
-    gift = announced["gift_aid_grossed_up_2027"]
-    # The same taxable income in both runs, but for one survey household
-    # with savings and dividend income only, whose allowances the model
-    # sets against a different income type (see static_yield below).
-    taxable_raised = raised["non_savings_income_after_allowances_2027"]
-    assert households(source, np.abs(taxable - taxable_raised) > 0.01) <= 1
-    payer = scot & (announced["income_tax_2027"] > 0)
-    slices = {
-        "higher": (FROZEN[0], RAISED[0]),
-        "advanced": (FROZEN[1], RAISED[1]),
-        "top": (FROZEN[2], RAISED[2]),
-    }
-    freeze = {
-        "counterfactual_thresholds": [44_746, 77_177, 129_503],
-        "brought_into_band": {
-            name: count(
-                w,
-                source,
-                payer & (taxable > low + gift) & (taxable <= high + gift),
-            )
-            for name, (low, high) in slices.items()
-        },
-        # Higher and above only: a band's count with the thresholds raised,
-        # beside its frozen count, would give the withheld slices.
-        "higher_and_above_with_thresholds_raised": bands(
-            w, source, payer, taxable_raised, gift, RAISED
-        )["higher_and_above"],
-    }
-    change = announced["income_tax_2027"] - raised["income_tax_2027"]
-    assert (change[~scot] == 0).all()
-    # Two records of one survey household, with savings and dividend income
-    # only, pay £33 less with the thresholds frozen: under £0.1 million.
-    # Asserted, not published: an amount beside the £33 would give the
-    # people behind one survey household.
-    lower = scot & (change < -0.01)
-    assert households(source, lower) <= 1
-    assert (w * change)[lower].sum() > -0.1e6
-    affected = scot & (change > 1)
-    at_steps = affected & np.isclose(
-        change[:, None], [227.64, 292.95, 423.84], atol=1.0
-    ).any(axis=1)
-    # The share at the three steps leaves the rest by subtraction.
-    assert households(source, affected & ~at_steps) >= FLOOR
-    total = float((w * change)[scot].sum())
-    higher = float(
-        (w * (announced["income_tax_2027"] - higher_only["income_tax_2027"]))[
-            scot
-        ].sum()
+    # The freeze scored on its own: frozen against raised thresholds with
+    # the main Scottish rates on property income in both runs, so the
+    # Budget's property income rates are in neither.
+    freeze = freeze_block(
+        w, source, scot, main_only, main_raised, main_higher_only
     )
-    freeze["static_yield"] = {
-        "gbp_m": round(total / 1e6, 1),
-        "gbp_m_rounded": int(5 * round(total / 5e6)),
-        "higher_threshold_only_gbp_m": round(higher / 1e6, 1),
-        "advanced_and_top_gbp_m": round((total - higher) / 1e6, 1),
-        "higher_threshold_per_1000_gbp_m": round(higher / 1e6 / 1.084, 1),
-        "taxpayers_paying_more": count(w, source, affected),
-        "mean_extra_gbp": round(
-            float((w * change)[affected].sum() / w[affected].sum())
-        ),
-        "share_of_change_at_228_293_424": rounded_share(
-            w[at_steps].sum(), w[affected].sum()
-        ),
-    }
-    freeze["official"] = {
-        "ready_reckoner_per_1000_gbp_m": dict(
-            zip(("higher", "advanced", "top"), RECKONER)
-        ),
-        "ready_reckoner_scaled_to_3_5_percent_gbp_m": round(
-            RECKONER[0] * 1.084 + RECKONER[1] * 2.177 + RECKONER[2] * 4.363, 1
-        ),
-        "sfc_january_2026_gbp_m": 124,
-    }
+    # The same with the Budget's property income rates in both runs: the
+    # yield only, as a check (a second set of counts beside the first would
+    # give the groups that differ, of one or two survey households).
+    with_rates = freeze_block(w, source, scot, announced, raised, higher_only)
+    freeze["static_yield"]["with_property_rates_in_both_runs_gbp_m"] = (
+        with_rates["static_yield"]["gbp_m"]
+    )
     out["freeze_of_upper_thresholds_2027"] = freeze
 
     # Scale checks.
@@ -331,7 +405,35 @@ def summarise(cache: Path, target: Path):
                 float((w * announced["income_tax_2027"])[scot].sum() / 1e9), 2
             ),
         },
-        "property_rates_static_yield_2027_gbp_m": round(
+    }
+    # Property income, 2027-28, under the announced schedule. Taxpayers with
+    # it are those with taxable property income after allowances, which the
+    # 6p is charged on. Taxpayers with any property income (the measure
+    # behind the Scottish Government's "about 4.5 per cent") are one survey
+    # household more on build b891aa69, so the second count is not written:
+    # the two side by side would give that household's weight. The amounts
+    # are of all property income of taxpayers, the Commission's measure.
+    payer = scot & (announced["income_tax_2027"] > 0)
+    taxable_property = base["taxable_property_income_after_allowances_2027"]
+    property_income = base["property_income_2027"]
+    landlord = payer & (taxable_property > 0)
+    any_property = payer & (property_income > 0)
+    assert (landlord <= any_property).all()
+    wider_by = households(source, any_property) - households(source, landlord)
+    paid = w[payer].sum()
+    out["property_income_2027"] = {
+        # From the unrounded weights: the rounded counts need not give it.
+        "taxpayers_with_taxable_property_income": count(w, source, landlord)
+        | {"share_of_taxpayers": rounded_share(w[landlord].sum(), paid)},
+        "survey_households_with_any_property_income_less_taxable": wider_by,
+        "property_income_of_taxpayers_gbp_m": round(
+            float((w * property_income)[payer].sum() / 1e6)
+        ),
+        "property_income_share_of_taxpayers_total_income": rounded_share(
+            (w * property_income)[payer].sum(),
+            (w * base["total_income_2027"])[payer].sum(),
+        ),
+        "property_rates_static_yield_gbp_m": round(
             float(
                 (
                     w
@@ -344,27 +446,38 @@ def summarise(cache: Path, target: Path):
             ),
             1,
         ),
-    }
-    # With its share of taxpayers from the unrounded weights: the rounded
-    # counts give 6.3%, not the 6.4% the post cites.
-    landlord = payer & (
-        base["taxable_property_income_after_allowances_2027"] > 0
-    )
-    out["checks"]["taxpayers_with_property_income_2027"] = count(
-        w, source, landlord
-    ) | {
-        "share_of_taxpayers": rounded_share(w[landlord].sum(), w[payer].sum())
+        "official": PROPERTY_OFFICIAL,
     }
     assert_rounded(out)
-    provenance = cache / "provenance.json"
-    if provenance.exists():
-        out["provenance"] = json.loads(provenance.read_text())
+    out["provenance"] = ran_on
     target.write_text(json.dumps(out, indent=2) + "\n")
     return out
 
 
 if __name__ == "__main__":
+    # Rebuild results.json from the cached arrays of the dashboard's bundle,
+    # or of the bundle whose cache folder is named.
+    import sys
+
     here = Path(__file__).resolve().parent
-    summarise(
-        here.parents[1] / ".cache" / "income-tax-2027", here / "results.json"
-    )
+    sys.path.insert(0, str(here.parents[1] / "src"))
+    sys.path.insert(0, str(here))
+    from bundle import cache_key
+
+    from scottish_budget.data_build import DATA_BUILD, DataBuild
+
+    caches = here.parents[1] / ".cache" / "income-tax-2027"
+    if len(sys.argv) > 1:
+        folder = Path(sys.argv[1])
+        found = json.loads((folder / "provenance.json").read_text())
+        chosen = DataBuild(
+            id=found["certified_data_build_id"],
+            sha256=found["certified_data_artifact_sha256"],
+            revision="",
+            policyengine=found["policyengine_version"],
+            engine=found["model_version"],
+            core="",
+        )
+    else:
+        chosen, folder = DATA_BUILD, caches / cache_key(DATA_BUILD)
+    summarise(folder, here / "results.json", chosen)
