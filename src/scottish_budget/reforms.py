@@ -268,9 +268,7 @@ MEASURES: tuple[Measure, ...] = (
             "Measured against current law, which taxes property income at "
             "the Scottish rates on earnings. The Budget sets the rates for "
             "2027-28; we hold them 6p above in the later years, as the "
-            "Commission does. Our data hold about 1.6 times the "
-            "Commission's total of Scottish property income, so our "
-            "estimate is likely to be too high (Methodology, Limitations)."
+            "Commission does."
         ),
         internal_note=(
             "No Scottish property rate parameter on any release (issue #2): "
