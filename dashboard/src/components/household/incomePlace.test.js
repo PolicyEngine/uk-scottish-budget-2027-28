@@ -1,12 +1,16 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DATA, EXAMPLE, MEASURES, without } from "../../test/householdResultFixture";
 import { exampleToAnswer } from "./answer";
 import { bandShares } from "./incomePosition";
 import {
+  ADDED_BACK,
   NO_PEOPLE_REASON,
   NO_TABLE_REASON,
   PENDING_REASON,
   PERCENTILE_DEFINITION,
+  comparableNet,
   logEdges,
   percentileWords,
   positionFor,
@@ -30,6 +34,20 @@ describe("a household's place", () => {
     expect(place.position.before.percentile).toBeCloseTo((20455.6 / 0.67 - 5000) / 600);
     expect(place.position.after.percentile).toBeCloseTo((20563.6 / 0.67 - 5040) / 600);
     expect(place.curves.before).toHaveLength(99);
+  });
+
+  it("adds the household's own fuel duty back, as the distribution leaves it out of everyone's income", () => {
+    // The pipeline's list names the same taxes (national.py, ADDED_BACK_BY_THE_PAGE)
+    const pipeline = readFileSync(resolve(__dirname, "../../../../src/scottish_budget/national.py"), "utf8");
+    expect(pipeline).toMatch(new RegExp(`ADDED_BACK_BY_THE_PAGE = \\(${ADDED_BACK.map((id) => `"${id}"`).join(", ")},\\)`));
+    const duty = { id: "fuel_duty", group: "tax", label: "Fuel duty", before: 600, after: 600, change: 0, children: [] };
+    const withPetrol = { ...answer, programmes: [...(answer.programmes ?? []), duty] };
+    expect(comparableNet(answer)).toEqual({ before: answer.net.before, after: answer.net.after });
+    expect(comparableNet(withPetrol)).toEqual({ before: answer.net.before + 600, after: answer.net.after + 600 });
+    expect(comparableNet({ ...answer, programmes: null })).toEqual({ before: answer.net.before, after: answer.net.after });
+    const place = positionFor(withPetrol, DATA);
+    expect(place.position.before.percentile).toBeCloseTo(((20455.6 + 600) / 0.67 - 5000) / 600);
+    expect(place.position.after.percentile).toBeCloseTo(((20563.6 + 600) / 0.67 - 5040) / 600);
   });
 
   it("is drawn from the percentiles there are", () => {

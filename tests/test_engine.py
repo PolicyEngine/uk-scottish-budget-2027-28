@@ -299,32 +299,63 @@ STANDARD_SCP = "gov.social_security_scotland.scottish_child_payment.amount"
 def test_a_measure_on_the_standard_rate_carries_the_under_one_total():
     """The engine pays a child under one the under-one total in place of
     the standard rate, so a measure that raises the rate sets that total
-    too: its rate plus the premium, where the premium is £40 less its
-    2027-28 rate, the share of the year in 2027-28, then raised by
-    September CPI to the nearest 5p. With the statement's rate, recompute
-    every year of ``under_one`` in the measure; the overlay stays."""
+    too. The premium tops a baby up to £40 a week whatever the standard
+    rate: in 2027-28 the total is the measure's rate plus the share of the
+    year of £40 less that rate, and from 2028-29 it is the baseline's
+    total, or the standard rate where that is higher. A total built from
+    the two parts, each rounded to 5p, can fall 5p below the baseline's in
+    a later year: a cut for babies that no rise in the standard rate makes
+    (review of 2 December 2026). With the statement's rate, recompute every
+    year of ``under_one`` in the measure; the overlay stays."""
     from scottish_budget.forecast import (
         SCP_CONTRIB,
         UNDER_ONE_SHARE_OF_2027,
-        forecast_parameters,
+        UNDER_ONE_WEEKLY,
     )
 
-    index = forecast_parameters().gov.benefit_uprating_cpi
     for m in MEASURES:
         changes = m.reform.parameter_changes or {}
         if STANDARD_SCP not in changes:
             continue
         standard = changes[STANDARD_SCP]
         under_one = changes[f"{SCP_CONTRIB}.under_one"]
-        full = 40.00 - standard[str(YEAR)]
+        first = standard[str(YEAR)]
         for key in sorted(standard):
-            year = int(key)
-            if year > YEAR:
-                rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
-                full = round(full * rise / 0.05) * 0.05
-            share = UNDER_ONE_SHARE_OF_2027 if year == YEAR else 1
-            expected = standard[key] + full * share
+            if int(key) == YEAR:
+                expected = first + (40.00 - first) * UNDER_ONE_SHARE_OF_2027
+            else:
+                expected = max(UNDER_ONE_WEEKLY[key], standard[key])
             assert under_one[key] == pytest.approx(expected), (m.id, key)
+
+
+def test_the_uprating_rises_in_the_registrys_note_are_the_forecasts():
+    """``reforms._years`` tells the integrator how an uprated weekly amount
+    continues after 2027-28. Its rises are the forecast's, and the
+    placeholder Scottish Child Payment follows them to the nearest 5p."""
+    from scottish_budget.forecast import forecast_parameters
+    from scottish_budget.measure_templates import nearest_5p_weekly
+    from scottish_budget.reforms import _years
+
+    index = forecast_parameters().gov.benefit_uprating_cpi
+    rises = [
+        index(f"{year}-06-01") / index(f"{year - 1}-06-01") - 1
+        for year in POLICY_YEARS[1:]
+    ]
+    assert [round(100 * rise, 1) for rise in rises] == [3.4, 2.0, 2.2, 2.0]
+    for said in (
+        "3.4%",
+        "2.0%, 2.2% and 2.0%",
+        "31.00, 31.60, 32.30 and 32.95",
+    ):
+        assert said in " ".join(_years.__doc__.split())
+    rows = [m for m in MEASURES if m.id == "scp_increase" and m.placeholder]
+    if not rows:
+        pytest.skip("the placeholder rise is not in the registry")
+    path = rows[0].reform.parameter_changes[STANDARD_SCP]
+    amount = path[str(YEAR)]
+    for year, rise in zip(POLICY_YEARS[1:], rises):
+        amount = nearest_5p_weekly(amount * (1 + rise))
+        assert path[str(year)] == pytest.approx(amount), year
 
 
 def test_a_higher_standard_rate_reaches_a_baby():

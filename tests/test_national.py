@@ -762,3 +762,56 @@ def test_a_percentile_one_or_two_survey_households_move_shows_one_side():
             )
             == 98 + shown
         )
+
+
+def test_comparable_income_leaves_out_what_a_calculator_household_never_has():
+    """Public spending in kind comes out, and each tax the calculator's form
+    does not ask about goes back, so a household of the calculator is placed
+    on the income the survey's households are ranked on (review of 2
+    December 2026: the duties were left in, and a household read high)."""
+    from types import SimpleNamespace
+
+    from scottish_budget.national import (
+        ADDED_BACK_BY_THE_PAGE,
+        NOT_IN_CALCULATOR_BENEFITS,
+        NOT_IN_CALCULATOR_TAXES,
+        comparable_net_income,
+    )
+
+    asked = []
+
+    def calculate(name, year, map_to=None):
+        asked.append((name, year, map_to))
+        if name == "household_net_income":
+            value = 30_000.0
+        elif name in NOT_IN_CALCULATOR_BENEFITS:
+            value = 100.0
+        else:
+            value = 10.0
+        return SimpleNamespace(values=np.array([value, value]))
+
+    income = comparable_net_income(SimpleNamespace(calculate=calculate), 2027)
+    assert (
+        list(income)
+        == [
+            30_000
+            - 100 * len(NOT_IN_CALCULATOR_BENEFITS)
+            + 10 * len(NOT_IN_CALCULATOR_TAXES)
+        ]
+        * 2
+    )
+    assert {(year, map_to) for _, year, map_to in asked} == {
+        (2027, "household")
+    }
+    assert len(set(NOT_IN_CALCULATOR_TAXES)) == len(NOT_IN_CALCULATOR_TAXES)
+    for duty in (
+        "fuel_duty",
+        "alcohol_duty",
+        "tobacco_duty",
+        "gambling_duty",
+        "vehicle_excise_duty",
+        "capital_gains_tax",
+    ):
+        assert duty in NOT_IN_CALCULATOR_TAXES
+    # The page adds back only what the pipeline takes out
+    assert set(ADDED_BACK_BY_THE_PAGE) <= set(NOT_IN_CALCULATOR_TAXES)
