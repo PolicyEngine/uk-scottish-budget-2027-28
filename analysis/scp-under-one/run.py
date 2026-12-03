@@ -106,7 +106,6 @@ def population(dataset):
     scot_p = values(a, "country", map_to="person") == "SCOTLAND"
     scp_a = values(a, "scottish_child_payment")
     scp_b = values(b, "scottish_child_payment")
-    hh_of_person = values(a, "household_id", map_to="person")
     survey_p = survey_household_ids(a, YEAR, map_to="person")
 
     baby = scot_p & (age < 1)
