@@ -9,6 +9,7 @@ H with council_tax_reduction > 0.
 Run from the repository root (needs HUGGING_FACE_TOKEN):
 uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-payment/run.py
 """
+
 import json
 from importlib.metadata import version
 from pathlib import Path
@@ -23,8 +24,15 @@ MIN_SURVEY_HOUSEHOLDS = 30  # no population figure is published below this
 
 sim = pe.uk.managed_microsimulation()
 tbs = sim.tax_benefit_system
-VARIABLES = ("council_tax_band", "council_tax_reduction", "country", "household_net_income",
-             "equiv_household_net_income", "household_weight", "household_energy_payment")
+VARIABLES = (
+    "council_tax_band",
+    "council_tax_reduction",
+    "country",
+    "household_net_income",
+    "equiv_household_net_income",
+    "household_weight",
+    "household_energy_payment",
+)
 for v in VARIABLES:
     assert v in tbs.variables, v
 
@@ -34,12 +42,17 @@ def arr(v):
     return np.asarray(sim.calculate(v, YEAR, map_to="household"))
 
 
-df = pd.DataFrame({
-    "country": arr("country"), "band": arr("council_tax_band"),
-    "ctr": arr("council_tax_reduction"), "net": arr("household_net_income"),
-    "equiv": arr("equiv_household_net_income"), "w": arr("household_weight"),
-    "uk_payment": arr("household_energy_payment"),
-})
+df = pd.DataFrame(
+    {
+        "country": arr("country"),
+        "band": arr("council_tax_band"),
+        "ctr": arr("council_tax_reduction"),
+        "net": arr("household_net_income"),
+        "equiv": arr("equiv_household_net_income"),
+        "w": arr("household_weight"),
+        "uk_payment": arr("household_energy_payment"),
+    }
+)
 df["country"] = df["country"].astype(str)
 df["band"] = df["band"].astype(str)
 england = df[df.country == "ENGLAND"]
@@ -72,12 +85,22 @@ for b in "EFGH":
 bundle = getattr(sim, "policyengine_bundle", None) or {}
 out = {
     "versions": {p: version(p) for p in ("policyengine", "policyengine-uk")},
-    "bundle": {k: bundle.get(k) for k in ("bundle_id", "model_version", "default_dataset",
-                                           "certified_data_build_id")} if isinstance(bundle, dict) else str(bundle),
+    "bundle": {
+        k: bundle.get(k)
+        for k in (
+            "bundle_id",
+            "model_version",
+            "default_dataset",
+            "certified_data_build_id",
+        )
+    }
+    if isinstance(bundle, dict)
+    else str(bundle),
     "year": YEAR,
     "min_survey_households": MIN_SURVEY_HOUSEHOLDS,
     "scotland": {
-        "survey_households": int(len(s)), "households": float(s.w.sum()),
+        "survey_households": int(len(s)),
+        "households": float(s.w.sum()),
         "recipients": float((s.w * (s.pay > 0)).sum()),
         "cost_gbp": float((s.w * s.pay).sum()),
         "bands_a_d_households": float((s.w * s.ad).sum()),
@@ -90,20 +113,32 @@ out = {
         "ctr_households": float((s.w * (s.ctr > 0)).sum()),
         "ctr_survey_households": int((s.ctr > 0).sum()),
         "other_band_households": float((s.w * ~(s.ad | s.eh)).sum()),
-        "bands": {b: float(s.w[s.band == b].sum()) for b in sorted(s.band.unique())},
+        "bands": {
+            b: float(s.w[s.band == b].sum()) for b in sorted(s.band.unique())
+        },
     },
-    "england_check": {"model_uk_payment_gbp": float((england.w * england.uk_payment).sum()),
-                      "recipients": float((england.w * (england.uk_payment > 0)).sum())},
+    "england_check": {
+        "model_uk_payment_gbp": float((england.w * england.uk_payment).sum()),
+        "recipients": float((england.w * (england.uk_payment > 0)).sum()),
+    },
     "deciles": [],
 }
 for d, g in s.groupby("decile"):
-    out["deciles"].append({
-        "decile": int(d), "survey_households": int(len(g)), "households": float(g.w.sum()),
-        "avg_gain_gbp": float((g.w * g.pay).sum() / g.w.sum()),
-        "share_receiving": float((g.w * (g.pay > 0)).sum() / g.w.sum()),
-        "gain_pct_of_net_income": float(100 * (g.w * g.pay).sum() / (g.w * g.net).sum()),
-        "avg_net_income": float((g.w * g.net).sum() / g.w.sum()),
-        "e_h_on_ctr_survey_households": int(g.eh_ctr.sum()),
-    })
-(Path(__file__).parent / "results.json").write_text(json.dumps(out, indent=2, default=float) + "\n")
+    out["deciles"].append(
+        {
+            "decile": int(d),
+            "survey_households": int(len(g)),
+            "households": float(g.w.sum()),
+            "avg_gain_gbp": float((g.w * g.pay).sum() / g.w.sum()),
+            "share_receiving": float((g.w * (g.pay > 0)).sum() / g.w.sum()),
+            "gain_pct_of_net_income": float(
+                100 * (g.w * g.pay).sum() / (g.w * g.net).sum()
+            ),
+            "avg_net_income": float((g.w * g.net).sum() / g.w.sum()),
+            "e_h_on_ctr_survey_households": int(g.eh_ctr.sum()),
+        }
+    )
+(Path(__file__).parent / "results.json").write_text(
+    json.dumps(out, indent=2, default=float) + "\n"
+)
 print(json.dumps(out, indent=2, default=float))

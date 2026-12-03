@@ -44,7 +44,7 @@ uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-
 | Cost at £100 each | £186 million | | £190 million (1.9 million × £100) |
 | Bands A to D | 1.85 million | 4,070 | |
 | Bands E to H on CTR | about 12,000 | 42 | about 23,400 (458,950 × 5.1%, [CTR statistics, March 2026](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/pages/7/)) |
-| Households with a CTR award | about 149,000 | 367 | 458,950 (March 2026) |
+| Households with a CTR award | about 150,000 | 367 | 458,950 (March 2026) |
 
 The model gives a CTR award to about a third of the administrative caseload, so its estimate of the extension to bands E to H is about half the published count. The post sizes the extension from the Scottish Government's statistics.
 
