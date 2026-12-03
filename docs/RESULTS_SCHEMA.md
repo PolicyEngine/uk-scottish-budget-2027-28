@@ -77,7 +77,7 @@ Living standards and Poverty on the Pre-measures forecast tab read a third file,
 
 ## Tables added on 2 December 2026
 
-Each measure's run and the package run also write the tables below to their partials (`national.distribution_tables`). `combine` leaves the package's `gini_change`, `growth_effect` and `household_scatter` rows out of `results.json`. Beside the measures' own rows, a reader could subtract them and recover a withheld measure row. An empty list means the model has not run yet, and the page says so. A withheld row keeps its keys with its value and band null and a `withheld` reason, as everywhere else.
+The table below describes `results.json`. Each measure's run and the package run compute the age, Gini, growth and scatter tables in their partials (`national.distribution_tables`). `combine` leaves the package's Gini, growth and scatter rows out of `results.json`: beside the measures' own rows, a reader could subtract them and recover a withheld measure row. An empty list means the model has not run yet, and the page says so. A withheld row keeps its keys with its value and band null and a `withheld` reason, as everywhere else.
 
 | Table | Rows | Fields | What the value is | Floor |
 |---|---|---|---|---|

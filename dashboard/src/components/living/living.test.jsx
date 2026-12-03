@@ -719,7 +719,7 @@ describe("Living standards", () => {
     view(data, [A], YEARS[0], null);
     const effect = chartRows(growthByYear(only(GROWTH, A.id), YEARS, "ahc"), "effect");
     const [point] = giniPoints(only(GINI, A.id), YEARS, "ahc");
-    expect(growthCard().querySelector(".chart-description").textContent).toBe(growthSentence(effect, { basis: "ahc", plural: false }));
+    expect(growthCard().querySelector(".chart-description").textContent).toBe(`${growthSentence(effect, { basis: "ahc", plural: false })} Without the policies →`);
     expect(giniCard().querySelector(".chart-description").textContent).toBe(giniSentence(point, "ahc", { plural: false }));
     for (const card of [growthCard(), giniCard()]) {
       expect(card.querySelector(".recharts-surface")).toBeTruthy();
