@@ -91,7 +91,7 @@ SFC: Scotland's Economic and Fiscal Forecasts, December 2026, Figure S4.4. Model
 Unrounded counts gave back groups under the floor:
 
 - **Taxpayers the property rates add.** The announced and main-rates-only taxpayer counts differed by the people who pay tax only because of the 6p (4 survey households). Both now round to 3.33 million and 3.32 million.
-- **Two more of the same kind.** "Higher and above" less "paying more because of the freeze" (2 records), and the model baseline's "pay less" less the main-rates-only one (one survey household). Each pair now rounds to the same figure.
+- **Two more of the same kind.** "Higher and above" less "paying more because of the freeze" (one survey household), and the model baseline's "pay less" less the main-rates-only one (2 survey households). Each pair now rounds to the same figure.
 - **Taxpayers with property income who pay less under the announced schedule (4 survey households; withheld).** Total paying less, minus the without-property share times taxpayers without property income, gave it to within 100 people.
 
 What is left for the last one is a range, not an estimate. The post's three percentages (55.2%, 58.7% and 6.4%) are each good to ±0.05 percentage points, and together they place the withheld group between about 4,000 and 13,000 people (2% to 6% of taxpayers with property income). Using every figure in `results.json` together, the range is about 4,000 to 12,000. A narrower range would need the 58.7% or the 6.4% withheld, and the post's account of the fall from 59.2% to 55.2% needs both. The direction itself is not an estimate: the Budget taxes property income at 25 to 27% in the basic bands against the rest of the UK's 24%.
