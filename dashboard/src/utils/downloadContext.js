@@ -20,10 +20,13 @@ export const PACKAGE_POLICIES = "Every measure together (one run of the whole pa
  * Around a card that shows the package run (winners and losers, council tax
  * bands, poverty, Scotland against the rest of the UK): its downloads
  * say so, not the policies selected in the band, which it does not follow.
+ * `households`: a card of hand-built households, which have the policies
+ * held from the population results too, so its downloads name none left out.
  */
-export function PackageDownloads({ children }) {
+export function PackageDownloads({ children, households = false }) {
   const context = useDownloadContext();
-  return createElement(DownloadContext.Provider, { value: { ...context, policies: PACKAGE_POLICIES } }, children);
+  const notIncluded = households ? null : context.notIncluded;
+  return createElement(DownloadContext.Provider, { value: { ...context, policies: PACKAGE_POLICIES, notIncluded } }, children);
 }
 
 /**

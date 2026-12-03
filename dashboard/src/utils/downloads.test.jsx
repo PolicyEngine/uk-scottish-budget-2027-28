@@ -48,6 +48,16 @@ describe("the policies a download names", () => {
     // The package leaves it out too
     expect(screen.getByTestId("not-included").textContent).toBe("Not included: Alpha (results under review)");
     cleanup();
+    // Hand-built households have it
+    render(
+      <DownloadContext.Provider value={{ policies: "Beta", provisional: null, notIncluded: notIncludedLabel(policies.slice(0, 1)) }}>
+        <PackageDownloads households>
+          <ShowsNotIncluded />
+        </PackageDownloads>
+      </DownloadContext.Provider>,
+    );
+    expect(screen.getByTestId("not-included").textContent).toBe("null");
+    cleanup();
     // Another body's figures are not ours to have left it out of
     render(
       <DownloadContext.Provider value={{ policies: "Beta", provisional: null, notIncluded: "Not included: Alpha" }}>

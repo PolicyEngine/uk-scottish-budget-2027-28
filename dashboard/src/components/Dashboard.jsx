@@ -283,9 +283,10 @@ export default function Dashboard({ data, forecasts = null }) {
     : meta.placeholder || meta.status !== "published"
       ? meta.notice ?? "Not final figures"
       : null;
-  // Policies modelled in the household calculator only, their population
-  // results under review: named over every Population impact sub-tab and in
-  // its downloads, as "every measure" there leaves them out
+  // Policies whose population results are under review: named over every
+  // Population impact sub-tab and in its downloads, as "every measure" there
+  // leaves them out. Hand-built households (the calculator's, and the income
+  // tax lines) have them
   const held = useMemo(() => heldMeasures(catalogue.measures), [catalogue]);
   const notIncluded = notIncludedLabel(held);
   const downloadContext = (value) =>
@@ -308,7 +309,7 @@ export default function Dashboard({ data, forecasts = null }) {
           <PolicyLink id={measure.id}>{measure.name}</PolicyLink>
         </span>
       ))}
-      . The household calculator has {held.length === 1 ? "it" : "them"}.
+      . The household calculator has {held.length === 1 ? "it" : "them"}, as do the income tax lines by household type.
     </p>
   );
 

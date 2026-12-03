@@ -768,8 +768,9 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ...held.map((measure) => [
                   "Under review",
                   <span key={`held-${measure.id}`} data-testid="held-measure">
-                    <PolicyLink id={measure.id}>{measure.name}</PolicyLink>: no Population impact figure has it, including
-                    those for every measure together. {measure.reason}
+                    <PolicyLink id={measure.id}>{measure.name}</PolicyLink>: no figure from the survey has it, including
+                    those for every measure together. The example households and the income tax lines by household type
+                    use no survey data, so they have it. {measure.reason}
                   </span>,
                   Info,
                 ]),
