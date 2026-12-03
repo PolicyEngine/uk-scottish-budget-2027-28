@@ -360,7 +360,7 @@ describe("Household calculator, with the calculator's service", () => {
     const form = openForm();
     fireEvent.click(form.querySelector('[data-step="home"] .household-step-toggle'));
     const field = form.querySelector('[data-field="claims_council_tax_reduction"]');
-    expect(field.textContent).toContain("Yes counts the reduction your answers entitle you to.");
+    expect(field.textContent).toContain("Yes counts what your answers entitle you to.");
     expect(within(field).getByLabelText("Yes").checked).toBe(true);
     calculate(form);
     expect(bodies[0].household).not.toHaveProperty("claims_council_tax_reduction");

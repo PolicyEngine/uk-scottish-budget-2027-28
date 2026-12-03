@@ -169,7 +169,7 @@ export const FORM_GROUPS = [
       {
         key: "claims_council_tax_reduction",
         label: "Council Tax Reduction",
-        hint: "Yes counts the reduction your answers entitle you to. In Bands E to H, the £100 Household Energy Payment goes with it.",
+        hint: "Yes counts what your answers entitle you to. In Bands E to H, the £100 payment goes with it.",
         kind: "choice",
         options: YES_NO,
       },
