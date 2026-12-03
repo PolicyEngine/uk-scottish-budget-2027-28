@@ -191,14 +191,16 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="high",
         topic="income_tax",
         basis_note=(
-            "In the baseline of every figure: current law raises both bands "
-            "with CPI inflation, to £16,673 and £30,106 on the October 2026 "
-            "forecast, within about £11 of the Budget's. The Scottish Fiscal "
-            "Commission's baseline has the rise too, so the Budget's effect "
-            "is neutral."
+            "Our baseline already raises both bands with CPI inflation, to "
+            "£16,673 and £30,106 on the October 2026 forecast, so measured "
+            "against it the policy is worth about 14p a year at most to a "
+            "taxpayer. The Scottish Fiscal Commission's baseline has the "
+            "rise too, and the Budget calls its effect neutral."
         ),
         internal_note=(
-            "Baseline row: the release uprates the bands by CPI on the "
+            "Announced in the Budget and equal to the baseline, so listed "
+            "as a policy of the Budget (not among the decisions made before "
+            "it) and not costed: the release uprates the bands by CPI on the "
             "overlay (4,102.67 and 17,535.91 above the allowance in "
             "2027-28, against the Rate Resolution's 4,106 and 17,547): at "
             "most 14p a year a taxpayer. Budget 2027-28 chapter 2: 'These "
@@ -206,8 +208,6 @@ MEASURES: tuple[Measure, ...] = (
             "prepared by the Scottish Fiscal Commission, meaning the Budget "
             "impact is neutral.' Record, do not cost."
         ),
-        in_baseline=True,
-        origin="existing_policy",
         calculator=False,
         placeholder=False,
     ),
