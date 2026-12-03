@@ -22,7 +22,7 @@
 // file. checkFolder adds the checks after checkFile: withheld items carrying a
 // figure, survey ids under any prefix, population results beside published
 // views that hide them, and each public file's release check.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
@@ -356,18 +356,20 @@ export function checkFile(file, floors = FLOORS) {
 }
 
 export function checkFolder(root, floors = FLOORS) {
-  return files(root)
-    .filter((p) => !p.endsWith(".gitkeep"))
-    .flatMap((p) => [
-      ...checkFile(p, floors),
-      ...withheldValueProblems(p),
-      ...identifierKeyProblems(p),
-      ...hiddenPopulationProblems(p),
-      ...hiddenOutlookProblems(p),
-      ...releaseResultsProblems(p),
-      ...releaseForecastProblems(p),
-      ...releaseOutlookProblems(p),
-    ]);
+  return [...missingOutlookProblems(root), ...files(root).filter((p) => !p.endsWith(".gitkeep")).flatMap((p) => fileProblems(p, floors))];
+}
+
+function fileProblems(p, floors) {
+  return [
+    ...checkFile(p, floors),
+    ...withheldValueProblems(p),
+    ...identifierKeyProblems(p),
+    ...hiddenPopulationProblems(p),
+    ...hiddenOutlookProblems(p),
+    ...releaseResultsProblems(p),
+    ...releaseForecastProblems(p),
+    ...releaseOutlookProblems(p),
+  ];
 }
 
 /** A public JSON file's contents, or undefined where checkFile already refuses it as invalid. */
@@ -477,6 +479,16 @@ export function hiddenPopulationProblems(file, published = POPULATION_PUBLISHED)
 export function hiddenOutlookProblems(file, published = OUTLOOK_PUBLISHED) {
   if (published || basename(file) !== "outlook.json") return [];
   return [`${file}: the current-law outlook is served while no published view reads it (remove it; docs/RUNBOOK.md, Phase 1)`];
+}
+
+/**
+ * The other way round: a released build whose published views read the
+ * outlook needs the file in the folder, or Living standards and Poverty
+ * would go out on placeholders (docs/RUNBOOK.md, Phase 1, bring the rest back).
+ */
+export function missingOutlookProblems(root, release = process.env.NEXT_PUBLIC_RELEASE === "1", published = OUTLOOK_PUBLISHED) {
+  if (!release || !published || existsSync(join(root, "outlook.json"))) return [];
+  return [`${join(root, "outlook.json")}: a released build whose views read the current-law outlook needs it (docs/RUNBOOK.md, Phase 1)`];
 }
 
 // The five figures of an example household

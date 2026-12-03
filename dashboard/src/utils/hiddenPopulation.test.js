@@ -2,7 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkFolder, hiddenOutlookProblems, hiddenPopulationProblems, releaseResultsProblems } from "../../scripts/check-public-files.mjs";
+import { checkFolder, hiddenOutlookProblems, hiddenPopulationProblems, missingOutlookProblems, releaseResultsProblems } from "../../scripts/check-public-files.mjs";
 
 // The committed setting as it is (the tests run with every view published)
 const SETTING = JSON.parse(readFileSync(resolve(process.cwd(), "src/lib/publishedViews.json"), "utf8"));
@@ -58,6 +58,14 @@ describe("the current-law outlook while no published view reads it", () => {
   it("is part of the folder's check, with every view published in these tests", () => {
     const path = file({ meta: { placeholder: false }, poverty: [] }, "outlook.json");
     expect(checkFolder(resolve(path, ".."))).toEqual([]);
+  });
+
+  it("is needed by a released build whose views read it, and by no other", () => {
+    const without = resolve(file({}, "results.json"), "..");
+    expect(missingOutlookProblems(without, true, true)).toEqual([expect.stringContaining("needs it")]);
+    expect(missingOutlookProblems(without, false, true)).toEqual([]);
+    expect(missingOutlookProblems(without, true, false)).toEqual([]);
+    expect(missingOutlookProblems(resolve(file({}, "outlook.json"), ".."), true, true)).toEqual([]);
   });
 
   it("is not committed under a setting that hides those views", () => {

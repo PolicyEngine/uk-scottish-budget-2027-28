@@ -23,7 +23,7 @@ To make the file and release it:
 To bring the rest back:
 
 1. Set `"published": "everything"` (or add a phase, with the views it shows). `combine` needs the runs again, the guards take population figures again, and `src/phase1.test.jsx`, which reads the committed setting, goes with the phase.
-2. Put the current-law outlook back if the phase shows a view that reads it: `git checkout 201821d -- dashboard/public/data/outlook.json` while the baseline, the forecast and the bundle are those of 2 December 2026 (`uv run pytest tests/test_outlook.py -k committed` says if it is stale), otherwise `make outlook`, or `make outlook-file` from saved projections (Current-law outlook, below).
+2. Put the current-law outlook back if the phase shows a view that reads it: `git checkout 201821d -- dashboard/public/data/outlook.json` while the baseline, the forecast and the bundle are those of 2 December 2026 (`uv run pytest tests/test_outlook.py -k committed` says if it is stale), otherwise `make outlook`, or `make outlook-file` from saved projections (Current-law outlook, below). A released build whose views read the outlook is refused without the file.
 3. Run the measures, the councils and the package, then `combine` as below. Partials already made on this registry and forecast are still good: no measure's definition, nor the forecast, changes with the phase.
 
 ## Set-up
