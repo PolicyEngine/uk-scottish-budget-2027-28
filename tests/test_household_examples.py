@@ -189,8 +189,9 @@ def test_the_card_says_who_the_household_is(preset):
     couple = row_of(presets(YEAR)["couple_two_children_uc"], [])
     assert couple["people"] == {"adults": 2, "child_ages": [4, 7]}
     assert couple["earnings"] == 18_000.0
-    pensioner = row_of(presets(YEAR)["pensioner_full_state_pension"], [])
-    assert pensioner["earnings"] == 0.0
+    # The first adult's pay, not the landlord's rental profit
+    landlord = row_of(presets(YEAR)["landlord_45k"], [])
+    assert landlord["icon"] == "key" and landlord["earnings"] == 45_000.0
 
 
 def test_every_examples_card_text_is_short_and_names_no_measure():
@@ -376,7 +377,23 @@ def test_the_same_household_in_each_policy_year(preset):
 
 
 def test_amounts_are_the_same_every_year_but_the_full_state_pension():
-    pensioner = presets(YEAR)["pensioner_full_state_pension"]
+    # A hand-built pensioner: no example is on the State Pension
+    members = {"members": ["pensioner"]}
+    pensioner = {
+        "year": YEAR,
+        "situation": {
+            "people": {
+                "pensioner": {
+                    "age": {Y: 70},
+                    "state_pension": {Y: FULL_NEW_STATE_PENSION_2027},
+                }
+            },
+            "benunits": {"benunit": members},
+            "households": {
+                "household": {**members, "council_tax_band": {Y: "D"}}
+            },
+        },
+    }
     later = {y: 13_000.0 + y for y in POLICY_YEARS}
     situation = in_years(pensioner, POLICY_YEARS, later.__getitem__)
     person = situation["people"]["pensioner"]
@@ -392,6 +409,10 @@ def test_amounts_are_the_same_every_year_but_the_full_state_pension():
     carer = in_years(presets(YEAR)["carer_part_time"], POLICY_YEARS, None)
     assert carer["people"]["carer"]["carer_support_payment"] == {
         str(y): 4_200 for y in POLICY_YEARS
+    }
+    landlord = in_years(presets(YEAR)["landlord_45k"], POLICY_YEARS, None)
+    assert landlord["people"]["adult"]["property_income"] == {
+        str(y): 5_000 for y in POLICY_YEARS
     }
 
 

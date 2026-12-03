@@ -126,7 +126,7 @@ EXAMPLES = (
     "single_100k",
     "couple_two_children_uc",
     "lone_parent_under_one",
-    "pensioner_full_state_pension",
+    "landlord_45k",
     "carer_part_time",
 )
 

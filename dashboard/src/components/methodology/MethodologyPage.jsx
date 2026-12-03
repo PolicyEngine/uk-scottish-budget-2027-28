@@ -594,7 +594,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           >
             <FactList
               items={[
-                ["Examples", "A set of example households, computed with the model when the results are made, not by a live calculator. The bars on their cards are the same household in each year, with the same earnings and rent in cash."],
+                ["Examples", "A set of example households, computed with the model when the results are made, not by a live calculator. The bars on their cards are the same household in each year, with the same earnings, rent and rental profit in cash. The landlord's rental profit is after allowable expenses, with no mortgage interest."],
                 [
                   "Every measure applied",
                   calculator.length

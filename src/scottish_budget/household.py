@@ -67,6 +67,7 @@ EXAMPLE_ICONS = (
     "baby",
     "armchair",
     "hand_heart",
+    "key",
     "house",
 )
 
@@ -158,18 +159,23 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
                 band="A",
             ),
         ),
-        "pensioner_full_state_pension": (
-            "Single pensioner on the full new State Pension",
-            "Pensioner",
-            "Aged 70, lives alone, home in council tax band D",
-            "armchair",
+        # The Autumn Budget 2026 dashboard's "Small landlord" (its age, pay
+        # and band), without its savings interest, which is taxed on UK
+        # rates. The profit is the £45,000 example's in PolicyEngine's post
+        # on Scottish property income rates (app-v2 #1653): after allowable
+        # expenses, with no finance costs, which the form does not ask about
+        "landlord_45k": (
+            "Single adult earning £45,000, with £5,000 of rental profit",
+            "Small landlord",
+            "Aged 35, working, lets a flat, home in council tax band D",
+            "key",
             _situation(
                 {
-                    "pensioner": _adult(
-                        70, y, state_pension=FULL_NEW_STATE_PENSION_2027
+                    "adult": _adult(
+                        35, y, employment_income=45_000, property_income=5_000
                     )
                 },
-                ["pensioner"],
+                ["adult"],
                 [],
                 y,
                 band="D",

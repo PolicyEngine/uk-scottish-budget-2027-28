@@ -27343,16 +27343,16 @@
       "by_year": null
     },
     {
-      "id": "pensioner_full_state_pension",
-      "label": "Single pensioner on the full new State Pension",
-      "short": "Pensioner",
-      "description": "Aged 70, lives alone, home in council tax band D",
-      "icon": "armchair",
+      "id": "landlord_45k",
+      "label": "Single adult earning £45,000, with £5,000 of rental profit",
+      "short": "Small landlord",
+      "description": "Aged 35, working, lets a flat, home in council tax band D",
+      "icon": "key",
       "people": {
         "adults": 1,
         "child_ages": []
       },
-      "earnings": 0.0,
+      "earnings": 45000.0,
       "year": 2027,
       "baseline_net_income": null,
       "reform_net_income": null,
