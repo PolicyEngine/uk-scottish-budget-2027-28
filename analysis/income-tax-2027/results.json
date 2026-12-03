@@ -1,0 +1,704 @@
+{
+  "floor_survey_households": 30,
+  "comparison": {
+    "2026_current_law": {
+      "taxpayers": {
+        "people": 3315728,
+        "people_rounded": 3320000,
+        "n_records": 9265,
+        "n_survey_households": 1425,
+        "publishable": true
+      },
+      "less": {
+        "people": 1920559,
+        "people_rounded": 1920000,
+        "n_records": 4485,
+        "n_survey_households": 1041,
+        "publishable": true,
+        "share": 0.5792
+      },
+      "same": {
+        "people": 67709,
+        "people_rounded": 70000,
+        "n_records": 133,
+        "n_survey_households": 37,
+        "publishable": true,
+        "share": 0.0204
+      },
+      "more": {
+        "people": 1327460,
+        "people_rounded": 1330000,
+        "n_records": 4647,
+        "n_survey_households": 827,
+        "publishable": true,
+        "share": 0.4004
+      },
+      "same_or_more": {
+        "people": 1395169,
+        "people_rounded": 1400000,
+        "n_records": 4780,
+        "n_survey_households": 847,
+        "publishable": true,
+        "share": 0.4208
+      },
+      "with_property_income": {
+        "taxpayers": {
+          "people": 205713,
+          "people_rounded": 210000,
+          "n_records": 656,
+          "n_survey_households": 91,
+          "publishable": true
+        },
+        "less": {
+          "people": 103482,
+          "people_rounded": 100000,
+          "n_records": 210,
+          "n_survey_households": 37,
+          "publishable": true,
+          "share": 0.503
+        },
+        "same": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 0,
+          "n_survey_households": 0,
+          "publishable": false,
+          "share": null
+        },
+        "more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 446,
+          "n_survey_households": 63,
+          "publishable": false,
+          "share": null
+        },
+        "same_or_more": {
+          "people": 102232,
+          "people_rounded": 100000,
+          "n_records": 446,
+          "n_survey_households": 63,
+          "publishable": true,
+          "share": 0.497
+        }
+      },
+      "without_property_income": {
+        "taxpayers": {
+          "people": 3110014,
+          "people_rounded": 3110000,
+          "n_records": 8609,
+          "n_survey_households": 1395,
+          "publishable": true
+        },
+        "less": {
+          "people": 1817077,
+          "people_rounded": 1820000,
+          "n_records": 4275,
+          "n_survey_households": 1023,
+          "publishable": true,
+          "share": 0.5843
+        },
+        "same": {
+          "people": 67709,
+          "people_rounded": 70000,
+          "n_records": 133,
+          "n_survey_households": 37,
+          "publishable": true,
+          "share": 0.0218
+        },
+        "more": {
+          "people": 1225228,
+          "people_rounded": 1230000,
+          "n_records": 4201,
+          "n_survey_households": 793,
+          "publishable": true,
+          "share": 0.394
+        },
+        "same_or_more": {
+          "people": 1292937,
+          "people_rounded": 1290000,
+          "n_records": 4334,
+          "n_survey_households": 814,
+          "publishable": true,
+          "share": 0.4157
+        }
+      },
+      "share_total_income_at_or_below_34223": 0.5615,
+      "scottish_minus_rest_of_uk_gbp_m": 1614.8
+    },
+    "2027_model_baseline": {
+      "taxpayers": {
+        "people": 3319992,
+        "people_rounded": 3320000,
+        "n_records": 9285,
+        "n_survey_households": 1426,
+        "publishable": true
+      },
+      "less": {
+        "people": 1962977,
+        "people_rounded": 1960000,
+        "n_records": 4642,
+        "n_survey_households": 1058,
+        "publishable": true,
+        "share": 0.5913
+      },
+      "same": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 72,
+        "n_survey_households": 22,
+        "publishable": false,
+        "share": null
+      },
+      "more": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 4571,
+        "n_survey_households": 823,
+        "publishable": false,
+        "share": null
+      },
+      "same_or_more": {
+        "people": 1357015,
+        "people_rounded": 1360000,
+        "n_records": 4643,
+        "n_survey_households": 837,
+        "publishable": true,
+        "share": 0.4087
+      },
+      "with_property_income": {
+        "taxpayers": {
+          "people": 204848,
+          "people_rounded": 200000,
+          "n_records": 662,
+          "n_survey_households": 89,
+          "publishable": true
+        },
+        "less": {
+          "people": 135080,
+          "people_rounded": 140000,
+          "n_records": 279,
+          "n_survey_households": 50,
+          "publishable": true,
+          "share": 0.6594
+        },
+        "same": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 0,
+          "n_survey_households": 0,
+          "publishable": false,
+          "share": null
+        },
+        "more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 383,
+          "n_survey_households": 49,
+          "publishable": false,
+          "share": null
+        },
+        "same_or_more": {
+          "people": 69768,
+          "people_rounded": 70000,
+          "n_records": 383,
+          "n_survey_households": 49,
+          "publishable": true,
+          "share": 0.3406
+        }
+      },
+      "without_property_income": {
+        "taxpayers": {
+          "people": 3115144,
+          "people_rounded": 3120000,
+          "n_records": 8623,
+          "n_survey_households": 1399,
+          "publishable": true
+        },
+        "less": {
+          "people": 1827896,
+          "people_rounded": 1830000,
+          "n_records": 4363,
+          "n_survey_households": 1035,
+          "publishable": true,
+          "share": 0.5868
+        },
+        "same": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 72,
+          "n_survey_households": 22,
+          "publishable": false,
+          "share": null
+        },
+        "more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 4188,
+          "n_survey_households": 800,
+          "publishable": false,
+          "share": null
+        },
+        "same_or_more": {
+          "people": 1287247,
+          "people_rounded": 1290000,
+          "n_records": 4260,
+          "n_survey_households": 814,
+          "publishable": true,
+          "share": 0.4132
+        }
+      },
+      "share_total_income_at_or_below_34223": 0.5547,
+      "scottish_minus_rest_of_uk_gbp_m": 1650.5
+    },
+    "2027_announced": {
+      "taxpayers": {
+        "people": 3326497,
+        "people_rounded": 3330000,
+        "n_records": 9294,
+        "n_survey_households": 1429,
+        "publishable": true
+      },
+      "less": {
+        "people": 1835944,
+        "people_rounded": 1840000,
+        "n_records": 4385,
+        "n_survey_households": 1037,
+        "publishable": true,
+        "share": 0.5519
+      },
+      "same": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 62,
+        "n_survey_households": 23,
+        "publishable": false,
+        "share": null
+      },
+      "more": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 4847,
+        "n_survey_households": 853,
+        "publishable": false,
+        "share": null
+      },
+      "same_or_more": {
+        "people": 1490554,
+        "people_rounded": 1490000,
+        "n_records": 4909,
+        "n_survey_households": 868,
+        "publishable": true,
+        "share": 0.4481
+      },
+      "with_property_income": {
+        "taxpayers": {
+          "people": 211354,
+          "people_rounded": 210000,
+          "n_records": 671,
+          "n_survey_households": 92,
+          "publishable": true
+        },
+        "less": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 8,
+          "n_survey_households": 4,
+          "publishable": false,
+          "share": null
+        },
+        "same": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 2,
+          "n_survey_households": 1,
+          "publishable": false,
+          "share": null
+        },
+        "more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 661,
+          "n_survey_households": 90,
+          "publishable": false,
+          "share": null
+        },
+        "same_or_more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 663,
+          "n_survey_households": 90,
+          "publishable": false,
+          "share": null
+        }
+      },
+      "without_property_income": {
+        "taxpayers": {
+          "people": 3115144,
+          "people_rounded": 3120000,
+          "n_records": 8623,
+          "n_survey_households": 1399,
+          "publishable": true
+        },
+        "less": {
+          "people": 1829146,
+          "people_rounded": 1830000,
+          "n_records": 4377,
+          "n_survey_households": 1036,
+          "publishable": true,
+          "share": 0.5872
+        },
+        "same": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 60,
+          "n_survey_households": 22,
+          "publishable": false,
+          "share": null
+        },
+        "more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 4186,
+          "n_survey_households": 799,
+          "publishable": false,
+          "share": null
+        },
+        "same_or_more": {
+          "people": 1285998,
+          "people_rounded": 1290000,
+          "n_records": 4246,
+          "n_survey_households": 814,
+          "publishable": true,
+          "share": 0.4128
+        }
+      },
+      "share_total_income_at_or_below_34223": 0.5556,
+      "scottish_minus_rest_of_uk_gbp_m": 1792.9
+    },
+    "2027_announced_main_rates_only": {
+      "taxpayers": {
+        "people": 3319992,
+        "people_rounded": 3320000,
+        "n_records": 9285,
+        "n_survey_households": 1426,
+        "publishable": true
+      },
+      "less": {
+        "people": 1964226,
+        "people_rounded": 1960000,
+        "n_records": 4656,
+        "n_survey_households": 1059,
+        "publishable": true,
+        "share": 0.5916
+      },
+      "same": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 60,
+        "n_survey_households": 22,
+        "publishable": false,
+        "share": null
+      },
+      "more": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 4569,
+        "n_survey_households": 822,
+        "publishable": false,
+        "share": null
+      },
+      "same_or_more": {
+        "people": 1355766,
+        "people_rounded": 1360000,
+        "n_records": 4629,
+        "n_survey_households": 837,
+        "publishable": true,
+        "share": 0.4084
+      },
+      "with_property_income": {
+        "taxpayers": {
+          "people": 204848,
+          "people_rounded": 200000,
+          "n_records": 662,
+          "n_survey_households": 89,
+          "publishable": true
+        },
+        "less": {
+          "people": 135080,
+          "people_rounded": 140000,
+          "n_records": 279,
+          "n_survey_households": 50,
+          "publishable": true,
+          "share": 0.6594
+        },
+        "same": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 0,
+          "n_survey_households": 0,
+          "publishable": false,
+          "share": null
+        },
+        "more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 383,
+          "n_survey_households": 49,
+          "publishable": false,
+          "share": null
+        },
+        "same_or_more": {
+          "people": 69768,
+          "people_rounded": 70000,
+          "n_records": 383,
+          "n_survey_households": 49,
+          "publishable": true,
+          "share": 0.3406
+        }
+      },
+      "without_property_income": {
+        "taxpayers": {
+          "people": 3115144,
+          "people_rounded": 3120000,
+          "n_records": 8623,
+          "n_survey_households": 1399,
+          "publishable": true
+        },
+        "less": {
+          "people": 1829146,
+          "people_rounded": 1830000,
+          "n_records": 4377,
+          "n_survey_households": 1036,
+          "publishable": true,
+          "share": 0.5872
+        },
+        "same": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 60,
+          "n_survey_households": 22,
+          "publishable": false,
+          "share": null
+        },
+        "more": {
+          "people": null,
+          "people_rounded": null,
+          "n_records": 4186,
+          "n_survey_households": 799,
+          "publishable": false,
+          "share": null
+        },
+        "same_or_more": {
+          "people": 1285998,
+          "people_rounded": 1290000,
+          "n_records": 4246,
+          "n_survey_households": 814,
+          "publishable": true,
+          "share": 0.4128
+        }
+      },
+      "share_total_income_at_or_below_34223": 0.5547,
+      "scottish_minus_rest_of_uk_gbp_m": 1650.3
+    }
+  },
+  "bands": {
+    "2026": {
+      "higher": {
+        "people": 622339,
+        "people_rounded": 620000,
+        "n_records": 1776,
+        "n_survey_households": 447,
+        "publishable": true
+      },
+      "advanced": {
+        "people": 152652,
+        "people_rounded": 150000,
+        "n_records": 573,
+        "n_survey_households": 135,
+        "publishable": true
+      },
+      "top": {
+        "people": 40278,
+        "people_rounded": 40000,
+        "n_records": 853,
+        "n_survey_households": 120,
+        "publishable": true
+      },
+      "higher_and_above": {
+        "people": 815269,
+        "people_rounded": 820000,
+        "n_records": 3202,
+        "n_survey_households": 578,
+        "publishable": true
+      },
+      "taxpayers": {
+        "people": 3315728,
+        "people_rounded": 3320000,
+        "n_records": 9265,
+        "n_survey_households": 1425,
+        "publishable": true
+      },
+      "sfc": {
+        "taxpayers": 3190000,
+        "higher": 626000,
+        "advanced": 150000,
+        "top": 49000,
+        "higher_and_above": 825000
+      }
+    },
+    "2027": {
+      "higher": {
+        "people": 665703,
+        "people_rounded": 670000,
+        "n_records": 1809,
+        "n_survey_households": 463,
+        "publishable": true
+      },
+      "advanced": {
+        "people": 165122,
+        "people_rounded": 170000,
+        "n_records": 618,
+        "n_survey_households": 147,
+        "publishable": true
+      },
+      "top": {
+        "people": 43771,
+        "people_rounded": 40000,
+        "n_records": 878,
+        "n_survey_households": 126,
+        "publishable": true
+      },
+      "higher_and_above": {
+        "people": 874596,
+        "people_rounded": 870000,
+        "n_records": 3305,
+        "n_survey_households": 601,
+        "publishable": true
+      },
+      "taxpayers": {
+        "people": 3326497,
+        "people_rounded": 3330000,
+        "n_records": 9294,
+        "n_survey_households": 1429,
+        "publishable": true
+      },
+      "sfc": {
+        "taxpayers": 3300000,
+        "higher": 676000,
+        "advanced": 166000,
+        "top": 53000,
+        "higher_and_above": 895000
+      }
+    }
+  },
+  "freeze_of_upper_thresholds_2027": {
+    "counterfactual_thresholds": [
+      44746,
+      77177,
+      129503
+    ],
+    "brought_into_band": {
+      "higher": {
+        "people": 53624,
+        "people_rounded": 50000,
+        "n_records": 77,
+        "n_survey_households": 35,
+        "publishable": true
+      },
+      "advanced": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 68,
+        "n_survey_households": 20,
+        "publishable": false
+      },
+      "top": {
+        "people": null,
+        "people_rounded": null,
+        "n_records": 27,
+        "n_survey_households": 7,
+        "publishable": false
+      }
+    },
+    "bands_with_thresholds_raised": {
+      "higher": {
+        "people": 626968,
+        "people_rounded": 630000,
+        "n_records": 1800,
+        "n_survey_households": 450,
+        "publishable": true
+      },
+      "advanced": {
+        "people": 154400,
+        "people_rounded": 150000,
+        "n_records": 577,
+        "n_survey_households": 136,
+        "publishable": true
+      },
+      "top": {
+        "people": 39604,
+        "people_rounded": 40000,
+        "n_records": 851,
+        "n_survey_households": 119,
+        "publishable": true
+      },
+      "higher_and_above": {
+        "people": 820972,
+        "people_rounded": 820000,
+        "n_records": 3228,
+        "n_survey_households": 583,
+        "publishable": true
+      }
+    },
+    "static_yield": {
+      "gbp_m": 212.6,
+      "gbp_m_rounded": 215,
+      "higher_threshold_only_gbp_m": 194.0,
+      "advanced_and_top_gbp_m": 18.5,
+      "higher_threshold_per_1000_gbp_m": 179.0,
+      "taxpayers_paying_more": {
+        "people": 874167,
+        "people_rounded": 870000,
+        "n_records": 3303,
+        "n_survey_households": 601,
+        "publishable": true
+      },
+      "paying_less_gbp_m": -0.1,
+      "mean_extra_gbp": 243,
+      "share_of_change_at_228_293_424": 0.918
+    },
+    "official": {
+      "ready_reckoner_per_1000_gbp_m": {
+        "higher": 157,
+        "advanced": 5,
+        "top": 1
+      },
+      "ready_reckoner_scaled_to_3_5_percent_gbp_m": 185.4,
+      "sfc_january_2026_gbp_m": 124
+    }
+  },
+  "checks": {
+    "scottish_survey_households": 1684,
+    "scottish_person_records": 14895,
+    "income_tax_all_types_gbp_bn": {
+      "2026_current_law": 23.77,
+      "2027_announced": 25.28
+    },
+    "property_rates_static_yield_2027_gbp_m": 142.6,
+    "taxpayers_with_property_income_2027": {
+      "people": 211354,
+      "people_rounded": 210000,
+      "n_records": 671,
+      "n_survey_households": 92,
+      "publishable": true
+    }
+  },
+  "provenance": {
+    "policyengine_version": "6.20.3",
+    "model_version": "2.179.2",
+    "certified_data_build_id": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
+    "certified_data_artifact_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
+    "runtime_dataset": "microcosm_uk_2024_25"
+  }
+}
