@@ -108,6 +108,10 @@ class Measure:
     topic: str
     basis_note: str
     """Public: shown on the measure's card when it adds to the reason."""
+    population_note: str = ""
+    """Public: how the results for Scotland's population treat the measure,
+    after ``basis_note``. Left out of a file without those results
+    (``published_views``)."""
     issues: tuple[int, ...] = ()
     data_limits: tuple[str, ...] = ()
     model_limits: tuple[str, ...] = ()
@@ -138,7 +142,10 @@ class Measure:
     placeholder_sign: int = 0
     """Sign of the placeholder figure: -1 a cost, +1 a yield, 0 none."""
     first_year: int | None = None
-    """First fiscal year the measure applies in, if after the Budget year."""
+    """First fiscal year the measure applies in, if not the Budget year."""
+    last_year: int | None = None
+    """Last fiscal year the measure applies in (the year of a payment made
+    once), or None if it has no end."""
     extra: dict = field(default_factory=dict)
 
     @property
@@ -343,14 +350,17 @@ MEASURES: tuple[Measure, ...] = (
             "In the baseline from 2024-25: capped families on Housing "
             "Benefit, or on Universal Credit that includes an amount for "
             "rent, can get a Discretionary Housing Payment that makes up "
-            "the cap. In the figures for Scotland we model it as 27% of "
-            "each family's cap reduction, or of the rent it still has to "
-            "meet if that is lower: the share at which the modelled cost in "
-            "2025-26 matches the £5.4m councils spent of a £9.5m budget. It "
-            "is not what one family gets: under Scottish Government guidance, "
-            "a family that applies should get the most the scheme allows. "
-            "The example households and the calculator show the full amount, "
-            "if the council awards it."
+            "the cap. The example households and the calculator show the "
+            "full amount, if the council awards it: under Scottish "
+            "Government guidance, a family that applies should get the most "
+            "the scheme allows."
+        ),
+        population_note=(
+            "In the figures for Scotland we model it as 27% of each family's "
+            "cap reduction, or of the rent it still has to meet if that is "
+            "lower: the share at which the modelled cost in 2025-26 matches "
+            "the £5.4m councils spent of a £9.5m budget. It is not what one "
+            "family gets."
         ),
         internal_note=(
             "Baseline row: no DHP variable, so the forecast overlay's "
@@ -358,7 +368,8 @@ MEASURES: tuple[Measure, ...] = (
             "(DHP eligibility for each benefit unit, up to its own rent, at "
             "CAP_MITIGATION_TAKE_UP, from 2024) in every run. No modifier "
             "here: it would pay it twice. If the share changes, change the "
-            "27% in the basis note and in the docs (a test checks them)."
+            "27% in the population note and in the docs (a test checks "
+            "them)."
         ),
         issues=(6,),
         in_baseline=True,
@@ -431,21 +442,108 @@ MEASURES: tuple[Measure, ...] = (
     ),
     Measure(
         reform=Reform(
+            id="other_benefits_uprating",
+            name="Other Scottish benefits uprated with inflation",
+            description=(
+                "Most other Scottish benefits rise by 3.5% in April 2027, "
+                "with September 2026's CPI inflation."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="high",
+        topic="social_security",
+        basis_note=(
+            "In the baseline of every figure, for the payments our model "
+            "has, such as Carer Support Payment and Pension Age Winter "
+            "Heating Payment."
+        ),
+        internal_note=(
+            "Baseline row: in the release on the overlay's CPI "
+            "(CARER.rate and gov.social_security_scotland.pawhp.amount). "
+            "Scottish Fiscal Commission, December 2026, paragraph 5.21."
+        ),
+        in_baseline=True,
+        origin="existing_policy",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="lbtt_unchanged",
+            name="Land and Buildings Transaction Tax unchanged",
+            description=(
+                "All rates and bands, first-time buyer relief and the 8% "
+                "Additional Dwelling Supplement stay as they are in 2027-28."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="high",
+        topic="property_tax",
+        basis_note=(
+            "Current law, so no change. Our model has the tax on homes, not "
+            "on other property."
+        ),
+        internal_note=(
+            "Baseline row: gov.revenue_scotland.lbtt.residential. Budget "
+            "2027-28 chapter 2: in the Commission's baseline, so the effect "
+            "is neutral."
+        ),
+        in_baseline=True,
+        origin="existing_policy",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="council_tax_by_councils",
+            name="Council tax set by councils",
+            description=(
+                "Councils decide their own council tax in 2027-28: the "
+                "Budget sets no freeze and no cap."
+            ),
+        ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="high",
+        topic="council_tax",
+        basis_note=(
+            "In the baseline, bills rise from 2027-28 with the OBR's October "
+            "2026 forecast of council tax in Scotland."
+        ),
+        internal_note=(
+            "Baseline row: the overlay's council tax growth. Budget 2027-28 "
+            "chapter 1: councils 'have full flexibility over decisions on "
+            "Council Tax'."
+        ),
+        in_baseline=True,
+        origin="existing_policy",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
             id="air_departure_tax",
             name="Air Departure Tax rates",
             description=(
                 "Air Departure Tax replaces Air Passenger Duty in Scotland "
-                "from April 2027 at the same rates, with standard-rate "
-                "flights to the Highlands and Islands exempt. From April "
-                "2028 the rates for private jets rise by 400% on top of "
-                "inflation."
+                "from April 2027. Rates for commercial passengers match the "
+                "UK's in 2027-28 and 2028-29, and standard-rate flights to "
+                "the Highlands and Islands are exempt. More private and "
+                "business jets pay the special rate from April 2027, and "
+                "from April 2028 it rises by 400% on top of inflation."
             ),
         ),
         route="ledger",
         cause="coverage",
         likelihood="medium",
         topic="other",
-        basis_note="Not a household tax in the model; the official costing is recorded.",
+        basis_note=(
+            "Paid by airlines and aircraft operators, so outside the model. "
+            "The Commission costs the special rate only: the rest is in its "
+            "baseline."
+        ),
         calculator=False,
         placeholder=False,
     ),
@@ -454,10 +552,15 @@ MEASURES: tuple[Measure, ...] = (
             id="non_domestic_rates",
             name="Non-domestic rates poundage and reliefs",
             description=(
-                "The Basic Property Rate is frozen at 48.1p in 2027-28 and "
-                "reliefs widen, including the Small Business Bonus Scheme "
-                "and reliefs for pubs, nightclubs and live music venues. "
-                "The Budget puts the saving to ratepayers at £43 million in "
+                "The Basic Property Rate is frozen at 48.1p in 2027-28, "
+                "while the Intermediate and Higher Property Rates rise with "
+                "inflation. Reliefs widen: the Small Business Bonus Scheme "
+                "for shops, hospitality and leisure; an extra 20% for pubs, "
+                "nightclubs and live music venues to 2028-29; and Business "
+                "Growth Accelerator and Fresh Start, from one year to three. "
+                "Renewable district heating keeps its relief to 2035, and "
+                "shops selling mainly tobacco or vapes lose theirs. The "
+                "Budget puts the saving to ratepayers at £43 million in "
                 "2027-28."
             ),
         ),
@@ -465,9 +568,108 @@ MEASURES: tuple[Measure, ...] = (
         cause="coverage",
         likelihood="medium",
         topic="other",
-        basis_note="A business tax, outside the model; the official costing is recorded.",
+        basis_note=(
+            "Paid by businesses and other organisations, so outside the model."
+        ),
+        internal_note=(
+            "Budget 2027-28 chapter 2 (Table 2.12 and Reliefs). The "
+            "Commission costs four measures (Annex A, Figures A.3 to A.6): "
+            "one row here, with their total (Figure 4.3)."
+        ),
         calculator=False,
         placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="landfill_tax",
+            name="Scottish Landfill Tax rates",
+            description=(
+                "From April 2027 the standard rate rises to £136.70 a tonne "
+                "and the lower rate to £14.60, in line with the UK's "
+                "Landfill Tax."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="high",
+        topic="other",
+        basis_note=(
+            "Paid by landfill operators, so outside the model. The rise is "
+            "in the Commission's baseline, with no costing of its own."
+        ),
+        internal_note="Budget 2027-28 chapter 2, Scottish Landfill Tax.",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="aggregates_tax",
+            name="Scottish Aggregates Tax rate",
+            description=(
+                "From April 2027 the rate is £2.26 a tonne of crushed rock, "
+                "sand and gravel, in line with the UK's Aggregates Levy."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="high",
+        topic="other",
+        basis_note=(
+            "Paid by quarry operators, so outside the model. The rise is in "
+            "the Commission's baseline, with no costing of its own."
+        ),
+        internal_note="Budget 2027-28 chapter 2, Scottish Aggregates Tax.",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="building_safety_levy",
+            name="Scottish Building Safety Levy",
+            description=(
+                "A levy on residential developers from April 2028, towards "
+                "the cost of cladding remediation. Parliament passed it in "
+                "2026, and the Budget confirms the date."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="high",
+        topic="property_tax",
+        basis_note="Paid by property developers, so outside the model.",
+        internal_note=(
+            "Budget 2027-28 chapter 2 (Scottish Building Safety Levy) and "
+            "chapter 1 (royal assent in May 2026). Decided before the "
+            "Budget, but not in our baseline: no such levy in the model."
+        ),
+        calculator=False,
+        placeholder=False,
+        first_year=2028,
+    ),
+    Measure(
+        reform=Reform(
+            id="council_tax_new_bands",
+            name="Council tax Bands I and J",
+            description=(
+                "Two new council tax bands from April 2028, in a Bill "
+                "introduced on 18 November 2026: Band I for homes worth £1 "
+                "million to £2 million, and Band J for homes worth more."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="high",
+        topic="council_tax",
+        basis_note="Our model has Bands A to H only.",
+        internal_note=(
+            "Budget 2027-28 chapter 2, Council Tax (the 'Mansion Tax' of "
+            "chapter 1). Announced in the 2026-27 Budget, but not in our "
+            "baseline (issue #5). María Juaristi, 3 December 2026: every "
+            "policy of the Budget we do not model has a card."
+        ),
+        calculator=False,
+        placeholder=False,
+        first_year=2028,
     ),
     Measure(
         reform=Reform(
@@ -506,6 +708,86 @@ MEASURES: tuple[Measure, ...] = (
     ),
     Measure(
         reform=Reform(
+            id="welcome_to_school_bag",
+            name="'Welcome to school' bag",
+            description=(
+                "A bag for children starting school, from August 2027: £1.2 "
+                "million in 2027-28."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="low",
+        topic="other",
+        basis_note="Given in kind, not a cash payment in the model.",
+        internal_note="Budget 2027-28 chapter 1, Eradicating child poverty.",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="school_clothing_grant",
+            name="School clothing grant uprated with inflation",
+            description=(
+                "The school clothing grant rises with inflation, to £15 "
+                "million in 2027-28."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="low",
+        topic="social_security",
+        basis_note="A grant from councils, not in the model.",
+        internal_note="Budget 2027-28 chapter 1, Eradicating child poverty.",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="discretionary_housing_payments",
+            name="Discretionary Housing Payments",
+            description=(
+                "£125 million in 2027-28, which mitigates the bedroom tax in "
+                "full, with £5 million towards rents above the frozen Local "
+                "Housing Allowance."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="low",
+        topic="social_security",
+        basis_note=(
+            "Councils award them case by case. Our baseline has the part "
+            "that mitigates the benefit cap only."
+        ),
+        internal_note=(
+            "Budget 2027-28 chapter 1 (£125 million); Scottish Fiscal "
+            "Commission, December 2026, paragraphs 5.24 and 5.25 (the Local "
+            "Housing Allowance freeze, first announced in March 2026)."
+        ),
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="scottish_welfare_fund",
+            name="Scottish Welfare Fund",
+            description=(
+                "£36.9 million for crisis and community care grants in "
+                "2027-28, up from £35.5 million in 2026-27."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="low",
+        topic="social_security",
+        basis_note="Discretionary grants from councils, not in the model.",
+        internal_note="Budget 2027-28 chapter 6, Table 6.07.",
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
             id="council_tax_energy_credit",
             name="£100 Household Energy Payment",
             description=(
@@ -538,18 +820,18 @@ MEASURES: tuple[Measure, ...] = (
             "so this is shown below in the 2026-27 year.' No official "
             "costing beyond more than 1.9 million households; the modifier "
             "pays through ebr_council_tax_rebate, as benefit cap "
-            "mitigation does. Not in the calculator: its years start at "
-            "the Budget year (years.CALCULATOR_YEARS), and the payment is "
-            "made once, the year before."
+            "mitigation does. In the calculator too, which covers every "
+            "policy year (María Juaristi, 3 December 2026); the calculator "
+            "names its row (calculator.programme_changes)."
         ),
         issues=(3,),
         data_limits=(
             "main_homes_only",
             "scottish_council_tax_reduction_undercounted",
         ),
-        calculator=False,
         placeholder=False,
         first_year=2026,
+        last_year=2026,
     ),
     # UK decisions in the model that bear on Scottish households in
     # 2027-28: baseline on both sides of every comparison. Proposed on

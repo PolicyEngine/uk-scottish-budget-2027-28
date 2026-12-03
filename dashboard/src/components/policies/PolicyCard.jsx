@@ -6,6 +6,7 @@ import TitleIcon from "../TitleIcon";
 import { measureCategoryOf } from "../../utils/measureCategory";
 import { policyCardAnchor } from "../../utils/methodLink";
 import { policyDetail } from "../../utils/policyDetails";
+import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
 import { onlyYear, yearLabel } from "../../utils/displayYears";
 import PolicyChange from "./PolicyChange";
 import { whatChangesOf, whatChangesState } from "./policyParameters";
@@ -45,8 +46,9 @@ export function cardFacts(measure, budgetYear) {
     // Why a modelled figure is not final yet (one awaiting sign-off), under its status
     { key: "status", label: "Status", value: status, detail: isModelled(measure) && !baseline ? measure.reason ?? null : null },
   ].filter(Boolean);
-  // A baseline row is a ledger row only in the registry: it is in every figure
-  if (!baseline && measure.route_label && measure.route_label !== status) {
+  // A baseline row is a ledger row only in the registry: it is in every
+  // figure. A measure in the calculator alone has said so in its status
+  if (!baseline && measure.route_label && measure.route_label !== status && (POPULATION_PUBLISHED || measure.status !== "held")) {
     facts.push({ key: "route", label: "In the model", value: measure.route_label });
   }
   return facts;
@@ -117,7 +119,8 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
   const detail = policyDetail(measure);
   const pills = cardPills(measure);
   const info = modellingInfo(measure);
-  const issues = measure.issues ?? [];
+  // The repository's notes on the survey data and the model, beside the population results they are about
+  const issues = POPULATION_PUBLISHED ? (measure.issues ?? []) : [];
   const canShowEffect = Boolean(onShowEffect && measure.displayable);
   const baseline = Boolean(measure.in_baseline);
   // A baseline decision says how it sits in the figures: its own note

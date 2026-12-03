@@ -32,6 +32,19 @@ export function directionOf(measure) {
   return "neutral";
 }
 
+/**
+ * The direction of a measure with household results and no figures for the
+ * population (status "held"): the way it moves the example households, in
+ * whichever years it does. What they gain is a cost.
+ */
+export function heldDirection(measure, households = []) {
+  const total = households
+    .flatMap((household) => household.by_year ?? [])
+    .reduce((sum, point) => sum + (point.by_measure?.[measure.id] ?? 0), 0);
+  if (total > 0) return "cost";
+  return total < 0 ? "revenue" : "neutral";
+}
+
 /** The chart series key of a measure: `measure:<id>`, as on the Autumn Budget dashboard. */
 export const seriesKeyOf = (id) => `measure:${id}`;
 
@@ -47,17 +60,21 @@ const RANK = { revenue: 0, cost: 1, neutral: 2 };
  * Within each direction the charted measures take that direction's ramp
  * steps in that order, largest darkest (chartTheme.js measureRamp,
  * docs/COLOURS.md). A withheld figure counts as 0 in the ranking, so a
- * colour or a place never says how large a withheld figure is.
+ * colour or a place never says how large a withheld figure is. A measure
+ * held from the population results takes its direction from the example
+ * households (`households`, results.json's), and is ordered and coloured
+ * with that direction's.
  */
-export function buildMeasureCatalogue(rows = []) {
+export function buildMeasureCatalogue(rows = [], households = []) {
   const charted = new Set(chartedMeasures(rows).map((m) => m.id));
+  const directionFor = (m) => (charted.has(m.id) ? directionOf(m) : m.status === "held" ? heldDirection(m, households) : "neutral");
   const measures = rows
     .map((m, registryIndex) => ({
       ...m,
       seriesKey: seriesKeyOf(m.id),
       label: m.name,
       category: measureCategoryOf(m).label,
-      direction: charted.has(m.id) ? directionOf(m) : "neutral",
+      direction: directionFor(m),
       size: publishedSize(m),
       displayable: charted.has(m.id),
       registryIndex,

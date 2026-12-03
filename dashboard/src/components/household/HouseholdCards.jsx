@@ -9,6 +9,8 @@ import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import { NO_MEASURES, cardMeasures, changeSeries, examplePlace, moreText } from "./exampleCards";
 import { figureText, isWord, toneOf } from "./householdFigures";
 import { curveOf } from "./incomePosition";
+import YearChoice from "./YearChoice";
+import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
 
 /** Each example's icon, by the name its row gives (src/scottish_budget/household.py). */
 export const EXAMPLE_ICONS = {
@@ -63,7 +65,7 @@ const PLOT = 34;
 
 /**
  * The change in each year as bars about a zero line, gains above it and
- * losses below, with the first and last years under them. The Budget year
+ * losses below, with the first and last years under them. The card's year
  * is highlighted; hovering, tapping or (once focused) the arrow keys
  * highlight another and show its figure in a small tooltip. One tab stop,
  * labelled with every year's figure. AB's, without its stub for a year
@@ -218,8 +220,10 @@ function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onCh
         {series && <YearBars series={series} year={household.year} />}
       </span>
       {/* Where they sit: its own row, empty when not known, so every card
-          keeps the same height */}
-      <span className="household-card-position-row">{place && <PositionStrip place={place} yearLabel={yearLabel} />}</span>
+          keeps the same height. It rests on the population results */}
+      {POPULATION_PUBLISHED && (
+        <span className="household-card-position-row">{place && <PositionStrip place={place} yearLabel={yearLabel} />}</span>
+      )}
       <span className="household-card-description" id={idOf("description")}>
         {household.description ?? ""}
       </span>
@@ -236,6 +240,11 @@ function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onCh
               {chip.from !== null && (
                 <span className="household-card-tag-part">
                   <NoBreakYear text={`from ${fiscalYearTick(chip.from)}`} />
+                </span>
+              )}
+              {chip.past && (
+                <span className="household-card-tag-part">
+                  <NoBreakYear text={`in ${fiscalYearTick(chip.past)}`} />
                 </span>
               )}
               {chip.part !== null && <span className="household-card-tag-part">{formatChangeGbp(chip.part)}</span>}
@@ -270,7 +279,12 @@ function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onCh
  *   (its form open, or its result shown)
  * @param {boolean} [props.chosen] - A household has been chosen: the cards
  *   fold into a strip of chips, the full grid a "Show all households" away
- * @param {string} props.yearLabel - The Budget year, "2027-28"
+ * @param {string} props.yearLabel - The year chosen, "2027-28"
+ * @param {Array<{year: number, label: string}>} [props.years] - The years to choose from (YearChoice.jsx)
+ * @param {number} [props.year] - The year chosen
+ * @param {(year: number) => void} [props.onYear]
+ * @param {Array<Object>} [props.applied] - The measures the calculator applies
+ * @param {number|null} [props.budgetYear]
  * @param {boolean} [props.live] - Whether a calculator answers this build
  */
 export default function HouseholdCards({
@@ -287,6 +301,11 @@ export default function HouseholdCards({
   yoursSelected = false,
   chosen = false,
   yearLabel,
+  years = [],
+  year: chosenYear = null,
+  onYear = () => {},
+  applied = [],
+  budgetYear = null,
   live = false,
 }) {
   const catalogue = useMeasureCatalogue();
@@ -338,6 +357,7 @@ export default function HouseholdCards({
           </button>
         )}
       </div>
+      <YearChoice years={years} value={chosenYear} onChange={onYear} measures={applied} budgetYear={budgetYear} />
       <HouseholdStrip
         ref={stripRef}
         cards={cards}

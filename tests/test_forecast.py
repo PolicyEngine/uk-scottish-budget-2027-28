@@ -173,7 +173,7 @@ def test_benefit_cap_mitigation_is_a_current_policy_modifier():
     (row,) = [m for m in MEASURES if m.id == "benefit_cap_mitigation"]
     assert (
         f"{CAP_MITIGATION_TAKE_UP:.0%} of each family's cap reduction"
-        in row.basis_note
+        in row.population_note
     )
     assert cap.keywords["start_year"] <= BASE_YEAR
 

@@ -294,7 +294,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
       else caveats.push({ text, names: [measure.name] });
     }
   }
-  const calculator = calculatorMeasures(measures);
+  const budgetYear = budgetYearOf(meta)?.year ?? null;
+  const calculator = calculatorMeasures(measures, budgetYear);
+  // The years the calculator and the examples can be asked for (household_examples.EXAMPLE_YEARS)
+  const calculatorYears = (meta.years ?? []).filter(({ year }) => budgetYear !== null && year <= budgetYear).map(({ label }) => label);
   // The household form calls the calculator's service when the build has
   // its address (householdApi.js), as the Household calculator view decides
   const liveCalculator = householdApiUrl() !== null;
@@ -604,7 +607,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     ? { lead: "Each example has every one of these together:", points: calculator.map((measure) => measure.name) }
                     : "None yet.",
                 ],
-                ["Year", budgetYearOf(meta)?.label ?? ""],
+                ["Year", calculatorYears.join(" or ")],
                 [
                   "Each policy",
                   "Each measure in force alone, against current law, with the taxes and benefits it moves. What the measures do together beyond the sum of their own effects is a step of its own, so the steps add up to the change.",

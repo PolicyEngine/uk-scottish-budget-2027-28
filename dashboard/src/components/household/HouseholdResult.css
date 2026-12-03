@@ -131,10 +131,21 @@
   gap: 16px;
 }
 
+/* Without the percentile tile */
+.forecast-tiles.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 1024px) {
   .forecast-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .forecast-tiles.is-three {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

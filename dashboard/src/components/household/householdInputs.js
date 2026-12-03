@@ -7,6 +7,9 @@ import { OLDEST_CHILD_AGE, asksEducation, isRenting, parseAmount } from "./house
 
 export { parseAmount };
 
+/** The year a council tax bill is for: the service grows it to the year asked about. */
+export const COUNCIL_TAX_YEAR = "2026-27";
+
 /** Every answer starts at a typical value, as the Autumn Budget's form. */
 export const DEFAULT_INPUTS = Object.freeze({
   age: "40",

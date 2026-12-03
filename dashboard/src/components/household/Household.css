@@ -2502,3 +2502,37 @@
     animation-duration: 2.4s;
   }
 }
+
+/* The calculator's year (YearChoice.jsx): its label, the joined choice and
+   the policies in force in it, on one line under the section heading; on a
+   phone the line of policies wraps under the choice */
+.household-year {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+
+.household-year-label {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--pe-gray-700);
+}
+
+.household-year-choice {
+  flex-wrap: nowrap;
+}
+
+.household-year-choice .control-bar-segment {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: var(--fs-small);
+}
+
+.household-year-note {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--pe-gray-600);
+}

@@ -1,4 +1,4 @@
-import OfficialCosting from "./OfficialCosting";
+import OfficialCosting, { costingRows } from "./OfficialCosting";
 import PolicyCard from "./PolicyCard";
 
 /**
@@ -9,9 +9,9 @@ import PolicyCard from "./PolicyCard";
  * charts: "See its effect" opens Population impact with only that measure
  * selected. `years` (the policy years, as start years) and `preRun` (a
  * file from before the model run) are for each card's "What changes". A
- * measure whose population results are under review (status "held") has no
- * chart with the Commission's costing, so its card carries it (`costings`,
- * results.json official_costings).
+ * measure with no population results shown (status "held") has no chart
+ * with the Commission's costing, so its card carries it where there is one
+ * (`costings`, results.json official_costings).
  */
 export default function PolicyCards({ measures, costings = [], budgetYear, years, preRun = false, repoUrl, onShowEffect }) {
   if (!measures.length) return null;
@@ -26,7 +26,11 @@ export default function PolicyCards({ measures, costings = [], budgetYear, years
           preRun={preRun}
           repoUrl={repoUrl}
           onShowEffect={onShowEffect}
-          footExtra={measure.status === "held" ? <OfficialCosting measure={measure} costings={costings} /> : null}
+          footExtra={
+            measure.status === "held" && costingRows(costings, measure.id).length > 0 ? (
+              <OfficialCosting measure={measure} costings={costings} />
+            ) : null
+          }
         />
       ))}
     </ul>
