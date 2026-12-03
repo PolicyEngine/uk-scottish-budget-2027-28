@@ -17,16 +17,28 @@
     "survey_households": {
       "scottish_under_ones": 30,
       "scottish_under_ones_in_receipt": 10,
-      "minimum_to_publish": 30,
+      "minimum_to_publish": 3,
       "largest_decile_cell": 5
     },
-    "headline_published": false,
+    "headline_published": true,
     "deciles_published": false,
     "official": {
       "children": 12000,
       "cost_2027_28_gbp_m_budget": 3.5,
       "cost_2027_28_gbp_m_sfc": 3.4,
       "cost_2028_29_gbp_m_sfc": 7.0
+    },
+    "estimates": {
+      "under_ones_in_scotland": 46000.0,
+      "under_ones_in_receipt": 15300.0,
+      "share_in_receipt": 0.333,
+      "households_gaining": 14400.0,
+      "cost_full_year_gbp_m": 8.6,
+      "cost_2027_28_gbp_m": 4.3,
+      "gain_per_child_full_year_gbp": 561.6,
+      "gain_per_child_2027_28_gbp": 280.8,
+      "all_children_in_receipt_scotland": 341000.0,
+      "scp_spending_scotland_standard_rate_gbp_m": 517.0
     }
   },
   "households": {

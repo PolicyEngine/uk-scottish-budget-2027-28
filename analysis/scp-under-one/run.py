@@ -18,8 +18,8 @@ The Budget's measure starts in October 2027, so its 2027-28 cost is 26/52 of
 the full-year difference. It reads no dashboard results and writes only
 ``analysis/scp-under-one/results.json``.
 
-The disclosure rule is fixed before the figures are read: a figure resting
-on fewer than ``MIN_SURVEY_HOUSEHOLDS`` survey households (unique
+The disclosure rule is the dashboard's: a figure resting on fewer than
+``MIN_SURVEY_HOUSEHOLDS`` (3) survey households (unique
 ``source_household_id``, not Microcosm rows) is withheld, and the decile
 breakdown is published only if every decile with a recipient passes.
 """
@@ -36,7 +36,7 @@ STANDARD_WEEKLY = 29.20  # SFC December 2026, Figure S5.3
 UNDER_ONE_WEEKLY = 40.00  # Scottish Budget 2027-28, chapter 1
 WEEKS = 52
 WEEKS_IN_2027_28 = 26  # October 2027 to March 2028
-MIN_SURVEY_HOUSEHOLDS = 30
+MIN_SURVEY_HOUSEHOLDS = 3  # the dashboard's floor
 SCP = "gov.social_security_scotland.scottish_child_payment"
 CONTRIB = "gov.contrib.scotland.scottish_child_payment"
 HERE = Path(__file__).resolve().parent

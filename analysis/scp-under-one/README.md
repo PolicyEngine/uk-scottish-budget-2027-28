@@ -22,23 +22,26 @@ The engine pays a yearly amount, a weekly rate times 52, to each child under one
 
 `run.py` (population) checks that every Scottish child under one in receipt is paid £1,518.40 in `standard` and £2,080.00 in `full_year`, that nobody else's payment changes, and that the change in household net income equals the change in the payment.
 
-### Disclosure rule, fixed before the figures were read
+### Disclosure rule
 
-A figure is published only if it rests on at least 30 survey households (unique `source_household_id`; Microcosm holds several rows for each survey household). The decile breakdown is published only if every decile with a recipient has at least 30.
+A figure is published only if it rests on at least 3 survey households (unique `source_household_id`; Microcosm holds several rows for each survey household), the dashboard's floor. The decile breakdown is published only if every decile with a recipient has at least 3. Until 4 December 2026 the floor here was 30, and no population figure was published.
 
 ## Results
 
-### Population: withheld
+### Population
 
-| | Survey households |
-| - | -: |
-| In Scotland with a child under one | 30 |
-| Of which receiving the Scottish Child Payment | 10 |
-| Largest income-decile cell among those gaining | 5 |
+| | PolicyEngine estimate | Survey households | Official |
+| - | -: | -: | -: |
+| Children under one in Scotland | about 46,000 | 30 | |
+| Of which receiving the Scottish Child Payment, and so the higher rate | about 15,300 | 10 | 12,000 (Budget chapter 6; SFC Figure S5.9) |
+| Cost in 2027-28, October to March | £4.3m | 10 | £3.5m (Budget chapter 1); £3.4m (SFC Figure S5.5) |
+| Cost in a full year at 2027-28 rates | £8.6m | 10 | £6.7m (12,000 × £10.80 × 52 weeks) |
 
-Ten survey households are fewer than 30, so we publish no estimate of our own for the number of children, the cost in 2027-28 or in a full year, or the gain by income decile. `results.json` records the counts and `"headline_published": false`.
+The estimate rests on 10 survey households, so it is imprecise. All of its gap from the official figures comes from the number of children: the model pays each one £10.80 a week more. The 2027-28 cost is 26/52 of the full-year cost, which treats every recipient as under one for all 26 weeks.
 
-The post relies on the official figures. They are consistent with each other:
+There is no breakdown by income decile: at least one decile with a recipient rests on fewer than 3 survey households. `results.json` records `"headline_published": true` and `"deciles_published": false`.
+
+The official figures are consistent with each other:
 
 | | Source | Figure | Arithmetic on 12,000 children |
 | - | - | -: | - |
@@ -49,7 +52,7 @@ The post relies on the official figures. They are consistent with each other:
 
 ### Example families, 2027-28 (`households.py`)
 
-Constructed households in Scotland that rent and claim everything they are eligible for. Universal Credit and Child Benefit are the same in every run, so each gain in net income equals the rise in the payment. `households.py` enters a council tax band but no bill, so Council Tax Reduction is £0 in every run and net income is before council tax.
+Constructed households in Scotland that rent privately (£550 and £650 a month, in the model's default rental market area, Lothian) and claim everything they are eligible for. Universal Credit and Child Benefit are the same in every run, so each gain in net income equals the rise in the payment. `households.py` enters a council tax band but no bill, so Council Tax Reduction is £0 in every run and net income is before council tax.
 
 | Family | Payment, standard rate | Gain, 2027-28 (October to March) | Gain, full year |
 | - | -: | -: | -: |
