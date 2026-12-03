@@ -33,13 +33,14 @@ All estimates. People are to the nearest 10,000 and shares to 0.1 percentage poi
 
 ### Scotland against the rest-of-UK schedule
 
-| Year, schedule | Taxpayers | Pay less | Pay the same | Pay more | Survey households (less / same / more) |
-| - | -: | -: | -: | -: | -: |
-| 2026-27, current law | 3.32m | 57.9% (1.92m) | 2.0% | 40.0% | 1,041 / 37 / 827 |
-| 2027-28, model baseline | 3.32m | 59.1% (1.96m) | 1.8% | 39.1% | 1,058 / 22 / 823 |
-| 2027-28, announced, main rates only | 3.32m | 59.2% (1.96m) | 1.7% | 39.1% | 1,059 / 22 / 822 |
-| 2027-28, announced | 3.33m | 55.2% (1.84m) | 2.0% | 42.8% | 1,037 / 23 / 853 |
+| Year, schedule | Taxpayers | Pay less | Pay the same or more | Survey households (less / same or more) |
+| - | -: | -: | -: | -: |
+| 2026-27, current law | 3.32m | 57.9% (1.92m) | 42.1% (1.40m) | 1,041 / 847 |
+| 2027-28, model baseline | 3.32m | 59.1% (1.96m) | 40.9% (1.36m) | 1,058 / 837 |
+| 2027-28, announced, main rates only | 3.32m | 59.2% (1.96m) | 40.8% (1.36m) | 1,059 / 837 |
+| 2027-28, announced | 3.33m | 55.2% (1.84m) | 44.8% (1.49m) | 1,037 / 868 |
 
+- In 2026-27 the three-way split is 57.9% less, 2.0% the same, 40.0% more (37 survey households pay the same). The 2027-28 rows give "same" and "more" together: "pay the same" under two of the schedules differs by one survey household.
 - The announced starter and basic limits are £3.33 and £11.09 above the model baseline's, which moves the share by less than 0.1 percentage points.
 - The whole fall from 59.2% to 55.2% comes from the property income rates. A Scottish taxpayer with property income pays 19 to 21% on it in the basic bands under the baseline, below the rest of the UK's 24%; under the Budget they pay 25 to 27%, above it. Among taxpayers without property income the share paying less is 58.7% under both.
 - Among taxpayers with taxable property income, 65.9% pay less with the main rates only (50 survey households) and 3.2% under the announced schedule (4 survey households, a small sample).
@@ -116,10 +117,10 @@ With the floor at 3 survey households, the groups still under it are of one or t
 - **"Pay less" under the model baseline and under the main rates only** differ by one survey household. Both round to 1.96 million.
 - **"Higher and above" and "paying more because of the freeze"** differ by one survey household. They round to 870,000 and 880,000, which places the difference between 0 and 20,000 and no closer.
 - **Taxpayers with any property income and with taxable property income** differ by one survey household. Only the second is counted.
-- **Taxpayers with property income who pay the same** under the announced schedule are one survey household. The split by property income gives "less" and "same or more" only, as shares without counts.
+- **Taxpayers who pay the same** under the announced schedule and under its main rates only differ by one survey household, which has property income. The 2027-28 rows, and the split by property income, give "less" and "same or more" only. Commit `cc262ed` on this branch still holds the three-way split for 2027-28.
 - **The freeze with and without the property income rates** is given as two yields, not two sets of counts.
 
-Groups that were withheld under the floor of 30 and are now given, each with its survey households: the three-way split in 2027-28 (22 or 23 pay the same), the advanced and top rate slices of the freeze (20 and 7), and taxpayers with property income who pay less under the announced schedule (4).
+Groups that were withheld under the floor of 30 and are now given, each with its survey households: the advanced and top rate slices of the freeze (20 and 7), and taxpayers with property income who pay less under the announced schedule (4).
 
 Commits on this branch before the rounding still hold the unrounded file.
 

@@ -74,18 +74,18 @@
         "share": 0.591
       },
       "same": {
-        "people_rounded": 60000,
+        "people_rounded": null,
         "n_records": 72,
         "n_survey_households": 22,
-        "publishable": true,
-        "share": 0.018
+        "publishable": false,
+        "share": null
       },
       "more": {
-        "people_rounded": 1300000,
+        "people_rounded": null,
         "n_records": 4571,
         "n_survey_households": 823,
-        "publishable": true,
-        "share": 0.391
+        "publishable": false,
+        "share": null
       },
       "same_or_more": {
         "people_rounded": 1360000,
@@ -132,18 +132,18 @@
         "share": 0.552
       },
       "same": {
-        "people_rounded": 70000,
+        "people_rounded": null,
         "n_records": 62,
         "n_survey_households": 23,
-        "publishable": true,
-        "share": 0.02
+        "publishable": false,
+        "share": null
       },
       "more": {
-        "people_rounded": 1430000,
+        "people_rounded": null,
         "n_records": 4847,
         "n_survey_households": 853,
-        "publishable": true,
-        "share": 0.428
+        "publishable": false,
+        "share": null
       },
       "same_or_more": {
         "people_rounded": 1490000,
@@ -190,18 +190,18 @@
         "share": 0.592
       },
       "same": {
-        "people_rounded": 60000,
+        "people_rounded": null,
         "n_records": 60,
         "n_survey_households": 22,
-        "publishable": true,
-        "share": 0.017
+        "publishable": false,
+        "share": null
       },
       "more": {
-        "people_rounded": 1300000,
+        "people_rounded": null,
         "n_records": 4569,
         "n_survey_households": 822,
-        "publishable": true,
-        "share": 0.391
+        "publishable": false,
+        "share": null
       },
       "same_or_more": {
         "people_rounded": 1360000,

@@ -89,13 +89,16 @@ def count(weight, source, mask):
     }
 
 
-def comparison(weight, source, scotland, ours, ruk, extra=None):
+def comparison(
+    weight, source, scotland, ours, ruk, extra=None, three_way=True
+):
     """Scottish income tax payers: less, the same (within £1) or more than
     the same person on the rest-of-UK schedule.
 
     A share is withheld (None) when it, or a share it could be had from by
     subtraction, rests on fewer than ``FLOOR`` survey households: with a
     thin "same" group, "more" goes too and "same or more" stands for both.
+    ``three_way=False`` gives "less" and "same or more" only.
     """
     payer = scotland & (ours > 0)
     if extra is not None:
@@ -109,7 +112,7 @@ def comparison(weight, source, scotland, ours, ruk, extra=None):
     groups["same_or_more"] = groups["same"] | groups["more"]
     n = {name: households(source, mask) for name, mask in groups.items()}
     two_way = min(n["less"], n["same_or_more"]) >= FLOOR
-    three_way = two_way and min(n["same"], n["more"]) >= FLOOR
+    three_way = three_way and two_way and min(n["same"], n["more"]) >= FLOOR
     shown = {
         "less": two_way,
         "same_or_more": two_way,
@@ -311,14 +314,18 @@ def summarise(cache: Path, target: Path, build):
         ours = frame[f"income_tax_{year}"]
         ruk = twin[f"income_tax_{year}"]
         prop = base[f"taxable_property_income_after_allowances_{year}"] > 0
-        row = comparison(w, source, scot, ours, ruk)
+        # 2027-28 has three schedules side by side, and "pay the same"
+        # under two of them differs by one survey household (a taxpayer
+        # with property income), so its rows give "less" and "same or more"
+        # only.
+        row = comparison(w, source, scot, ours, ruk, three_way=year == 2026)
         # Shares only for the split by property income: counts beside the
         # totals above would give the thin cells by subtraction.
         for key, mask in (
             ("with_property_income", prop),
             ("without_property_income", ~prop),
         ):
-            part = comparison(w, source, scot, ours, ruk, mask)
+            part = comparison(w, source, scot, ours, ruk, mask, False)
             row[key] = {
                 name: {
                     "share": cell.get("share"),
