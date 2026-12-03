@@ -50,6 +50,12 @@ def arr(v):
 
 # Each record's survey household, from the file the simulation loaded.
 bundle = dict(getattr(sim, "policyengine_bundle", None) or {})
+# The file loaded is the one this policyengine release certifies.
+assert bundle["runtime_dataset_sha256"], bundle
+assert (
+    bundle["runtime_dataset_sha256"]
+    == bundle["certified_data_artifact_sha256"]
+), bundle
 with pd.HDFStore(bundle["runtime_dataset_source"], mode="r") as store:
     table = store["household"]
 source = table.set_index("household_id")["source_household_id"]
@@ -112,6 +118,8 @@ out = {
             "model_version",
             "default_dataset",
             "certified_data_build_id",
+            "certified_data_artifact_sha256",
+            "runtime_dataset_sha256",
         )
     }
     if isinstance(bundle, dict)

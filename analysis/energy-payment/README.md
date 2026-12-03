@@ -28,7 +28,7 @@ uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-
 
 ## Method
 
-- `pe.uk.managed_microsimulation()` on policyengine 6.20.3, policyengine-uk 2.179.2, certified dataset `microcosm_uk_2024_25` (build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69`).
+- `pe.uk.managed_microsimulation()` on policyengine 6.20.3, policyengine-uk 2.179.2, certified dataset `microcosm_uk_2024_25` (build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69`, SHA-256 `ae116bc3…165a`). `run.py` stops unless the file it loaded has the SHA-256 the release certifies, and records both in `results.json`.
 - Period 2026 (2026-27): the First Minister expects payment in early 2027.
 - Households with `country == "SCOTLAND"`: 7,198 records, weighted with `household_weight`. The dataset holds each survey household as several weighted records, so the 7,198 records come from 1,684 distinct survey households (`source_household_id`). Every sample size below counts distinct survey households.
 - Static: no behavioural response, and no change in CTR take-up.

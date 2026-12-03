@@ -7,7 +7,9 @@
     "bundle_id": "uk-6.20.3",
     "model_version": "2.179.2",
     "default_dataset": "microcosm_uk_2024_25",
-    "certified_data_build_id": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69"
+    "certified_data_build_id": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
+    "certified_data_artifact_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
+    "runtime_dataset_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
   },
   "year": 2026,
   "min_survey_households": 30,
