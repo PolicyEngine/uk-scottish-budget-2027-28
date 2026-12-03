@@ -16,6 +16,41 @@ from scottish_budget.calculator import Runner  # noqa: E402
 SHA = "b" * 40
 
 
+# The fields the service took before Council Tax Reduction was asked about
+# (3 December 2026)
+EARLIER_FIELDS = {
+    "age",
+    "employment_income",
+    "local_authority",
+    "has_partner",
+    "partner_age",
+    "partner_employment_income",
+    "children",
+    "tenure",
+    "monthly_rent",
+    "council_tax_band",
+    "claims_universal_credit",
+    "is_carer",
+    "care_hours_per_week",
+    "savings_interest_income",
+    "dividend_income",
+    "property_income",
+    "self_employment_income",
+    "state_pension",
+    "private_pension_income",
+    "student_loan_plan",
+    "energy_spending",
+    "fuel_spending",
+    "council_tax",
+}
+
+
+def test_the_smoke_household_is_one_an_older_image_takes():
+    """A rollback runs main's copy of the smoke test on an older image,
+    which refuses a field it does not know."""
+    assert set(deploy_smoke.SMOKE_HOUSEHOLD) <= EARLIER_FIELDS
+
+
 @pytest.fixture
 def served(registry, monkeypatch):
     """The smoke test's requests answered by the service in process."""

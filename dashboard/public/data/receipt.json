@@ -1,8 +1,8 @@
 {
   "package_run": false,
-  "git_sha": "d849da58cac6848fbf81e33d858dbc568be5a446",
-  "clean_tree": false,
-  "generated_at": "2026-12-03T18:08:11+00:00",
+  "git_sha": "d05b1995e237d794ee77abfee479eeb0255365e1",
+  "clean_tree": true,
+  "generated_at": "2026-12-03T18:44:26+00:00",
   "versions": {
     "policyengine": "6.20.3",
     "policyengine-uk": "2.179.2",

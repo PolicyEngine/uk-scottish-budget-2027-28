@@ -33,7 +33,9 @@ FIGURES = (
 )
 PENNY = 0.011
 # A household every measure could touch: a renting couple on Universal
-# Credit with a baby and an older child, one earner
+# Credit with a baby and an older child, one earner. Only fields every
+# revision takes: a rollback runs main's copy of this file on an older image,
+# which refuses a field it does not know.
 SMOKE_HOUSEHOLD = {
     "age": 24,
     "employment_income": 18_000,
@@ -45,7 +47,6 @@ SMOKE_HOUSEHOLD = {
     "council_tax_band": "B",
     "council_tax": 1_200,
     "claims_universal_credit": True,
-    "claims_council_tax_reduction": True,
 }
 
 
