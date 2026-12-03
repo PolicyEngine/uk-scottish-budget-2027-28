@@ -65,8 +65,15 @@ RUNS = {
 
 def lone_parent(earnings=10_000):
     return _situation(
-        {"parent": _adult(24, y, employment_income=earnings), "baby": _child(0, y)},
-        ["parent"], ["baby"], y, rent=6_600, band="A",
+        {
+            "parent": _adult(24, y, employment_income=earnings),
+            "baby": _child(0, y),
+        },
+        ["parent"],
+        ["baby"],
+        y,
+        rent=6_600,
+        band="A",
     )
 
 
@@ -78,7 +85,11 @@ def couple(earnings=18_000):
             "baby": _child(0, y),
             "child": _child(4, y),
         },
-        ["adult_1", "adult_2"], ["baby", "child"], y, rent=7_800, band="B",
+        ["adult_1", "adult_2"],
+        ["baby", "child"],
+        y,
+        rent=7_800,
+        band="B",
     )
 
 
@@ -95,7 +106,9 @@ def three(situation):
             out[name]["household_net_income"] - base["household_net_income"], 2
         )
         out[name]["gain_scp"] = round(
-            out[name]["scottish_child_payment"] - base["scottish_child_payment"], 2
+            out[name]["scottish_child_payment"]
+            - base["scottish_child_payment"],
+            2,
         )
         # Nothing else changes with the payment.
         assert abs(out[name]["gain_net_income"] - out[name]["gain_scp"]) < 0.01

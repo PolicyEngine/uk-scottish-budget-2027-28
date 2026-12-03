@@ -70,9 +70,15 @@ def build(under_one: float, dataset):
     p = sim.tax_benefit_system.parameters
     when = f"{YEAR}-06-01"
     read = {
-        "amount": float(p.gov.social_security_scotland.scottish_child_payment.amount(when)),
-        "under_one": float(p.gov.contrib.scotland.scottish_child_payment.under_one(when)),
-        "in_effect": bool(p.gov.contrib.scotland.scottish_child_payment.in_effect(when)),
+        "amount": float(
+            p.gov.social_security_scotland.scottish_child_payment.amount(when)
+        ),
+        "under_one": float(
+            p.gov.contrib.scotland.scottish_child_payment.under_one(when)
+        ),
+        "in_effect": bool(
+            p.gov.contrib.scotland.scottish_child_payment.in_effect(when)
+        ),
     }
     print("parameters", read)
     assert abs(read["amount"] - STANDARD_WEEKLY) < 1e-9, read
@@ -112,8 +118,18 @@ def population(dataset):
     receiving = baby & (scp_a > 0)
     n_babies_hh = len(np.unique(survey_p[baby]))
     n_receiving_hh = len(np.unique(survey_p[receiving]))
-    print("Scottish under-ones: rows", int(baby.sum()), "survey households", n_babies_hh)
-    print("in receipt: rows", int(receiving.sum()), "survey households", n_receiving_hh)
+    print(
+        "Scottish under-ones: rows",
+        int(baby.sum()),
+        "survey households",
+        n_babies_hh,
+    )
+    print(
+        "in receipt: rows",
+        int(receiving.sum()),
+        "survey households",
+        n_receiving_hh,
+    )
 
     # The contributed reform switched on: every recipient baby is paid the
     # standard rate in one run and £40 a week in the other.
@@ -181,11 +197,20 @@ def population(dataset):
     )
     print("headline passes", passes, "deciles pass", deciles_pass)
     print(
-        "children", children, "all under-ones", all_babies,
-        "share", children / all_babies,
-        "full year £m", full_year / 1e6, "2027-28 £m", part_year / 1e6,
-        "Scottish SCP total £m (standard)", scot_scp_total / 1e6,
-        "children on SCP", scot_scp_children,
+        "children",
+        children,
+        "all under-ones",
+        all_babies,
+        "share",
+        children / all_babies,
+        "full year £m",
+        full_year / 1e6,
+        "2027-28 £m",
+        part_year / 1e6,
+        "Scottish SCP total £m (standard)",
+        scot_scp_total / 1e6,
+        "children on SCP",
+        scot_scp_children,
     )
 
     out = {
@@ -193,7 +218,9 @@ def population(dataset):
             "scottish_under_ones": n_babies_hh,
             "scottish_under_ones_in_receipt": n_receiving_hh,
             "minimum_to_publish": MIN_SURVEY_HOUSEHOLDS,
-            "largest_decile_cell": max(r["survey_households"] for r in by_decile),
+            "largest_decile_cell": max(
+                r["survey_households"] for r in by_decile
+            ),
         },
         "headline_published": passes,
         "deciles_published": deciles_pass,
@@ -207,10 +234,16 @@ def population(dataset):
             "households_gaining": round(float(hw[gaining].sum()), -2),
             "cost_full_year_gbp_m": round(full_year / 1e6, 1),
             "cost_2027_28_gbp_m": round(part_year / 1e6, 1),
-            "gain_per_child_full_year_gbp": round((UNDER_ONE_WEEKLY - STANDARD_WEEKLY) * WEEKS, 2),
-            "gain_per_child_2027_28_gbp": round((UNDER_ONE_WEEKLY - STANDARD_WEEKLY) * WEEKS_IN_2027_28, 2),
+            "gain_per_child_full_year_gbp": round(
+                (UNDER_ONE_WEEKLY - STANDARD_WEEKLY) * WEEKS, 2
+            ),
+            "gain_per_child_2027_28_gbp": round(
+                (UNDER_ONE_WEEKLY - STANDARD_WEEKLY) * WEEKS_IN_2027_28, 2
+            ),
             "all_children_in_receipt_scotland": round(scot_scp_children, -3),
-            "scp_spending_scotland_standard_rate_gbp_m": round(scot_scp_total / 1e6, 0),
+            "scp_spending_scotland_standard_rate_gbp_m": round(
+                scot_scp_total / 1e6, 0
+            ),
         }
     if deciles_pass:
         out["deciles"] = [
@@ -252,7 +285,10 @@ def main():
     }
     path = HERE / "results.json"
     existing = json.loads(path.read_text()) if path.exists() else {}
-    existing = {"population": out, **{k: v for k, v in existing.items() if k != "population"}}
+    existing = {
+        "population": out,
+        **{k: v for k, v in existing.items() if k != "population"},
+    }
     path.write_text(json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
     print("wrote", path)
 
