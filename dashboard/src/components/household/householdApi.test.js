@@ -88,6 +88,13 @@ describe("the request", () => {
     expect(buildHouseholdRequest(inputs, { year: 2027, measures: ["alpha"] }).measures).toEqual(["alpha"]);
   });
 
+  it("sends that Council Tax Reduction is not claimed, and nothing when it is", () => {
+    expect(DEFAULT_INPUTS.claims_council_tax_reduction).toBe(true);
+    expect(buildHouseholdRequest(DEFAULT_INPUTS, { year: 2027 }).household).not.toHaveProperty("claims_council_tax_reduction");
+    const { household } = buildHouseholdRequest({ ...DEFAULT_INPUTS, claims_council_tax_reduction: false }, { year: 2027 });
+    expect(household.claims_council_tax_reduction).toBe(false);
+  });
+
   it("sends this year's council tax bill only when it is entered", () => {
     expect(buildHouseholdRequest(DEFAULT_INPUTS, { year: 2027 }).household).not.toHaveProperty("council_tax");
     const { household } = buildHouseholdRequest({ ...DEFAULT_INPUTS, council_tax: "£1,450" }, { year: 2027 });

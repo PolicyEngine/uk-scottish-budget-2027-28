@@ -1,20 +1,19 @@
-// Card text for each measure, keyed by id. A card's text is used only if
-// the registry description still matches the one it was written for, so a
-// changed measure never shows stale text (Autumn Budget repo, #144).
-// PLACEHOLDER: no card text is written until the Budget is published.
+// Card text and short name for each measure, keyed by id. They are used
+// only if the registry description still matches the one they were written
+// for, so a changed measure never shows stale text (Autumn Budget repo, #144).
 export const POLICY_DETAILS = {
-  // starter_basic_thresholds: {
-  //   writtenFor: "<registry description>",
-  //   summary: "...",
-  //   shortName: "...",
-  // },
+  council_tax_energy_credit: {
+    writtenFor:
+      "A one-off £100 credit, paid from January 2027, on the council tax accounts of homes in Bands E to H that get Council Tax Reduction. Homes in Bands A to D get the same £100, announced before the Budget.",
+    shortName: "Energy payment, Bands E to H",
+  },
 };
 
 /** The card's extra text, or null if none or if it is stale. */
 export function policyDetail(measure, details = POLICY_DETAILS) {
   const entry = details[measure.id];
   if (!entry || entry.writtenFor !== measure.description) return null;
-  return entry.summary;
+  return entry.summary ?? null;
 }
 
 /** A measure's name where space is short (chart rows, the Policies pill). */

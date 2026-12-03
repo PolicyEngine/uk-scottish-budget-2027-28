@@ -68,6 +68,7 @@ LIKELIHOOD = ("high", "medium", "low")
 # statement announces has no origin.
 ORIGINS = {
     "scottish_budget_2026_27": "Scottish Budget 2026-27",
+    "scottish_government_november_2026": "Scottish Government, November 2026",
     "uk_autumn_budget_2026": "UK Autumn Budget 2026",
     "uk_budget_2025": "UK Budget 2025",
     "existing_policy": "Existing policy",
@@ -869,16 +870,18 @@ MEASURES: tuple[Measure, ...] = (
     Measure(
         reform=Reform(
             id="council_tax_energy_credit",
-            name="£100 Household Energy Payment",
+            name="£100 Household Energy Payment extended to Bands E to H",
             description=(
                 "A one-off £100 credit, paid from January 2027, on the "
-                "council tax accounts of homes in Bands A to D, and of "
-                "homes in Bands E to H that get Council Tax Reduction."
+                "council tax accounts of homes in Bands E to H that get "
+                "Council Tax Reduction. Homes in Bands A to D get the same "
+                "£100, announced before the Budget."
             ),
             simulation_modifier=functools.partial(
                 energy_payment_scotland,
                 amount=100,
                 year=2026,
+                bands=(),
                 ctr_bands=("E", "F", "G", "H"),
             ),
         ),
@@ -887,28 +890,59 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="high",
         topic="council_tax",
         basis_note=(
-            "Paid once, in 2026-27, so nothing in the later years. The "
-            "Government's analysis shows it in 2026-27 too, against no "
-            "policy change."
+            "Measured against a baseline with the £100 for Bands A to D. "
+            "Paid once, in 2026-27, so nothing in the later years."
         ),
         internal_note=(
-            "Announced on 30 November 2026 and restated in the Budget "
-            "(chapter 1): Bands A to D, plus Council Tax Reduction "
-            "recipients in Bands E to H. María Juaristi, 3 December 2026: "
-            "score it, with 2026-27 among the policy years. Distributional "
-            "analysis, Part Two: 'Payments will be made from January 2027, "
-            "so this is shown below in the 2026-27 year.' No official "
-            "costing beyond more than 1.9 million households; the modifier "
-            "pays through ebr_council_tax_rebate, as benefit cap "
-            "mitigation does. In the calculator too, which covers every "
-            "policy year (María Juaristi, 3 December 2026); the calculator "
-            "names its row (calculator.programme_changes)."
+            "Budget chapter 1: 'we will go further than the UK Government's "
+            "£100 ... in council tax bands A to D, by providing this support "
+            "to all households in receipt of council tax reduction in bands "
+            "E to H' (also gov.scot, 30 November 2026). María Juaristi, 3 "
+            "December 2026: only the extension is the Budget's. Bands A to D "
+            "were announced before it and are baseline: the households' "
+            "(household_baseline), not yet the population runs' (forecast), "
+            "which are made again with it. Distributional analysis, Part "
+            "Two: 'Payments will be made from January 2027, so this is shown "
+            "below in the 2026-27 year.' No official costing. The modifier "
+            "pays through ebr_council_tax_rebate, as benefit cap mitigation "
+            "does; the calculator names its row "
+            "(calculator.programme_changes)."
         ),
         issues=(3,),
-        data_limits=(
-            "main_homes_only",
-            "scottish_council_tax_reduction_undercounted",
+        data_limits=("scottish_council_tax_reduction_undercounted",),
+        placeholder=False,
+        first_year=2026,
+        last_year=2026,
+    ),
+    Measure(
+        reform=Reform(
+            id="household_energy_payment_a_to_d",
+            name="£100 Household Energy Payment for Bands A to D",
+            description=(
+                "A one-off £100 credit, paid from January 2027, on the "
+                "council tax accounts of homes in Bands A to D. It follows "
+                "the UK Autumn Budget's payment in England."
+            ),
         ),
+        route="ledger",
+        cause="baseline_mismatch",
+        likelihood="high",
+        topic="council_tax",
+        basis_note=(
+            "Announced before the Budget, so in the baseline of the example "
+            "households and the calculator, in 2026-27. The extension to "
+            "Bands E to H is the policy we model."
+        ),
+        internal_note=(
+            "Baseline row: household_baseline.bands_a_to_d_payment, in the "
+            "hand-built households' baseline. The population overlay "
+            "(forecast.current_policy_modifiers) does not hold it yet. "
+            "gov.scot, 'Support with energy costs', 30 November 2026; "
+            "Scottish Fiscal Commission, December 2026, paragraph 2.17."
+        ),
+        in_baseline=True,
+        origin="scottish_government_november_2026",
+        calculator=False,
         placeholder=False,
         first_year=2026,
         last_year=2026,

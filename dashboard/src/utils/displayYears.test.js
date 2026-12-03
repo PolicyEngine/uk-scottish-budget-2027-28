@@ -41,6 +41,13 @@ describe("a measure with an effect in one year only", () => {
     expect(onlyYear(measure(-0.2, 0, -0))).toBe(2026);
     expect(onlyYear(measure(0, 0.1, 0.1))).toBeNull();
     expect(onlyYear(measure(0, 0, 0))).toBeNull();
+  });
+
+  it("is the year a measure starts and ends in, with or without figures", () => {
+    expect(onlyYear({ first_year: 2026, last_year: 2026, budgetary_impact: null })).toBe(2026);
+    expect(onlyYear({ first_year: 2026, last_year: 2028, budgetary_impact: null })).toBeNull();
+    expect(onlyYear({ first_year: 2028, last_year: null, budgetary_impact: null })).toBeNull();
+    expect(onlyYear({})).toBeNull();
     // One figure in all says nothing about other years
     expect(onlyYear(measure(0.1))).toBeNull();
     expect(onlyYear({ budgetary_impact: null })).toBeNull();

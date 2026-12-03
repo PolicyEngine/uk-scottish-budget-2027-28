@@ -24,6 +24,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   monthly_rent: "650",
   council_tax_band: "D",
   council_tax: "",
+  claims_council_tax_reduction: true,
   claims_universal_credit: true,
   is_carer: false,
   care_hours_per_week: "35",
@@ -147,7 +148,7 @@ export const FORM_GROUPS = [
   {
     key: "home",
     title: "Council tax",
-    hint: "Your home's band and your bill, as on your council tax bill.",
+    hint: "Your home's band, your bill and any Council Tax Reduction, as on your council tax bill.",
     fields: [
       {
         key: "council_tax_band",
@@ -163,6 +164,15 @@ export const FORM_GROUPS = [
         optional: true,
         hint: "Your 2026-27 bill as charged, after any single person discount, before any Council Tax Reduction and without water and sewerage charges. Leave it empty and we estimate it from your council, band and household.",
       }),
+      // Claimed if entitled, as Universal Credit: what a home in Bands E to H
+      // is paid the £100 by
+      {
+        key: "claims_council_tax_reduction",
+        label: "Council Tax Reduction",
+        hint: "Yes counts the reduction your answers entitle you to. In Bands E to H, the £100 Household Energy Payment goes with it.",
+        kind: "choice",
+        options: YES_NO,
+      },
     ],
   },
   {

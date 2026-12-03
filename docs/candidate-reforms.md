@@ -50,10 +50,12 @@ In every run (`docs/METHOD.md`, Baseline). Rows in `reforms.py` are ledger rows 
 | Pension Tax Allowance, 2027-28 to 2029-30 | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `uk_pension_tax_allowance` |
 | Property income at 24%, 44% and 49% outside Scotland from April 2027 | UK Autumn Budget 2026 (`uk_autumn_budget_2026`) | In the release | `ruk_property_rates` |
 | Two-child limit removed from Universal Credit from April 2026 | UK Budget 2025 (`uk_budget_2025`) | In the release | `uk_two_child_limit_removed` |
-| Scottish benefits uprated by September 2026 CPI (3.5%) | Existing policy (`existing_policy`) | In the release, on the overlay's CPI | `scp_uprating` (£29.20 a week in 2027-28) and `carer_supplement_uprating` (£12.10), the two a statement is likely to restate; the other benefits have no row |
+| Scottish benefits uprated by September 2026 CPI (3.5%) | Existing policy (`existing_policy`) | In the release, on the overlay's CPI | `scp_uprating` (£29.20 a week in 2027-28) and `carer_supplement_uprating` (£12.10), the two a statement is likely to restate, and `other_benefits_uprating` for the rest |
 | Scottish council tax rises of 2025-26 and 2026-27 | Councils (outturn) | Overlay growth: average Band D outturn, then the OBR's 3.86% from 2027-28 | – |
-| £100 Household Energy Payment, a council tax rebate (Bands A to D, and CTR recipients in E to H) | Announced 30 November 2026, restated in the Budget, paid in 2026-27 | Modelled, as the measure `council_tax_energy_credit`, in 2026-27 (María Juaristi, 3 December 2026): `measures/energy_payment_scotland.py` with a CTR route. Not in the baseline, so incomes under current law, as in the outlook, exclude it | – |
-| Council tax Bands I and J, from April 2028 | Scottish Budget 2026-27; Bill introduced 18 November 2026 | Not modelled: no Band J, no home over £2m (#5) | – |
+| Council tax set by councils in 2027-28, with no freeze or cap | Existing policy (`existing_policy`) | Overlay growth: the OBR's 3.86% from 2027-28 | `council_tax_by_councils` |
+| Land and Buildings Transaction Tax unchanged | Existing policy (`existing_policy`) | In the release | `lbtt_unchanged` |
+| £100 Household Energy Payment for Bands A to D, a council tax rebate paid in 2026-27 | Scottish Government, November 2026 (`scottish_government_november_2026`) | In the baseline of the example households and the calculator (`household_baseline.py`), not yet in the population overlay. The Budget's extension to Bands E to H on Council Tax Reduction is the measure `council_tax_energy_credit` (María Juaristi, 3 December 2026) | `household_energy_payment_a_to_d` |
+| Council tax Bands I and J, from April 2028 | Scottish Budget 2026-27; Bill introduced 18 November 2026 | Not modelled: the model has Bands A to H only (#5) | `council_tax_new_bands`, among the policies we do not model |
 | Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Foods, Young Carer Grant, Job Start Payment, Carer Additional Person Payment | Existing payments | Not modelled: no variables (#6) | – |
 
 ## Official figures to reconcile against

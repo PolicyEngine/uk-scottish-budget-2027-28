@@ -63,6 +63,40 @@ export function yourCouncilTax(council, inputs, yearLabel) {
   };
 }
 
+/**
+ * The Council Tax Reduction a result counts, £ a year under current law, or
+ * null for an answer that does not say what makes up net income.
+ */
+const reductionOf = ({ programmes }) =>
+  programmes ? (programmes.find(({ id }) => id === "council_tax_benefit")?.before ?? 0) : null;
+
+/** An example's Council Tax Reduction, where it gets one. */
+function exampleReduction(answer) {
+  const amount = reductionOf(answer);
+  if (!amount || Math.round(amount) === 0) return null;
+  return {
+    id: "council-tax-reduction",
+    label: `Council Tax Reduction in ${answer.yearLabel}`,
+    value: money(amount),
+    detail: "What its income and its bill entitle it to, under current law.",
+  };
+}
+
+/**
+ * Your household's Council Tax Reduction: what the answers entitle it to,
+ * or none, so it is clear whether what goes with it (the £100 in Bands E to
+ * H) can be counted.
+ */
+export function yourReduction(answer, inputs) {
+  const item = { id: "council-tax-reduction", label: `Council Tax Reduction in ${answer.yearLabel}` };
+  if (inputs.claims_council_tax_reduction === false) return { ...item, value: "Not claimed", detail: "Nor what goes with it." };
+  const amount = reductionOf(answer);
+  if (amount === null) return null;
+  return Math.round(amount) > 0
+    ? { ...item, value: money(amount), detail: "What your answers entitle you to, under current law." }
+    : { ...item, value: "None", detail: "Your answers do not entitle you to it." };
+}
+
 /** An example's facts: what its row of results.json says. */
 export function exampleBasis(answer) {
   const { salaryUsed, yearLabel } = answer;
@@ -74,6 +108,7 @@ export function exampleBasis(answer) {
       detail: "The first adult's pay before tax.",
     },
     exampleCouncilTax(answer.councilTax, yearLabel),
+    exampleReduction(answer),
   ].filter(Boolean);
 }
 
@@ -90,6 +125,7 @@ export function yourBasis(answer, inputs) {
       detail: "Pay before tax, as you entered it.",
     },
     yourCouncilTax(answer.councilTax, inputs, yearLabel),
+    yourReduction(answer, inputs),
     isRenting(inputs.tenure) && {
       id: "rent",
       label: "Rent",

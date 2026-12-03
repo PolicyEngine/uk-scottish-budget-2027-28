@@ -28,6 +28,7 @@ from scottish_budget.calculator import (
     programme_changes,
 )
 from scottish_budget.household import (
+    CTR_CLAIM_INPUT,
     FIGURES,
     GROUP_SIGNS,
     SCP_CLAIM_INPUT,
@@ -209,6 +210,22 @@ def test_not_claiming_universal_credit_sets_take_up_off():
     assert no["people"]["child_1"][SCP_CLAIM_INPUT] == {y: False}
 
 
+def test_not_claiming_council_tax_reduction_sets_its_take_up_off():
+    y = str(BUDGET_YEAR)
+    answers = HouseholdAnswers()
+    assert answers.claims_council_tax_reduction is True
+    claims = household_situation(answers, BUDGET_YEAR)
+    assert CTR_CLAIM_INPUT not in claims["benunits"]["benunit"]
+    no = household_situation(
+        answers.model_copy(update={"claims_council_tax_reduction": False}),
+        BUDGET_YEAR,
+    )
+    unit = no["benunits"]["benunit"]
+    assert unit[CTR_CLAIM_INPUT] == {y: False}
+    # Universal Credit is asked apart
+    assert UC_CLAIM_INPUT not in unit
+
+
 @pytest.mark.parametrize(
     "household, field",
     [
@@ -225,6 +242,10 @@ def test_not_claiming_universal_credit_sets_take_up_off():
         ({"region": "LONDON"}, "region"),
         ({"council_tax": -1}, "council_tax"),
         ({"council_tax": 1_000_000}, "council_tax"),
+        (
+            {"claims_council_tax_reduction": "yes"},
+            "claims_council_tax_reduction",
+        ),
     ],
 )
 def test_answers_out_of_range_are_refused_naming_the_field(household, field):

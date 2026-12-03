@@ -355,6 +355,23 @@ describe("Household calculator, with the calculator's service", () => {
     expect(bodies[1].household.council_tax).toBe(1600);
   });
 
+  it("asks whether Council Tax Reduction is claimed, and sends a No", async () => {
+    const { bodies } = stubService(() => reply(200, answer()));
+    const form = openForm();
+    fireEvent.click(form.querySelector('[data-step="home"] .household-step-toggle'));
+    const field = form.querySelector('[data-field="claims_council_tax_reduction"]');
+    expect(field.textContent).toContain("Yes counts the reduction your answers entitle you to.");
+    expect(within(field).getByLabelText("Yes").checked).toBe(true);
+    calculate(form);
+    expect(bodies[0].household).not.toHaveProperty("claims_council_tax_reduction");
+    await waitFor(() => expect(screen.getByTestId("your-result").textContent).toContain("Your result, 2027-28"));
+    fireEvent.click(within(field).getByLabelText("No"));
+    expect(screen.getByText(STALE_TEXT)).toBeTruthy();
+    calculate(form);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].household.claims_council_tax_reduction).toBe(false);
+  });
+
   it("asks about a partner, each child and rent only when the answers call for them", () => {
     stubService(() => reply(200, answer()));
     const form = openForm();

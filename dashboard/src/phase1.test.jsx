@@ -23,6 +23,10 @@ import { SKELETON_SUB_TABS, SKELETON_VIEWS } from "./components/publication/View
 import { RELEASED_METADATA } from "./lib/release.mjs";
 import { heldMeasures } from "./components/policies/policyStatus";
 
+// The whole page is drawn, several times over: seconds on a busy machine, and
+// a test that runs out of time leaves the next ones a page they cannot draw
+vi.setConfig({ testTimeout: 30_000 });
+
 // This phase's own tests: with every view published they have nothing to check
 const phaseOne = SETTING.published === "phase-1" ? describe : describe.skip;
 
@@ -122,31 +126,24 @@ phaseOne("the words and links", () => {
     expect(drawer.textContent).not.toMatch(NOT_SHOWN);
   });
 
-  it("never lead to a hidden view, whatever is opened", async () => {
-    const check = (where) => {
-      const bad = links().filter((href) => /tab=(dashboard|methodology)|sub=(living|poverty|ruk|finances|all|age)\b|#deciles/.test(href));
-      expect(bad, where).toEqual([]);
-      expect(shownText(), where).not.toMatch(/More in Methodology|See its effect|See with the policies/);
-    };
-    for (const search of ["", "?tab=household", "?tab=outlook", "?tab=policies"]) {
-      open(search);
-      await settle();
-      // Every disclosure and group open
-      for (const button of document.querySelectorAll('button[aria-expanded="false"]')) fireEvent.click(button);
-      await settle();
-      check(search);
-      cleanup();
-    }
-    for (const id of new Set(results.households.map((row) => row.id))) {
-      open("?tab=household");
-      const { label } = results.households.find((row) => row.id === id);
-      fireEvent.click(screen.getByRole("button", { name: label }));
-      await settle();
-      for (const button of document.querySelectorAll('button[aria-expanded="false"]')) fireEvent.click(button);
-      await settle();
-      check(id);
-      cleanup();
-    }
+  /** Every disclosure and group open: no link to a hidden view, and no words for one. */
+  const leadsNowhereHidden = async () => {
+    await settle();
+    for (const button of document.querySelectorAll('button[aria-expanded="false"]')) fireEvent.click(button);
+    await settle();
+    expect(links().filter((href) => /tab=(dashboard|methodology)|sub=(living|poverty|ruk|finances|all|age)\b|#deciles/.test(href))).toEqual([]);
+    expect(shownText()).not.toMatch(/More in Methodology|See its effect|See with the policies/);
+  };
+
+  it.each(["", "?tab=household", "?tab=outlook", "?tab=policies"])("never lead to a hidden view from %j, whatever is opened", async (search) => {
+    open(search);
+    await leadsNowhereHidden();
+  });
+
+  it.each([...new Set(results.households.map((row) => row.id))])("never lead to a hidden view from the result of %s", async (id) => {
+    open("?tab=household");
+    fireEvent.click(screen.getByRole("button", { name: results.households.find((row) => row.id === id).label }));
+    await leadsNowhereHidden();
   });
 
   it("promise nothing the page does not show in a link's preview", () => {
@@ -174,28 +171,42 @@ phaseOne("the household calculator", () => {
     expect(chosenYear()).toBe("2027");
     expect(screen.getByTestId("household-year").textContent).toContain("In force in 2027-28: Scottish property income rates.");
     year(2026);
-    expect(screen.getByTestId("household-year").textContent).toContain("In force in 2026-27: £100 Household Energy Payment.");
+    // The measure's short name (utils/policyDetails.js)
+    expect(screen.getByTestId("household-year").textContent).toContain("In force in 2026-27: Energy payment, Bands E to H.");
   });
 
   it("shows on each card the year its household changes in, whichever is chosen", () => {
     open("?tab=household");
-    // The payment is in 2026-27, the property rates from 2027-28
-    expect(figure("pensioner_band_f")).toBe("+£100 in 2026-27");
-    expect(figure("landlord_45k")).toBe("−£300 in 2027-28");
-    expect(figure("single_60k")).toBe("No change");
-    year(2026);
-    expect(figure("pensioner_band_f")).toBe("+£100 in 2026-27");
-    expect(figure("landlord_45k")).toBe("+£100 in 2026-27");
-    // And says when the other policy falls
-    expect(card("landlord_45k").textContent).toContain("from 2027-28");
-    year(2027);
-    expect(card("landlord_45k").textContent).toContain("in 2026-27");
+    // The payment's extension is in 2026-27, the property rates from 2027-28
+    for (const chosen of [2027, 2026]) {
+      year(chosen);
+      expect(figure("pensioner_band_f"), chosen).toBe("+£100 in 2026-27");
+      expect(figure("landlord_45k"), chosen).toBe("−£300 in 2027-28");
+      // Bands A to D had the payment before the Budget; £60,000 and £100,000 pay their bill in full
+      for (const id of ["single_25k", "single_45k", "single_60k", "single_100k", "lone_parent_under_one", "carer_part_time"]) {
+        expect(figure(id), `${id} ${chosen}`).toBe("No change");
+      }
+    }
   });
 
   it("draws each card's bars from 2026-27", () => {
     open("?tab=household");
-    const label = within(card("landlord_45k")).getByRole("group").getAttribute("aria-label");
-    expect(label).toMatch(/^Change in net income by year: 2026-27 \+£100, 2027-28 −£300 a year, 2028-29 /);
+    const label = (id) => within(card(id)).getByRole("group").getAttribute("aria-label");
+    expect(label("landlord_45k")).toMatch(/^Change in net income by year: 2026-27 No change, 2027-28 −£300 a year, 2028-29 /);
+    expect(label("pensioner_band_f")).toMatch(/^Change in net income by year: 2026-27 \+£100, 2027-28 No change, /);
+  });
+
+  it("has the payment on both sides in Bands A to D, announced before the Budget", () => {
+    open("?tab=household");
+    year(2026);
+    fireEvent.click(screen.getByRole("button", { name: /^Single adult earning £25,000$/ }));
+    const result = screen.getByTestId("household-result");
+    expect(result.textContent).toContain("Your result, 2026-27");
+    expect(document.querySelector('[data-tile="change"]').textContent).toContain("No change");
+    const row = results.households.find((h) => h.id === "single_25k" && h.year === 2026);
+    const paid = row.programmes.find((p) => p.id === "household_energy_payment");
+    expect(paid).toMatchObject({ label: "Household Energy Payment", baseline: 100, reform: 100, change: 0 });
+    expect(result.textContent).toContain("Household Energy Payment");
   });
 
   it("opens an example's result in the year its card shows", () => {
@@ -248,7 +259,24 @@ phaseOne("the Policies tab", () => {
       expect(text).toContain("In the household calculator");
       expect(text).not.toMatch(/Costed|review|Model notes|See its effect|Not published yet/i);
     }
-    expect(cardOf("council_tax_energy_credit").textContent).toContain("2026-27 only");
+    const payment = cardOf("council_tax_energy_credit").textContent;
+    expect(payment).toContain("2026-27 only");
+    // The extension alone: Bands A to D are in the baseline, with their own card
+    expect(payment).toContain("£100 Household Energy Payment extended to Bands E to H");
+    expect(payment).toContain("Payment to homes on Council Tax Reduction in Bands E to H");
+    expect(payment).not.toMatch(/Payment to each home/);
+  });
+
+  it("puts what was decided before the Budget in the baseline, the payment for Bands A to D too", () => {
+    open("?tab=policies");
+    fireEvent.click(group(/^Decided before the Budget/));
+    const baseline = results.measures.filter((m) => m.in_baseline);
+    expect(baseline.length).toBeGreaterThan(10);
+    for (const measure of baseline) expect(cardOf(measure.id).textContent, measure.id).toContain("In our baseline");
+    const before = cardOf("household_energy_payment_a_to_d").textContent;
+    expect(before).toContain("£100 Household Energy Payment for Bands A to D");
+    expect(before).toContain("2026-27 only");
+    expect(before).toContain("Scottish Government, November 2026");
   });
 
   it("keeps the Commission's costing where there is one, and says nothing of one where there is not", () => {

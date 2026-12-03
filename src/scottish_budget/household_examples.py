@@ -99,12 +99,14 @@ DETAIL_FIELDS = (
 )
 
 # The code a side's runs are computed by: the runs and the points of the
-# sweep (``household``, ``sweep``), a measure as a scenario (``models``),
+# sweep (``household``, ``sweep``), what the households' baseline adds
+# (``household_baseline``), a measure as a scenario (``models``),
 # the forecast it is laid on (``forecast``) and the years (``years``). A
 # measure's own code is in its fingerprint. What is put together from the
 # runs (here and in ``calculator``) is put together each time.
 CODE_MODULES = (
     "scottish_budget.household",
+    "scottish_budget.household_baseline",
     "scottish_budget.sweep",
     "scottish_budget.models",
     "scottish_budget.forecast",

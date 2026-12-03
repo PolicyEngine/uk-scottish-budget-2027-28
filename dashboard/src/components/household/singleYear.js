@@ -303,7 +303,7 @@ export function policyRows(byPolicy, total, policies, year = null, budgetYear = 
     // Every measure that leaves the household's net income where it was,
     // with its colour and, for an employer cost, the API's note on why. No
     // reason is kept here by measure id: that would be a measure list of
-    // the page's own
+    // the page's own. Its own description says what it does and for whom
     noEffectItems: byPolicy.measures
       .filter((row) => row.status === "not_affected")
       .map((row) => ({
@@ -312,6 +312,7 @@ export function policyRows(byPolicy, total, policies, year = null, budgetYear = 
         label: labelOf(row),
         color: colorOf(row),
         reason: row.noteKind === "employer_cost" ? row.note : outOfForceReason(measureOf(row), year, budgetYear),
+        about: measureOf(row)?.description ?? null,
       })),
     // Notes on a measure's figure: an employer cost always, "if received"
     // where the household gets the amount, and an assumption where the

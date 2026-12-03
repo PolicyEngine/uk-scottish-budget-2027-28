@@ -45,6 +45,7 @@ SMOKE_HOUSEHOLD = {
     "council_tax_band": "B",
     "council_tax": 1_200,
     "claims_universal_credit": True,
+    "claims_council_tax_reduction": True,
 }
 
 
