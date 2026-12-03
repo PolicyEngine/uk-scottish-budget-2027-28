@@ -140,6 +140,16 @@ describe("Dashboard", () => {
     expect(names.some((name) => name.includes(held.name))).toBe(false);
   });
 
+  it("counts a single policy without calling it all of them", () => {
+    const only = charted[0];
+    const measures = results.measures.map((m) => (m.id === only.id ? m : { ...m, budgetary_impact: null }));
+    window.history.replaceState(null, "", "/?tab=dashboard");
+    render(<Dashboard data={{ ...results, measures }} />);
+    expect(policiesPill().getAttribute("aria-label")).toMatch(/^Policies 1 policy, /);
+    expect(policiesPill().textContent).toContain("1 policy");
+    expect(policiesPill().textContent).not.toContain("All");
+  });
+
   it("has no line about policies under review when there are none", () => {
     open("?tab=dashboard");
     expect(screen.queryByTestId("held-line")).toBeNull();
