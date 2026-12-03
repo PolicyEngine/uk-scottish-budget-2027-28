@@ -203,9 +203,11 @@ def test_every_example_adds_up_and_is_kept(
     # Asked again, they are the kept runs: no simulation is built
     monkeypatch.setattr(household, "_simulation", no_survey_data)
     assert example_rows(presets(), two, cache_path=cache) == rows
-    # And in another order of measures, only the package would be
-    with pytest.raises(AssertionError):
-        example_rows(presets(), two[::-1], cache_path=cache)
+    # And in another order of measures, only the package would be. The day
+    # can leave the calculator a single measure, which has no other order.
+    if len(two) > 1:
+        with pytest.raises(AssertionError):
+            example_rows(presets(), two[::-1], cache_path=cache)
 
 
 def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):
