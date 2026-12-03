@@ -1122,6 +1122,10 @@ def combine(
         "pinned_dataset": pinned_dataset(),
         "dataset": engine["dataset"],
         "dataset_sha256": engine["dataset_sha256"],
+        # The forecast and baseline every partial above was checked
+        # against, so a reader can tell whether another file, such as the
+        # outlook, is on the same one.
+        "forecast_fingerprint": forecast_fingerprint(),
         "measures_scored": [m.id for m in scored],
         "not_yet_run": [m.id for m in not_yet_run],
         "changes_nobody": [

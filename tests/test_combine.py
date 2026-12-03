@@ -154,6 +154,7 @@ def test_provisional_file_passes_validation(day):
     assert len(results["measures"]) == 4
     assert "energy_payment_bands_a_d" in receipt["placeholders_dropped"]
     assert receipt["results_sha256"]
+    assert receipt["forecast_fingerprint"] == (pipeline.forecast_fingerprint())
     h = results["households"][0]
     assert h["change"] == h["reform_net_income"] - h["baseline_net_income"]
     # Who it is, its sweep and the policy years beside the figures
