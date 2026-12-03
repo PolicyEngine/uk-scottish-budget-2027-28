@@ -24,7 +24,8 @@ import policyengine as pe
 
 YEAR = 2026
 AMOUNT = 100.0
-MIN_SURVEY_HOUSEHOLDS = 30  # distinct; no population figure is published below this
+# Distinct survey households; no population figure is published below this.
+MIN_SURVEY_HOUSEHOLDS = 30
 
 sim = pe.uk.managed_microsimulation()
 tbs = sim.tax_benefit_system
