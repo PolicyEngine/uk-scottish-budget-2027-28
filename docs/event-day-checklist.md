@@ -6,7 +6,8 @@ The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RU
 |---|---|---|
 | T−120 | Integrator | `uv sync --locked --extra dev --extra model`; `uv run python -m scottish_budget.certified_data` passes; the local-area file fetched once (RUNBOOK, Set-up) |
 | T−120 | Integrator | If runs may go to Modal (RUNBOOK, Runs on Modal): `scripts/modal_smoke.py` passes and `modal-run --prime` has filled the dataset cache |
-| by T−60 | Dashboard owner | The repository variable `API_MIN_INSTANCES` is 2, and "Deploy the household API" has run since it was set, so two instances stay warm (HOUSEHOLD_API, Accounts and settings) |
+| T−120 | Integrator | Freeze: no merge to main from here until the release, so the runs use the commit the smoke test and `freeze` checked (a later merge that changes `src/scottish_budget/` changes the fingerprint and makes every partial stale) |
+| by T−60 | Dashboard owner | The repository variable `API_MIN_INSTANCES` is 6, and "Deploy the household API" has run since it was set, so six instances stay warm (24 requests at once with no cold start; each visitor makes two). No other API deploy after T−60 except the release (HOUSEHOLD_API, Accounts and settings) |
 | by T−60 | Integrator | **G0**: `data_outputs/partials/` emptied, with `councils/` (a file from a drill or a rehearsal stops the first `combine`); `uv run --extra model scottish-budget freeze` (fetches the data file as runs do), pasted into the PR |
 | T+0 | Reconciler | **G1** starts: one ledger line per statement item, route and cause |
 | T+0 | Integrator | The runs stay on the OBR's October 2026 forecast (María Juaristi, 2 December 2026): no forecast file changes, and the committed `outlook.json` stands (RUNBOOK, Current-law outlook) |
