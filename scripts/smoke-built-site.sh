@@ -4,7 +4,8 @@
 # address too: it opens a published one), the page carries the robots noindex
 # meta and the X-Robots-Tag header, the banner is on the page, and
 # results.json is served and holds no more than the published views show
-# (dashboard/src/lib/publishedViews.json). A local build's root must lead to
+# (dashboard/src/lib/publishedViews.json), and outlook.json is not served while
+# none of them reads it. A local build's root must lead to
 # the page (elsewhere the root can be another site's, as policyengine.org's).
 #
 # Usage: scripts/smoke-built-site.sh [site URL] [banner prefix]
@@ -157,6 +158,19 @@ else
     failures=$((failures + 1))
   else
     echo "ok   $SITE/data/results.json"
+  fi
+fi
+
+# The current-law outlook is served only while a published view reads it
+VIEWS_MJS="$(cd "$(dirname "$0")/.." && pwd)/dashboard/src/lib/publishedViews.mjs"
+OUTLOOK_READ=$(node --input-type=module -e 'const m = await import(process.argv[1]); console.log(m.OUTLOOK_PUBLISHED)' "$VIEWS_MJS")
+if [ "$OUTLOOK_READ" != true ]; then
+  code=$(fetch "$SITE/data/outlook.json")
+  if [ "$code" != 404 ]; then
+    echo "FAIL $SITE/data/outlook.json: HTTP $code while no published view reads it"
+    failures=$((failures + 1))
+  else
+    echo "ok   $SITE/data/outlook.json is not served"
   fi
 fi
 

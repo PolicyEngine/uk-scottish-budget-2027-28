@@ -14,7 +14,7 @@ None of it depends on the Budget's measures. It is computed once, kept as a file
 | `make outlook-file` | The public file from the saved projections only | None, seconds |
 
 - `data_outputs/` is git-ignored. The projections hold exact figures and exact survey-household counts and are never committed.
-- The public file, `dashboard/public/data/outlook.json`, is committed. It holds only floored figures and bands.
+- The public file, `dashboard/public/data/outlook.json`, is committed while a published view reads it (`docs/RUNBOOK.md`, Phase 1; both guards refuse it otherwise). It holds only floored figures and bands.
 - Both files record what they depend on:
   - the engine pair (`DATA_BUILD`);
   - the dataset and its SHA-256;
