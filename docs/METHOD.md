@@ -51,6 +51,10 @@ Each measure is a parameter change or a hand-written modifier against current la
 
 A measure that acts only through an input the data lack is published as not computable, with the reason, and never as £0 (`data_limits.py`). A measure the model cannot represent yet is held as `needs-pe-uk-first` (`model_limits.py`).
 
+### Property income
+
+Scottish property income is the weakest input to the one modelled measure, the property income rates. The data hold £2.6 billion of net property income for Scottish taxpayers in 2027-28, against £1,664 million in the Scottish Fiscal Commission's forecast (December 2026, paragraph A.5), about 1.6 times as much. About 6.7% of Scottish taxpayers have some in the data for 2024-25, against about 4.5% in HMRC's outturn for 2023-24 (Scottish Government, technical factsheet, 3 December 2026), where property income is about 1.2% of taxpayers' total income against 2.0% in the data. More of the data's property income also falls above tax-free allowances. The data match property income to UK totals by income band (HMRC's Survey of Personal Incomes), and no Scottish total binds. We publish our own figure and do not scale it to the Commission's total (María Juaristi, 3 December 2026): the estimate is likely to be too high, and the page shows the Commission's costing beside it. Scaling every person's property income by one share would fit the total but lower the average loss in the highest tenth below the Government's own figure.
+
 ## Distribution
 
 Deciles are Scottish deciles of equivalised household net income: households in Scotland ranked against each other, weighted by people. Percentage changes are the change in net income over baseline net income in each decile. Winners and losers, poverty (before and after housing costs) and council tax bands come from one run of all scored measures together, because they do not add up across measures.
