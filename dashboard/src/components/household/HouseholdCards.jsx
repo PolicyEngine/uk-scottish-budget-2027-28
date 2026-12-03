@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Armchair, ArrowRight, Baby, BriefcaseBusiness, ChevronDown, HandHeart, House, LayoutGrid, UsersRound } from "lucide-react";
+import { Armchair, ArrowRight, Baby, BriefcaseBusiness, ChevronDown, HandHeart, House, KeyRound, LayoutGrid, UsersRound } from "lucide-react";
 import NoBreakYear from "../NoBreakYear";
 import SectionHeading from "../SectionHeading";
 import Tip from "../Tip";
@@ -17,6 +17,7 @@ export const EXAMPLE_ICONS = {
   baby: Baby,
   armchair: Armchair,
   hand_heart: HandHeart,
+  key: KeyRound,
   house: House,
 };
 

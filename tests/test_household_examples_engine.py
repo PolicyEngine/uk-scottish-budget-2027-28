@@ -118,13 +118,13 @@ def test_an_example_run_with_the_others_is_as_if_run_alone(
         )
 
 
-# Between them: benefits, a rent, two adults and children; the State
-# Pension, and the Carer Support Payment, which only one example is given
+# Between them: benefits, a rent, two adults and children; rental profit,
+# and the Carer Support Payment, each of which only one example is given
 @pytest.mark.parametrize(
     "example",
     [
         "couple_two_children_uc",
-        "pensioner_full_state_pension",
+        "landlord_45k",
         "carer_part_time",
     ],
 )

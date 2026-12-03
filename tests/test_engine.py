@@ -34,7 +34,10 @@ from scottish_budget.household import (  # noqa: E402
     situation_for,
     state_pension_amount,
 )
-from scottish_budget.measure_templates import rate_change  # noqa: E402
+from scottish_budget.measure_templates import (  # noqa: E402
+    rate_change,
+    threshold_change,
+)
 from scottish_budget.models import Reform  # noqa: E402
 from scottish_budget.reforms import MEASURES, SCOT_RATES  # noqa: E402
 from scottish_budget.years import POLICY_YEARS  # noqa: E402
@@ -79,7 +82,7 @@ def test_every_preset_runs_on_the_pinned_release(key):
     assert twin["household_net_income"] > 0
 
 
-def test_pensioner_preset_is_the_full_new_state_pension():
+def test_the_full_new_state_pension_is_the_releases():
     assert abs(state_pension_amount(YEAR) - FULL_NEW_STATE_PENSION_2027) < 1
 
 
@@ -109,6 +112,51 @@ def test_property_add_on_is_two_pence_on_taxable_property_income():
     # All £10,000 is taxable property income after allowances here (the
     # personal allowance goes on earnings first).
     assert new - base == pytest.approx(0.02 * 10_000, abs=1)
+
+
+def test_the_landlord_example_moves_with_property_rates_and_thresholds():
+    """Its rental profit sits on top of its pay, in the higher band: a rate
+    on property income moves it, for every band or for that one, and so
+    does where the band starts."""
+    module = pytest.importorskip(
+        "scottish_budget.measures.scottish_property_rates"
+    )
+    rates = module.scottish_property_rates
+    preset = presets()["landlord_45k"]
+
+    def property_tax(*reforms):
+        out = calculate(
+            situation_for(preset),
+            YEAR,
+            list(reforms),
+            programmes=True,
+            council_tax_bill=preset["council_tax"],
+        )
+        (tax,) = [p for p in out["programmes"] if p["id"] == "income_tax"]
+        (part,) = [
+            c for c in tax["children"] if c["id"] == "property_income_tax"
+        ]
+        return part["value"]
+
+    def add_on(rate):
+        return _modifier_reform(
+            lambda sim: rates(sim, add_on=rate, start_year=YEAR)
+        )
+
+    now = property_tax()
+    # All £5,000 is taxed: the allowance goes on the pay
+    assert property_tax(add_on(0.04)) - now == pytest.approx(200, abs=1)
+    higher_only = {**dict.fromkeys(module.BANDS, 0.0), "higher": 0.07}
+    assert property_tax(add_on(higher_only)) - now == pytest.approx(350, abs=1)
+    # A band that starts at £48,000 holds £2,000 of the profit, not all of it
+    later_start = Reform(
+        id="t",
+        name="t",
+        parameter_changes=threshold_change(
+            f"{SCOT_RATES}[3].threshold", {str(YEAR): 48_000 - 12_570}
+        ),
+    )
+    assert property_tax(later_start) < now - 1
 
 
 def test_property_add_on_of_four_pence_is_the_same_uniform_or_by_band():

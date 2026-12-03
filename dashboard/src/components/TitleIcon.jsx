@@ -114,7 +114,7 @@ const ICONS = {
       <path d="M6 12v5c3 2 9 2 12 0v-5" />
     </>
   ),
-  // Pensioners: an armchair, as the pensioner example household's card
+  // Pensioners: an armchair
   armchair: (
     <>
       <path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3" />

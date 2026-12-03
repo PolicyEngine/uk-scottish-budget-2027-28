@@ -208,7 +208,7 @@ def test_the_sweep_passes_through_the_households_own_result(monkeypatch):
         "couple_two_children_uc",
         "single_45k",
         "lone_parent_under_one",
-        "pensioner_full_state_pension",
+        "landlord_45k",
     ],
 )
 def test_the_calculator_agrees_with_the_example_households(
