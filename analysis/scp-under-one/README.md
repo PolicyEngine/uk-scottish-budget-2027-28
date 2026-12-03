@@ -49,7 +49,7 @@ The post relies on the official figures. They are consistent with each other:
 
 ### Example families, 2027-28 (`households.py`)
 
-Constructed households in Scotland that rent and claim everything they are eligible for. Universal Credit, Child Benefit and Council Tax Reduction are the same in every run, so each gain in net income equals the rise in the payment.
+Constructed households in Scotland that rent and claim everything they are eligible for. Universal Credit and Child Benefit are the same in every run, so each gain in net income equals the rise in the payment. `households.py` enters a council tax band but no bill, so Council Tax Reduction is £0 in every run and net income is before council tax.
 
 | Family | Payment, standard rate | Gain, 2027-28 (October to March) | Gain, full year |
 | - | -: | -: | -: |
