@@ -1,8 +1,8 @@
 {
   "package_run": false,
-  "git_sha": "d05b1995e237d794ee77abfee479eeb0255365e1",
-  "clean_tree": true,
-  "generated_at": "2026-12-03T18:44:26+00:00",
+  "git_sha": "5777d06e7e8cd2f899a8f7efa0a42ad9cf04ecd3",
+  "clean_tree": false,
+  "generated_at": "2026-12-03T21:42:00+00:00",
   "versions": {
     "policyengine": "6.20.3",
     "policyengine-uk": "2.179.2",
@@ -42,5 +42,5 @@
     "path": "data_inputs/official/sfc_costings_2027_28.csv",
     "sha256": "6c57888631cd9823ad401e9f8ddc1421e9ef2d38568543b27fe288e712370eb7"
   },
-  "results_sha256": "27657b25f5e5e64cb0c266b9fc1e3f95e9d95c1279983765fb8cf29204c52467"
+  "results_sha256": "384cb9350ffd1683f299cb5225742d94f66e892bc48ccdbe4972e9a3fda0f40b"
 }

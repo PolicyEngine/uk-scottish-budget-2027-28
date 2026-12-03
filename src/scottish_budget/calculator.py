@@ -524,8 +524,8 @@ class HouseholdImpactRequest(BaseModel):
     @field_validator("year")
     @classmethod
     def _policy_year(cls, year: int) -> int:
-        # Every policy year, 2026-27 included: the Budget's extension of the
-        # £100 payment is paid in it. A measure not in force in the year asked is
+        # Every policy year, 2026-27 included: the £100 Household Energy
+        # Payment is paid in it. A measure not in force in the year asked is
         # applied all the same and changes nothing, so the page's list of
         # measures and the service's are one list in every year.
         if year not in POLICY_YEARS:
@@ -836,9 +836,8 @@ def _child_changes(before: dict, after: dict) -> list[dict]:
 
 
 # The engine's variable that pays both benefit cap mitigation (in the
-# baseline) and the extension of the £100 Household Energy Payment (a
-# measure), and the payment's own row, where the households' baseline pays
-# it to Bands A to D (``household_baseline``).
+# baseline) and the £100 Household Energy Payment (a measure), and the row
+# the payment has of its own (the engine's, which pays in England only).
 REBATE_ROW = "energy_bills_rebate"
 PAYMENT_ROW = "household_energy_payment"
 PAYMENT_LABEL = "Household Energy Payment"
@@ -846,8 +845,8 @@ PAYMENT_LABEL = "Household Energy Payment"
 
 def _payment_apart(before: list[dict], after: list[dict]) -> list[dict]:
     """``after`` with what a measure adds to the rebate row
-    (``REBATE_ROW``) in the payment's row. Under current law the rebate
-    variable holds benefit cap mitigation alone, and its row is named for it
+    (``REBATE_ROW``) in a row of its own. Under current law the variable
+    holds benefit cap mitigation alone, and the row is named for it
     (``household.PROGRAMME_LABELS``); what a measure adds to it is the £100
     Household Energy Payment (``measures/energy_payment_scotland.py``)."""
     was = {row["id"]: row["value"] for row in before}.get(REBATE_ROW, 0.0)
@@ -876,8 +875,8 @@ def programme_changes(before: dict, after: dict) -> list[dict]:
     ``household_net_income``): market income, taxes, benefits and pension
     contributions, in the engine's order (a programme only one side counts
     comes after), each with its parts; those the household has none of on
-    either side are left out. The £100 Household Energy Payment has one row,
-    whoever pays it (``_payment_apart``).
+    either side are left out. The £100 Household Energy Payment has a row
+    of its own (``_payment_apart``).
 
     Each amount is to the penny, and on each side the rows add up to net
     income to the penny: income and benefits, less taxes and pension

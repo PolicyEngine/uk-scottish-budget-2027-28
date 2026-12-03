@@ -69,7 +69,6 @@ export function cardFacts(measure, budgetYear) {
 /** Where a baseline decision came from: results.json's `origin` (a key or its label). */
 export const ORIGIN_LABELS = {
   scottish_budget_2026_27: "Scottish Budget 2026-27",
-  scottish_government_november_2026: "Scottish Government, November 2026",
   uk_autumn_budget_2026: "UK Autumn Budget 2026",
   uk_budget_2025: "UK Budget 2025",
   existing_policy: "Existing policy",

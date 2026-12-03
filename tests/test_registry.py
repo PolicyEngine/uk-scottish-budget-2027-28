@@ -169,7 +169,6 @@ def test_the_budgets_measures_are_in_their_groups():
         "lbtt_unchanged",
         "council_tax_by_councils",
         "other_benefits_uprating",
-        "household_energy_payment_a_to_d",
     } <= baseline
     for m in MEASURES:
         # A reason for what is not modelled, in public words
@@ -187,20 +186,20 @@ def test_the_modelled_measures_are_both_in_the_calculator():
     assert measure("scottish_property_income_rates").last_year is None
 
 
-def test_the_energy_payment_is_baseline_in_bands_a_to_d_and_extended_in_e_to_h():
-    """Bands A to D were announced before the Budget; what is new is Bands E
-    to H on Council Tax Reduction (María Juaristi, 3 December 2026). The two
-    pay the same amount in the same year, to bands that never overlap."""
+def test_the_energy_payment_is_one_budget_measure():
+    """Bands A to D, and Council Tax Reduction recipients in Bands E to H,
+    as the Government's distributional analysis counts it among the Budget's
+    decisions (María Juaristi, 3 December 2026): nothing of it is in the
+    baseline."""
     import inspect
 
-    from scottish_budget import household_baseline
     from scottish_budget.measures.energy_payment_scotland import (
         energy_payment_scotland,
     )
 
-    extension = measure("council_tax_energy_credit")
-    assert not extension.in_baseline
-    modifier = extension.reform.simulation_modifier
+    payment = measure("council_tax_energy_credit")
+    assert not payment.in_baseline and payment.origin is None
+    modifier = payment.reform.simulation_modifier
     assert modifier.func is energy_payment_scotland and not modifier.args
     pays = {
         name: parameter.default
@@ -208,19 +207,13 @@ def test_the_energy_payment_is_baseline_in_bands_a_to_d_and_extended_in_e_to_h()
             energy_payment_scotland
         ).parameters.items()
     } | modifier.keywords
-    assert pays["bands"] == ()
+    assert pays["bands"] == ("A", "B", "C", "D")
     assert pays["ctr_bands"] == ("E", "F", "G", "H")
     assert pays["country"] == "SCOTLAND"
-    assert household_baseline.BANDS == ("A", "B", "C", "D")
-    assert pays["amount"] == household_baseline.AMOUNT == 100
-    assert pays["year"] == household_baseline.YEAR == POLICY_YEARS[0]
-    assert "Bands E to H" in extension.reform.name
-
-    before = measure("household_energy_payment_a_to_d")
-    assert before.in_baseline and not before.calculator
-    assert before.origin == "scottish_government_november_2026"
-    assert before.first_year == before.last_year == POLICY_YEARS[0]
-    assert "Bands A to D" in before.reform.name
+    assert pays["amount"] == 100 and pays["year"] == POLICY_YEARS[0]
+    assert not any(
+        m.in_baseline and "Energy Payment" in m.reform.name for m in MEASURES
+    )
 
 
 def test_a_last_year_is_never_before_the_first():

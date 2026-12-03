@@ -225,11 +225,10 @@ def test_every_example_adds_up_and_is_kept(
 
 
 def test_the_band_f_pensioner_gets_the_payment_because_of_the_reduction():
-    """What the Budget adds: a home in Bands E to H is paid the £100 while it
-    gets Council Tax Reduction. The example does, in 2026-27, exactly once.
-    The same home without the reduction (a higher income) is not paid, and
-    nor is one in Bands E to H that pays in full (the £60,000 and £100,000
-    examples)."""
+    """A home in Bands E to H is paid the £100 while it gets Council Tax
+    Reduction: the example does, in 2026-27, exactly once. The same home
+    without the reduction (a higher income) is not paid, and nor is one in
+    Bands E to H that pays in full (the £60,000 and £100,000 examples)."""
     payment = reforms.measure("council_tax_energy_credit").reform
     preset = presets()["pensioner_band_f"]
     household_ = preset["situation"]["households"]["household"]
@@ -277,11 +276,10 @@ def in_band(preset, band, years=POLICY_YEARS):
     return out
 
 
-def test_bands_a_to_d_have_the_payment_under_current_law():
-    """Announced before the Budget, so in the baseline: £100 in 2026-27
-    alone, in household benefits and net income, whatever the household's
-    income. The Budget's measure adds nothing to it, and pays Bands E to H
-    on Council Tax Reduction alone (María Juaristi, 3 December 2026)."""
+def test_the_payment_goes_by_band_and_by_the_reduction():
+    """£100 in 2026-27 to a home in Bands A to D whatever its income, and to
+    one in Bands E to H while it gets Council Tax Reduction. Current law pays
+    none of it, and no later year does."""
     payment = reforms.measure("council_tax_energy_credit").reform
     cases = [
         (example, band)
@@ -309,42 +307,18 @@ def test_bands_a_to_d_have_the_payment_under_current_law():
     extended = set()
     for case, (net, rows), (paid, _) in zip(cases, before, after, strict=True):
         band = case[1]
-        has = rows.get("household_energy_payment", 0)
-        assert has == (100 if band in "ABCD" else 0), case
+        assert not rows.get("household_energy_payment", 0), case
         if band in "EFGH" and rows["council_tax_benefit"] > 0:
             extended.add(case)
-        expected = 100 if case in extended else 0
+        expected = 100 if band in "ABCD" or case in extended else 0
         assert paid - net == pytest.approx(expected, abs=0.005), case
-    # Some are extended to, and some in Bands E to H are not
+    # Some in Bands E to H are paid, and some are not
     assert ("pensioner_band_f", "F") in extended
     assert ("single_25k", "E") not in extended
-    # It is gone the year after
-    for case, (_, rows) in zip(cases, run(2027), strict=True):
-        assert not rows.get("household_energy_payment", 0), case
-
-
-def test_the_baselines_payment_is_paid_once_if_the_overlay_holds_it(
-    monkeypatch,
-):
-    """When the population baseline gets it too, a hand-built household takes
-    it from there."""
-    from scottish_budget import forecast
-    from scottish_budget.household_baseline import bands_a_to_d_payment
-
-    situation = in_band(presets()["single_25k"], "D", [2026])
-
-    def run():
-        out = calculate(
-            situation, 2026, [], council_tax_bill=1_100.0, programmes=True
-        )
-        rows = {row["id"]: row["value"] for row in out["programmes"]}
-        return out["household_net_income"], rows["household_energy_payment"]
-
-    net, paid = run()
-    assert paid == 100
-    overlay = (*forecast.current_policy_modifiers(), bands_a_to_d_payment)
-    monkeypatch.setattr(forecast, "current_policy_modifiers", lambda: overlay)
-    assert run() == (pytest.approx(net, abs=0.005), 100)
+    for case, (net, _), (paid, _) in zip(
+        cases, run(2027), run(2027, [payment]), strict=True
+    ):
+        assert paid == pytest.approx(net, abs=0.005), case
 
 
 def with_income(situation, year, private_pension):
@@ -359,10 +333,8 @@ def with_income(situation, year, private_pension):
 def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
     monkeypatch, tmp_path
 ):
-    """The two measures the calculator has: the payment's extension moves
-    net income in 2026-27 alone, and only of the home in Bands E to H on
-    Council Tax Reduction; the property rates from 2027-28. The homes in
-    Bands A to D have the payment on both sides in 2026-27."""
+    """The two measures the calculator has: the payment moves net income in
+    2026-27 alone, and the property rates from 2027-28."""
     monkeypatch.setattr(
         household_examples, "CACHE_PATH", tmp_path / "kept.json"
     )
@@ -386,37 +358,33 @@ def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
             assert part["council_tax_energy_credit"] == 0, key
         else:
             assert part["scottish_property_income_rates"] == 0, key
-            assert part["council_tax_energy_credit"] == (
-                100 if key == "pensioner_band_f" else 0
-            ), key
+            assert part["council_tax_energy_credit"] in (0, 100), key
         # The payment is a row of its own, named for what it is
         payment = [
             p
             for p in row["programmes"]
             if p["id"] == "household_energy_payment"
         ]
-        in_bands_e_to_h = {"single_60k", "single_100k"}
-        if year == 2027 or key in in_bands_e_to_h:
-            assert not payment, (key, year)
-        else:
+        if part["council_tax_energy_credit"]:
             (its,) = payment
-            extended = key == "pensioner_band_f"
-            assert (its["baseline"], its["reform"]) == (
-                (0, 100) if extended else (100, 100)
-            ), key
+            assert (its["baseline"], its["reform"]) == (0, 100), key
             assert its["label"] == "Household Energy Payment", key
-            assert its["change"] == row["change"], key
+            assert its["change"] == row["change"] == 100, key
+        else:
+            assert not payment, key
         assert not any(
             p["id"] == "energy_bills_rebate" for p in row["programmes"]
         ), key
-    changed = {k: r["change"] for k, r in rows.items() if r["change"]}
-    assert changed == {
-        ("pensioner_band_f", 2026): 100,
-        # 6p on £5,000 of rental profit, from 2027-28
-        ("landlord_45k", 2027): -300,
+    paid = {
+        key for (key, year), r in rows.items() if year == 2026 and r["change"]
     }
+    assert paid == set(presets()) - {"single_60k", "single_100k"}
+    assert rows["pensioner_band_f", 2026]["change"] == 100
+    assert rows["pensioner_band_f", 2027]["change"] == 0
+    # 6p on £5,000 of rental profit, from 2027-28
+    assert rows["landlord_45k", 2027]["change"] == -300
     assert [y["change"] for y in rows["landlord_45k", 2027]["by_year"]] == [
-        0,
+        100,
         -300,
         -300,
         -300,
@@ -425,11 +393,10 @@ def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
     ]
 
 
-@pytest.mark.parametrize("band", ["A", "E"])
-def test_a_capped_family_keeps_its_mitigation_row_beside_the_payment(band):
-    """The measure and benefit cap mitigation are paid through one variable
+def test_a_capped_family_keeps_its_mitigation_row_beside_the_payment():
+    """The payment and benefit cap mitigation are paid through one variable
     of the engine: the mitigation stays in its own row, and what the measure
-    adds in Bands E to H is the payment's, which Band A has already."""
+    adds is the payment's."""
     y = "2026"
     children = {f"c{i}": {"age": {y: 3 + i}} for i in range(4)}
     members = ["parent", *children]
@@ -440,7 +407,7 @@ def test_a_capped_family_keeps_its_mitigation_row_beside_the_payment(band):
             "household": {
                 "members": members,
                 "region": {y: "SCOTLAND"},
-                "council_tax_band": {y: band},
+                "council_tax_band": {y: "A"},
                 "rent": {y: 9_000},
             }
         },
@@ -456,10 +423,8 @@ def test_a_capped_family_keeps_its_mitigation_row_beside_the_payment(band):
     mitigation = rows["energy_bills_rebate"]
     assert mitigation["baseline"] > 0 and mitigation["change"] == 0
     assert mitigation["label"].startswith("Benefit cap mitigation")
-    assert rows["household_energy_payment"]["reform"] == 100
-    assert rows["household_energy_payment"]["baseline"] == (
-        100 if band == "A" else 0
-    )
+    assert rows["household_energy_payment"]["change"] == 100
+    assert rows["household_energy_payment"]["baseline"] == 0
 
 
 def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):

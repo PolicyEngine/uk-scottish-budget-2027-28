@@ -25,8 +25,7 @@ benefits stay. The input variable names are checked against the pinned
 release by tests/test_engine_households.py (run with the model extra).
 
 Every calculation runs on the forecast overlay, as the population runs do,
-except that benefit cap mitigation is paid in full and the £100 Household
-Energy Payment for Bands A to D is current law (``household_scenario``).
+except that benefit cap mitigation is paid in full (``household_scenario``).
 
 Take-up: in a hand-built situation ``would_claim_uc`` and
 ``would_claim_scp`` default to true, so a household gets Universal Credit
@@ -128,9 +127,9 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
         for k, band in ((25, "C"), (45, "C"), (60, "E"), (100, "E"))
     }
     others = {
-        # In one of Bands E to H with Council Tax Reduction: who the Budget
-        # extends the £100 Household Energy Payment to (María Juaristi, 3
-        # December 2026). The pensioner of PolicyEngine's analysis of the
+        # In one of Bands E to H with Council Tax Reduction, where the £100
+        # Household Energy Payment goes to those on it only (María Juaristi,
+        # 3 December 2026): the pensioner of PolicyEngine's analysis of the
         # payment (#66), so the two give one household one result. The full
         # new State Pension is each year's own (``in_years``).
         "pensioner_band_f": (
@@ -527,11 +526,10 @@ def council_tax_growth(parameters, year: int) -> float:
 # Programmes shown under another name than the engine's. The baseline pays
 # benefit cap mitigation through the engine's Energy Bills Rebate variable
 # (measures/benefit_cap_mitigation.py), which pays nothing of its own after
-# 2022-23, so a capped family's row is named for what it holds. The measure
-# that extends the £100 Household Energy Payment is paid through the same
-# variable: it is taken out into the payment's own row
-# (calculator.programme_changes). The others are named as the Autumn Budget
-# 2026 dashboard names them.
+# 2022-23, so a capped family's row is named for what it holds. The £100
+# Household Energy Payment is paid through the same variable: it is taken
+# out into a row of its own (calculator.programme_changes). The others are
+# named as the Autumn Budget 2026 dashboard names them.
 PROGRAMME_LABELS = {
     "energy_bills_rebate": (
         "Benefit cap mitigation, if the council awards a Discretionary "
@@ -560,30 +558,21 @@ HOUSEHOLD_MITIGATION_SHARE = 1.0
 def household_scenario(scenario=None):
     """``forecast.with_forecast(scenario)`` for a hand-built household: the
     same forecast and baseline, with benefit cap mitigation at
-    ``HOUSEHOLD_MITIGATION_SHARE`` instead of the overlay's share, and the
-    £100 Household Energy Payment for Bands A to D, announced before the
-    Budget (``household_baseline``; once, if the overlay comes to hold it).
-    The forecast and the population runs do not read it."""
+    ``HOUSEHOLD_MITIGATION_SHARE`` instead of the overlay's share. The
+    forecast and the population runs do not read it."""
     from policyengine_uk.utils.scenario import Scenario
 
     from scottish_budget.forecast import (
         current_policy_modifiers,
         forecast_scenario,
     )
-    from scottish_budget.household_baseline import bands_a_to_d_payment
     from scottish_budget.measures.benefit_cap_mitigation import (
         benefit_cap_mitigation,
     )
 
-    def code(modifier):
-        return getattr(modifier, "func", modifier)
-
     baseline = forecast_scenario()
-    modifiers = list(current_policy_modifiers())
-    if bands_a_to_d_payment not in map(code, modifiers):
-        modifiers.append(bands_a_to_d_payment)
-    for modifier in modifiers:
-        if code(modifier) is benefit_cap_mitigation:
+    for modifier in current_policy_modifiers():
+        if getattr(modifier, "func", None) is benefit_cap_mitigation:
             modifier = functools.partial(
                 modifier.func,
                 *modifier.args,

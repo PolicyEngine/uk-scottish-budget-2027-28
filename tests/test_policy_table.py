@@ -359,18 +359,6 @@ def test_a_one_off_payment_is_in_its_year_only():
         "Payment to each home in council tax Bands A to D, and to homes on "
         "Council Tax Reduction in Bands E to H, £ paid once"
     )
-    # Those on Council Tax Reduction alone, as the Budget extends it
-    extension = functools.partial(
-        energy_payment_scotland, bands=(), ctr_bands=("E", "F", "G", "H")
-    )
-    (row,) = what_changes(structural(extension), None, YEARS)["rows"]
-    assert row["label"] == (
-        "Payment to homes on Council Tax Reduction in Bands E to H, "
-        "£ paid once"
-    )
-    assert values(row, "after") == [90.0, 0.0]
-    nobody = functools.partial(energy_payment_scotland, bands=())
-    assert what_changes(structural(nobody), None, YEARS) is None
     assert table._bands_words(("A", "B", "E")) == "A, B and E"
     assert table._bands_words(("A", "B")) == "A and B"
 

@@ -492,14 +492,11 @@ def test_the_registry_measures_run_in_the_calculator():
 @pytest.mark.parametrize(
     "answers, paid",
     [
-        # Bands A to D: £100 under current law, so no change
-        ({"council_tax_band": "D"}, (100, 100)),
-        (
-            {**LONE_PARENT_ON_UC, "council_tax_band": "A"},
-            (100, 100),
-        ),
-        # Bands E to H on Council Tax Reduction: the Budget's £100
-        ({**LONE_PARENT_ON_UC, "council_tax_band": "E"}, (0, 100)),
+        # Bands A to D: £100 by the band alone, whatever the income
+        ({"council_tax_band": "D"}, 100),
+        ({**LONE_PARENT_ON_UC, "council_tax_band": "A"}, 100),
+        # Bands E to H on Council Tax Reduction
+        ({**LONE_PARENT_ON_UC, "council_tax_band": "E"}, 100),
         (
             {
                 "age": 72,
@@ -508,10 +505,10 @@ def test_the_registry_measures_run_in_the_calculator():
                 "tenure": "OWNED_OUTRIGHT",
                 "council_tax_band": "H",
             },
-            (0, 100),
+            100,
         ),
         # Bands E to H that pay their bill in full: nothing
-        ({"employment_income": 90_000, "council_tax_band": "E"}, (0, 0)),
+        ({"employment_income": 90_000, "council_tax_band": "E"}, 0),
         # Entitled to the reduction, and not claiming it: nothing either
         (
             {
@@ -519,26 +516,23 @@ def test_the_registry_measures_run_in_the_calculator():
                 "council_tax_band": "E",
                 "claims_council_tax_reduction": False,
             },
-            (0, 0),
+            0,
         ),
-        # Bands A to D go by the band alone
+        # Bands A to D do not go by the reduction
         (
             {
                 **LONE_PARENT_ON_UC,
                 "council_tax_band": "D",
                 "claims_council_tax_reduction": False,
             },
-            (100, 100),
+            100,
         ),
     ],
 )
-def test_the_service_pays_the_energy_payment_as_current_law_and_extended(
-    answers, paid
-):
-    """The same through the service, with the committed registry: Bands A to
-    D have the £100 on both sides in 2026-27, announced before the Budget,
-    and the measure gives it to Bands E to H on Council Tax Reduction. No
-    year after has it."""
+def test_the_service_pays_the_energy_payment(answers, paid):
+    """The same through the service, with the committed registry: £100 in
+    2026-27 in Bands A to D, and in Bands E to H on Council Tax Reduction,
+    in a row of its own. No year after has it."""
     measure = "council_tax_energy_credit"
     app = api.create_app(mode="published", runner=Runner())
     with TestClient(app) as client:
@@ -558,19 +552,20 @@ def test_the_service_pays_the_energy_payment_as_current_law_and_extended(
     result = results[2026]
     rows = {row["id"]: row for row in result["programmes"]}
     row = rows.get("household_energy_payment")
-    before, after = paid
-    assert (row["baseline"], row["reform"]) == paid if row else paid == (0, 0)
+    if paid:
+        assert (row["baseline"], row["reform"]) == (0, paid)
+        assert row["label"] == "Household Energy Payment"
+    else:
+        assert row is None
     assert "energy_bills_rebate" not in rows
-    assert result["figures"]["change"] == after - before
+    assert result["figures"]["change"] == paid
     changes = {m["id"]: m["change"] for m in result["by_measure"]}
-    assert changes[measure] == after - before
+    assert changes[measure] == paid
     reduction = rows.get("council_tax_benefit", {"baseline": 0})["baseline"]
     if answers.get("claims_council_tax_reduction") is False:
         assert reduction == 0
     if answers["council_tax_band"] in "EFGH":
-        assert (reduction > 0) == (after > 0)
-    if row:
-        assert row["label"] == "Household Energy Payment"
+        assert (reduction > 0) == (paid > 0)
 
     result = results[2027]
     assert not any(

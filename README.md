@@ -4,7 +4,7 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, published on 3 December 
 
 **Status: phase 1.** The page shows three things, and no costing of ours or figure from survey data:
 
-- **Household calculator**: net income for a set of example households, or for your own, in 2026-27 and 2027-28: what changes in each tax and benefit, by policy, across earnings and beside the rest-of-UK equivalent. The two new policies that move a household in our model are in it: the Scottish property income rates, and the £100 Household Energy Payment extended to homes in council tax Bands E to H that get Council Tax Reduction (homes in Bands A to D have the same £100, announced before the Budget, in the baseline).
+- **Household calculator**: net income for a set of example households, or for your own, in 2026-27 and 2027-28: what changes in each tax and benefit, by policy, across earnings and beside the rest-of-UK equivalent. The two policies of the Budget that move a household in our model are in it: the Scottish property income rates, and the £100 Household Energy Payment, for homes in council tax Bands A to D and for those in Bands E to H that get Council Tax Reduction.
 - **Pre-measures forecast**: what changed in the Scottish Fiscal Commission's economy forecasts.
 - **Policies**: the policies we model, the ones already in our baseline, and the ones we do not model, each with what it does, who it reaches and why we leave it out.
 
@@ -12,7 +12,7 @@ The rest is built and comes back with one setting, `dashboard/src/lib/publishedV
 
 ## What the rest will show
 
-- **Cost or yield** of each personal tax and benefit measure in each year from 2026-27 (the year the £100 payment's extension is paid in) to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
+- **Cost or yield** of each personal tax and benefit measure in each year from 2026-27 (the year the £100 Household Energy Payment is paid in) to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
 - **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
 - **Who gains and who loses**: average change in net income by income decile and by age group, and the share of people better or worse off.
 - **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.
@@ -83,7 +83,7 @@ Every page shows a pre-release banner and is marked noindex until a build sets `
 | `dashboard/src/lib/publishedViews.json`, `publishedViews.mjs`, `src/scottish_budget/published_views.py` | What the public page shows: the one setting, as the page and the pipeline read it |
 | `src/scottish_budget/reforms.py` | Measure registry: every policy in the Budget that bears on households or business, its route, its limits and why one is not modelled; and the decisions already in the baseline |
 | `src/scottish_budget/data_limits.py`, `model_limits.py` | What the data and the model cannot show yet |
-| `src/scottish_budget/household.py`, `household_baseline.py`, `household_examples.py`, `sweep.py` | Any household's result, its rest-of-UK twin and its sweep across earnings; what a hand-built household's baseline adds; the example households; the income tax curves |
+| `src/scottish_budget/household.py`, `household_examples.py`, `sweep.py` | Any household's result, its rest-of-UK twin and its sweep across earnings; the example households; the income tax curves |
 | `src/scottish_budget/calculator.py`, `api.py`, `deploy_smoke.py` | The household calculator's service: the registry's measures for one household's answers, its web routes, and the deploy's smoke test |
 | `Dockerfile`, `cloudbuild.yaml`, `cloudbuild-rollback.yaml` | The service's image, its deploy to Cloud Run and its rollback |
 | `src/scottish_budget/engine.py`, `forecast/` | The engine entry point, provenance and the forecast overlay |

@@ -1,12 +1,13 @@
 // Card text and short name for each measure, keyed by id. They are used
 // only if the registry description still matches the one they were written
 // for, so a changed measure never shows stale text (Autumn Budget repo, #144).
+// None is written: each card shows the registry's own description.
 export const POLICY_DETAILS = {
-  council_tax_energy_credit: {
-    writtenFor:
-      "A one-off £100 credit, paid from January 2027, on the council tax accounts of homes in Bands E to H that get Council Tax Reduction. Homes in Bands A to D get the same £100, announced before the Budget.",
-    shortName: "Energy payment, Bands E to H",
-  },
+  // starter_basic_thresholds: {
+  //   writtenFor: "<registry description>",
+  //   summary: "...",
+  //   shortName: "...",
+  // },
 };
 
 /** The card's extra text, or null if none or if it is stale. */
