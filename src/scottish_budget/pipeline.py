@@ -998,9 +998,8 @@ def combine(
             if signed or provisional:
                 row["budgetary_impact"] = partial["budgetary_impact"]
                 cells += _public(partial["decile_impact"])
-                # By age adds across measures, as the deciles do. The Gini,
-                # growth by decile and the scatter do not: the page shows
-                # one measure's, or the package's.
+                # By age adds across measures, as the deciles do. The page
+                # shows Gini, growth and scatter for one measure at a time.
                 ages += _public(partial.get("age_impact", []))
                 ginis += _public(partial.get("gini_change", []))
                 growth += _public(partial.get("growth_effect", []))
@@ -1036,9 +1035,6 @@ def combine(
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
         distribution = _public(package.get("income_distribution", []))
-        ginis += _public(package.get("gini_change", []))
-        growth += _public(package.get("growth_effect", []))
-        scatter += _public(package.get("household_scatter", []))
     stale = stale_partials(partials, package, scored, packaged)
     if stale:
         raise CombineError(

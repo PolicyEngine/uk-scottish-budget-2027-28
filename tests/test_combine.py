@@ -419,6 +419,47 @@ def test_package_tables_come_from_the_package_run(day):
     assert {c["measure_id"] for c in results["winners_losers"]} == {"package"}
 
 
+def test_combine_keeps_only_measure_rows_for_gini_growth_and_scatter(day):
+    measures = ["starter_basic_thresholds", "scp_increase"]
+    package = _package(measures)
+    tables = {
+        "gini_change": {"basis": "ahc", "value": 0},
+        "growth_effect": {"basis": "ahc", "decile": 1, "value": 0},
+        "household_scatter": {
+            "income_band": 0,
+            "change_band": -1,
+            "change_band_upper": 1,
+            "households": 100,
+        },
+    }
+    expected = {table: [] for table in tables}
+    runs = [_partial(measure_id) for measure_id in measures] + [package]
+    for run in runs:
+        measure_id = run["measure_id"]
+        common = {
+            "measure_id": measure_id,
+            "year": POLICY_YEARS[0],
+            "survey_households": run["winners_losers"][0]["survey_households"],
+        }
+        for table, fields in tables.items():
+            row = {**common, **fields}
+            run[table] = [row]
+            if measure_id != "package":
+                expected[table].append(row)
+        (day / f"{measure_id}.json").write_text(json.dumps(run))
+
+    results, _ = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    path = pipeline.write(results, day / "results.json")
+    written = json.loads(path.read_text())
+    for table, rows in expected.items():
+        assert written[table] == rows
+    for table in ("winners_losers", "poverty"):
+        assert written[table]
+        assert {row["measure_id"] for row in written[table]} == {"package"}
+
+
 def test_a_partial_g2_lists_the_measures_not_yet_run(day):
     """Drill 13: the package ran but two measures' own runs had not
     finished, and combine --provisional stopped. It now writes the file,

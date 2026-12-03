@@ -107,6 +107,19 @@ describe("Household income impacts: its states", () => {
     cleanup();
     expect(within(renderCard({ selected: [] })).getByTestId("scatter-notice").textContent).toBe("Select a policy to see this chart.");
   });
+
+  it("shows a notice for all policies and draws one policy's cells when the table has no package rows", () => {
+    const rows = ROWS.filter((row) => row.measure_id !== "package");
+    const allPolicies = renderCard({ rows, selected: [A, B, C] });
+    expect(within(allPolicies).getByTestId("scatter-notice").textContent).toBe(
+      `There are no groups of households to show for all the policies together in ${YEAR.label}.`,
+    );
+    expect(allPolicies.querySelector("svg.scatter-svg")).toBeNull();
+    cleanup();
+
+    const onePolicy = renderCard({ rows, selected: [B] });
+    expect(Object.keys(dotsByCell(onePolicy))).toEqual([`${YEAR.year}:0:0`]);
+  });
 });
 
 describe("Household income impacts: the chart", () => {

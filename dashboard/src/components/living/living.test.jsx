@@ -7,7 +7,7 @@ import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
 import { LivingCards, STATE_PENSION_AGE_NOTE } from "../outlook/OutlookCards";
 import { shortYearLabels } from "./YearTick";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
-import { ONE_OR_ALL_NOTICE } from "../../utils/selectionRun";
+import { NO_PACKAGE_NOTICE, ONE_OR_ALL_NOTICE } from "../../utils/selectionRun";
 import GiniChangeCard, { GINI_FALLBACK } from "./GiniChangeCard";
 import GrowthWithPoliciesCard, { GROWTH_FALLBACK, GROWTH_TITLE, SHOWS } from "./GrowthWithPoliciesCard";
 import { formatGiniChange, giniCsv, giniPoints, giniSentence } from "./giniData";
@@ -700,6 +700,30 @@ describe("Living standards", () => {
   it("says both cards are pending while the tables are empty", () => {
     view({ ...results, growth_effect: [], gini_change: [] });
     expect(within(screen.getByTestId("living-standards-view")).getAllByText(PENDING)).toHaveLength(2);
+  });
+
+  it("shows notices for all policies and draws one policy's rows from tables without package rows", () => {
+    const data = {
+      growth_effect: GROWTH.filter((row) => row.measure_id !== "package"),
+      gini_change: GINI.filter((row) => row.measure_id !== "package"),
+    };
+    const growthCard = () => screen.getByTestId("growth-with-policies-card");
+    const giniCard = () => screen.getByTestId("gini-change-card");
+    view(data);
+    for (const card of [growthCard(), giniCard()]) {
+      expect(within(card).getByTestId("selection-notice").textContent).toBe(NO_PACKAGE_NOTICE);
+      expect(card.querySelector(".recharts-surface")).toBeNull();
+    }
+    cleanup();
+
+    view(data, [A], YEARS[0], null);
+    const effect = chartRows(growthByYear(only(GROWTH, A.id), YEARS, "ahc"), "effect");
+    const [point] = giniPoints(only(GINI, A.id), YEARS, "ahc");
+    expect(growthCard().querySelector(".chart-description").textContent).toBe(growthSentence(effect, { basis: "ahc", plural: false }));
+    expect(giniCard().querySelector(".chart-description").textContent).toBe(giniSentence(point, "ahc", { plural: false }));
+    for (const card of [growthCard(), giniCard()]) {
+      expect(card.querySelector(".recharts-surface")).toBeTruthy();
+    }
   });
 
   it("draws both cards from the tables, and one housing costs choice moves both", () => {
