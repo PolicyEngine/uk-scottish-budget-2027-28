@@ -44,11 +44,23 @@ function LandingBox({ tab, sub, icon, title, description, onOpen }) {
 const boxes = (provisional) =>
   [
     POPULATION_PUBLISHED ? ["dashboard", "finances", "users", "The Budget and society", "Costs and who gains or loses"] : null,
-    ["household", undefined, "house", "Your household", "How example households' incomes change"],
+    [
+      "household",
+      undefined,
+      "house",
+      "Your household",
+      POPULATION_PUBLISHED ? "How example households' incomes change" : "How example households' incomes change, and yours",
+    ],
     POPULATION_PUBLISHED
       ? null
-      : ["outlook", "forecast", "trend", "Economy forecasts", "The Scottish Fiscal Commission's, beside its last ones"],
-    ["policies", undefined, "list", provisional ? "The measures modelled" : "What's in the Budget", "Every measure, and how we model it"],
+      : ["outlook", "forecast", "trend", "Economy forecasts", "The Scottish Fiscal Commission's, beside January's"],
+    [
+      "policies",
+      undefined,
+      "list",
+      provisional ? "The measures modelled" : "What's in the Budget",
+      POPULATION_PUBLISHED ? "Every measure, and how we model it" : "Each policy, and whether we model it",
+    ],
   ].filter((box) => box && isPublished(box[0], box[1]));
 
 /** What the dashboard is, with every view published: its title and paragraph. */
@@ -67,15 +79,14 @@ const FULL_INTRO = {
 
 /** Without the population results: the calculator, the forecasts and the policies. */
 const CALCULATOR_INTRO = {
-  heading: "Scottish Budget 2027-28: your household, the economy and the policies",
+  heading: "Scottish Budget 2027-28: households, forecasts and policies",
   Text: ({ forecast }) => (
     <>
-      Estimates from <SourceLink source="policyengine_uk_model" />{" "}of how the
-      Scottish Budget 2027-28 policies we model change a household&rsquo;s net
-      income, set against current law; the Scottish Fiscal
-      Commission&rsquo;s economy forecasts; and the Budget&rsquo;s policies.
-      The household figures are our own, on the{" "}
-      <ForecastLink forecast={forecast} />.
+      How the policies we model change a household&rsquo;s net income, what
+      else is in the Budget, and the Scottish Fiscal Commission&rsquo;s new
+      economy forecasts. The household figures are estimates from{" "}
+      <SourceLink source="policyengine_uk_model" />, against current law, on
+      the <ForecastLink forecast={forecast} />.
     </>
   ),
 };

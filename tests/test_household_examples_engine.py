@@ -9,14 +9,25 @@ its net income must add up to it; and a second call is answered from the
 kept runs without the engine.
 """
 
+import copy
+
 import pytest
 
 pytest.importorskip("policyengine_uk")
 
 pytestmark = pytest.mark.engine
 
-from scottish_budget import engine, household  # noqa: E402
-from scottish_budget.calculator import calculator_measures  # noqa: E402
+from scottish_budget import (  # noqa: E402
+    engine,
+    household,
+    household_examples,
+    pipeline,
+    reforms,
+)
+from scottish_budget.calculator import (  # noqa: E402
+    calculator_measures,
+    programme_changes,
+)
 from scottish_budget.household import (  # noqa: E402
     GROUP_SIGNS,
     calculate,
@@ -32,7 +43,7 @@ from scottish_budget.household_examples import (  # noqa: E402
     DETAIL_FIELDS,
     example_rows,
 )
-from scottish_budget.years import CALCULATOR_YEARS  # noqa: E402
+from scottish_budget.years import POLICY_YEARS  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +79,7 @@ def together(measures):
     runs = calculate_together(
         [
             {
-                "situation": in_years(preset, CALCULATOR_YEARS),
+                "situation": in_years(preset, POLICY_YEARS),
                 "council_tax_bill": preset["council_tax"],
                 "sweep": True,
                 "twin": True,
@@ -77,7 +88,7 @@ def together(measures):
         ],
         next(iter(presets().values()))["year"],
         [m.reform for m in measures],
-        CALCULATOR_YEARS,
+        POLICY_YEARS,
     )
     return dict(zip(presets(), runs, strict=True))
 
@@ -118,12 +129,14 @@ def test_an_example_run_with_the_others_is_as_if_run_alone(
         )
 
 
-# Between them: benefits, a rent, two adults and children; rental profit,
-# and the Carer Support Payment, each of which only one example is given
+# Between them: benefits, a rent and a child; a pensioner's Council Tax
+# Reduction; rental profit, and the Carer Support Payment, each of which
+# only one example is given
 @pytest.mark.parametrize(
     "example",
     [
-        "couple_two_children_uc",
+        "lone_parent_under_one",
+        "pensioner_band_f",
         "landlord_45k",
         "carer_part_time",
     ],
@@ -146,7 +159,7 @@ def test_its_twin_its_sweep_and_its_later_years_are_too(
         net(with_earnings(situation, year, 50_000)), abs=0.005
     )
     # In that year alone, its council tax bill grown to it
-    later = CALCULATOR_YEARS[-1]
+    later = POLICY_YEARS[-1]
     assert run["net_income_by_year"][str(later)] == pytest.approx(
         net(in_years(preset, [later]), later), abs=0.005
     )
@@ -173,7 +186,8 @@ def test_every_example_adds_up_and_is_kept(
             )
             assert round(total, 2) == row[figure], (key, side)
             assert row["sweep"]["own_point"][side] == row[figure], key
-            assert row["by_year"][0][side] == row[figure], key
+            own = next(y for y in row["by_year"] if y["year"] == row["year"])
+            assert own[side] == row[figure], key
             for point, parts in zip(
                 row["sweep"]["points"],
                 row["sweep"]["net_income_parts"][side],
@@ -192,7 +206,7 @@ def test_every_example_adds_up_and_is_kept(
             )
             assert round(moved, 2) == part["change"], (key, part["id"])
         assert [m["id"] for m in row["measures"]] == [m.id for m in two]
-        assert [y["year"] for y in row["by_year"]] == list(CALCULATOR_YEARS)
+        assert [y["year"] for y in row["by_year"]] == list(POLICY_YEARS)
     # A single earner: more pay never means less net income
     single = next(row for row in rows if row["id"] == "single_45k")
     nets = [point["baseline"] for point in single["sweep"]["points"]]
@@ -208,6 +222,156 @@ def test_every_example_adds_up_and_is_kept(
     if len(two) > 1:
         with pytest.raises(AssertionError):
             example_rows(presets(), two[::-1], cache_path=cache)
+
+
+def test_the_band_f_pensioner_gets_the_payment_because_of_the_reduction():
+    """A home in Bands E to H is paid the £100 while it gets Council Tax
+    Reduction: the example does, in 2026-27, exactly once. The same home
+    without the reduction (a higher income) is not paid, and nor is one in
+    Bands E to H that pays in full (the £60,000 and £100,000 examples)."""
+    payment = reforms.measure("council_tax_energy_credit").reform
+    preset = presets()["pensioner_band_f"]
+    household_ = preset["situation"]["households"]["household"]
+    assert household_["council_tax_band"] == {"2027": "F"}
+    situation = in_years(preset, POLICY_YEARS)
+
+    def run(year, reforms_=(), own=situation):
+        out = calculate(
+            own,
+            year,
+            list(reforms_),
+            council_tax_bill=preset["council_tax"],
+            programmes=True,
+        )
+        rows = {row["id"]: row["value"] for row in out["programmes"]}
+        return out["household_net_income"], rows
+
+    for year in POLICY_YEARS:
+        net, rows = run(year)
+        paid, _ = run(year, [payment])
+        assert rows["council_tax_benefit"] > 0, year
+        # Council Tax Reduction meets part of the bill, not all of it
+        assert rows["council_tax_benefit"] < rows["council_tax"], year
+        expected = 100.0 if year == 2026 else 0.0
+        assert paid - net == pytest.approx(expected, abs=0.005), year
+
+    richer = with_income(situation, 2026, 40_000)
+    net, rows = run(2026, own=richer)
+    paid, _ = run(2026, [payment], own=richer)
+    assert rows["council_tax_benefit"] == 0
+    assert paid == pytest.approx(net, abs=0.005)
+    for example in ("single_60k", "single_100k"):
+        own = in_years(presets()[example], POLICY_YEARS)
+        net, rows = run(2026, own=own)
+        paid, _ = run(2026, [payment], own=own)
+        assert rows["council_tax_benefit"] == 0, example
+        assert paid == pytest.approx(net, abs=0.005), example
+
+
+def with_income(situation, year, private_pension):
+    """The pensioner with another private pension in ``year``."""
+    out = copy.deepcopy(situation)
+    out["people"]["pensioner"]["private_pension_income"][str(year)] = (
+        private_pension
+    )
+    return out
+
+
+def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
+    monkeypatch, tmp_path
+):
+    """The two measures the calculator has: the payment moves net income in
+    2026-27 alone, and the property rates from 2027-28."""
+    monkeypatch.setattr(
+        household_examples, "CACHE_PATH", tmp_path / "kept.json"
+    )
+    applied = calculator_measures("published")
+    assert [m.id for m in applied] == [
+        "scottish_property_income_rates",
+        "council_tax_energy_credit",
+    ]
+    rows = {
+        (row["id"], row["year"]): row
+        for row in pipeline.household_rows(applied)
+    }
+    assert {year for _, year in rows} == {2026, 2027}
+    for (key, year), row in rows.items():
+        # The same measures in both years, in force or not
+        assert [m["id"] for m in row["measures"]] == [m.id for m in applied]
+        assert [y["year"] for y in row["by_year"]] == list(POLICY_YEARS)
+        assert row["by_year"] == rows[key, 2027]["by_year"]
+        part = {p["id"]: p["change"] for p in row["by_measure"]}
+        if year == 2027:
+            assert part["council_tax_energy_credit"] == 0, key
+        else:
+            assert part["scottish_property_income_rates"] == 0, key
+            assert part["council_tax_energy_credit"] in (0, 100), key
+        # The payment is a row of its own, named for what it is
+        payment = [
+            p
+            for p in row["programmes"]
+            if p["id"] == "household_energy_payment"
+        ]
+        if part["council_tax_energy_credit"]:
+            (its,) = payment
+            assert (its["baseline"], its["reform"]) == (0, 100), key
+            assert its["label"] == "Household Energy Payment", key
+            assert its["change"] == row["change"] == 100, key
+        else:
+            assert not payment, key
+        assert not any(
+            p["id"] == "energy_bills_rebate" for p in row["programmes"]
+        ), key
+    paid = {
+        key for (key, year), r in rows.items() if year == 2026 and r["change"]
+    }
+    assert paid == set(presets()) - {"single_60k", "single_100k"}
+    assert rows["pensioner_band_f", 2026]["change"] == 100
+    assert rows["pensioner_band_f", 2027]["change"] == 0
+    # 6p on £5,000 of rental profit, from 2027-28
+    assert rows["landlord_45k", 2027]["change"] == -300
+    assert [y["change"] for y in rows["landlord_45k", 2027]["by_year"]] == [
+        100,
+        -300,
+        -300,
+        -300,
+        -300,
+        -300,
+    ]
+
+
+def test_a_capped_family_keeps_its_mitigation_row_beside_the_payment():
+    """The payment and benefit cap mitigation are paid through one variable
+    of the engine: the mitigation stays in its own row, and what the measure
+    adds is the payment's."""
+    y = "2026"
+    children = {f"c{i}": {"age": {y: 3 + i}} for i in range(4)}
+    members = ["parent", *children]
+    situation = {
+        "people": {"parent": {"age": {y: 34}}, **children},
+        "benunits": {"benunit": {"members": members}},
+        "households": {
+            "household": {
+                "members": members,
+                "region": {y: "SCOTLAND"},
+                "council_tax_band": {y: "A"},
+                "rent": {y: 9_000},
+            }
+        },
+    }
+    payment = reforms.measure("council_tax_energy_credit").reform
+    before, after = (
+        calculate(
+            situation, 2026, r, programmes=True, council_tax_bill=1_100.0
+        )
+        for r in ([], [payment])
+    )
+    rows = {r["id"]: r for r in programme_changes(before, after)}
+    mitigation = rows["energy_bills_rebate"]
+    assert mitigation["baseline"] > 0 and mitigation["change"] == 0
+    assert mitigation["label"].startswith("Benefit cap mitigation")
+    assert rows["household_energy_payment"]["change"] == 100
+    assert rows["household_energy_payment"]["baseline"] == 0
 
 
 def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):

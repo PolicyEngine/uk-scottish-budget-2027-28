@@ -47,6 +47,22 @@ def test_a_good_revision_passes(served):
     deploy_smoke.smoke("http://candidate", SHA, expected())
 
 
+def test_the_smoke_test_asks_for_2026_27_and_the_budget_year(
+    served, monkeypatch
+):
+    asked = []
+    answer = deploy_smoke.request
+
+    def recorded(base_url, path, body=None, timeout=280.0):
+        if body and "measures" in body:
+            asked.append(body["year"])
+        return answer(base_url, path, body, timeout)
+
+    monkeypatch.setattr(deploy_smoke, "request", recorded)
+    deploy_smoke.smoke("http://candidate", SHA, expected())
+    assert set(asked) == {2026, 2027}
+
+
 def test_another_commit_fails(served):
     with pytest.raises(deploy_smoke.SmokeFailure):
         deploy_smoke.smoke("http://candidate", "c" * 40, expected())

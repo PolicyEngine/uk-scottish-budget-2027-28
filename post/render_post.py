@@ -127,7 +127,7 @@ EXAMPLES = (
     "single_45k",
     "single_60k",
     "single_100k",
-    "couple_two_children_uc",
+    "pensioner_band_f",
     "lone_parent_under_one",
     "landlord_45k",
     "carer_part_time",
@@ -1212,9 +1212,13 @@ def blocks(post) -> dict:
         if post.placeholder:
             examples = [(h, fill(f"households.{h}.label")) for h in EXAMPLES]
         else:
-            examples = [
-                (h["id"], h["label"]) for h in post.results["households"]
-            ]
+            # One row an example in each year the calculator offers: the
+            # post's table is the Budget year's
+            examples = list(
+                dict.fromkeys(
+                    (h["id"], h["label"]) for h in post.results["households"]
+                )
+            )
         rows = [
             [
                 text,

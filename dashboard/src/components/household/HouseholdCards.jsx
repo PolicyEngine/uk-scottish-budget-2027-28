@@ -9,8 +9,9 @@ import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import { NO_MEASURES, cardMeasures, changeSeries, examplePlace, moreText } from "./exampleCards";
 import { figureText, isWord, toneOf } from "./householdFigures";
 import { curveOf } from "./incomePosition";
-import YearChoice from "./YearChoice";
+import YearChoice, { A_YEAR, changePeriod } from "./YearChoice";
 import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
+import { yearLabel as labelOfYear } from "../../utils/displayYears";
 
 /** Each example's icon, by the name its row gives (src/scottish_budget/household.py). */
 export const EXAMPLE_ICONS = {
@@ -40,18 +41,20 @@ export function householdIcon(id, icon) {
 /** A change as the cards and chips write it: "+£12" or "No change". */
 const changeWords = (change) => (Math.round(change) === 0 ? "No change" : formatChangeGbp(change));
 
-/** "+£12 a year" or "No change". */
-const changeText = (change) => `${changeWords(change)}${Math.round(change) === 0 ? "" : " a year"}`;
+/** "+£12 a year" (or "+£100 in 2026-27", changePeriod), or "No change". */
+const changeText = (change, period = A_YEAR) => `${changeWords(change)}${Math.round(change) === 0 ? "" : ` ${period}`}`;
 
 /** The same for a card's large figure, its unit smaller. */
-function ChangeFigure({ change }) {
+function ChangeFigure({ change, period = A_YEAR }) {
   return (
     <>
       {changeWords(change)}
       {Math.round(change) !== 0 && (
         <>
           {" "}
-          <span className="household-card-figure-unit">a year</span>
+          <span className="household-card-figure-unit">
+            <NoBreakYear text={period} />
+          </span>
         </>
       )}
     </>
@@ -74,8 +77,9 @@ const PLOT = 34;
  * @param {Object} props
  * @param {Array<{year: number, change: number}>} props.series
  * @param {number} props.year - The year of the card's figure
+ * @param {(year: number) => boolean} [props.isOnce] - Whether a year's change is paid in it alone
  */
-export function YearBars({ series, year }) {
+export function YearBars({ series, year, isOnce = () => false }) {
   // The year shown in the tooltip: hovered, tapped or reached by the keys
   const [active, setActive] = useState(null);
   const highlighted = active ?? year;
@@ -88,9 +92,9 @@ export function YearBars({ series, year }) {
   const zero = least === 0 ? PLOT : (PLOT * most) / span;
   const width = series.length * PITCH - (PITCH - BAR);
   const point = series.find((item) => item.year === active);
-  const label = `Change in net income by year: ${series
-    .map((item) => `${fiscalYearTick(item.year)} ${changeText(item.change)}`)
-    .join(", ")}`;
+  // The year is named beside each figure: one paid in it alone is not "a year"
+  const textOf = (item) => (isOnce(item.year) ? changeWords(item.change) : changeText(item.change));
+  const label = `Change in net income by year: ${series.map((item) => `${fiscalYearTick(item.year)} ${textOf(item)}`).join(", ")}`;
   const move = (step) => {
     const index = series.findIndex((item) => item.year === highlighted);
     const next = series[Math.min(series.length - 1, Math.max(0, (index < 0 ? 0 : index) + step))];
@@ -124,7 +128,7 @@ export function YearBars({ series, year }) {
       onClick={(event) => event.stopPropagation()}
     >
       <span className={`household-card-spark-tip ${point ? "is-shown" : ""}`.trim()} aria-live="polite">
-        {point ? `${fiscalYearTick(point.year)}: ${changeText(point.change)}` : ""}
+        {point ? `${fiscalYearTick(point.year)}: ${textOf(point)}` : ""}
       </span>
       <svg width={width} height={PLOT} viewBox={`0 0 ${width} ${PLOT}`} aria-hidden="true" focusable="false">
         {series.map((item, index) => {
@@ -193,7 +197,7 @@ function PositionStrip({ place, yearLabel }) {
  * The figure is plain text: AB's counts up (CountUpText) as the year or
  * the policies change, and neither changes this view.
  */
-function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onChoose }) {
+function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, period, isOnce, onChoose }) {
   const { household, Icon, chips, more, accent } = card;
   const series = placeholder ? null : changeSeries(household);
   const word = isWord(household.change, placeholder);
@@ -214,10 +218,10 @@ function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onCh
       <span className="household-card-result">
         <Tip content={`Change in net income in ${yearLabel} with the policies`}>
           <span className={`household-card-figure ${word ? "is-muted" : toneOf(household.change)}`} id={idOf("result")}>
-            {word ? figureText(household.change, { placeholder }) : <ChangeFigure change={household.change} />}
+            {word ? figureText(household.change, { placeholder }) : <ChangeFigure change={household.change} period={period} />}
           </span>
         </Tip>
-        {series && <YearBars series={series} year={household.year} />}
+        {series && <YearBars series={series} year={household.year} isOnce={isOnce} />}
       </span>
       {/* Where they sit: its own row, empty when not known, so every card
           keeps the same height. It rests on the population results */}
@@ -265,12 +269,12 @@ function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, onCh
  * fold into a strip of chips.
  *
  * @param {Object} props
- * @param {Array<Object>} props.households - results.json households[]
+ * @param {Array<Object>} props.households - results.json households[], a row an example (YearChoice.jsx cardRows)
  * @param {Array<Object>} [props.distribution] - results.json income_distribution
  * @param {boolean} props.placeholder - meta.placeholder: every figure reads "Placeholder"
  * @param {boolean} [props.provisional] - The figures are not the Budget's final ones
  * @param {string|null} props.value - The chosen example's id
- * @param {(id: string) => void} props.onChoose - An example pressed
+ * @param {(id: string, year: number) => void} props.onChoose - An example pressed, and the year its card shows
  * @param {boolean} props.formOpen - Whether the form is open below the cards
  * @param {string} [props.formId] - The form panel's id, for aria-controls, while it is in the page
  * @param {() => void} props.onYours - "Your household" pressed
@@ -316,6 +320,12 @@ export default function HouseholdCards({
     ...(placeholder ? NO_MEASURES : cardMeasures(household, catalogue)),
   }));
   const year = households[0]?.year;
+  // With a choice of year, each figure names its own: a card shows the year
+  // its household changes in. Else "a year", or the year of a payment made
+  // once
+  const periodOf = (of) => (years.length > 1 ? `in ${labelOfYear(of)}` : changePeriod(applied, of, budgetYear));
+  const yoursPeriod = periodOf(chosenYear ?? year);
+  const isOnce = (of) => changePeriod(applied, of, budgetYear) !== A_YEAR;
   const curves = useMemo(
     () => ({ before: curveOf(distribution, { year, side: "baseline" }), after: curveOf(distribution, { year, side: "reform" }) }),
     [distribution, year],
@@ -365,6 +375,8 @@ export default function HouseholdCards({
         value={value}
         yoursChange={yoursChange}
         yoursSelected={yoursSelected}
+        yoursPeriod={yoursPeriod}
+        periodOf={periodOf}
         formId={formId}
         live={live}
         shown={folded}
@@ -378,6 +390,7 @@ export default function HouseholdCards({
             formOpen={formOpen}
             formId={formId}
             change={yoursChange}
+            period={yoursPeriod}
             provisional={provisional}
             live={live}
             onClick={() => choose(onYours)}
@@ -391,8 +404,10 @@ export default function HouseholdCards({
                 pressed={value === card.household.id}
                 place={placeholder ? null : examplePlace(card.household, curves)}
                 placeholder={placeholder}
-                yearLabel={yearLabel}
-                onChoose={() => choose(() => onChoose(card.household.id))}
+                yearLabel={years.length > 1 ? labelOfYear(card.household.year) : yearLabel}
+                period={periodOf(card.household.year)}
+                isOnce={isOnce}
+                onChoose={() => choose(() => onChoose(card.household.id, card.household.year))}
               />
             ))}
           </div>
@@ -411,7 +426,7 @@ export default function HouseholdCards({
  * part. With no calculator in the build (`live` false) the form is a
  * preview and the banner says so.
  */
-function YourHouseholdCard({ selected, formOpen, formId, change, provisional, live, onClick }) {
+function YourHouseholdCard({ selected, formOpen, formId, change, period, provisional, live, onClick }) {
   const calculated = Number.isFinite(change);
   const open = live ? (calculated ? "Change your answers" : "Enter your household") : "See the questions";
   const close = live ? "Hide your answers" : "Hide the questions";
@@ -442,7 +457,7 @@ function YourHouseholdCard({ selected, formOpen, formId, change, provisional, li
           <span className="household-yours-result">
             <span className="household-yours-result-label">Your result</span>
             <span className={`household-card-figure ${toneOf(change)}`}>
-              <ChangeFigure change={change} />
+              <ChangeFigure change={change} period={period} />
             </span>
           </span>
         )}
@@ -468,9 +483,9 @@ function YourHouseholdCard({ selected, formOpen, formId, change, provisional, li
  * reopens the form): the arrow keys (and Home, End) move between chips,
  * Enter or Space chooses one, a click chooses it at once.
  */
-function HouseholdStrip({ ref, cards, placeholder, value, yoursChange, yoursSelected, formId, live, shown, onYours, onChoose }) {
+function HouseholdStrip({ ref, cards, placeholder, value, yoursChange, yoursSelected, yoursPeriod, periodOf, formId, live, shown, onYours, onChoose }) {
   const items = [
-    { id: null, label: "Your household", short: "Your household", Icon: House, change: yoursChange, accent: null },
+    { id: null, label: "Your household", short: "Your household", Icon: House, change: yoursChange, accent: null, period: yoursPeriod },
     ...cards.map(({ household, Icon, accent }) => ({
       id: household.id,
       label: household.label,
@@ -478,6 +493,8 @@ function HouseholdStrip({ ref, cards, placeholder, value, yoursChange, yoursSele
       Icon,
       change: placeholder ? null : household.change,
       accent,
+      year: household.year,
+      period: periodOf(household.year),
     })),
   ];
   const selected = yoursSelected ? 0 : items.findIndex((item) => item.id !== null && item.id === value);
@@ -487,7 +504,7 @@ function HouseholdStrip({ ref, cards, placeholder, value, yoursChange, yoursSele
   const focus = moved.from === selected && moved.index !== null ? moved.index : Math.max(0, selected);
   const setFocus = (index) => setMoved({ from: selected, index });
   const refs = useRef([]);
-  const activate = (item) => (item.id === null ? onYours() : onChoose(item.id));
+  const activate = (item) => (item.id === null ? onYours() : onChoose(item.id, item.year));
   const onKeyDown = (event) => {
     const last = items.length - 1;
     const next = {
@@ -512,7 +529,7 @@ function HouseholdStrip({ ref, cards, placeholder, value, yoursChange, yoursSele
   // A chip's name starts with its visible text (WCAG 2.5.3, label in
   // name), then the full description where the chip shortens it
   const chipName = (item, figure) => {
-    const amount = figure ? `, ${figure}${figure === "No change" ? "" : " a year"}` : item.id === null ? `, ${hint}` : "";
+    const amount = figure ? `, ${figure}${figure === "No change" ? "" : ` ${item.period}`}` : item.id === null ? `, ${hint}` : "";
     return `${item.short}${amount}${item.label === item.short ? "" : `: ${item.label}`}`;
   };
   return (

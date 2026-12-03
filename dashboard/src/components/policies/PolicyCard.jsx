@@ -1,4 +1,4 @@
-import { ArrowRightLeft, BadgeCheck, CalendarCheck, ChartColumn, CircleSlash, FlaskConical, Route } from "lucide-react";
+import { ArrowRightLeft, BadgeCheck, CalendarCheck, CalendarX, ChartColumn, CircleSlash, ExternalLink, FlaskConical, Route } from "lucide-react";
 import Disclosure from "../Disclosure";
 import InfoSections, { hasInfo, infoPreview } from "../InfoSections";
 import NotAvailable from "../NotAvailable";
@@ -8,7 +8,10 @@ import { policyCardAnchor } from "../../utils/methodLink";
 import { policyDetail } from "../../utils/policyDetails";
 import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
 import { onlyYear, yearLabel } from "../../utils/displayYears";
+import { EXTERNAL } from "../../utils/sources";
+import { budgetSource, unmodelledDetail, unmodelledPoints } from "../../utils/unmodelledDetails";
 import PolicyChange from "./PolicyChange";
+import UnmodelledVisual from "./UnmodelledVisual";
 import { whatChangesOf, whatChangesState } from "./policyParameters";
 import { isModelled, routeSentence, statusLabel, whyNotModelled } from "./policyStatus";
 import "../MeasureRowLabel.css";
@@ -27,11 +30,20 @@ export const WHAT_CHANGES_PENDING = "A chart of the values this measure changes,
  * A card's At a glance facts: when it starts (its first year, else the
  * Budget year; a measure with an effect in one year only says which), its
  * status in plain words and, where it says more than the status, how the
- * model takes it (the registry's route label).
+ * model takes it (the registry's route label). A measure we do not model,
+ * with its own detail (utils/unmodelledDetails.js), says when it starts and
+ * ends: its section says that we do not model it.
  *
  * @returns {Array<{key: string, label: string, value: string}>}
  */
 export function cardFacts(measure, budgetYear) {
+  const unmodelled = isModelled(measure) || measure.in_baseline ? null : unmodelledDetail(measure);
+  if (unmodelled) {
+    return [
+      { key: "starts", label: "Starts", value: unmodelled.starts },
+      { key: "ends", label: "Ends", value: unmodelled.ends },
+    ];
+  }
   // A decision made before the Budget is in every figure, not "not modelled"
   const status = measure.in_baseline ? "Current law" : statusLabel(measure);
   const baseline = Boolean(measure.in_baseline);
@@ -89,7 +101,21 @@ export function modellingInfo(measure) {
   };
 }
 
-const FACT_ICONS = { starts: CalendarCheck, status: BadgeCheck, route: Route };
+const FACT_ICONS = { starts: CalendarCheck, ends: CalendarX, status: BadgeCheck, route: Route };
+
+/** Where the Budget sets the measure out: a link in the card's foot, opened in a new tab. */
+function BudgetSource({ source }) {
+  return (
+    <p className="policy-card-example-source">
+      Source:{" "}
+      <a href={source.href} {...EXTERNAL}>
+        {source.label}
+        <ExternalLink size={12} aria-hidden="true" />
+        <span className="policy-sr-only"> (opens in a new tab)</span>
+      </a>
+    </p>
+  );
+}
 
 /**
  * One measure's card, in the Autumn Budget dashboard's Policies card
@@ -99,8 +125,11 @@ const FACT_ICONS = { starts: CalendarCheck, status: BadgeCheck, route: Route };
  * a glance (Starts, Status, In the model), What changes, then the footer.
  * A modelled measure's footer holds "About this result", its model notes
  * and "See its effect"; a measure the dashboard does not model says why
- * instead, and takes `footExtra` (its official costing). Each section
- * keeps its row of the list's grid, so a row's cards line up.
+ * instead, and takes `footExtra` (its official costing). With its own
+ * detail (utils/unmodelledDetails.js) it has, as on the Autumn Budget
+ * dashboard, a small picture of what changes, then what it means for a
+ * household, who it reaches and why we leave it out, all in grey. Each
+ * section keeps its row of the list's grid, so a row's cards line up.
  *
  * "What changes" charts the values the measure changes, under current law
  * and with it (PolicyChange.jsx), from the measure's `what_changes` in
@@ -123,6 +152,8 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
   const issues = POPULATION_PUBLISHED ? (measure.issues ?? []) : [];
   const canShowEffect = Boolean(onShowEffect && measure.displayable);
   const baseline = Boolean(measure.in_baseline);
+  const unmodelled = modelled || baseline ? null : unmodelledDetail(measure);
+  const source = budgetSource(measure);
   // A baseline decision says how it sits in the figures: its own note
   // (the registry writes it as basis_note), else its reason, else one line
   const why = modelled ? null : baseline ? measure.basis_note || measure.reason || BASELINE_LINE : whyNotModelled(measure);
@@ -208,8 +239,22 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
         </div>
       )}
 
+      {unmodelled && (
+        <div className="policy-card-spec">
+          <UnmodelledVisual spec={unmodelled.visual} name={measure.name} />
+          <ul className="policy-card-points is-labelled">
+            {unmodelledPoints(unmodelled, [why, whyNote].filter(Boolean).join(" ")).map(([label, text]) => (
+              <li key={label}>
+                <span className="policy-card-point-label">{label}</span>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="policy-card-foot">
-        {why && (
+        {why && !unmodelled && (
           <section className="policy-card-why" aria-label={`${whyTitle}: ${measure.name}`}>
             <p className="policy-card-example-title">
               <WhyIcon size={14} aria-hidden="true" />
@@ -237,6 +282,7 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
           </div>
         )}
         {footExtra}
+        {source && <BudgetSource source={source} />}
         {(issues.length > 0 || canShowEffect) && (
           <div className="policy-card-actions">
             {issues.length > 0 && (

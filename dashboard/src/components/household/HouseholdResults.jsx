@@ -10,7 +10,7 @@ import AcrossEarnings from "./AcrossEarnings";
 import ProgrammeTable from "./ProgrammeTable";
 import ResultCard from "./ResultCard";
 import WhereYouSit from "./WhereYouSit";
-import { measuresInForce } from "./YearChoice";
+import { changePeriod, measuresInForce } from "./YearChoice";
 import { mostlyFromEstimatedCouncilTax } from "./basedOn";
 import { ABSENT, PENDING, READY } from "./exampleDetail";
 import { PLACEHOLDER } from "./householdFigures";
@@ -80,11 +80,15 @@ export default function HouseholdResults({
     () => (totals && answer.byPolicy ? policyRows(answer.byPolicy, totals.change, measures, answer.year, budgetYear) : null),
     [answer, totals, measures, budgetYear],
   );
-  // The measures applied that are in force in the answer's year
-  const inForce = useMemo(
-    () => measuresInForce(answer.included.map((id) => measures.find((measure) => measure.id === id) ?? { id }), answer.year, budgetYear).length,
-    [answer, measures, budgetYear],
-  );
+  // The measures applied that are in force in the answer's year, and how
+  // their change is said ("a year", or "in 2026-27" for a payment made once)
+  const { inForce, period } = useMemo(() => {
+    const applied = answer.included.map((id) => measures.find((measure) => measure.id === id) ?? { id });
+    return {
+      inForce: measuresInForce(applied, answer.year, budgetYear).length,
+      period: changePeriod(applied, answer.year, budgetYear),
+    };
+  }, [answer, measures, budgetYear]);
   const split = bars ? READY : states.byPolicy === "loading" ? "loading" : states.byPolicy;
   // An example and a visitor's household each keep their own ids
   const prefix = example ? "household" : "your-household";
@@ -109,6 +113,7 @@ export default function HouseholdResults({
           place={place}
           data={data}
           inForce={inForce}
+          period={period}
           bars={bars}
           split={WATERFALL_SPLIT[split] ?? "unavailable"}
           foot={
@@ -142,6 +147,7 @@ export default function HouseholdResults({
               rows={bars}
               splitStatus={TABLE_SPLIT[split] ?? "error"}
               yearLabel={yearLabel}
+              period={period}
               example={example}
             />
           ) : (
@@ -184,7 +190,7 @@ export default function HouseholdResults({
         />
         <section className="report-section">
           {ready(states.sweep) ? (
-            <AcrossEarnings sweep={answer.sweep} salary={answer.salaryUsed} yearLabel={yearLabel} name={name} example={example} />
+            <AcrossEarnings sweep={answer.sweep} salary={answer.salaryUsed} yearLabel={yearLabel} period={period} name={name} example={example} />
           ) : (
             <div className="charts-grid">
               <PlaceholderCard

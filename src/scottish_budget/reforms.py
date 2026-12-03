@@ -549,32 +549,111 @@ MEASURES: tuple[Measure, ...] = (
     ),
     Measure(
         reform=Reform(
-            id="non_domestic_rates",
-            name="Non-domestic rates poundage and reliefs",
+            id="ndr_basic_property_rate",
+            name="Non-domestic rates: Basic Property Rate frozen",
             description=(
-                "The Basic Property Rate is frozen at 48.1p in 2027-28, "
-                "while the Intermediate and Higher Property Rates rise with "
-                "inflation. Reliefs widen: the Small Business Bonus Scheme "
-                "for shops, hospitality and leisure; an extra 20% for pubs, "
-                "nightclubs and live music venues to 2028-29; and Business "
-                "Growth Accelerator and Fresh Start, from one year to three. "
-                "Renewable district heating keeps its relief to 2035, and "
-                "shops selling mainly tobacco or vapes lose theirs. The "
-                "Budget puts the saving to ratepayers at £43 million in "
-                "2027-28."
+                "The Basic Property Rate stays at 48.1p in 2027-28. The "
+                "Intermediate and Higher Property Rates rise with inflation, "
+                "to 55.4p and 56.7p."
             ),
         ),
         route="ledger",
         cause="coverage",
         likelihood="medium",
         topic="other",
-        basis_note=(
-            "Paid by businesses and other organisations, so outside the model."
-        ),
+        basis_note="Paid by businesses and other organisations, outside the model.",
         internal_note=(
-            "Budget 2027-28 chapter 2 (Table 2.12 and Reliefs). The "
-            "Commission costs four measures (Annex A, Figures A.3 to A.6): "
-            "one row here, with their total (Figure 4.3)."
+            "Budget 2027-28 chapter 2, Table 2.12 (2026-27's rates: Budget "
+            "2026-27 chapter 2). Scottish Fiscal Commission, Figure A.4."
+        ),
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="ndr_small_business_bonus",
+            name="Non-domestic rates: Small Business Bonus Scheme widened",
+            description=(
+                "From April 2027 shops, hospitality and leisure properties "
+                "with a rateable value up to £18,000 pay no rates, up from "
+                "£12,000, and relief tapers to £21,000."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="medium",
+        topic="other",
+        basis_note="Paid by businesses and other organisations, outside the model.",
+        internal_note=(
+            "Budget 2027-28 chapter 2, Reliefs. Scottish Fiscal Commission, "
+            "Figure A.5."
+        ),
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="ndr_hospitality_relief",
+            name="Non-domestic rates: more relief for pubs, nightclubs and live music",
+            description=(
+                "An extra 20% off rates for pubs, nightclubs and live music "
+                "venues in 2027-28 and 2028-29, on top of the 40% for those "
+                "with a rateable value up to £100,000."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="medium",
+        topic="other",
+        basis_note="Paid by businesses and other organisations, outside the model.",
+        internal_note=(
+            "Budget 2027-28 chapter 2, Reliefs. Scottish Fiscal Commission, "
+            "Figure A.3 (no cost from 2029-30)."
+        ),
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="ndr_growth_fresh_start",
+            name="Non-domestic rates: Business Growth Accelerator and Fresh Start",
+            description=(
+                "Both reliefs last three years from April 2027, up from one: "
+                "100% in the first year, 65% in the second and 35% in the "
+                "third."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="medium",
+        topic="other",
+        basis_note="Paid by businesses and other organisations, outside the model.",
+        internal_note=(
+            "Budget 2027-28 chapter 2, Reliefs. Scottish Fiscal Commission, "
+            "Figure A.6."
+        ),
+        calculator=False,
+        placeholder=False,
+    ),
+    Measure(
+        reform=Reform(
+            id="ndr_other_reliefs",
+            name="Non-domestic rates: district heating, and tobacco and vape shops",
+            description=(
+                "The 90% relief for renewable district heating, due to end "
+                "in March 2027, runs to March 2035. From April 2027 shops "
+                "selling mainly tobacco or vapes get no Small Business "
+                "Bonus, Fresh Start or retail relief."
+            ),
+        ),
+        route="ledger",
+        cause="coverage",
+        likelihood="medium",
+        topic="other",
+        basis_note="Paid by businesses and other organisations, outside the model.",
+        internal_note=(
+            "Budget 2027-28 chapter 2, Reliefs. Scottish Fiscal Commission, "
+            "paragraph 4.25: no costing of their own."
         ),
         calculator=False,
         placeholder=False,
@@ -747,9 +826,9 @@ MEASURES: tuple[Measure, ...] = (
             id="discretionary_housing_payments",
             name="Discretionary Housing Payments",
             description=(
-                "£125 million in 2027-28, which mitigates the bedroom tax in "
-                "full, with £5 million towards rents above the frozen Local "
-                "Housing Allowance."
+                "£127.2 million in 2027-28, up from £108.6 million. It "
+                "mitigates the bedroom tax in full, with £5 million towards "
+                "rents above the frozen Local Housing Allowance."
             ),
         ),
         route="ledger",
@@ -761,9 +840,10 @@ MEASURES: tuple[Measure, ...] = (
             "that mitigates the benefit cap only."
         ),
         internal_note=(
-            "Budget 2027-28 chapter 1 (£125 million); Scottish Fiscal "
-            "Commission, December 2026, paragraphs 5.24 and 5.25 (the Local "
-            "Housing Allowance freeze, first announced in March 2026)."
+            "Budget 2027-28 chapter 6, Table 6.02 (chapter 1 says £125 "
+            "million); Scottish Fiscal Commission, December 2026, paragraphs "
+            "5.24 and 5.25 (the Local Housing Allowance freeze, first "
+            "announced in March 2026)."
         ),
         calculator=False,
         placeholder=False,

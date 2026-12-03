@@ -8,9 +8,11 @@
 // refuses a released build whose results.json isn't the published file.
 // A released page also says where it lives (canonical) and what a link
 // preview shows (Open Graph and Twitter), from its title and description.
-// The card image is public/assets/scottish-budget-2027-28-og.png (drawn by
-// scripts/og-image.jsx), given in full under the base path.
+// The card image is drawn by scripts/og-image.jsx and given in full under the
+// base path. The description and the card say what the published views show
+// (publishedViews.json), so both follow the setting.
 import basePathConfig from "./basePath.json" with { type: "json" };
+import { POPULATION_PUBLISHED } from "./publishedViews.mjs";
 
 // www.policyengine.org, where the app's zone route serves this page: the
 // bare policyengine.org redirects there (307), and the site's sitemap and
@@ -40,12 +42,23 @@ export const PRE_RELEASE_METADATA = {
 };
 
 const RELEASED_TITLE = "Scottish Budget 2027-28 | PolicyEngine";
-const RELEASED_DESCRIPTION =
-  "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income and age, and Scottish income tax beside the rest of the UK's.";
+const RELEASED_DESCRIPTION = POPULATION_PUBLISHED
+  ? "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income and age, and Scottish income tax beside the rest of the UK's."
+  : "PolicyEngine's household calculator for the Scottish Budget 2027-28, with example households; the Budget's policies; and the Scottish Fiscal Commission's economy forecasts.";
 
-// The link preview's card, 1200 by 630.
+// The link preview's card, 1200 by 630: its name in public/assets, and its
+// one line (scripts/og-image.jsx).
+export const OG_CARD = POPULATION_PUBLISHED
+  ? {
+      file: "scottish-budget-2027-28-og.png",
+      line: "Costs of the measures, effects on households by income and age, and Scottish income tax beside the rest of the UK",
+    }
+  : {
+      file: "scottish-budget-2027-28-og-phase-1.png",
+      line: "Household calculator, the Budget's policies and the Scottish Fiscal Commission's economy forecasts",
+    };
 export const OG_IMAGE = {
-  url: `${CANONICAL_URL}/assets/scottish-budget-2027-28-og.png`,
+  url: `${CANONICAL_URL}/assets/${OG_CARD.file}`,
   width: 1200,
   height: 630,
   alt: "Scottish Budget 2027-28. PolicyEngine UK",

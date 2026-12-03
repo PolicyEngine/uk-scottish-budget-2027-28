@@ -23,6 +23,7 @@ from scottish_budget.household import (
 )
 from scottish_budget.household_examples import (
     DETAIL_FIELDS,
+    EXAMPLE_YEARS,
     FIXED_FIELDS,
     example_rows,
     pending_detail,
@@ -32,7 +33,7 @@ from scottish_budget.measure_templates import threshold_change
 from scottish_budget.models import Reform
 from scottish_budget.reforms import SCP, Measure
 from scottish_budget.sweep import SWEEP_POINTS, sweep_grid
-from scottish_budget.years import BUDGET_YEAR, CALCULATOR_YEARS
+from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
 
 # The examples are for the Budget year; the registry holds however many
 # policy years years.json lists
@@ -53,7 +54,7 @@ def a_measure(measure_id: str, weekly: float = 40.0, **fields) -> Measure:
             id=measure_id,
             name=f"Measure {measure_id}",
             parameter_changes=threshold_change(
-                f"{SCP}.amount", {str(y): weekly for y in CALCULATOR_YEARS}
+                f"{SCP}.amount", {str(y): weekly for y in POLICY_YEARS}
             ),
         ),
         route="dashboard-param",
@@ -130,6 +131,38 @@ def preset():
     return presets(YEAR)["single_25k"]
 
 
+@pytest.fixture
+def couple():
+    """A couple with two children, hand-built: no example has one."""
+    members = ["adult_1", "adult_2", "child_1", "child_2"]
+    return {
+        "label": "Couple with two children",
+        "short": "Couple",
+        "description": "Aged 34 and 32, children aged 4 and 7",
+        "icon": "users",
+        "year": YEAR,
+        "situation": {
+            "people": {
+                "adult_1": {"age": {Y: 34}, "employment_income": {Y: 18_000}},
+                "adult_2": {"age": {Y: 32}},
+                "child_1": {"age": {Y: 4}},
+                "child_2": {"age": {Y: 7}},
+            },
+            "benunits": {"benunit": {"members": members}},
+            "households": {
+                "household": {
+                    "members": members,
+                    "region": {Y: "SCOTLAND"},
+                    "council_tax_band": {Y: "B"},
+                    "rent": {Y: 7_800},
+                }
+            },
+        },
+        "claims": True,
+        "council_tax": 1_286.01,
+    }
+
+
 def row_of(preset, measures, calculate=None, **extra):
     (row,) = example_rows(
         {"one": preset}, measures, calculate=calculate or StandIn(), **extra
@@ -179,16 +212,23 @@ def test_a_row_holds_the_contracts_fields(preset):
     assert json.loads(json.dumps(row, allow_nan=False)) == row
 
 
-def test_the_card_says_who_the_household_is(preset):
+def test_the_card_says_who_the_household_is(preset, couple):
     row = row_of(preset, [])
     assert row["short"] == "Single, £25k"
     assert row["description"] == "Aged 35, working, home in council tax band C"
     assert row["icon"] == "briefcase"
     assert row["people"] == {"adults": 1, "child_ages": []}
     assert row["earnings"] == 25_000.0
-    couple = row_of(presets(YEAR)["couple_two_children_uc"], [])
-    assert couple["people"] == {"adults": 2, "child_ages": [4, 7]}
-    assert couple["earnings"] == 18_000.0
+    of_four = row_of(couple, [])
+    assert of_four["people"] == {"adults": 2, "child_ages": [4, 7]}
+    assert of_four["earnings"] == 18_000.0
+    # A home in Bands E to H with Council Tax Reduction, and the card says so
+    pensioner = row_of(presets(YEAR)["pensioner_band_f"], [])
+    assert pensioner["icon"] == "armchair" and pensioner["earnings"] == 0
+    assert "Band F" in pensioner["short"]
+    for text in (pensioner["label"], pensioner["description"]):
+        assert "Council Tax Reduction" in text and "and F" in text
+    assert pensioner["council_tax"]["band"] == "F"
     # The first adult's pay, not the landlord's rental profit
     landlord = row_of(presets(YEAR)["landlord_45k"], [])
     assert landlord["icon"] == "key" and landlord["earnings"] == 45_000.0
@@ -208,7 +248,9 @@ def test_every_examples_card_text_is_short_and_names_no_measure():
     assert len(set(shorts)) == len(shorts)
 
 
-def test_the_council_tax_is_the_examples_bill_as_the_service_gives_one(preset):
+def test_the_council_tax_is_the_examples_bill_as_the_service_gives_one(
+    preset, couple
+):
     row = row_of(preset, [a_measure("one")])
     assert row["council_tax"] == {
         "year_label": "2026-27",
@@ -219,7 +261,6 @@ def test_the_council_tax_is_the_examples_bill_as_the_service_gives_one(preset):
         "exempt": False,
         "band": "C",
     }
-    couple = presets(YEAR)["couple_two_children_uc"]
     of_two = row_of(couple, [])["council_tax"]
     assert of_two["single_person_discount"] == 0.0 and of_two["band"] == "B"
     # A preset with no bill has no council tax to describe
@@ -291,7 +332,7 @@ def test_without_a_measure_nothing_changes_and_current_law_runs_once(preset):
     assert calculate.sides() == [[]]
     # One side: itself, its twin, the sweep (its own earnings, £200 more
     # and the points) and the policy years
-    assert len(calculate.runs) == 2 + 2 + SWEEP_POINTS + len(CALCULATOR_YEARS)
+    assert len(calculate.runs) == 2 + 2 + SWEEP_POINTS + len(POLICY_YEARS)
 
 
 # --- Across earnings -----------------------------------------------------
@@ -312,12 +353,12 @@ def test_the_sweep_runs_from_nothing_to_150000_or_twice_the_earnings(preset):
     )
 
 
-def test_the_sweep_varies_the_first_adults_pay_and_nothing_else():
-    preset = presets(YEAR)["couple_two_children_uc"]
+def test_the_sweep_varies_the_first_adults_pay_and_nothing_else(couple):
+    preset = couple
     calculate = StandIn()
     row_of(preset, [a_measure("one")], calculate)
     assert first_adult(preset["situation"], YEAR) == "adult_1"
-    given = in_years(preset, CALCULATOR_YEARS)
+    given = in_years(preset, POLICY_YEARS)
     swept = {run["pay"] for run in calculate.runs if run["year"] == YEAR}
     assert swept == {*sweep_grid(18_000), 18_000, 18_200}
     for run in calculate.runs:
@@ -348,7 +389,7 @@ def test_an_example_that_does_not_claim_keeps_that_in_every_run():
     preset = {**presets(YEAR)["lone_parent_under_one"], "claims": False}
     calculate = StandIn()
     row_of(preset, [a_measure("one")], calculate)
-    never = {str(y): False for y in CALCULATOR_YEARS}
+    never = {str(y): False for y in POLICY_YEARS}
     for run in calculate.runs:
         unit = run["situation"]["benunits"]["benunit"]
         assert unit[UC_CLAIM_INPUT] == never
@@ -362,22 +403,60 @@ def test_the_same_household_in_each_policy_year(preset):
     one, two = a_measure("one"), a_measure("two")
     row = row_of(preset, [one, two])
     years = row["by_year"]
-    assert [y["year"] for y in years] == list(CALCULATOR_YEARS)
+    assert [y["year"] for y in years] == list(POLICY_YEARS)
     for y in years:
         assert y["baseline"] == 27_500.0 + EACH_YEAR * (y["year"] - YEAR)
         assert y["change"] == round(y["reform"] - y["baseline"], 2)
         assert y["change"] == 2 * EACH_MEASURE + TOGETHER
         assert y["by_measure"] == {"one": EACH_MEASURE, "two": EACH_MEASURE}
-    # The Budget year is the row's own
-    assert years[0]["baseline"] == row["baseline_net_income"]
-    assert years[0]["reform"] == row["reform_net_income"]
+    # The row's own year is one of them
+    own = next(y for y in years if y["year"] == row["year"])
+    assert own["baseline"] == row["baseline_net_income"]
+    assert own["reform"] == row["reform_net_income"]
     # One measure: its own change is the change
     (first, *_) = row_of(preset, [one])["by_year"]
     assert first["by_measure"] == {"one": first["change"]}
 
 
+def test_an_examples_result_in_another_year_is_the_same_households(preset):
+    """The reader can ask for 2026-27 or the Budget year: the same
+    household, its whole result worked out in that year."""
+    assert EXAMPLE_YEARS[0] == BUDGET_YEAR
+    assert sorted(EXAMPLE_YEARS) == [
+        y for y in POLICY_YEARS if y <= BUDGET_YEAR
+    ]
+    one, two = a_measure("one"), a_measure("two")
+    rows = {
+        year: row_of(preset, [one, two], year=year) for year in EXAMPLE_YEARS
+    }
+    for year, row in rows.items():
+        assert row["year"] == year
+        # Who it is, its bill and its years do not depend on the year asked
+        for field in ("id", "label", *FIXED_FIELDS, "council_tax", "by_year"):
+            assert row[field] == rows[BUDGET_YEAR][field], field
+        own = next(y for y in row["by_year"] if y["year"] == year)
+        assert row["baseline_net_income"] == own["baseline"]
+        assert row["change"] == own["change"]
+        assert row["sweep"]["own_point"]["baseline"] == own["baseline"]
+        # One list of measures in every year, in force or not
+        assert [m["id"] for m in row["measures"]] == ["one", "two"]
+    pending = pending_rows({"one": preset}, EXAMPLE_YEARS[-1])
+    assert [row["year"] for row in pending] == [EXAMPLE_YEARS[-1]]
+
+
+def test_the_pensioners_state_pension_is_each_years_own():
+    situation = in_years(
+        presets(YEAR)["pensioner_band_f"], POLICY_YEARS, lambda y: 12_000.0 + y
+    )
+    pension = situation["people"]["pensioner"]["state_pension"]
+    assert pension[Y] == FULL_NEW_STATE_PENSION_2027
+    for year in POLICY_YEARS:
+        if year != YEAR:
+            assert pension[str(year)] == 12_000.0 + year
+
+
 def test_amounts_are_the_same_every_year_but_the_full_state_pension():
-    # A hand-built pensioner: no example is on the State Pension
+    # A hand-built pensioner, with no private pension
     members = {"members": ["pensioner"]}
     pensioner = {
         "year": YEAR,
@@ -394,27 +473,25 @@ def test_amounts_are_the_same_every_year_but_the_full_state_pension():
             },
         },
     }
-    later = {y: 13_000.0 + y for y in CALCULATOR_YEARS}
-    situation = in_years(pensioner, CALCULATOR_YEARS, later.__getitem__)
+    later = {y: 13_000.0 + y for y in POLICY_YEARS}
+    situation = in_years(pensioner, POLICY_YEARS, later.__getitem__)
     person = situation["people"]["pensioner"]
-    assert person["age"] == {str(y): 70 for y in CALCULATOR_YEARS}
+    assert person["age"] == {str(y): 70 for y in POLICY_YEARS}
     assert person["state_pension"] == {
         str(y): FULL_NEW_STATE_PENSION_2027 if y == YEAR else later[y]
-        for y in CALCULATOR_YEARS
+        for y in POLICY_YEARS
     }
     household = situation["households"]["household"]
     assert household["members"] == ["pensioner"]
-    assert household["council_tax_band"] == {
-        str(y): "D" for y in CALCULATOR_YEARS
-    }
+    assert household["council_tax_band"] == {str(y): "D" for y in POLICY_YEARS}
     # Another amount is a cash amount, the same every year
-    carer = in_years(presets(YEAR)["carer_part_time"], CALCULATOR_YEARS, None)
+    carer = in_years(presets(YEAR)["carer_part_time"], POLICY_YEARS, None)
     assert carer["people"]["carer"]["carer_support_payment"] == {
-        str(y): 4_200 for y in CALCULATOR_YEARS
+        str(y): 4_200 for y in POLICY_YEARS
     }
-    landlord = in_years(presets(YEAR)["landlord_45k"], CALCULATOR_YEARS, None)
+    landlord = in_years(presets(YEAR)["landlord_45k"], POLICY_YEARS, None)
     assert landlord["people"]["adult"]["property_income"] == {
-        str(y): 5_000 for y in CALCULATOR_YEARS
+        str(y): 5_000 for y in POLICY_YEARS
     }
 
 

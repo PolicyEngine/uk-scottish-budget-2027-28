@@ -205,7 +205,7 @@ def test_the_sweep_passes_through_the_households_own_result(monkeypatch):
 @pytest.mark.parametrize(
     "example",
     [
-        "couple_two_children_uc",
+        "pensioner_band_f",
         "single_45k",
         "lone_parent_under_one",
         "landlord_45k",

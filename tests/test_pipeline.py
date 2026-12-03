@@ -200,8 +200,13 @@ def test_placeholder_households_say_who_they_are_and_no_result():
     from scottish_budget.household_examples import DETAIL_FIELDS
 
     results = placeholder_results()
+    # A row an example in each year the reader can choose, the Budget
+    # year's first
+    years = [h["year"] for h in results["households"]]
+    assert years == sorted(years, reverse=True) and set(years) == {2026, 2027}
+    ids = [h["id"] for h in results["households"]]
+    assert len(set(ids)) * 2 == len(ids)
     for h in results["households"]:
-        assert h["year"] == 2027
         assert h["short"] and h["description"] and h["icon"]
         assert h["people"]["adults"] >= 1
         assert isinstance(h["earnings"], float)

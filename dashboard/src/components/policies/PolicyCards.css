@@ -48,6 +48,13 @@
   text-underline-offset: 3px;
 }
 
+/* The new tab's icon, on the link's own line */
+.policy-card-example-source svg {
+  display: inline;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+
 /* The Budget's costing row and our explainer, beside the source and styled as it is */
 .policy-card-actions .policy-card-costing,
 .policy-card-actions .policy-card-explainer {

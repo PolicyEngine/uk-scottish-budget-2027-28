@@ -7,7 +7,7 @@ import { expectedMeasureIds, householdApiUrl } from "../components/household/hou
 import { DEFAULT_INPUTS, inputProblems } from "../components/household/householdInputs";
 import { land } from "../components/household/householdScroll";
 import useHouseholdImpact from "../components/household/useHouseholdImpact";
-import { exampleYears } from "../components/household/YearChoice";
+import { cardRows, exampleYears } from "../components/household/YearChoice";
 import { POPULATION_PUBLISHED } from "../lib/publishedViews.mjs";
 import { budgetYearOf } from "../utils/displayYears";
 import "../components/household/Household.css";
@@ -35,8 +35,9 @@ const FORM_PANEL_ID = "household-form-panel";
  * as a preview.
  *
  * The year is this view's own (YearChoice.jsx), for the examples and for
- * your household alike; it opens on the Budget year. Neither band pill
- * changes this view (Dashboard.jsx VIEWS).
+ * your household alike; it opens on the Budget year. A card shows the year
+ * its household changes in (cardRows), and choosing it opens its result in
+ * that year. Neither band pill changes this view (Dashboard.jsx VIEWS).
  */
 export default function HouseholdView({ data, catalogue, placeholder, years, onOpenTab }) {
   const rows = data.households ?? [];
@@ -45,7 +46,6 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
   const [year, setYear] = useState(() =>
     choices.some((choice) => choice.year === budgetYear.year) ? budgetYear.year : (choices[0]?.year ?? budgetYear.year),
   );
-  const households = rows.filter((row) => row.year === year);
   const yearLabel = years.find((y) => y.year === year)?.label ?? budgetYear.label;
   // What the calculator applies, in every year
   const applied = useMemo(() => {
@@ -60,9 +60,10 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
   const problems = useMemo(() => inputProblems(inputs), [inputs]);
   const result = useHouseholdImpact({ year, meta: data.meta, measures: data.measures });
   const asked = result.submitted !== null;
-  const changed =
-    asked && (result.submitted.year !== year || JSON.stringify(result.submitted.inputs) !== JSON.stringify(inputs));
-  const example = households.find((h) => h.id === exampleId) ?? null;
+  const sameAnswers = asked && JSON.stringify(result.submitted.inputs) === JSON.stringify(inputs);
+  const changed = asked && !(sameAnswers && result.submitted.year === year);
+  const example = rows.find((row) => row.id === exampleId && row.year === year) ?? null;
+  const households = cardRows(rows, year, example?.id ?? null);
 
   // What the last press opened, brought into view once it is laid out: a
   // new object each press, so the same household lands again
@@ -82,10 +83,11 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
     };
   }, [landing]);
 
-  // An example closes the form and shows its result at once; chosen
-  // already, its result comes back into view
-  const chooseExample = (id) => {
+  // An example closes the form and shows its result at once, in the year its
+  // card shows; chosen already, its result comes back into view
+  const chooseExample = (id, inYear = year) => {
     setExampleId(id);
+    setYear(inYear);
     setFormOpen(false);
     setLanding({ on: "result", focus: true });
   };
@@ -95,6 +97,8 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
   // answers to start from). Chosen already, it opens or closes the form:
   // closing it moves nothing
   const chooseYours = () => {
+    // Its result is for the year now chosen: asked again if that has moved
+    if (sameAnswers && result.submitted.year !== year) result.calculate(result.submitted.inputs, year);
     setExampleId(null);
     setFormOpen(!formOpen);
     setLanding(formOpen ? null : { on: "form" });
@@ -104,7 +108,7 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
   const chooseYear = (next) => {
     if (next === year) return;
     setYear(next);
-    if (asked && !changed) result.calculate(result.submitted.inputs, next);
+    if (sameAnswers) result.calculate(result.submitted.inputs, next);
   };
   // The form stays open, as AB's does: its result starts under it
   const calculate = () => {

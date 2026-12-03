@@ -10,6 +10,7 @@ import NetIncomeWaterfall, { WaterfallTitle } from "./NetIncomeWaterfall";
 import { PLACEHOLDER, WITHHELD, toneOf } from "./householdFigures";
 import { PENDING_REASON, PERCENTILE_DEFINITION, positionSummary, shortPlace, signedPct, tenthTotals, tenthsLeftOut } from "./incomePlace";
 import { decileOf } from "./incomePosition";
+import { A_YEAR } from "./YearChoice";
 import { MINUS, money, signedMoney } from "./singleYear";
 import useCountUp from "./useCountUp";
 
@@ -22,12 +23,12 @@ const TWIN_TIP =
   "Your net income less the same household's on the rest-of-UK income tax schedule, both with the policies in force. It is a difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500.";
 
 /** The change tile's line: the year and how many policies are in force in it, a link to the waterfall's split of them. */
-function ChangeNote({ answer, inForce, waterfallId }) {
+function ChangeNote({ answer, inForce, period = A_YEAR, waterfallId }) {
   const count = inForce ?? answer.included.length;
   if (count > 0) {
     return (
       <>
-        {`In ${answer.yearLabel}, with `}
+        {period === A_YEAR ? `In ${answer.yearLabel}, with ` : "With "}
         <a className="result-policies-link" href={`#${waterfallId}`} onClick={(event) => scrollToPart(event, waterfallId)}>
           {`${count} ${count === 1 ? "policy" : "policies"}`}
         </a>
@@ -137,7 +138,7 @@ function twinTile(gap) {
  * population results (lib/publishedViews.json) there is no percentile, and
  * the share stands beside your net income, not your tenth's average.
  */
-function ResultTiles({ answer, totals, word, place, data, changeValue, changeNote, pending }) {
+function ResultTiles({ answer, totals, word, place, data, changeValue, changeNote, pending, period }) {
   const { net, restOfUk } = answer;
   // From the unrounded net income, as the card below, so the two agree
   const share = totals && net.before > 0 ? (net.change / net.before) * 100 : null;
@@ -161,7 +162,7 @@ function ResultTiles({ answer, totals, word, place, data, changeValue, changeNot
         name="Your change"
         value={changeValue}
         isWord={!totals}
-        caption={totals ? "a year, with the policies" : nbsp}
+        caption={totals ? `${period}, with the policies` : nbsp}
         meaning={changeNote}
       />
       <ResultTile
@@ -227,6 +228,7 @@ function ChangeValue({ change }) {
  * @param {Object} props.place - incomePlace.js positionFor
  * @param {Object} props.data - results.json
  * @param {number} [props.inForce] - How many of the policies applied are in force in the year
+ * @param {string} [props.period] - "a year", or the year of a payment made once (YearChoice.jsx changePeriod)
  * @param {Object|null} props.bars - policyRows(...)
  * @param {"ready"|"pending"|"unavailable"} props.split - The waterfall's split by policy
  * @param {React.ReactNode} [props.foot] - Under the waterfall's bars (its split's waiting panel)
@@ -234,7 +236,7 @@ function ChangeValue({ change }) {
  * @param {boolean} [props.caution]
  * @param {string} props.waterfallId
  */
-export default function ResultCard({ answer, totals, word, place, data, inForce, bars, split, foot = null, items, caution = false, waterfallId }) {
+export default function ResultCard({ answer, totals, word, place, data, inForce, period = A_YEAR, bars, split, foot = null, items, caution = false, waterfallId }) {
   const { yearLabel } = answer;
   const pending = place.status === "pending";
   const tone = totals ? (totals.change > 0 ? "is-gain" : totals.change < 0 ? "is-loss" : "is-zero") : "";
@@ -247,12 +249,13 @@ export default function ResultCard({ answer, totals, word, place, data, inForce,
         place={place}
         data={data}
         pending={pending}
+        period={period}
         changeValue={totals ? <ChangeValue change={totals.change} /> : word}
-        changeNote={totals ? <ChangeNote answer={answer} inForce={inForce} waterfallId={waterfallId} /> : pending ? PENDING_REASON : nbsp}
+        changeNote={totals ? <ChangeNote answer={answer} inForce={inForce} period={period} waterfallId={waterfallId} /> : pending ? PENDING_REASON : nbsp}
       />
       <div className="result-card-body">
         {totals ? (
-          <NetIncomeWaterfall totals={totals} steps={bars ? bars.rows : null} yearLabel={yearLabel} id={waterfallId} split={split} foot={foot} />
+          <NetIncomeWaterfall totals={totals} steps={bars ? bars.rows : null} yearLabel={yearLabel} period={period} id={waterfallId} split={split} foot={foot} />
         ) : (
           <div className="net-income-waterfall" id={waterfallId}>
             <div className="waterfall-header">
