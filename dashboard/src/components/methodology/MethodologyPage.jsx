@@ -220,7 +220,7 @@ const CURRENT_LAW_NOT_MODELLED = [
   { name: "Job Start Payment" },
   { name: "the Carer Additional Person Payment" },
   { name: "council tax Bands I and J (from 2028)", id: "council_tax_bands_i_j" },
-  { name: "the £100 council tax credit (paid in 2026-27)", id: "energy_payment_bands_a_d" },
+  { name: "the £100 Household Energy Payment (a council tax rebate, paid in 2026-27)", id: "energy_payment_bands_a_d" },
 ];
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 function currentLawNotModelled(measures) {
@@ -618,8 +618,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     The household&apos;s <Term id="equivalised">equivalised</Term> net income among people in Scotland, under
                     current law and with every measure, each ranked on its own side. A point on the curve is the average
                     income of the people in a band one percentile wide, to the nearest £10, on 10 or more{" "}
-                    <Term id="surveyHouseholds">survey households</Term>; a narrower band is left out. The change is set beside
-                    the average change of each income tenth.
+                    <Term id="surveyHouseholds">survey households</Term>; a narrower band is left out. Income here is as the
+                    calculator counts it: without public services in kind, and before the taxes its questions do not cover
+                    (duties on fuel, alcohol, tobacco and gambling, vehicle tax, capital gains tax, business rates and stamp
+                    duty). The change is set beside the average change of each income tenth.
                   </>,
                   ChartColumn,
                 ],

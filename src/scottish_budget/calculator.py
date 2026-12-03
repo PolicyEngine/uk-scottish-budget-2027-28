@@ -22,8 +22,9 @@ Which measures (``CALCULATOR_MEASURES`` in the environment, read by the
 service):
 
 - ``published`` (the default, and the only mode the deploy sets): the
-  measures results.json gives figures as ``published`` (signed off,
-  ``publish=True``), with ``calculator=True``. Before the day there are
+  measures results.json gives figures as ``published`` (every computable
+  measure while the sign-off switch is off; with it on, ``publish=True``
+  only), with ``calculator=True``. Before the day there are
   none, and the calculator gives current law only.
 - ``provisional``: every computable measure, signed or not, as
   ``combine --provisional`` (G2 and drills, on a local build).
@@ -85,7 +86,8 @@ def calculator_measures(mode: str = "published") -> list:
 
     ``published`` and ``provisional`` take the measures the package run
     covers in that mode (``pipeline.package_measures``: computable, and
-    signed off for the final file) that the registry shows in the
+    signed off for the final file, which needs nothing while the sign-off
+    switch is off) that the registry shows in the
     calculator (``calculator=True``) and that no data limit blocks: the
     measures ``combine`` gives figures and the example households apply
     (``pipeline.household_rows``). ``placeholder`` takes every such
@@ -176,6 +178,63 @@ SCOTTISH_COUNCILS = (
     "WEST_DUNBARTONSHIRE",
     "WEST_LOTHIAN",
 )
+
+
+# Each council's Broad Rental Market Area, as policyengine-uk's BRMAName
+# names: the Local Housing Allowance rates that cap a private renter's
+# Universal Credit housing element. From the Scottish Government's BRMA
+# boundaries (Rent Service Scotland; the BroadRentalMarketAreas layer at
+# https://maps.data.gov.scot/arcgis/rest/services/BroadRentalMarketAreas/MapServer,
+# also https://www.data.gov.uk/dataset/broad-rental-market-areas), read on
+# 2 December 2026 at each council's main towns (one to nine points each,
+# no population weighting). BRMAs follow postcodes, not council boundaries;
+# among the towns sampled two councils straddle two, and each takes the BRMA
+# of most of its people (judged from its towns, not a population count):
+# - Argyll and Bute: Oban is in Highland and Islands; Helensburgh, Dunoon,
+#   Bute, Kintyre, Islay, Mull, Mid Argyll, Connel and Taynuilt are in
+#   Argyll and Bute.
+# - East Renfrewshire: Barrhead and Neilston are in Renfrewshire/Inverclyde;
+#   Newton Mearns, Giffnock, Clarkston, Thornliebank, Busby and Eaglesham
+#   are in Greater Glasgow.
+# Without a council the household keeps policyengine-uk's own default for
+# Scotland, Lothian (the BRMA with the most private renters), as before.
+# The population runs never read this: each survey household carries its
+# own BRMA. tests/test_calculator_engine.py checks the names and that a
+# council's rates apply.
+COUNCIL_BRMA = {
+    "ABERDEEN_CITY": "ABERDEEN_AND_SHIRE",
+    "ABERDEENSHIRE": "ABERDEEN_AND_SHIRE",
+    "ANGUS": "DUNDEE_AND_ANGUS",
+    "ARGYLL_AND_BUTE": "ARGYLL_AND_BUTE",
+    "CITY_OF_EDINBURGH": "LOTHIAN",
+    "CLACKMANNANSHIRE": "FORTH_VALLEY",
+    "DUMFRIES_AND_GALLOWAY": "DUMFRIES_AND_GALLOWAY",
+    "DUNDEE_CITY": "DUNDEE_AND_ANGUS",
+    "EAST_AYRSHIRE": "AYRSHIRES",
+    "EAST_DUNBARTONSHIRE": "EAST_DUNBARTONSHIRE",
+    "EAST_LOTHIAN": "LOTHIAN",
+    "EAST_RENFREWSHIRE": "GREATER_GLASGOW",
+    "FALKIRK": "FORTH_VALLEY",
+    "FIFE": "FIFE",
+    "GLASGOW_CITY": "GREATER_GLASGOW",
+    "HIGHLAND": "HIGHLAND_AND_ISLANDS",
+    "INVERCLYDE": "RENFREWSHIRE_AND_INVERCLYDE",
+    "MIDLOTHIAN": "LOTHIAN",
+    "MORAY": "HIGHLAND_AND_ISLANDS",
+    "NA_H_EILEANAN_SIAR": "HIGHLAND_AND_ISLANDS",
+    "NORTH_AYRSHIRE": "AYRSHIRES",
+    "NORTH_LANARKSHIRE": "NORTH_LANARKSHIRE",
+    "ORKNEY_ISLANDS": "HIGHLAND_AND_ISLANDS",
+    "PERTH_AND_KINROSS": "PERTH_AND_KINROSS",
+    "RENFREWSHIRE": "RENFREWSHIRE_AND_INVERCLYDE",
+    "SCOTTISH_BORDERS": "SCOTTISH_BORDERS",
+    "SHETLAND_ISLANDS": "HIGHLAND_AND_ISLANDS",
+    "SOUTH_AYRSHIRE": "AYRSHIRES",
+    "SOUTH_LANARKSHIRE": "SOUTH_LANARKSHIRE",
+    "STIRLING": "FORTH_VALLEY",
+    "WEST_DUNBARTONSHIRE": "WEST_DUNBARTONSHIRE",
+    "WEST_LOTHIAN": "WEST_LOTHIAN",
+}
 
 
 def _amount(default=0.0, top=MAX_AMOUNT, description=""):
@@ -392,6 +451,8 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
     }
     if answers.local_authority is not None:
         household["local_authority"] = {y: answers.local_authority}
+        # Its rental area (COUNCIL_BRMA); without a council, Lothian
+        household["brma"] = {y: COUNCIL_BRMA[answers.local_authority]}
     if answers.tenure in RENTING:
         household["rent"] = {y: round(answers.monthly_rent * 12, 2)}
     situation = {

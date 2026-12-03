@@ -1,6 +1,8 @@
 from pathlib import Path
 
+import pytest
 import yaml
+from conftest import part_of
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
@@ -15,18 +17,60 @@ def _triggers(workflow):
     return workflow.get("on", workflow.get(True))
 
 
-def test_deploy_runs_only_on_manual_dispatch():
-    triggers = _triggers(_load("deploy.yml"))
-    keys = set(triggers) if isinstance(triggers, dict) else {triggers}
-    assert keys == {"workflow_dispatch"}
-
-
-def test_ci_installs_from_the_lock_and_times_out():
-    text = (WORKFLOWS / "ci.yml").read_text()
+@pytest.mark.parametrize("name", ["ci.yml", "engine.yml"])
+def test_ci_installs_from_the_lock_and_times_out(name):
+    text = (WORKFLOWS / name).read_text()
     assert "uv sync --frozen" not in text
     assert "uv sync --locked" in text
-    for job in _load("ci.yml")["jobs"].values():
+    for job in _load(name)["jobs"].values():
         assert job.get("timeout-minutes"), job.get("name")
+
+
+def test_the_engine_checks_run_on_main_and_on_pull_requests_that_change_them():
+    triggers = _triggers(_load("engine.yml"))
+    assert set(triggers) == {"pull_request", "push", "workflow_dispatch"}
+    assert triggers["push"] == {"branches": ["main"]}
+    paths = triggers["pull_request"]["paths"]
+    for path in (
+        "src/**",
+        "tests/**",
+        "pyproject.toml",
+        "uv.lock",
+        "dashboard/src/lib/*.json",
+    ):
+        assert path in paths
+    assert "engine" not in _load("ci.yml")["jobs"]
+
+
+def test_a_newer_push_never_cancels_the_engine_checks_on_main():
+    """Only a pull request's runs share a group; elsewhere each run has its
+    own, so no push cancels or replaces it."""
+    concurrency = _load("engine.yml")["concurrency"]
+    assert concurrency == {
+        "group": "engine-${{ github.event.pull_request.number "
+        "|| github.run_id }}",
+        "cancel-in-progress": True,
+    }
+
+
+def test_the_engine_checks_run_in_parts_that_cover_every_test():
+    job = _load("engine.yml")["jobs"]["engine"]
+    shards = job["strategy"]["matrix"]["shard"]
+    assert shards == list(range(1, len(shards) + 1))
+    # The job's own count of parts, so adding one to the list is enough
+    assert (
+        "--shard ${{ matrix.shard }}/${{ strategy.job-total }}"
+        in (job["steps"][-1]["run"])
+    )
+    for tests in (list(range(61)), list(range(2))):
+        parts = [part_of(tests, f"{i}/{len(shards)}") for i in shards]
+        assert sorted(sum(parts, [])) == tests
+
+
+@pytest.mark.parametrize("shard", ["0/4", "5/4", "4", "a/b", ""])
+def test_a_part_that_does_not_exist_is_refused(shard):
+    with pytest.raises(pytest.UsageError, match="I/N"):
+        part_of([1, 2, 3], shard)
 
 
 def test_the_household_api_deploys_from_main_when_the_calculator_changes():

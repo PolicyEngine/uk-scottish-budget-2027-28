@@ -10,6 +10,10 @@ const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@policyengine/ui-kit"],
   basePath,
+  // MOCK RESULTS BRANCH ONLY, never merge: this branch's results.json holds
+  // mock figures, so every build of it carries the MOCK banner. A build with
+  // NEXT_PUBLIC_RELEASE=1 is refused beside it (src/lib/release.mjs).
+  env: { NEXT_PUBLIC_MOCK: "1" },
   // Until the release switch (src/lib/release.mjs): every page carries
   // X-Robots-Tag "noindex, nofollow".
   async headers() {

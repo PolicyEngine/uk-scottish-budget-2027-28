@@ -4,6 +4,38 @@ import pytest
 from template_registry import TEMPLATE
 
 
+def pytest_addoption(parser):
+    parser.addoption(
+        "--shard",
+        metavar="I/N",
+        help="run part I of N of the selected tests (the engine checks run "
+        "in parts side by side: .github/workflows/engine.yml)",
+    )
+
+
+def part_of(items, shard):
+    """Part I of N of ``items``, for ``shard`` "I/N": every Nth from the
+    Ith, so a file's slow tests spread over the parts, and each item is in
+    exactly one."""
+    try:
+        part, parts = (int(number) for number in shard.split("/"))
+    except ValueError:
+        part = parts = 0
+    if not 1 <= part <= parts:
+        raise pytest.UsageError(f"--shard is I/N, from 1/N to N/N: {shard!r}")
+    return items[part - 1 :: parts]
+
+
+@pytest.hookimpl(trylast=True)  # after -m has deselected
+def pytest_collection_modifyitems(config, items):
+    shard = config.getoption("--shard")
+    if shard:
+        kept = part_of(items, shard)
+        dropped = [item for item in items if item not in kept]
+        config.hook.pytest_deselected(items=dropped)
+        items[:] = kept
+
+
 @pytest.fixture(autouse=True)
 def example_details_kept_apart(monkeypatch, tmp_path):
     """No test reads or writes the example households' kept details in
@@ -38,11 +70,14 @@ def template(monkeypatch, tmp_path):
 
 @pytest.fixture
 def registry(monkeypatch, template):
-    """The frozen template as the day leaves it: the starter and basic
-    thresholds signed off, the SCP rise computed but not signed, the energy
-    payment still a placeholder; the trap row and the not-computable line
-    as they were."""
-    from scottish_budget import pipeline, reforms
+    """The frozen template as the day leaves it, with the sign-off switch
+    on: the starter and basic thresholds signed off, the SCP rise computed
+    but not signed, the energy payment still a placeholder; the trap row
+    and the not-computable line as they were. ``registry_unsigned`` is the
+    same day with the switch off, as main has it."""
+    from scottish_budget import pipeline, reforms, sign_off
+
+    monkeypatch.setattr(sign_off, "REQUIRED", True)
 
     states = {
         "starter_basic_thresholds": dict(placeholder=False, publish=True),
@@ -58,3 +93,13 @@ def registry(monkeypatch, template):
     monkeypatch.setattr(reforms, "_BY_ID", {m.id: m for m in measures})
     monkeypatch.setattr(pipeline, "MEASURES", measures)
     return measures
+
+
+@pytest.fixture
+def registry_unsigned(monkeypatch, registry):
+    """The same day with the sign-off switch off (main's setting): no
+    measure needs ``publish=True``."""
+    from scottish_budget import sign_off
+
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    return registry

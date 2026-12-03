@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from scottish_budget import partials, pipeline
+from scottish_budget import partials, pipeline, sign_off
 from scottish_budget.publication import validate_results
 from scottish_budget.years import POLICY_YEARS
 
@@ -80,7 +80,9 @@ def _partial(measure_id):
 def day(monkeypatch, tmp_path, template):
     """The registry as on the day, built on the frozen template: the two
     threshold-style measures real, one signed off; everything else
-    dropped as not in the statement."""
+    dropped as not in the statement. The sign-off switch is on here; the
+    tests named ``..._switch_off`` turn it off, as main has it."""
+    monkeypatch.setattr(sign_off, "REQUIRED", True)
     real = {
         "starter_basic_thresholds": True,
         "scp_increase": False,
@@ -152,6 +154,7 @@ def test_provisional_file_passes_validation(day):
     assert len(results["measures"]) == 4
     assert "energy_payment_bands_a_d" in receipt["placeholders_dropped"]
     assert receipt["results_sha256"]
+    assert receipt["forecast_fingerprint"] == (pipeline.forecast_fingerprint())
     h = results["households"][0]
     assert h["change"] == h["reform_net_income"] - h["baseline_net_income"]
     # Who it is, its sweep and the policy years beside the figures
@@ -217,6 +220,37 @@ def test_final_file_shows_only_signed_off_figures(day):
     assert rows["scp_increase"]["budgetary_impact"] is None
     ids = {c["measure_id"] for c in results["decile_impact"]}
     assert ids == {"starter_basic_thresholds"}
+
+
+def test_with_the_switch_off_every_computed_measure_is_published_switch_off(
+    day, monkeypatch
+):
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    both = ["starter_basic_thresholds", "scp_increase"]
+    (day / "package.json").write_text(json.dumps(_package(both)))
+    results, _ = pipeline.combine(
+        out_dir=day, calculate=fake_calculate, curve=lambda y, r: []
+    )
+    rows = {m["id"]: m for m in results["measures"]}
+    for measure_id in both:
+        assert rows[measure_id]["status"] == "published"
+        assert rows[measure_id]["budgetary_impact"]
+    assert {c["measure_id"] for c in results["decile_impact"]} == set(both)
+    validate_results(results)  # raises on a problem
+
+
+def test_with_the_switch_off_the_final_file_still_needs_each_run_switch_off(
+    day, monkeypatch
+):
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    (day / "scp_increase.json").unlink()
+    (day / "package.json").write_text(
+        json.dumps(_package(["starter_basic_thresholds", "scp_increase"]))
+    )
+    with pytest.raises(pipeline.CombineError, match="scp_increase"):
+        pipeline.combine(
+            out_dir=day, calculate=fake_calculate, curve=lambda y, r: []
+        )
 
 
 def test_a_final_file_needs_the_package_run(day):
@@ -685,6 +719,50 @@ def test_a_named_costings_file_must_exist(day, tmp_path):
         )
     with pytest.raises(pipeline.CombineError, match="No costings file"):
         pipeline.choose_costings(missing, tmp_path / "receipt.json")
+
+
+@pytest.mark.parametrize(
+    "value, reason, cause, refused",
+    [
+        (-0.5, "", "", True),
+        (-0.5, "Why.", "", True),
+        (-0.5, "", "basis", True),
+        (-0.5, "Why.", "basis", False),
+        (-0.105, "", "", False),
+    ],
+)
+def test_the_final_file_refuses_an_unexplained_gap(
+    day, monkeypatch, value, reason, cause, refused
+):
+    """G3's rule, on the figures being written (-0.1 here): a gap over 10%
+    needs a reason and a cause. A provisional file, which G3 reads, is never
+    refused. Synthetic figures, not published costings."""
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    both = ["starter_basic_thresholds", "scp_increase"]
+    (day / "package.json").write_text(json.dumps(_package(both)))
+    path = day / "costings.csv"
+    path.write_text(
+        "measure_id,year,official_value_bn,official_source,basis,reason,"
+        "cause\n"
+        f"starter_basic_thresholds,2027,{value},SFC,static,{reason},{cause}\n"
+    )
+
+    def combine(provisional):
+        return pipeline.combine(
+            provisional=provisional,
+            out_dir=day,
+            with_households=False,
+            official=path,
+        )
+
+    combine(provisional=True)
+    if refused:
+        with pytest.raises(
+            pipeline.CombineError, match="starter_basic_thresholds 2027"
+        ):
+            combine(provisional=False)
+    else:
+        combine(provisional=False)
 
 
 def test_the_receipt_records_no_local_directory(day):

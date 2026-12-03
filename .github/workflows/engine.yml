@@ -1,0 +1,54 @@
+name: Engine checks
+
+# The household situations on the pinned release are slow, so a pull
+# request runs them only when it changes what they test: the package, the
+# tests, the pins, the shared JSON the package reads, or the inputs. Every
+# push to main runs them in full; run by hand otherwise. No
+# check is required on main, so a skipped run does not block a merge.
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "data_inputs/**"
+      - pyproject.toml
+      - uv.lock
+      - "dashboard/src/lib/*.json"
+      - .github/workflows/engine.yml
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push cancels a pull request's run, never one on main: outside a
+# pull request each run has a group of its own.
+concurrency:
+  group: engine-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: >-
+      Engine checks (household situations on the pinned release),
+      part ${{ matrix.shard }} of ${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    # In one job they took 44 to 60 minutes on 2 December 2026. The parts
+    # are the same tests, each in exactly one part (tests/conftest.py).
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v8.1.0
+        with:
+          save-cache: false
+      - name: Install with the model extra (lockfile must be current)
+        run: uv sync --locked --extra dev --extra model
+      - name: Presets, modifiers and placeholder signs on the pinned engine
+        run: >-
+          uv run pytest -m engine
+          --shard ${{ matrix.shard }}/${{ strategy.job-total }}

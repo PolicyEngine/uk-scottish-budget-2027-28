@@ -711,6 +711,20 @@ def test_the_page_offers_the_councils_the_service_takes():
     assert sorted(offered) == sorted(calculator.SCOTTISH_COUNCILS)
 
 
+def test_a_council_sets_its_rental_area_and_no_council_leaves_the_engines():
+    assert sorted(calculator.COUNCIL_BRMA) == sorted(
+        calculator.SCOTTISH_COUNCILS
+    )
+    renter = {"tenure": "RENT_PRIVATELY", "monthly_rent": 900}
+    year = str(BUDGET_YEAR)
+    for council, brma in calculator.COUNCIL_BRMA.items():
+        answers = HouseholdAnswers(**renter, local_authority=council)
+        household = household_situation(answers, BUDGET_YEAR)["households"]
+        assert household["household"]["brma"] == {year: brma}, council
+    unnamed = household_situation(HouseholdAnswers(**renter), BUDGET_YEAR)
+    assert "brma" not in unnamed["households"]["household"]
+
+
 def test_the_time_limit_covers_all_of_a_requests_runs():
     import time
     from concurrent.futures import ThreadPoolExecutor

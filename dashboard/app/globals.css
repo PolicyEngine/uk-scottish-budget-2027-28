@@ -3340,7 +3340,7 @@ html[data-site-nav-shown] {
 }
 
 /* The pre-release banner (PreReleaseBanner.jsx), above the site header on
-   every view until the go-ahead */
+   every view until release */
 .pre-release-banner {
   position: relative;
   z-index: 1200;

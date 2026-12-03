@@ -100,20 +100,34 @@ DISTRIBUTION_BAND = 1.0
 DISTRIBUTION_MIN_HOUSEHOLDS = 10
 DISTRIBUTION_ROUND = 10
 # What the survey data's household net income holds and a hand-built
-# household's never does: public spending in kind, and the business rates and
-# stamp duty the model attributes to households. Taken out, so a household of
-# the calculator can be placed on the distribution.
+# household's never does: public spending in kind, the business rates and
+# stamp duty the model attributes to households, and the taxes on spending
+# and gains that the calculator's form does not ask about (alcohol, tobacco
+# and gambling duty, vehicle excise duty, capital gains tax; the engine counts
+# each in household_tax). Taken out, so a household of the calculator can be
+# placed on the distribution. Fuel duty is taken out too: the form asks
+# petrol spending, so the page adds a household's own fuel duty back before it
+# places it (dashboard, household/incomePlace.js, ADDED_BACK), and a household
+# that gives its petrol spending sits where one that does not would.
 NOT_IN_CALCULATOR_BENEFITS = (
     "nhs_spending",
     "dfe_education_spending",
     "dft_subsidy_spending",
 )
+# The ones a household of the calculator can have: the page adds them back.
+ADDED_BACK_BY_THE_PAGE = ("fuel_duty",)
 NOT_IN_CALCULATOR_TAXES = (
     "business_rates",
     "corporate_sdlt",
     "expected_sdlt",
     "expected_ltt",
     "expected_lbtt",
+    "alcohol_duty",
+    "tobacco_duty",
+    "gambling_duty",
+    "vehicle_excise_duty",
+    "capital_gains_tax",
+    *ADDED_BACK_BY_THE_PAGE,
 )
 # The household scatter's cells: £10,000 bands of net income under current
 # law (the last one open, from £100,000) by bands of change in net income.
@@ -150,8 +164,8 @@ SCATTER_BINS = {
 
 def comparable_net_income(sim, year: int) -> np.ndarray:
     """Each household's net income as the household calculator counts it:
-    without public spending in kind and without the business rates and stamp
-    duty the model attributes to households."""
+    without public spending in kind, and before the taxes a household of the
+    calculator does not have (``NOT_IN_CALCULATOR_TAXES``)."""
 
     def household(name):
         return np.asarray(
