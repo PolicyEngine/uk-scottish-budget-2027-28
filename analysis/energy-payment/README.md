@@ -12,7 +12,7 @@ PolicyEngine UK models the UK payment for England only (`household_energy_paymen
 
 | File | Contents |
 | - | - |
-| `run.py` | Population estimate for Scotland: recipients, cost, bands, income deciles |
+| `run.py` | Population estimate for Scotland: recipients, cost, income deciles |
 | `results.json` | Output of `run.py` |
 | `households.py` | Three example households, each with an English twin |
 | `households.json` | Output of `households.py` |
@@ -42,11 +42,11 @@ uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-
 | Households in Scotland | 2.58 million | 1,684 | |
 | Households receiving £100 | 1.86 million (72%) | 1,382 | more than 1.9 million (Scottish Budget) |
 | Cost at £100 each | £186 million | | £190 million (1.9 million × £100) |
-| Bands A to D | 1.85 million | 1,371 | |
+| Bands A to D | not published (see below) | 1,371 | |
 | Bands E to H on CTR | not published (under 30) | 21 | about 23,400 (458,950 × 5.1%, [CTR statistics, March 2026](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/pages/7/)) |
 | Households with a CTR award | about 150,000 | 176 | 458,950 (March 2026) |
 
-The model gives a CTR award to about a third of the administrative caseload, and only 21 survey households in bands E to H have one. That is below the floor of 30, so `results.json` holds no weighted estimate of the extension. The post sizes the extension from the Scottish Government's statistics.
+The model gives a CTR award to about a third of the administrative caseload, and only 21 survey households in bands E to H have one. That is below the floor of 30, so `results.json` holds no weighted estimate of the extension. It holds no weighted count of bands A to D or of bands E to H either, because recipients less bands A to D would give the extension back. The post sizes the extension from the Scottish Government's statistics.
 
 ### The extension by band
 

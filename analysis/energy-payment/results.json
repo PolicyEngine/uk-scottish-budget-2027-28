@@ -18,9 +18,7 @@
     "recipients": 1857603.375,
     "recipients_survey_households": 1382,
     "cost_gbp": 185760347.71806356,
-    "bands_a_d_households": 1845897.75,
     "bands_a_d_survey_households": 1371,
-    "bands_e_h_households": 732695.9375,
     "bands_e_h_survey_households": 715,
     "bands_e_h_on_ctr_households": null,
     "bands_e_h_on_ctr_survey_households": 21,
@@ -49,17 +47,7 @@
     },
     "ctr_households": 149193.515625,
     "ctr_survey_households": 176,
-    "other_band_households": 0.0,
-    "bands": {
-      "A": 490051.9375,
-      "B": 573463.0625,
-      "C": 419332.21875,
-      "D": 363050.65625,
-      "E": 360238.4375,
-      "F": 218508.40625,
-      "G": 139707.625,
-      "H": 14241.46875
-    }
+    "other_band_households": 0.0
   },
   "england_check": {
     "model_uk_payment_gbp": 1965837952.0,

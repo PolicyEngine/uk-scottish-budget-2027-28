@@ -125,9 +125,10 @@ out = {
         "recipients": float((s.w * (s.pay > 0)).sum()),
         "recipients_survey_households": survey(s[s.pay > 0]),
         "cost_gbp": float((s.w * s.pay).sum()),
-        "bands_a_d_households": float((s.w * s.ad).sum()),
+        # No weighted count of bands A to D or of bands E to H: recipients
+        # less bands A to D (or all households less bands E to H) would give
+        # back the withheld estimate of bands E to H on CTR.
         "bands_a_d_survey_households": survey(s[s.ad]),
-        "bands_e_h_households": float((s.w * s.eh).sum()),
         "bands_e_h_survey_households": survey(s[s.eh]),
         "bands_e_h_on_ctr_households": published(
             (s.w * s.eh_ctr).sum(), survey(s[s.eh_ctr])
@@ -138,9 +139,6 @@ out = {
         "ctr_households": float((s.w * (s.ctr > 0)).sum()),
         "ctr_survey_households": survey(s[s.ctr > 0]),
         "other_band_households": float((s.w * ~(s.ad | s.eh)).sum()),
-        "bands": {
-            b: float(s.w[s.band == b].sum()) for b in sorted(s.band.unique())
-        },
     },
     "england_check": {
         "model_uk_payment_gbp": float((england.w * england.uk_payment).sum()),
