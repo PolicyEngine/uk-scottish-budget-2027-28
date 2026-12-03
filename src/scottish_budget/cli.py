@@ -233,6 +233,14 @@ def _combine(args) -> int:
                     if receipt.get("changes_nobody")
                     else {}
                 ),
+                # Rows still marked placeholder are left out of the file. A
+                # statement line among them needs placeholder=False (G1),
+                # a ledger row too: it is then listed, not modelled.
+                **(
+                    {"placeholders_dropped": receipt["placeholders_dropped"]}
+                    if receipt.get("placeholders_dropped")
+                    else {}
+                ),
             }
         )
     )

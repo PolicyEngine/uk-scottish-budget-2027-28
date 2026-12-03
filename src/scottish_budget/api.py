@@ -45,6 +45,12 @@ from scottish_budget.years import POLICY_YEARS, fiscal_year_label
 
 TIMEOUT_ENV = "HOUSEHOLD_CALCULATION_TIMEOUT"
 CONCURRENT_ENV = "HOUSEHOLD_CONCURRENT_REQUESTS"
+# Requests an instance runs at once; the rest wait for a slot. A headline
+# with measures is at least two runs, so 4 fill the eight workers. Cloud
+# Run's --concurrency is the same number (_CONCURRENCY in cloudbuild.yaml,
+# which also sets HOUSEHOLD_CONCURRENT_REQUESTS; test_api.py checks they
+# match), so a burst starts new instances instead of queueing here.
+DEFAULT_CONCURRENT_REQUESTS = 4
 WARM_ENV = "HOUSEHOLD_WARM"
 WARM_TIMEOUT_ENV = "HOUSEHOLD_WARM_TIMEOUT"
 # Under Cloud Run's 240 s for a new instance to start listening
@@ -195,7 +201,9 @@ def create_app(
     mode = mode or measures_mode()
     runner = runner or Runner(workers=default_workers())
     timeout = _env_number(TIMEOUT_ENV, DEFAULT_TIMEOUT_SECONDS)
-    requests = anyio.CapacityLimiter(_env_number(CONCURRENT_ENV, 4, int))
+    requests = anyio.CapacityLimiter(
+        _env_number(CONCURRENT_ENV, DEFAULT_CONCURRENT_REQUESTS, int)
+    )
 
     warm_for = _env_number(WARM_TIMEOUT_ENV, DEFAULT_WARM_SECONDS)
 

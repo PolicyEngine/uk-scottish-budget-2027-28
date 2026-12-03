@@ -13,6 +13,8 @@ dropdown measure restates the baseline, which a restating line fails.
 """
 
 import datetime as dt
+import functools
+import json
 import math
 
 import pytest
@@ -67,13 +69,14 @@ def _measure_code(module, name):
     return getattr(found, name)
 
 
-def test_every_preset_runs_on_the_pinned_release():
-    for key, preset in presets().items():
-        situation = situation_for(preset)
-        out = calculate(situation, preset["year"])
-        assert out["household_net_income"] > 0, key
-        twin = calculate(rest_of_uk_twin(situation), preset["year"])
-        assert twin["household_net_income"] > 0, key
+@pytest.mark.parametrize("key", presets())
+def test_every_preset_runs_on_the_pinned_release(key):
+    preset = presets()[key]
+    situation = situation_for(preset)
+    out = calculate(situation, preset["year"])
+    assert out["household_net_income"] > 0
+    twin = calculate(rest_of_uk_twin(situation), preset["year"])
+    assert twin["household_net_income"] > 0
 
 
 def test_pensioner_preset_is_the_full_new_state_pension():
@@ -106,6 +109,50 @@ def test_property_add_on_is_two_pence_on_taxable_property_income():
     # All £10,000 is taxable property income after allowances here (the
     # personal allowance goes on earnings first).
     assert new - base == pytest.approx(0.02 * 10_000, abs=1)
+
+
+def test_property_add_on_of_four_pence_is_the_same_uniform_or_by_band():
+    """The default path is unchanged: 4p on every pound of taxable property
+    income, and a schedule of 4p in every band gives the same."""
+    module = pytest.importorskip(
+        "scottish_budget.measures.scottish_property_rates"
+    )
+    rates = module.scottish_property_rates
+    uniform = _modifier_reform(
+        lambda sim: rates(sim, add_on=0.04, start_year=YEAR)
+    )
+    by_band = _modifier_reform(
+        lambda sim: rates(
+            sim, add_on=dict.fromkeys(module.BANDS, 0.04), start_year=YEAR
+        )
+    )
+    s = _single(employment_income=40_000, property_income=10_000)
+    base = calculate(s, YEAR)["income_tax"]
+    four = calculate(s, YEAR, [uniform])["income_tax"]
+    assert four - base == pytest.approx(0.04 * 10_000, abs=1)
+    assert calculate(s, YEAR, [by_band])["income_tax"] == pytest.approx(four)
+
+
+def test_property_add_ons_by_band_follow_the_slice_in_each_band():
+    """A landlord on £40,000 earnings with £10,000 property profit in
+    2027-28: 27,430 of earnings above the allowance, so the property income
+    runs from 27,430 to 37,430 above it, across the higher rate's start
+    (31,092, frozen): 3,662 at the intermediate rate, 6,338 at the higher.
+    FAI's 'budget neutral' 2 adds 6p and 8p there: 0.06 x 3,662 + 0.08 x
+    6,338 = £726.76."""
+    module = pytest.importorskip(
+        "scottish_budget.measures.scottish_property_rates"
+    )
+    schedule = module.FAI_TABLE_5["budget_neutral_2"]
+    reform = _modifier_reform(
+        lambda sim: module.scottish_property_rates(
+            sim, add_on=schedule, start_year=YEAR
+        )
+    )
+    s = _single(employment_income=40_000, property_income=10_000)
+    base = calculate(s, YEAR)["income_tax"]
+    new = calculate(s, YEAR, [reform])["income_tax"]
+    assert new - base == pytest.approx(0.06 * 3_662 + 0.08 * 6_338, abs=1)
 
 
 def test_young_parent_top_up_pays_the_lone_parent_preset():
@@ -146,13 +193,30 @@ def _capped_family(rent, region="SCOTLAND", year=YEAR, tenure=None):
     }
 
 
+@functools.lru_cache(maxsize=2)
+def _simulated(situation):
+    """The simulation of a situation on the baseline (``with_forecast``),
+    the situation as JSON, its people in order. Building one is nearly all
+    it costs, so checks that read several variables of it share it."""
+    from policyengine_uk import Simulation
+
+    from scottish_budget.forecast import with_forecast
+
+    return Simulation(
+        situation=json.loads(situation), scenario=with_forecast(None)
+    )
+
+
 def _baseline(situation, variable, year=YEAR, scenario=None):
     """``variable`` for each entity on the baseline (``with_forecast``)."""
     from policyengine_uk import Simulation
 
     from scottish_budget.forecast import with_forecast
 
-    sim = Simulation(situation=situation, scenario=with_forecast(scenario))
+    if scenario is None:
+        sim = _simulated(json.dumps(situation))
+    else:
+        sim = Simulation(situation=situation, scenario=with_forecast(scenario))
     return [float(x) for x in sim.calculate(variable, year)]
 
 
@@ -235,32 +299,63 @@ STANDARD_SCP = "gov.social_security_scotland.scottish_child_payment.amount"
 def test_a_measure_on_the_standard_rate_carries_the_under_one_total():
     """The engine pays a child under one the under-one total in place of
     the standard rate, so a measure that raises the rate sets that total
-    too: its rate plus the premium, where the premium is £40 less its
-    2027-28 rate, the share of the year in 2027-28, then raised by
-    September CPI to the nearest 5p. With the statement's rate, recompute
-    every year of ``under_one`` in the measure; the overlay stays."""
+    too. The premium tops a baby up to £40 a week whatever the standard
+    rate: in 2027-28 the total is the measure's rate plus the share of the
+    year of £40 less that rate, and from 2028-29 it is the baseline's
+    total, or the standard rate where that is higher. A total built from
+    the two parts, each rounded to 5p, can fall 5p below the baseline's in
+    a later year: a cut for babies that no rise in the standard rate makes
+    (review of 2 December 2026). With the statement's rate, recompute every
+    year of ``under_one`` in the measure; the overlay stays."""
     from scottish_budget.forecast import (
         SCP_CONTRIB,
         UNDER_ONE_SHARE_OF_2027,
-        forecast_parameters,
+        UNDER_ONE_WEEKLY,
     )
 
-    index = forecast_parameters().gov.benefit_uprating_cpi
     for m in MEASURES:
         changes = m.reform.parameter_changes or {}
         if STANDARD_SCP not in changes:
             continue
         standard = changes[STANDARD_SCP]
         under_one = changes[f"{SCP_CONTRIB}.under_one"]
-        full = 40.00 - standard[str(YEAR)]
+        first = standard[str(YEAR)]
         for key in sorted(standard):
-            year = int(key)
-            if year > YEAR:
-                rise = index(f"{year}-01-01") / index(f"{year - 1}-01-01")
-                full = round(full * rise / 0.05) * 0.05
-            share = UNDER_ONE_SHARE_OF_2027 if year == YEAR else 1
-            expected = standard[key] + full * share
+            if int(key) == YEAR:
+                expected = first + (40.00 - first) * UNDER_ONE_SHARE_OF_2027
+            else:
+                expected = max(UNDER_ONE_WEEKLY[key], standard[key])
             assert under_one[key] == pytest.approx(expected), (m.id, key)
+
+
+def test_the_uprating_rises_in_the_registrys_note_are_the_forecasts():
+    """``reforms._years`` tells the integrator how an uprated weekly amount
+    continues after 2027-28. Its rises are the forecast's, and the
+    placeholder Scottish Child Payment follows them to the nearest 5p."""
+    from scottish_budget.forecast import forecast_parameters
+    from scottish_budget.measure_templates import nearest_5p_weekly
+    from scottish_budget.reforms import _years
+
+    index = forecast_parameters().gov.benefit_uprating_cpi
+    rises = [
+        index(f"{year}-06-01") / index(f"{year - 1}-06-01") - 1
+        for year in POLICY_YEARS[1:]
+    ]
+    assert [round(100 * rise, 1) for rise in rises] == [3.4, 2.0, 2.2, 2.0]
+    for said in (
+        "3.4%",
+        "2.0%, 2.2% and 2.0%",
+        "31.00, 31.60, 32.30 and 32.95",
+    ):
+        assert said in " ".join(_years.__doc__.split())
+    rows = [m for m in MEASURES if m.id == "scp_increase" and m.placeholder]
+    if not rows:
+        pytest.skip("the placeholder rise is not in the registry")
+    path = rows[0].reform.parameter_changes[STANDARD_SCP]
+    amount = path[str(YEAR)]
+    for year, rise in zip(POLICY_YEARS[1:], rises):
+        amount = nearest_5p_weekly(amount * (1 + rise))
+        assert path[str(year)] == pytest.approx(amount), year
 
 
 def test_a_higher_standard_rate_reaches_a_baby():
@@ -642,11 +737,7 @@ def test_income_tax_curve_compares_scotland_with_the_rest_of_the_uk():
 
 
 def _uc_and_scp(situation):
-    from policyengine_uk import Simulation
-
-    from scottish_budget.forecast import with_forecast
-
-    sim = Simulation(situation=situation, scenario=with_forecast(None))
+    sim = _simulated(json.dumps(situation))
     return (
         float(sim.calculate("universal_credit", YEAR).sum()),
         float(sim.calculate("scottish_child_payment", YEAR).sum()),

@@ -124,6 +124,24 @@ export function tenthsLeftOut(cells, ids, year) {
     .filter((entry) => entry.tenths.length > 0);
 }
 
+// The income distribution leaves these taxes out of everyone's income
+// (national.py, NOT_IN_CALCULATOR_TAXES): the form does not ask about most
+// of them. Fuel duty is the one a household of the calculator can have, from
+// the petrol spending it gives, so its own is added back before it is placed
+// (national.py, ADDED_BACK_BY_THE_PAGE: a test ties the two lists).
+export const ADDED_BACK = ["fuel_duty"];
+
+/**
+ * The household's net income as the distribution counts it, each side:
+ * its net income with its own ADDED_BACK taxes added back. An answer with
+ * no rows (an older file) has none to add.
+ */
+export function comparableNet(answer) {
+  const rows = (answer.programmes ?? []).filter((row) => ADDED_BACK.includes(row.id));
+  const added = (side) => rows.reduce((sum, row) => sum + (Number.isFinite(row[side]) ? row[side] : 0), 0);
+  return { before: answer.net.before + added("before"), after: answer.net.after + added("after") };
+}
+
 /**
  * The household's place and its tenth, or why there is none.
  *
@@ -138,7 +156,7 @@ export function positionFor(answer, data, pending = false) {
   const curve = (side) => curveOf(data?.income_distribution, { year: answer.year, side }).filter((point) => point.income > 0);
   const curves = { before: curve("baseline"), after: curve("reform") };
   if (curves.before.length < 2 || curves.after.length < 2) return { status: "absent", reason: NO_TABLE_REASON };
-  const position = householdPosition({ net: answer.net, people: answer.people, ...curves });
+  const position = householdPosition({ net: comparableNet(answer), people: answer.people, ...curves });
   if (!position) return { status: "absent", reason: NO_PEOPLE_REASON };
   return { status: "ready", curves, position };
 }

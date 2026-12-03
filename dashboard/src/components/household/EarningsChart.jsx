@@ -103,6 +103,21 @@ export function valueAt(points, income, key) {
 }
 
 /**
+ * The household's own point at `salary`, from the answer's own run
+ * (sweep.own): { before, after, change }. Null when the answer has none, or
+ * for another salary. The sweep's points are £2,500 apart, so a reading
+ * between two of them is wrong where a cliff or the end of a taper lies
+ * inside the step; the own point is the figure the result's tiles show.
+ */
+export function ownPoint(sweep, salary) {
+  const own = sweep?.own;
+  if (!own || typeof salary !== "number") return null;
+  if (![own.income, own.before, own.after].every(Number.isFinite)) return null;
+  if (Math.abs(own.income - salary) > 0.5) return null;
+  return { before: own.before, after: own.after, change: own.after - own.before };
+}
+
+/**
  * The salary and £ value under the pointer, from its offset within the plot
  * area (px from the plot's left, py from its top).
  */
@@ -285,9 +300,13 @@ export default function EarningsChart({ sweep, salary, yearLabel, name = "your-h
   // neither the area nor the "You" dot is cut at the plot's edge. The plot
   // runs to the axis's domain, not its last tick (the domain can sit half a
   // step past it).
-  const youAt = salary !== null ? valueAt(rows, salary, "total") : null;
+  // At the household's own salary these are the answer's own figures
+  // (sweep.own), as the result's tiles show them; any other salary is read
+  // off the line.
+  const own = ownPoint(sweep, salary);
+  const youAt = salary === null ? null : own ? (isChange ? own.change : own[side]) : valueAt(rows, salary, "total");
   // Both: your net income under current law too
-  const youBefore = isBoth && salary !== null ? valueAt(rows, salary, "before") : null;
+  const youBefore = isBoth && salary !== null ? (own ? own.before : valueAt(rows, salary, "before")) : null;
   const changeReach = Math.max(
     Math.abs(stack.top),
     Math.abs(stack.bottom),

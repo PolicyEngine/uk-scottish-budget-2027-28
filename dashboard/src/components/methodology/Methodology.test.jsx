@@ -113,14 +113,14 @@ describe("Methodology view", () => {
     expect(text).toContain("Current law not modelled");
     expect(text).toContain("Only the income tax schedule changes");
     // Neither Bands I and J nor the £100 is a Budget measure here, so both are current law not modelled
-    expect(text).toContain("council tax Bands I and J (from 2028) and the £100 council tax credit (paid in 2026-27)");
+    expect(text).toContain("council tax Bands I and J (from 2028) and the £100 Household Energy Payment (a council tax rebate, paid in 2026-27)");
   });
 
   it("never calls one thing both current law not modelled and a Budget measure", () => {
     // Both are made Budget measures here, whether or not the file carries them (the baseline plan takes them out)
     const made = [
       { id: "council_tax_bands_i_j", name: "Council tax Bands I and J", status: "not-computable" },
-      { id: "energy_payment_bands_a_d", name: "Household energy payment", status: "not-computable" },
+      { id: "energy_payment_bands_a_d", name: "Household Energy Payment", status: "not-computable" },
     ];
     const measures = [...results.measures.filter((m) => !made.some((x) => x.id === m.id)), ...made];
     render(<MethodologyPage meta={results.meta} measures={buildMeasureCatalogue(measures).measures} />);
