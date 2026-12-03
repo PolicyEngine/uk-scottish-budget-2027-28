@@ -82,6 +82,8 @@ function exampleReduction(answer) {
   };
 }
 
+const UPPER_BANDS = new Set(["E", "F", "G", "H"]);
+
 /**
  * Your household's Council Tax Reduction: what the answers entitle it to,
  * or none, so it is clear whether what goes with it (the £100 in Bands E to
@@ -92,9 +94,10 @@ export function yourReduction(answer, inputs) {
   if (inputs.claims_council_tax_reduction === false) return { ...item, value: "Not claimed", detail: "Nor what goes with it." };
   const amount = reductionOf(answer);
   if (amount === null) return null;
-  return Math.round(amount) > 0
-    ? { ...item, value: money(amount), detail: "What your answers entitle you to, under current law." }
-    : { ...item, value: "None", detail: "Your answers do not entitle you to it." };
+  if (Math.round(amount) > 0) return { ...item, value: money(amount), detail: "What your answers entitle you to, under current law." };
+  // Bands E to H have a relief of their own, which policyengine-uk does not have
+  const relief = UPPER_BANDS.has(inputs.council_tax_band) ? " Our model leaves out the extra relief for lower incomes in Bands E to H." : "";
+  return { ...item, value: "None", detail: `Your answers do not entitle you to it.${relief}` };
 }
 
 /** An example's facts: what its row of results.json says. */

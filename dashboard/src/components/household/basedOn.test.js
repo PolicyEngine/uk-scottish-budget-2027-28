@@ -77,7 +77,12 @@ describe("Council Tax Reduction", () => {
       value: "£843",
       detail: "What your answers entitle you to, under current law.",
     });
-    expect(yourReduction(answer(0), INPUTS)).toMatchObject({ value: "None", detail: "Your answers do not entitle you to it." });
+    expect(yourReduction(answer(0), { ...INPUTS, council_tax_band: "D" })).toMatchObject({ value: "None", detail: "Your answers do not entitle you to it." });
+    // The relief for lower incomes in Bands E to H is not in the model
+    expect(yourReduction(answer(0), { ...INPUTS, council_tax_band: "E" }).detail).toBe(
+      "Your answers do not entitle you to it. Our model leaves out the extra relief for lower incomes in Bands E to H.",
+    );
+    expect(yourReduction(answer(500), { ...INPUTS, council_tax_band: "E" }).detail).toBe("What your answers entitle you to, under current law.");
     expect(yourReduction(serviceToAnswer(ANSWER, INPUTS), INPUTS)).toMatchObject({ value: "None" });
     // An older service's answer does not say what makes up net income
     expect(yourReduction({ ...answer(0), programmes: null }, INPUTS)).toBeNull();

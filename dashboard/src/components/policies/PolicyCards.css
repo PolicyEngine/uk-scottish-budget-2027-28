@@ -363,6 +363,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+  min-width: 0;
   margin: 0;
 }
 
@@ -372,7 +373,8 @@
   font-size: var(--fs-micro);
   font-weight: 600;
   line-height: 1.6;
-  white-space: nowrap;
+  /* Wraps rather than widening a narrow card */
+  overflow-wrap: anywhere;
   color: var(--pe-gray-700);
   background: var(--pe-gray-100);
   border-radius: 999px;

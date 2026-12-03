@@ -317,16 +317,18 @@ MEASURES: tuple[Measure, ...] = (
             "In the baseline for half of 2027-28, as the Budget confirms "
             "(from October 2027): an average of £34.60 a week over the "
             "year, then the full rate: £41.35 a week in 2028-29, rising "
-            "with inflation to £44.00 in 2031-32."
+            "with inflation each April."
         ),
         internal_note=(
             "Baseline row: the forecast overlay's CURRENT_POLICY switches "
             "the release's contributed reform on from 2027 to 2031, "
-            "under_one UNDER_ONE_WEEKLY. If the statement sets the start "
-            "date, change UNDER_ONE_SHARE_OF_2027 there. Another standard "
-            "rate does not touch the overlay: it is scp_increase, with "
-            "every year of under_one beside it (RUNBOOK). A higher premium "
-            "is a new measure."
+            "under_one UNDER_ONE_WEEKLY. Budget chapter 1: from October "
+            "2027, the half of 2027-28 that UNDER_ONE_SHARE_OF_2027 has. "
+            "The 2031-32 amount was set before the Commission's December "
+            "2026 report: check it when the overlay next changes. Another "
+            "standard rate does not touch the overlay: it is scp_increase, "
+            "with every year of under_one beside it (RUNBOOK). A higher "
+            "premium is a new measure."
         ),
         in_baseline=True,
         origin="scottish_budget_2026_27",
@@ -392,8 +394,7 @@ MEASURES: tuple[Measure, ...] = (
         topic="social_security",
         basis_note=(
             "In the baseline of every figure: the yearly rise with "
-            "September's CPI inflation, to the nearest 5p. A higher rate "
-            "in the statement is a Budget measure, scored against £29.20."
+            "September's CPI inflation, to the nearest 5p."
         ),
         internal_note=(
             "Baseline row: in the release on the overlay's CPI (SCP.amount, "
@@ -424,8 +425,7 @@ MEASURES: tuple[Measure, ...] = (
         topic="social_security",
         basis_note=(
             "In the baseline of every figure: the yearly rise with "
-            "September's CPI inflation, to the nearest 5p. A higher rate "
-            "in the statement is a Budget measure, scored against £12.10."
+            "September's CPI inflation, to the nearest 5p."
         ),
         internal_note=(
             "Baseline row: in the release on the overlay's CPI "
@@ -529,9 +529,10 @@ MEASURES: tuple[Measure, ...] = (
             description=(
                 "Air Departure Tax replaces Air Passenger Duty in Scotland "
                 "from April 2027. Rates for commercial passengers match the "
-                "UK's in 2027-28 and 2028-29, and standard-rate flights to "
-                "the Highlands and Islands are exempt. More private and "
-                "business jets pay the special rate from April 2027, and "
+                "UK's in 2027-28 and 2028-29. Standard-rate passengers "
+                "flying to the Highlands and Islands from Scottish airports, "
+                "and from there to UK airports, are exempt. More private "
+                "and business jets pay the special rate from April 2027, and "
                 "from April 2028 it rises by 400% on top of inflation."
             ),
         ),

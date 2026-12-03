@@ -72,18 +72,14 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="thin_scottish_property_income",
         inputs=("property_income",),
         reason=(
-            "Our data hold more Scottish property income than official "
-            "figures do. In 2027-28 they hold £2.6 billion of net property "
-            "income for Scottish taxpayers, against £1.66 billion in the "
-            "Scottish Fiscal Commission's forecast (December 2026, "
-            "paragraph A.5). About 6.7% of Scottish taxpayers have some in "
-            "our data for 2024-25, against about 4.5% in HMRC's outturn for "
-            "2023-24. The data match property income to UK totals by "
-            "income band, not to a Scottish total. An estimate of the "
-            "property income rates on these data is likely to be too high, "
-            "so we hold its population results while we review them. The "
-            "household calculator does not use the survey, so it has the "
-            "policy."
+            "Our data hold more Scottish property income than the Scottish "
+            "Fiscal Commission's forecast (December 2026, paragraph A.5), "
+            "and more taxpayers with some than HMRC's outturn. The data "
+            "match property income to UK totals by income band, not to a "
+            "Scottish total. An estimate of the property income rates on "
+            "these data is likely to be too high, so its population results "
+            "are held. The household calculator does not use the survey, so "
+            "it has the policy."
         ),
         issue=2,
         blocks=False,
@@ -103,8 +99,8 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="scottish_council_tax_reduction_undercounted",
         inputs=("council_tax_reduction",),
         reason=(
-            "In our data about 152,000 Scottish households get Council Tax "
-            "Reduction, against over 450,000 in official figures, so the "
+            "Our data hold far fewer Scottish households on Council Tax "
+            "Reduction than official figures do (over 450,000), so the "
             "payment to homes on it in Bands E to H is understated."
         ),
         issue=3,

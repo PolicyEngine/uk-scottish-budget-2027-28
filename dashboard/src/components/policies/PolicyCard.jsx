@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ArrowRightLeft, BadgeCheck, CalendarCheck, CalendarX, ChartColumn, CircleSlash, ExternalLink, FlaskConical, Route } from "lucide-react";
 import Disclosure from "../Disclosure";
 import InfoSections, { hasInfo, infoPreview } from "../InfoSections";
@@ -9,7 +10,7 @@ import { policyDetail } from "../../utils/policyDetails";
 import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
 import { onlyYear, yearLabel } from "../../utils/displayYears";
 import { EXTERNAL } from "../../utils/sources";
-import { budgetSource, unmodelledDetail, unmodelledPoints } from "../../utils/unmodelledDetails";
+import { budgetSources, unmodelledDetail, unmodelledPoints } from "../../utils/unmodelledDetails";
 import PolicyChange from "./PolicyChange";
 import UnmodelledVisual from "./UnmodelledVisual";
 import { whatChangesOf, whatChangesState } from "./policyParameters";
@@ -103,16 +104,21 @@ export function modellingInfo(measure) {
 
 const FACT_ICONS = { starts: CalendarCheck, ends: CalendarX, status: BadgeCheck, route: Route };
 
-/** Where the Budget sets the measure out: a link in the card's foot, opened in a new tab. */
-function BudgetSource({ source }) {
+/** Where the measure is set out: links in the card's foot, opened in a new tab. */
+function BudgetSources({ sources }) {
   return (
     <p className="policy-card-example-source">
-      Source:{" "}
-      <a href={source.href} {...EXTERNAL}>
-        {source.label}
-        <ExternalLink size={12} aria-hidden="true" />
-        <span className="policy-sr-only"> (opens in a new tab)</span>
-      </a>
+      {sources.length > 1 ? "Sources" : "Source"}:{" "}
+      {sources.map((source, index) => (
+        <Fragment key={source.href}>
+          {index > 0 && "; "}
+          <a href={source.href} {...EXTERNAL}>
+            {source.label}
+            <ExternalLink size={12} aria-hidden="true" />
+            <span className="policy-sr-only"> (opens in a new tab)</span>
+          </a>
+        </Fragment>
+      ))}
     </p>
   );
 }
@@ -153,7 +159,7 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
   const canShowEffect = Boolean(onShowEffect && measure.displayable);
   const baseline = Boolean(measure.in_baseline);
   const unmodelled = modelled || baseline ? null : unmodelledDetail(measure);
-  const source = budgetSource(measure);
+  const sources = budgetSources(measure);
   // A baseline decision says how it sits in the figures: its own note
   // (the registry writes it as basis_note), else its reason, else one line
   const why = modelled ? null : baseline ? measure.basis_note || measure.reason || BASELINE_LINE : whyNotModelled(measure);
@@ -282,7 +288,7 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
           </div>
         )}
         {footExtra}
-        {source && <BudgetSource source={source} />}
+        {sources.length > 0 && <BudgetSources sources={sources} />}
         {(issues.length > 0 || canShowEffect) && (
           <div className="policy-card-actions">
             {issues.length > 0 && (

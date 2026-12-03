@@ -169,7 +169,7 @@ export const FORM_GROUPS = [
       {
         key: "claims_council_tax_reduction",
         label: "Council Tax Reduction",
-        hint: "Yes counts what your answers entitle you to. In Bands E to H, the £100 payment goes with it.",
+        hint: "Yes counts what your answers entitle you to. In Bands E to H, the £100 payment goes with it. Our model leaves out the extra relief for lower incomes in those bands.",
         kind: "choice",
         options: YES_NO,
       },

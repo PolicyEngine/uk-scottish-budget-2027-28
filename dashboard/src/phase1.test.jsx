@@ -264,6 +264,17 @@ phaseOne("the Policies tab", () => {
     // One measure, as the Government's analysis counts it among the Budget's decisions
     expect(payment).toContain("£100 Household Energy Payment");
     expect(payment).toContain("Payment to each home in council tax Bands A to D, and to homes on Council Tax Reduction in Bands E to H");
+    // Chapter 1 does not name it or its month: Part Two of the distributional analysis does
+    expect([...cardOf("council_tax_energy_credit").querySelectorAll("a[href^='https://']")].map((a) => a.getAttribute("href"))).toEqual([
+      "https://www.gov.scot/publications/scottish-budget-2027-to-2028/pages/1/",
+      "https://www.gov.scot/publications/scottish-budget-2027-2028-distributional-analysis/pages/4/",
+    ]);
+  });
+
+  it("says nothing of a statement still to come", () => {
+    open("?tab=policies");
+    for (const title of [/^In the Budget, not modelled/, /^Decided before the Budget/]) fireEvent.click(group(title));
+    expect(document.querySelector("main")?.textContent ?? shownText()).not.toMatch(/in the statement|not yet set|A statement/i);
   });
 
   it("puts what was decided before the Budget in the baseline, and nothing of the payment", () => {

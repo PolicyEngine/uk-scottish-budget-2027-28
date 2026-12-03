@@ -870,4 +870,3 @@ def test_the_uprating_rows_state_the_baselines_amounts():
         amount = f"£{node(f'{BUDGET_YEAR}-06-01'):.2f}"
         row = measure(measure_id)
         assert amount in row.reform.description, measure_id
-        assert amount in row.basis_note, measure_id

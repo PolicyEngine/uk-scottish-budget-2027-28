@@ -16,6 +16,12 @@ const budget = (chapter) => ({
   href: `https://www.gov.scot/publications/scottish-budget-2027-to-2028/pages/${chapter}/`,
 });
 
+// The Scottish Fiscal Commission's report, by paragraph
+const commission = (paragraph) => ({
+  label: `Scottish Fiscal Commission, December 2026, paragraph ${paragraph}`,
+  href: "https://fiscalcommission.scot/publications/scotlands-economic-and-fiscal-forecasts-december-2026/",
+});
+
 const BUSINESS = "Paid by businesses, so no direct change to a household's income.";
 
 export const UNMODELLED_DETAILS = {
@@ -280,7 +286,8 @@ export const UNMODELLED_DETAILS = {
     },
     household: "Help with rent, where the council awards it.",
     reaches: "Tenants with rent to make up, such as from the bedroom tax.",
-    source: budget(6),
+    // Table 6.02; the £5 million is the Commission's
+    sources: [budget(6), commission("5.25")],
   },
   // Chapter 6, Table 6.07
   scottish_welfare_fund: {
@@ -305,15 +312,26 @@ export const UNMODELLED_DETAILS = {
 /** Where the Budget sets out a measure we model. */
 const MODELLED_SOURCES = {
   // Table 2.01
-  scottish_property_income_rates: budget(2),
-  council_tax_energy_credit: budget(1),
+  scottish_property_income_rates: [budget(2)],
+  // Its name and January 2027 are in Part Two of the distributional analysis
+  council_tax_energy_credit: [
+    budget(1),
+    {
+      label: "distributional analysis, Part Two",
+      href: "https://www.gov.scot/publications/scottish-budget-2027-2028-distributional-analysis/pages/4/",
+    },
+  ],
 };
 
 /** The detail of a measure's card, or null: one without, or a placeholder from before the Budget. */
 export const unmodelledDetail = (measure) => (measure?.placeholder ? null : (UNMODELLED_DETAILS[measure?.id] ?? null));
 
-/** Where the Budget sets a measure out, {label, href}, or null. */
-export const budgetSource = (measure) => (measure?.placeholder ? null : (UNMODELLED_DETAILS[measure?.id]?.source ?? MODELLED_SOURCES[measure?.id] ?? null));
+/** Where a measure is set out, the Budget first: [{label, href}], none for one without. */
+export const budgetSources = (measure) => {
+  if (!measure || measure.placeholder) return [];
+  const detail = UNMODELLED_DETAILS[measure.id];
+  return detail?.sources ?? (detail?.source ? [detail.source] : (MODELLED_SOURCES[measure.id] ?? []));
+};
 
 /** A card's labelled lines, in order: what it means for a household, who it reaches, why we leave it out. */
 export const unmodelledPoints = (detail, why) =>

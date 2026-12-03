@@ -123,4 +123,5 @@ Each answer is two household simulations (current law with the household across 
 ## What it does not do yet
 
 - Where the household sits among people in Scotland: the service reads no survey data. The page places a household on `income_distribution` in `results.json`, when the file has it.
+- The extra Council Tax Reduction relief for lower incomes in Bands E to H (from the 2017 rise in those bands' ratios): policyengine-uk does not have it. A household that would get that relief alone is shown no reduction, so no £100 in Bands E to H either; the form and the result say so.
 - Council tax discounts and exemptions other than the single person discount and the exemption for a home of under-18s and students: for example a home whose residents are all disregarded for other reasons, which gets 50% off (s.79(2)(b)). Disregarded residents other than young people in full-time education.
