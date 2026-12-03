@@ -55,12 +55,13 @@ head_problems() {
 
 # The build's own guard on public files: what the published views allow
 GUARD_MJS="$(cd "$(dirname "$0")/.." && pwd)/dashboard/scripts/check-public-files.mjs"
+# (by the environment: the guard runs as a script when it is the first argument)
 results_problems() {
-  node --input-type=module -e '
-    const guard = await import(process.argv[1]);
-    const [file, release] = [process.argv[2], process.argv[3] === "RELEASE"];
-    for (const p of [...guard.hiddenPopulationProblems(file), ...guard.releaseResultsProblems(file, release)]) console.log(p);
-  ' "$GUARD_MJS" "$1" "$BANNER_PREFIX" 2>&1 || echo "the guard did not run (bun install in dashboard/?)"
+  GUARD="$GUARD_MJS" FILE="$1" MODE="$BANNER_PREFIX" node --input-type=module -e '
+    const { GUARD, FILE, MODE } = process.env;
+    const guard = await import(GUARD);
+    for (const p of [...guard.hiddenPopulationProblems(FILE), ...guard.releaseResultsProblems(FILE, MODE === "RELEASE")]) console.log(p);
+  ' 2>&1 || echo "the guard did not run (bun install in dashboard/?)"
 }
 
 failures=0
