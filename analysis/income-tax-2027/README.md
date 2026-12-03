@@ -79,7 +79,7 @@ SFC: Scotland's Economic and Fiscal Forecasts, December 2026, Figure S4.4. Model
 | Ready reckoners scaled to the 3.5% rises (157 × 1.084 + 5 × 2.177 + 1 × 4.363) | 185 |
 | SFC, January 2026: freeze against thresholds raised by 2.3%, after behaviour | 124 |
 
-- **Ready reckoner (£157m per £1,000 against our £179m).** The reckoners say "some behavioural responses are captured for Income Tax"; ours is static. A purely mechanical figure from the Commission's own 896,000 taxpayers above the threshold would be about 896,000 × £1,000 × 21% = £188 million, so the reckoner's £157 million is about a sixth below it. Ours is 875,000 taxpayers × £210, less those within £1,000 of the threshold, plus those the model's allowances treat differently.
+- **Ready reckoner (£157m per £1,000 against our £179m).** The reckoners say "some behavioural responses are captured for Income Tax"; ours is static. A purely mechanical figure from the Commission's own 896,000 taxpayers above the threshold would be about 896,000 × £1,000 × 21% = £188 million, so the reckoner's £157 million is about a sixth below it. Ours is close to the mechanical figure for the model's 875,000 taxpayers above the threshold (875,000 × £210 = £184 million, less the part-effect on those within £1,000 of it).
 - **SFC's £124 million.** It measures the freeze against thresholds raised by 2.3% (higher rate threshold £44,376, £714 above the frozen level), not 3.5% (£1,084 above), on its January 2026 forecast, and after behavioural responses. Scaled by 1,084 / 714 its higher-rate £116 million would be about £176 million.
 
 ## Run
