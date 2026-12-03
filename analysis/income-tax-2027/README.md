@@ -21,7 +21,7 @@ Analysis for the post "Scottish income tax in 2027-28: how bills compare with th
 - **Taxpayers.** People in Scotland with income tax above zero under the scenario named, on all income: earnings, pensions, self-employment, property, savings and dividends.
 - **Less, same, more.** Income tax under the scenario against the same person's income tax in `rest_of_uk`: less by more than £1, within £1, or more by more than £1 (as the dashboard's `scotland_vs_rest_of_uk`).
 - **Bands.** By where non-savings taxable income after allowances (`non_savings_income_after_allowances`) ends, with thresholds extended by gift aid as the model extends them.
-- **Small samples.** The file holds 1,684 survey households in Scotland (14,895 person records; 1,429 survey households with an income tax payer). A figure resting on fewer than 30 survey households is withheld (`null` in `results.json`), and so is a figure from which a withheld one could be had by subtraction. Counts are of distinct `source_household_id`, not records.
+- **Small samples.** The file holds 1,684 survey households in Scotland (14,895 person records; 1,429 survey households with an income tax payer). A figure resting on fewer than 30 survey households is withheld (`null` in `results.json`), and so is a count from which a withheld one could be had by subtraction: band counts with the thresholds raised are given for higher and above only, and the split by property income gives shares without counts. Counts are of distinct `source_household_id`, not records.
 
 ## Results
 

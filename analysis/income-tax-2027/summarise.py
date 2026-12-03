@@ -144,12 +144,21 @@ def summarise(cache: Path, target: Path):
         ruk = twin[f"income_tax_{year}"]
         prop = base[f"taxable_property_income_after_allowances_{year}"] > 0
         row = comparison(w, source, scot, ours, ruk)
-        row["with_property_income"] = comparison(
-            w, source, scot, ours, ruk, prop
-        )
-        row["without_property_income"] = comparison(
-            w, source, scot, ours, ruk, ~prop
-        )
+        # Shares only for the split by property income: counts beside the
+        # totals above would give the thin cells by subtraction.
+        for key, mask in (
+            ("with_property_income", prop),
+            ("without_property_income", ~prop),
+        ):
+            part = comparison(w, source, scot, ours, ruk, mask)
+            row[key] = {
+                name: {
+                    "share": cell.get("share"),
+                    "n_survey_households": cell["n_survey_households"],
+                }
+                for name, cell in part.items()
+                if name != "taxpayers"
+            }
         payer = scot & (ours > 0)
         below = payer & (base[f"total_income_{year}"] <= CROSSOVER)
         row["share_total_income_at_or_below_34223"] = round(
@@ -209,9 +218,11 @@ def summarise(cache: Path, target: Path):
             )
             for name, (low, high) in slices.items()
         },
-        "bands_with_thresholds_raised": bands(
+        # Higher and above only: a band's count with the thresholds raised,
+        # beside its frozen count, would give the withheld slices.
+        "higher_and_above_with_thresholds_raised": bands(
             w, source, payer, taxable_raised, gift, RAISED
-        ),
+        )["higher_and_above"],
     }
     change = announced["income_tax_2027"] - raised["income_tax_2027"]
     assert (change[~scot] == 0).all()
