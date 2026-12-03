@@ -7,6 +7,7 @@ import { householdApiUrl } from "../components/household/householdApi";
 import { DEFAULT_INPUTS, inputProblems } from "../components/household/householdInputs";
 import { land } from "../components/household/householdScroll";
 import useHouseholdImpact from "../components/household/useHouseholdImpact";
+import { budgetYearOf } from "../utils/displayYears";
 import "../components/household/Household.css";
 
 const FORM_PANEL_ID = "household-form-panel";
@@ -33,9 +34,10 @@ const FORM_PANEL_ID = "household-form-panel";
  */
 export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
   const households = data.households ?? [];
-  // The examples and the calculator are for the Budget year (the first in meta.years)
-  const year = households[0]?.year ?? years[0].year;
-  const yearLabel = years.find((y) => y.year === year)?.label ?? years[0].label;
+  // The examples and the calculator are for the Budget year
+  const budgetYear = budgetYearOf(data.meta) ?? years[0];
+  const year = households[0]?.year ?? budgetYear.year;
+  const yearLabel = years.find((y) => y.year === year)?.label ?? budgetYear.label;
   const live = householdApiUrl() !== null;
   // The example chosen, if any: it and the form are never both open
   const [exampleId, setExampleId] = useState(null);

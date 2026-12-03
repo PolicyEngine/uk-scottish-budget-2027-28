@@ -258,6 +258,15 @@ describe("checking an answer against the page", () => {
     expect(expectedMeasureIds(measures)).toEqual(["alpha"]);
   });
 
+  it("expects a measure held from the population results only, as the service applies it", () => {
+    const measures = [
+      { id: "alpha", calculator: true, status: "published", budgetary_impact: [] },
+      { id: "held", calculator: true, status: "held", budgetary_impact: null },
+      { id: "elsewhere", calculator: false, status: "held", budgetary_impact: null },
+    ];
+    expect(expectedMeasureIds(measures)).toEqual(["alpha", "held"]);
+  });
+
   it("takes an answer with the page's measures and engine", () => {
     expect(checkAnswer(ANSWER, { meta, expected: ["alpha"] })).toBe(ANSWER);
     // The pre-release page: current law, or placeholder measures (a local preview)

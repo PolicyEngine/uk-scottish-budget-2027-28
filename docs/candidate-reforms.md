@@ -6,7 +6,7 @@ Routes were written for policyengine-uk 2.151.0 (the bundle then; the repo now r
 
 ## Candidates for the statement: dropdown policies only if announced
 
-Ranked by likelihood. Every entry in `reforms.py` is a placeholder until the Budget is published. Each has a value for every policy year, 2027-28 to 2031-32: a held threshold or rate keeps the same value, and an uprated amount rises each year with the forecast's September CPI, to the nearest 5p.
+Ranked by likelihood. Every entry in `reforms.py` is a placeholder until the Budget is published. Each has a value for every policy year from 2027-28 to 2031-32 (the list was written before 2026-27 was added for the £100 Household Energy Payment): a held threshold or rate keeps the same value, and an uprated amount rises each year with the forecast's September CPI, to the nearest 5p.
 
 | # | Measure | Likelihood | Plausible range | Route | Data or model need |
 |---|---|---|---|---|---|
@@ -52,7 +52,7 @@ In every run (`docs/METHOD.md`, Baseline). Rows in `reforms.py` are ledger rows 
 | Two-child limit removed from Universal Credit from April 2026 | UK Budget 2025 (`uk_budget_2025`) | In the release | `uk_two_child_limit_removed` |
 | Scottish benefits uprated by September 2026 CPI (3.5%) | Existing policy (`existing_policy`) | In the release, on the overlay's CPI | `scp_uprating` (£29.20 a week in 2027-28) and `carer_supplement_uprating` (£12.10), the two a statement is likely to restate; the other benefits have no row |
 | Scottish council tax rises of 2025-26 and 2026-27 | Councils (outturn) | Overlay growth: average Band D outturn, then the OBR's 3.86% from 2027-28 | – |
-| £100 Household Energy Payment, a council tax rebate (Bands A to D, and CTR recipients in E to H) | Announced 30 November 2026, paid in 2026-27 | Not modelled: before the Budget's years (incomes shown for 2026-27, as in the outlook, exclude it). `measures/energy_payment_scotland.py` is kept in case it falls in 2027-28 (then it joins the overlay, with a CTR route) | – |
+| £100 Household Energy Payment, a council tax rebate (Bands A to D, and CTR recipients in E to H) | Announced 30 November 2026, restated in the Budget, paid in 2026-27 | Modelled, as the measure `council_tax_energy_credit`, in 2026-27 (María Juaristi, 3 December 2026): `measures/energy_payment_scotland.py` with a CTR route. Not in the baseline, so incomes under current law, as in the outlook, exclude it | – |
 | Council tax Bands I and J, from April 2028 | Scottish Budget 2026-27; Bill introduced 18 November 2026 | Not modelled: no Band J, no home over £2m (#5) | – |
 | Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Foods, Young Carer Grant, Job Start Payment, Carer Additional Person Payment | Existing payments | Not modelled: no variables (#6) | – |
 

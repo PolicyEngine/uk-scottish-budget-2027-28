@@ -1,6 +1,6 @@
 # results.json schema
 
-Written to `dashboard/public/data/results.json` by `scottish-budget generate --placeholder` (before the day) or `scottish-budget combine` (on the day). `publication.validate_results` enforces the rules, among them that every number is finite: a NaN or an infinity is refused, and `write` refuses one too. `combine` also writes `receipt.json` beside it: git SHA and clean-tree flag, installed versions, bundle dataset, dataset SHA-256, the forecast and baseline fingerprint (`forecast_fingerprint`, as `outlook.json` records it in `meta.forecast.fingerprint`), the time, the measures scored, the measures not yet run (`not_yet_run`, a partial G2), the runs that move nobody's income by more than £1 (`changes_nobody`), the placeholders dropped, the council runs (`council_runs`: the measures with council cells, those without, which are all of the scored measures or none, and the local-area file and its SHA-256), the official costings file read (its path relative to the repository and its SHA-256) and the SHA-256 of `results.json`.
+Written to `dashboard/public/data/results.json` by `scottish-budget generate --placeholder` (before the day) or `scottish-budget combine` (on the day). `publication.validate_results` enforces the rules, among them that every number is finite: a NaN or an infinity is refused, and `write` refuses one too. `combine` also writes `receipt.json` beside it: git SHA and clean-tree flag, installed versions, bundle dataset, dataset SHA-256, the forecast and baseline fingerprint (`forecast_fingerprint`, as `outlook.json` records it in `meta.forecast.fingerprint`), the time, the measures scored, the measures held from the population results only (`measures_held`), the measures not yet run (`not_yet_run`, a partial G2), the runs that move nobody's income by more than £1 (`changes_nobody`), the placeholders dropped, the council runs (`council_runs`: the measures with council cells, those without, which are all of the scored measures or none, and the local-area file and its SHA-256), the official costings file read (its path relative to the repository and its SHA-256) and the SHA-256 of `results.json`.
 
 ## meta
 
@@ -14,7 +14,8 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `local_area_dataset`, `local_area_dataset_sha256` | string or null | The local-area file the council cells come from (`data_build.LOCAL_AREA`); null when the file has no council cells (the pre-release file names the pinned build, with no SHA-256) |
 | `forecast` | `{vintage, source_url}` | The forecast overlay |
 | `basis` | object | The declared basis (METHOD.md) |
-| `years` | list of `{year, label}` | The five policy years, 2027-28 to 2031-32, e.g. `{2027, "2027-28"}`. Each measure's cost and every table below has all five, except `households[]` (but for its `by_year`), `income_tax_curve[]` and `income_tax_curves[]`, which are for the Budget year |
+| `budget_year` | int | The Budget year, 2027 (2027-28): the year of `households[]` and of the income tax curves, and the one the page opens on where a measure with figures has an effect in it (else the first year one has) |
+| `years` | list of `{year, label}` | The six policy years, 2026-27 to 2031-32, e.g. `{2027, "2027-28"}`: 2026-27 is there for the £100 Household Energy Payment. Each measure's cost and every table below has all six, except `households[]` (but for its `by_year`), `income_tax_curve[]` and `income_tax_curves[]`, which are for the Budget year |
 | `disclosure_floor` | int | Survey households (not Microcosm rows) below which a decile, band or council cell is withheld (3, from `dashboard/src/lib/disclosureFloors.json`) |
 | `headline_floor` | int | Survey households below which a Scotland-wide figure is withheld (3, from the same file): each measure's cost, and the winners and losers, poverty and rest-of-UK rows |
 
@@ -25,11 +26,11 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `id`, `name`, `description` | string | From the registry; public text |
 | `route`, `route_label` | string | Route slug and its plain label |
 | `cause`, `topic`, `likelihood` | string | Ledger fields |
-| `status` | string | `placeholder`, `provisional`, `published`, `not-computable`, `ledger`, `pending` |
-| `reason` | string or null | Required when `status` is `not-computable`; on a `ledger` row, why a measure we can run is left out (the registry's `held`) |
+| `status` | string | `placeholder`, `provisional`, `published`, `held`, `not-computable`, `ledger`, `pending`. `held`: modelled, and in the example households and the calculator, with no population figure (`Measure.population_held`): no `budgetary_impact`, no row in any table of population figures, and not in the package. `validate_results` refuses a held measure with a figure, a row or no reason |
+| `reason` | string or null | Required when `status` is `not-computable` or `held`; on a `ledger` row, why a measure we can run is left out (the registry's `held`) |
 | `basis_note` | string or null | Public note; null when it would repeat `reason` |
 | `caveats` | list of strings | The data limits that leave the measure computable (`data_limits.py`, `blocks=False`); the Method tab states each one, with the measures it applies to |
-| `first_year` | int or null | First fiscal year, when after 2027-28 |
+| `first_year` | int or null | First fiscal year, when it is not 2027-28 (2026 for the £100 Household Energy Payment) |
 | `placeholder`, `publish` | bool | A placeholder is never published; `published` needs `publish` only while the sign-off switch is on (`sign_off.py`; it is off) |
 | `in_baseline` | bool | Decided before the statement, so in the baseline of every figure and never a dropdown policy: a `ledger` row, never a placeholder, with no figure and an `origin`. A statement line that restates it is recorded on it, not costed |
 | `origin`, `origin_label` | string or null | Where a baseline row was decided, and its label: `scottish_budget_2026_27` ("Scottish Budget 2026-27"), `uk_autumn_budget_2026` ("UK Autumn Budget 2026"), `uk_budget_2025` ("UK Budget 2025") or `existing_policy` ("Existing policy"). Null for the statement's own measures. `validate_results` refuses a baseline row without a known origin and label, or with a figure, and an origin on any other row |
