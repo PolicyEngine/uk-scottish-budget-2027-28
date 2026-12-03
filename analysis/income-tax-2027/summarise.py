@@ -10,18 +10,26 @@ ALLOWANCE = 12_570
 FROZEN = (43_662 - ALLOWANCE, 75_000 - ALLOWANCE, 125_140)
 RAISED = (44_746 - ALLOWANCE, 77_177 - ALLOWANCE, 129_503)
 CROSSOVER = 34_223  # where Scottish tax on earnings passes rest-of-UK tax
-SFC = {  # Scottish Fiscal Commission, December 2026, Figure S4.4
+# Scottish Fiscal Commission, December 2026, Figure S4.4 (Chapter 4
+# supplementary figures): taxpayers to the nearest 10,000, bands to the
+# nearest 1,000. "higher_and_above" is the sum of the Commission's unrounded
+# higher, advanced and top rate forecasts (825,213 in 2026-27 and 896,196 in
+# 2027-28) to the nearest 1,000, not the sum of the rounded bands, which
+# gives 895,000 in 2027-28.
+SFC = {
     2026: {
         "taxpayers": 3_190_000,
         "higher": 626_000,
         "advanced": 150_000,
         "top": 49_000,
+        "higher_and_above": 825_000,
     },
     2027: {
         "taxpayers": 3_300_000,
         "higher": 676_000,
         "advanced": 166_000,
         "top": 53_000,
+        "higher_and_above": 896_000,
     },
 }
 # Scottish Government ready reckoners, 2027-28: cost of raising a threshold
@@ -188,11 +196,7 @@ def summarise(cache: Path, target: Path):
         model["taxpayers"] = count(
             base[f"weight_{year}"], base[f"source_{year}"], payer
         )
-        model["sfc"] = SFC[year] | {
-            "higher_and_above": sum(
-                SFC[year][k] for k in ("higher", "advanced", "top")
-            )
-        }
+        model["sfc"] = SFC[year]
         out["bands"][str(year)] = model
 
     taxable = announced["non_savings_income_after_allowances_2027"]
