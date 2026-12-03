@@ -1,0 +1,158 @@
+{
+  "population": {
+    "measure": "Scottish Child Payment of £40 a week for children under one, from October 2027",
+    "year": "2027-28",
+    "versions": {
+      "policyengine": "6.20.3",
+      "policyengine_uk": "2.179.2",
+      "dataset": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
+      "dataset_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
+      "bundle_id": "uk-6.20.3"
+    },
+    "rates": {
+      "standard_weekly": 29.2,
+      "under_one_weekly": 40.0,
+      "weeks_in_2027_28": 26
+    },
+    "survey_households": {
+      "scottish_under_ones": 30,
+      "scottish_under_ones_in_receipt": 10,
+      "minimum_to_publish": 30,
+      "largest_decile_cell": 5
+    },
+    "headline_published": false,
+    "deciles_published": false,
+    "official": {
+      "children": 12000,
+      "cost_2027_28_gbp_m_budget": 3.5,
+      "cost_2027_28_gbp_m_sfc": 3.4,
+      "cost_2028_29_gbp_m_sfc": 7.0
+    }
+  },
+  "households": {
+    "versions": {
+      "policyengine": "6.20.3",
+      "policyengine_uk": "2.179.2"
+    },
+    "part_year_average_weekly": 34.6,
+    "families": {
+      "lone_parent_baby_10k": {
+        "standard": {
+          "scottish_child_payment": 1518.4,
+          "universal_credit": 12029.8,
+          "child_benefit": 1455.83,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 24824.03
+        },
+        "budget_2027_28": {
+          "scottish_child_payment": 1799.2,
+          "universal_credit": 12029.8,
+          "child_benefit": 1455.83,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 25104.83,
+          "gain_net_income": 280.8,
+          "gain_scp": 280.8
+        },
+        "full_year": {
+          "scottish_child_payment": 2080.0,
+          "universal_credit": 12029.8,
+          "child_benefit": 1455.83,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 25385.63,
+          "gain_net_income": 561.6,
+          "gain_scp": 561.6
+        }
+      },
+      "couple_baby_and_4_18k": {
+        "standard": {
+          "scottish_child_payment": 3036.8,
+          "universal_credit": 17390.28,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 39438.91
+        },
+        "budget_2027_28": {
+          "scottish_child_payment": 3317.6,
+          "universal_credit": 17390.28,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 39719.71,
+          "gain_net_income": 280.8,
+          "gain_scp": 280.8
+        },
+        "full_year": {
+          "scottish_child_payment": 3598.4,
+          "universal_credit": 17390.28,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 40000.51,
+          "gain_net_income": 561.6,
+          "gain_scp": 561.6
+        }
+      }
+    },
+    "cliff_edge_couple": {
+      "last_earnings_with_uc": 68500,
+      "first_earnings_without": 68600,
+      "at_last": {
+        "standard": {
+          "scottish_child_payment": 3036.8,
+          "universal_credit": 9.25,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 52644.75
+        },
+        "budget_2027_28": {
+          "scottish_child_payment": 3317.6,
+          "universal_credit": 9.25,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 52925.56,
+          "gain_net_income": 280.81,
+          "gain_scp": 280.8
+        },
+        "full_year": {
+          "scottish_child_payment": 3598.4,
+          "universal_credit": 9.25,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 53206.36,
+          "gain_net_income": 561.61,
+          "gain_scp": 561.6
+        }
+      },
+      "at_first_without": {
+        "standard": {
+          "scottish_child_payment": 0.0,
+          "universal_credit": 0.0,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 49629.71
+        },
+        "budget_2027_28": {
+          "scottish_child_payment": 0.0,
+          "universal_credit": 0.0,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 49629.71,
+          "gain_net_income": 0.0,
+          "gain_scp": 0.0
+        },
+        "full_year": {
+          "scottish_child_payment": 0.0,
+          "universal_credit": 0.0,
+          "child_benefit": 2419.21,
+          "council_tax_reduction": 0.0,
+          "household_net_income": 49629.71,
+          "gain_net_income": 0.0,
+          "gain_scp": 0.0
+        }
+      },
+      "fall_in_net_income": {
+        "standard": 3015.04,
+        "budget_2027_28": 3295.85,
+        "full_year": 3576.65
+      }
+    }
+  }
+}
