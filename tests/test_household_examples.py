@@ -32,7 +32,7 @@ from scottish_budget.measure_templates import threshold_change
 from scottish_budget.models import Reform
 from scottish_budget.reforms import SCP, Measure
 from scottish_budget.sweep import SWEEP_POINTS, sweep_grid
-from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
+from scottish_budget.years import BUDGET_YEAR, CALCULATOR_YEARS
 
 # The examples are for the Budget year; the registry holds however many
 # policy years years.json lists
@@ -53,7 +53,7 @@ def a_measure(measure_id: str, weekly: float = 40.0, **fields) -> Measure:
             id=measure_id,
             name=f"Measure {measure_id}",
             parameter_changes=threshold_change(
-                f"{SCP}.amount", {str(y): weekly for y in POLICY_YEARS}
+                f"{SCP}.amount", {str(y): weekly for y in CALCULATOR_YEARS}
             ),
         ),
         route="dashboard-param",
@@ -291,7 +291,7 @@ def test_without_a_measure_nothing_changes_and_current_law_runs_once(preset):
     assert calculate.sides() == [[]]
     # One side: itself, its twin, the sweep (its own earnings, £200 more
     # and the points) and the policy years
-    assert len(calculate.runs) == 2 + 2 + SWEEP_POINTS + len(POLICY_YEARS)
+    assert len(calculate.runs) == 2 + 2 + SWEEP_POINTS + len(CALCULATOR_YEARS)
 
 
 # --- Across earnings -----------------------------------------------------
@@ -317,7 +317,7 @@ def test_the_sweep_varies_the_first_adults_pay_and_nothing_else():
     calculate = StandIn()
     row_of(preset, [a_measure("one")], calculate)
     assert first_adult(preset["situation"], YEAR) == "adult_1"
-    given = in_years(preset, POLICY_YEARS)
+    given = in_years(preset, CALCULATOR_YEARS)
     swept = {run["pay"] for run in calculate.runs if run["year"] == YEAR}
     assert swept == {*sweep_grid(18_000), 18_000, 18_200}
     for run in calculate.runs:
@@ -348,7 +348,7 @@ def test_an_example_that_does_not_claim_keeps_that_in_every_run():
     preset = {**presets(YEAR)["lone_parent_under_one"], "claims": False}
     calculate = StandIn()
     row_of(preset, [a_measure("one")], calculate)
-    never = {str(y): False for y in POLICY_YEARS}
+    never = {str(y): False for y in CALCULATOR_YEARS}
     for run in calculate.runs:
         unit = run["situation"]["benunits"]["benunit"]
         assert unit[UC_CLAIM_INPUT] == never
@@ -362,7 +362,7 @@ def test_the_same_household_in_each_policy_year(preset):
     one, two = a_measure("one"), a_measure("two")
     row = row_of(preset, [one, two])
     years = row["by_year"]
-    assert [y["year"] for y in years] == list(POLICY_YEARS)
+    assert [y["year"] for y in years] == list(CALCULATOR_YEARS)
     for y in years:
         assert y["baseline"] == 27_500.0 + EACH_YEAR * (y["year"] - YEAR)
         assert y["change"] == round(y["reform"] - y["baseline"], 2)
@@ -394,25 +394,27 @@ def test_amounts_are_the_same_every_year_but_the_full_state_pension():
             },
         },
     }
-    later = {y: 13_000.0 + y for y in POLICY_YEARS}
-    situation = in_years(pensioner, POLICY_YEARS, later.__getitem__)
+    later = {y: 13_000.0 + y for y in CALCULATOR_YEARS}
+    situation = in_years(pensioner, CALCULATOR_YEARS, later.__getitem__)
     person = situation["people"]["pensioner"]
-    assert person["age"] == {str(y): 70 for y in POLICY_YEARS}
+    assert person["age"] == {str(y): 70 for y in CALCULATOR_YEARS}
     assert person["state_pension"] == {
         str(y): FULL_NEW_STATE_PENSION_2027 if y == YEAR else later[y]
-        for y in POLICY_YEARS
+        for y in CALCULATOR_YEARS
     }
     household = situation["households"]["household"]
     assert household["members"] == ["pensioner"]
-    assert household["council_tax_band"] == {str(y): "D" for y in POLICY_YEARS}
-    # Another amount is a cash amount, the same every year
-    carer = in_years(presets(YEAR)["carer_part_time"], POLICY_YEARS, None)
-    assert carer["people"]["carer"]["carer_support_payment"] == {
-        str(y): 4_200 for y in POLICY_YEARS
+    assert household["council_tax_band"] == {
+        str(y): "D" for y in CALCULATOR_YEARS
     }
-    landlord = in_years(presets(YEAR)["landlord_45k"], POLICY_YEARS, None)
+    # Another amount is a cash amount, the same every year
+    carer = in_years(presets(YEAR)["carer_part_time"], CALCULATOR_YEARS, None)
+    assert carer["people"]["carer"]["carer_support_payment"] == {
+        str(y): 4_200 for y in CALCULATOR_YEARS
+    }
+    landlord = in_years(presets(YEAR)["landlord_45k"], CALCULATOR_YEARS, None)
     assert landlord["people"]["adult"]["property_income"] == {
-        str(y): 5_000 for y in POLICY_YEARS
+        str(y): 5_000 for y in CALCULATOR_YEARS
     }
 
 

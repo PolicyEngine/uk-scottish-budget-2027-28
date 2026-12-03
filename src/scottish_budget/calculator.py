@@ -60,7 +60,11 @@ from scottish_budget.household import (
     scotland_average_council_tax,
 )
 from scottish_budget.sweep import sweep_answer
-from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS, fiscal_year_label
+from scottish_budget.years import (
+    BUDGET_YEAR,
+    CALCULATOR_YEARS,
+    fiscal_year_label,
+)
 
 MODES = ("published", "provisional", "placeholder")
 MODE_ENV = "CALCULATOR_MEASURES"
@@ -84,17 +88,16 @@ def measures_mode() -> str:
 def calculator_measures(mode: str = "published") -> list:
     """The registry measures the calculator applies, in registry order.
 
-    ``published`` and ``provisional`` take the measures the package run
-    covers in that mode (``pipeline.package_measures``: computable, and
-    signed off for the final file, which needs nothing while the sign-off
-    switch is off) that the registry shows in the
-    calculator (``calculator=True``) and that no data limit blocks: the
-    measures ``combine`` gives figures and the example households apply
-    (``pipeline.household_rows``). ``placeholder`` takes every such
+    ``published`` and ``provisional`` take the computable measures (signed
+    off for the final file, which needs nothing while the sign-off switch is
+    off) that the registry shows in the calculator (``calculator=True``) and
+    that no data limit blocks: the measures the example households apply
+    (``pipeline.household_rows``), those ``combine`` gives figures and those
+    held from the population results only (``Measure.population_held``). ``placeholder`` takes every such
     measure the registry can run, placeholders included.
     """
     from scottish_budget import reforms
-    from scottish_budget.pipeline import package_measures
+    from scottish_budget.reforms import computable, signed_off
 
     if mode not in MODES:
         raise ValueError(f"Mode is one of {', '.join(MODES)}, not {mode!r}")
@@ -106,7 +109,9 @@ def calculator_measures(mode: str = "published") -> list:
             and (m.reform.parameter_changes or m.reform.is_structural())
         ]
     else:
-        candidates = package_measures(provisional=mode == "provisional")
+        candidates = [
+            m for m in computable() if mode == "provisional" or signed_off(m)
+        ]
     return [
         m
         for m in candidates
@@ -505,11 +510,11 @@ class HouseholdImpactRequest(BaseModel):
     @field_validator("year")
     @classmethod
     def _policy_year(cls, year: int) -> int:
-        if year not in POLICY_YEARS:
+        if year not in CALCULATOR_YEARS:
             raise ValueError(
                 "Choose a year from "
-                + ", ".join(fiscal_year_label(y) for y in POLICY_YEARS)
-                + f" ({', '.join(str(y) for y in POLICY_YEARS)})"
+                + ", ".join(fiscal_year_label(y) for y in CALCULATOR_YEARS)
+                + f" ({', '.join(str(y) for y in CALCULATOR_YEARS)})"
             )
         return year
 

@@ -37,6 +37,9 @@ from scottish_budget.data_limits import blocking_limits
 from scottish_budget.measures.council_tax_freeze import (
     council_tax_growth_change,
 )
+from scottish_budget.measures.energy_payment_scotland import (
+    energy_payment_scotland,
+)
 from scottish_budget.measures.scottish_property_rates import (
     scottish_property_rates,
 )
@@ -124,6 +127,12 @@ class Measure:
     """Why a measure we can run is left out of the file (public text), empty
     for every other. It is then recorded in the ledger: never run, costed or
     in the calculator."""
+    population_held: str = ""
+    """Why a measure's results for the public finances and for households
+    in Scotland are not shown (public text), empty for every other. Its runs,
+    package and council results are left out of the file and the dropdown.
+    It stays computable, in the household calculator and in the example
+    households; ``held`` takes it out of those too."""
     internal_note: str = ""
     """For the integrator only: never written to results.json."""
     placeholder_sign: int = 0
@@ -277,6 +286,12 @@ MEASURES: tuple[Measure, ...] = (
         ),
         issues=(2,),
         data_limits=("thin_scottish_property_income",),
+        population_held=(
+            "We are reviewing our data on Scottish property income, which "
+            "hold more of it than official figures do. The household "
+            "calculator has the policy. The Scottish Fiscal Commission's "
+            "costing is shown."
+        ),
         placeholder_sign=1,
         placeholder=False,
     ),
@@ -498,23 +513,45 @@ MEASURES: tuple[Measure, ...] = (
             description=(
                 "A one-off £100 credit, paid from January 2027, on the "
                 "council tax accounts of homes in Bands A to D, and of "
-                "Council Tax Reduction recipients in Bands E to H."
+                "homes in Bands E to H that get Council Tax Reduction."
+            ),
+            simulation_modifier=functools.partial(
+                energy_payment_scotland,
+                amount=100,
+                year=2026,
+                ctr_bands=("E", "F", "G", "H"),
             ),
         ),
-        route="ledger",
-        cause="timing_fiscal_calendar",
-        likelihood="low",
+        route="dashboard-structural",
+        cause="formula",
+        likelihood="high",
         topic="council_tax",
         basis_note=(
-            "Announced on 30 November and paid in 2026-27, before the "
-            "Budget's years, so it is in no figure here."
+            "Paid once, in 2026-27, so nothing in the later years. The "
+            "Government's analysis shows it in 2026-27 too, against no "
+            "policy change."
         ),
         internal_note=(
-            "Budget 2027-28 chapter 1 restates it. measures/"
-            "energy_payment_scotland.py is kept in case it falls in 2027-28."
+            "Announced on 30 November 2026 and restated in the Budget "
+            "(chapter 1): Bands A to D, plus Council Tax Reduction "
+            "recipients in Bands E to H. María Juaristi, 3 December 2026: "
+            "score it, with 2026-27 among the policy years. Distributional "
+            "analysis, Part Two: 'Payments will be made from January 2027, "
+            "so this is shown below in the 2026-27 year.' No official "
+            "costing beyond more than 1.9 million households; the modifier "
+            "pays through ebr_council_tax_rebate, as benefit cap "
+            "mitigation does. Not in the calculator: the calculator's "
+            "years are the policy years, but the payment is once and the "
+            "page's household form starts at the Budget year."
+        ),
+        issues=(3,),
+        data_limits=(
+            "main_homes_only",
+            "scottish_council_tax_reduction_undercounted",
         ),
         calculator=False,
         placeholder=False,
+        first_year=2026,
     ),
     # UK decisions in the model that bear on Scottish households in
     # 2027-28: baseline on both sides of every comparison. Proposed on
@@ -646,14 +683,15 @@ def signed_off(m: Measure) -> bool:
 
 def publishable() -> list[Measure]:
     """Measures cleared for public figures (none in the template): every
-    measure that is not a placeholder, a baseline row or held, and is
-    signed off (``signed_off``)."""
+    measure that is not a placeholder, a baseline row or held, in full or
+    from the population results, and is signed off (``signed_off``)."""
     return [
         m
         for m in MEASURES
         if not m.placeholder
         and not m.in_baseline
         and not m.held
+        and not m.population_held
         and signed_off(m)
     ]
 

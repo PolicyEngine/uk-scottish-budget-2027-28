@@ -41,7 +41,7 @@ from scottish_budget.calculator import (
     household_impact,
     measures_mode,
 )
-from scottish_budget.years import POLICY_YEARS, fiscal_year_label
+from scottish_budget.years import CALCULATOR_YEARS, fiscal_year_label
 
 TIMEOUT_ENV = "HOUSEHOLD_CALCULATION_TIMEOUT"
 CONCURRENT_ENV = "HOUSEHOLD_CONCURRENT_REQUESTS"
@@ -105,7 +105,8 @@ def identity(mode: str) -> dict:
         "engine": engine_versions(),
         "mode": mode,
         "years": [
-            {"year": y, "label": fiscal_year_label(y)} for y in POLICY_YEARS
+            {"year": y, "label": fiscal_year_label(y)}
+            for y in CALCULATOR_YEARS
         ],
         "forecast": forecast_fingerprint(),
         "measures": [
