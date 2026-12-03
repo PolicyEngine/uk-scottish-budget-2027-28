@@ -87,6 +87,7 @@ Living standards and Poverty on the Pre-measures forecast tab read a third file,
   - `poverty_depth` (`year`, `measure` as `poverty`, `line` 40, 50 or 60: the share of people below that percentage of the measure's median).
 - A withheld cell has `value: null`, `survey_households: null` and a `withheld` reason. The page never draws or quotes a cell with a `withheld` reason, and both public-data guards refuse one that still carries a value.
 - A released build accepts only a real run's `outlook.json`: `meta.status` "pre-measures outlook" and `meta.placeholder` false (the writer marks anything else, a synthetic or test file included). It also refuses one whose `meta.forecast.vintage` is missing or differs from `results.json`'s.
+- While no published view reads the file (`OUTLOOK_PUBLISHED` in `dashboard/src/lib/publishedViews.mjs`), it is not in `public/data`, and both public-data guards refuse it there on any build.
 
 ## Tables added on 2 December 2026
 

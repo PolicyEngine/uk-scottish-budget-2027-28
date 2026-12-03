@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -98,6 +99,54 @@ def test_guard_refuses_population_results_the_published_views_hide(
     assert check_public_data.hidden_population_problems(other, False) == []
 
 
+def test_guard_refuses_the_outlook_while_no_published_view_reads_it(tmp_path):
+    """A file in the public folder is served whether or not a page loads
+    it, and every table of the outlook is of Scotland's population. The
+    JavaScript twin has the same cases (src/utils/hiddenPopulation.test.js)."""
+    path = tmp_path / "outlook.json"
+    # Invented: a real run's file, and one with no table at all
+    for content in (
+        {
+            "meta": {"status": "pre-measures outlook", "placeholder": False},
+            "poverty": [{"year": 2026, "value": 0.2}],
+        },
+        {"meta": {"placeholder": True}},
+    ):
+        path.write_text(json.dumps(content))
+        (problem,) = check_public_data.hidden_outlook_problems(path, False)
+        assert "served while no published view reads it" in problem
+        assert check_public_data.hidden_outlook_problems(path, True) == []
+        hidden = "served while no published view reads it"
+        folder = check_public_data.check_folder(tmp_path, outlook_read=False)
+        assert sum(hidden in p for p in folder) == 1
+        shown = check_public_data.check_folder(tmp_path, outlook_read=True)
+        assert not any(hidden in p for p in shown)
+    # Only that file
+    other = tmp_path / "sfc_forecasts.json"
+    other.write_text(json.dumps({"poverty": [{"year": 2026, "value": 0.2}]}))
+    assert check_public_data.hidden_outlook_problems(other, False) == []
+
+
+def test_the_outlooks_readers_are_the_pages(monkeypatch, tmp_path):
+    """The views that read outlook.json, here and in the page's setting
+    (OUTLOOK_PUBLISHED in publishedViews.mjs), and what each phase of the
+    committed setting gives."""
+    script = (ROOT / "dashboard/src/lib/publishedViews.mjs").read_text()
+    stated = re.search(
+        r"export const OUTLOOK_PUBLISHED =(.*?);", script, re.S
+    ).group(1)
+    calls = re.findall(r'isPublished\("(\w+)"(?:, "(\w+)")?\)', stated)
+    assert tuple((view, sub or None) for view, sub in calls) == (
+        check_public_data.OUTLOOK_READERS
+    )
+    setting = json.loads(check_public_data.VIEWS_FILE.read_text())
+    for phase, reads in (("phase-1", False), ("everything", True)):
+        views = tmp_path / f"{phase}.json"
+        views.write_text(json.dumps({**setting, "published": phase}))
+        monkeypatch.setattr(check_public_data, "VIEWS_FILE", views)
+        assert check_public_data.outlook_published() is reads, phase
+
+
 def test_the_folder_check_follows_the_published_views(tmp_path):
     (tmp_path / "results.json").write_text(
         json.dumps(
@@ -128,7 +177,6 @@ def test_guard_knows_every_table_of_population_results():
     """Every list in results.json is a population table or one of those made
     without survey data: a new table is sorted before it can be published
     beside hidden views. The two guards have one list."""
-    import re
 
     results = json.loads(
         (ROOT / "dashboard/public/data/results.json").read_text()

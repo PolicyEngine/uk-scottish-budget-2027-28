@@ -365,7 +365,9 @@ def check_file(path: Path, floors=None) -> list[str]:
     return problems
 
 
-def check_folder(folder: Path, floors=None, published=None) -> list[str]:
+def check_folder(
+    folder: Path, floors=None, published=None, outlook_read=None
+) -> list[str]:
     problems = []
     for path in sorted(folder.rglob("*")):
         if path.is_file() and path.name != ".gitkeep":
@@ -373,6 +375,7 @@ def check_folder(folder: Path, floors=None, published=None) -> list[str]:
             problems.extend(withheld_value_problems(path))
             problems.extend(identifier_key_problems(path))
             problems.extend(hidden_population_problems(path, published))
+            problems.extend(hidden_outlook_problems(path, outlook_read))
     return problems
 
 
@@ -401,6 +404,44 @@ def population_published() -> bool:
     """Whether the committed setting publishes the population results."""
     setting = json.loads(VIEWS_FILE.read_text(encoding="utf-8"))
     return "dashboard" in setting["phases"][setting["published"]]
+
+
+# The views that read the current-law outlook (outlook.json), each with the
+# sub-tab that does, if it has sub-tabs: the JavaScript twin is
+# OUTLOOK_PUBLISHED in dashboard/src/lib/publishedViews.mjs.
+OUTLOOK_READERS = (
+    ("outlook", "living"),
+    ("outlook", "poverty"),
+    ("dashboard", "living"),
+    ("methodology", None),
+)
+
+
+def outlook_published() -> bool:
+    """Whether the committed setting publishes a view that reads the
+    current-law outlook."""
+    setting = json.loads(VIEWS_FILE.read_text(encoding="utf-8"))
+    views = setting["phases"][setting["published"]]
+    return any(
+        view in views and (sub is None or sub in views[view])
+        for view, sub in OUTLOOK_READERS
+    )
+
+
+def hidden_outlook_problems(path: Path, published=None) -> list[str]:
+    """An outlook.json in the public folder while no published view reads
+    it (``published`` False; the committed setting's when left out). Every
+    table in it is of Scotland's population, and a file there is served
+    whether or not a page loads it. The JavaScript twin
+    (check-public-files.mjs) has the same rule."""
+    if path.name != "outlook.json":
+        return []
+    if outlook_published() if published is None else published:
+        return []
+    return [
+        f"{path}: the current-law outlook is served while no published "
+        "view reads it (remove it; docs/RUNBOOK.md, Phase 1)"
+    ]
 
 
 def hidden_population_problems(path: Path, published=None) -> list[str]:

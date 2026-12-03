@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkFolder, hiddenPopulationProblems, releaseResultsProblems } from "../../scripts/check-public-files.mjs";
+import { checkFolder, hiddenOutlookProblems, hiddenPopulationProblems, releaseResultsProblems } from "../../scripts/check-public-files.mjs";
 
 // The committed setting as it is (the tests run with every view published)
 const SETTING = JSON.parse(readFileSync(resolve(process.cwd(), "src/lib/publishedViews.json"), "utf8"));
@@ -26,7 +26,7 @@ describe("population results the published views hide", () => {
       const path = file({ meta: { placeholder: false }, ...content });
       expect(hiddenPopulationProblems(path, false)).toEqual([expect.stringContaining("while the published views hide the population results")]);
       expect(hiddenPopulationProblems(path, true)).toEqual([]);
-      // The pre-release file's are illustrations, and the rule is on results.json alone
+      // The pre-release file's are illustrations, and the rule is on results.json alone (the outlook has its own, below)
       expect(hiddenPopulationProblems(file({ meta: { placeholder: true }, ...content }), false)).toEqual([]);
       expect(hiddenPopulationProblems(file({ meta: { placeholder: false }, ...content }, "outlook.json"), false)).toEqual([]);
     });
@@ -35,6 +35,35 @@ describe("population results the published views hide", () => {
   it("is part of the folder's check, with every view published in these tests", () => {
     const path = file({ meta: { placeholder: false }, ...cases["a data limit"] });
     expect(checkFolder(resolve(path, ".."))).toEqual([]);
+  });
+});
+
+describe("the current-law outlook while no published view reads it", () => {
+  // The views that read it: Living standards and Poverty under Pre-measures forecast, Living standards under
+  // Population impact, and Methodology (the Python twin is OUTLOOK_READERS in scripts/check_public_data.py)
+  const readsOutlook = (views) =>
+    Boolean(views.outlook?.includes("living") || views.outlook?.includes("poverty") || views.dashboard?.includes("living") || "methodology" in views);
+
+  it("is refused in the public folder, whatever it holds, on any build", () => {
+    // Invented: a real run's file, and one with no table at all
+    for (const content of [{ meta: { status: "pre-measures outlook", placeholder: false }, poverty: [{ year: 2026, value: 0.2 }] }, { meta: { placeholder: true } }]) {
+      const path = file(content, "outlook.json");
+      expect(hiddenOutlookProblems(path, false)).toEqual([expect.stringContaining("the current-law outlook is served while no published view reads it")]);
+      expect(hiddenOutlookProblems(path, true)).toEqual([]);
+    }
+    // Only that file
+    expect(hiddenOutlookProblems(file({ poverty: [{ year: 2026, value: 0.2 }] }, "sfc_forecasts.json"), false)).toEqual([]);
+  });
+
+  it("is part of the folder's check, with every view published in these tests", () => {
+    const path = file({ meta: { placeholder: false }, poverty: [] }, "outlook.json");
+    expect(checkFolder(resolve(path, ".."))).toEqual([]);
+  });
+
+  it("is not committed under a setting that hides those views", () => {
+    expect(readsOutlook(SETTING.phases.everything)).toBe(true);
+    const outlook = resolve(process.cwd(), "public/data/outlook.json");
+    if (!readsOutlook(SETTING.phases[SETTING.published])) expect(existsSync(outlook)).toBe(false);
   });
 });
 

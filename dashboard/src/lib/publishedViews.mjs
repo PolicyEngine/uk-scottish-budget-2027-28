@@ -37,6 +37,15 @@ export const DEFAULT_TAB = PUBLISHED_TABS[0];
 export const POPULATION_PUBLISHED = isPublished("dashboard");
 
 /**
+ * Whether a published view reads the current-law outlook (outlook.json):
+ * Living standards and Poverty under Pre-measures forecast, Living standards
+ * under Population impact, and Methodology. While none is, the file is not
+ * in public/data: every figure in it is one for Scotland's population.
+ */
+export const OUTLOOK_PUBLISHED =
+  isPublished("outlook", "living") || isPublished("outlook", "poverty") || isPublished("dashboard", "living") || isPublished("methodology");
+
+/**
  * The phase a build is in, for the page's own words: "everything", or a part
  * of it without the population results.
  */
