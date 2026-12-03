@@ -6,7 +6,10 @@ Analysis behind the PolicyEngine post on Scotland's £100 council tax credit for
 
 The [Scottish Budget 2027-28](https://www.gov.scot/publications/scottish-budget-2027-to-2028/pages/1/) pays a one-off £100 to every household in council tax bands A to D, and to every household in bands E to H that receives Council Tax Reduction (CTR). England's Household Energy Payment stops at band D.
 
-PolicyEngine UK models the UK payment for England only (`household_energy_payment`). Both scripts therefore apply Scotland's rule to model outputs: £100 if `council_tax_band` is A to D, or E to H with `council_tax_reduction > 0`.
+PolicyEngine UK models the UK payment for England only (`household_energy_payment`), so Scotland's rule is added here: £100 if `council_tax_band` is A to D, or E to H with `council_tax_reduction > 0`.
+
+- `run.py` runs it as a PolicyEngine scenario. A second simulation pays the £100 through `ebr_council_tax_rebate`, the council tax rebate the model counts in household net income, as the dashboard's measure `council_tax_energy_credit` does. Every population figure is the change in `household_net_income` between the two simulations. The script checks that the change is £100 or nothing, that it goes to exactly the households the rule names, that no Council Tax Reduction award changes and that nobody outside Scotland is paid.
+- `households.py` applies the rule to each example household's band and modelled CTR.
 
 ## Files
 
@@ -33,7 +36,7 @@ uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-
 - Households with `country == "SCOTLAND"`: 7,198 records, weighted with `household_weight`. The dataset holds each survey household as several weighted records, so the 7,198 records come from 1,684 distinct survey households (`source_household_id`). Every sample size below counts distinct survey households.
 - Static: no behavioural response, and no change in CTR take-up.
 - Deciles are tenths of weighted households in Scotland ranked by `equiv_household_net_income`. The share of income uses `household_net_income`.
-- No population figure is published on fewer than 30 distinct survey households.
+- No population figure is published on fewer than 3 distinct survey households, the dashboard's floor. Where an estimate rests on few, the table gives the count.
 
 ## Results
 
@@ -42,21 +45,26 @@ uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-
 | Households in Scotland | 2.58 million | 1,684 | |
 | Households receiving £100 | 1.86 million (72%) | 1,382 | more than 1.9 million (Scottish Budget) |
 | Cost at £100 each | £186 million | | £190 million (1.9 million × £100) |
-| Bands A to D | not published (see below) | 1,371 | |
-| Bands E to H on CTR | not published (under 30) | 21 | about 23,400 (458,950 × 5.1%, [CTR statistics, March 2026](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/pages/7/)) |
+| Bands A to D | 1.85 million | 1,371 | |
+| Bands E to H on CTR | about 11,700 (£1.2 million) | 21 | 23,330 with a recorded band E to H, £2.3 million ([CTR statistics, March 2026, supplementary Table 4.2](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/documents/)) |
 | Households with a CTR award | about 150,000 | 176 | 458,950 (March 2026) |
 
-The model gives a CTR award to about a third of the administrative caseload, and only 21 survey households in bands E to H have one. That is below the floor of 30, so `results.json` holds no weighted estimate of the extension. It holds no weighted count of bands A to D or of bands E to H either, because recipients less bands A to D would give the extension back. The post sizes the extension from the Scottish Government's statistics.
+The model gives a CTR award to about a third of the administrative caseload, and its estimate of the extension, about 11,700 households, is half the 23,330 the statistics record. It rests on 21 survey households, so it is imprecise. The post sizes the extension from the Scottish Government's statistics and gives the model's figure beside it.
 
 ### The extension by band
 
-The sample does not support a split of the extension by band. Of the 21 survey households in bands E to H with a CTR award, 14 are in band E, 6 in band F, 1 in band G and none in band H. Each is below 30, so `results.json` records the counts and no weighted figure.
+| | PolicyEngine estimate | Survey households |
+| - | -: | -: |
+| Band E on CTR | about 6,500 | 14 |
+| Bands F to H on CTR | about 5,200 | 7 |
 
-The same limit rules out a split of the extension by income decile: the largest decile cell holds 10 survey households.
+Bands F, G and H are shown together: at least one of them rests on fewer than 3 survey households, and a band shown alone could be found by subtraction.
+
+There is no split of the extension by income decile: several decile cells hold fewer than 3 survey households.
 
 ### Income deciles (the whole rule)
 
-| Decile | Average gain (£) | Share receiving | Gain (% of net income) | Survey households |
+| Decile | Average gain (£) | Share receiving | Gain (% of net income: total payments over total net income in the decile) | Survey households |
 | -: | -: | -: | -: | -: |
 | 1 | 88 | 88% | 0.53 | 386 |
 | 2 | 83 | 83% | 0.30 | 346 |

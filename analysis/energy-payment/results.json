@@ -12,39 +12,33 @@
     "runtime_dataset_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
   },
   "year": 2026,
-  "min_survey_households": 30,
+  "min_survey_households": 3,
   "scotland": {
     "survey_households": 1684,
     "records": 7198,
     "households": 2578593.75,
     "recipients": 1857603.375,
     "recipients_survey_households": 1382,
-    "cost_gbp": 185760347.71806356,
+    "cost_gbp": 185760352.0,
+    "method": "scenario: change in household_net_income",
+    "bands_a_d_households": 1845897.75,
     "bands_a_d_survey_households": 1371,
     "bands_e_h_survey_households": 715,
-    "bands_e_h_on_ctr_households": null,
+    "bands_e_h_on_ctr_households": 11705.619140625,
     "bands_e_h_on_ctr_survey_households": 21,
     "bands_e_h_on_ctr_records": 42,
     "bands_e_h_on_ctr_by_band": {
       "E": {
         "survey_households": 14,
         "records": 28,
-        "households": null
+        "households": 6466.9150390625,
+        "cost_gbp": 646691.5
       },
-      "F": {
-        "survey_households": 6,
-        "records": 12,
-        "households": null
-      },
-      "G": {
-        "survey_households": 1,
-        "records": 2,
-        "households": null
-      },
-      "H": {
-        "survey_households": 0,
-        "records": 0,
-        "households": null
+      "F_to_H": {
+        "survey_households": 7,
+        "records": 14,
+        "households": 5238.70361328125,
+        "cost_gbp": 523870.375
       }
     },
     "ctr_households": 149193.515625,
@@ -61,9 +55,9 @@
       "survey_households": 386,
       "records": 914,
       "households": 257870.203125,
-      "avg_gain_gbp": 87.58165682804918,
+      "avg_gain_gbp": 87.58165740966797,
       "share_receiving": 0.8758165836334229,
-      "gain_pct_of_net_income": 0.5289063438689068,
+      "gain_pct_of_net_income": 0.5289063453674316,
       "avg_net_income": 16559.009765625,
       "e_h_on_ctr_survey_households": 10
     },
@@ -72,9 +66,9 @@
       "survey_households": 346,
       "records": 566,
       "households": 257562.125,
-      "avg_gain_gbp": 83.18982367179782,
+      "avg_gain_gbp": 83.18982696533203,
       "share_receiving": 0.8318982124328613,
-      "gain_pct_of_net_income": 0.29921815598186896,
+      "gain_pct_of_net_income": 0.29921817779541016,
       "avg_net_income": 27802.3984375,
       "e_h_on_ctr_survey_households": 5
     },
@@ -83,9 +77,9 @@
       "survey_households": 366,
       "records": 542,
       "households": 258244.25,
-      "avg_gain_gbp": 81.37830092805658,
+      "avg_gain_gbp": 81.37830352783203,
       "share_receiving": 0.8137829899787903,
-      "gain_pct_of_net_income": 0.2394553799362864,
+      "gain_pct_of_net_income": 0.23945537209510803,
       "avg_net_income": 33984.74609375,
       "e_h_on_ctr_survey_households": 5
     },
@@ -94,9 +88,9 @@
       "survey_households": 396,
       "records": 628,
       "households": 257845.828125,
-      "avg_gain_gbp": 81.07581081245786,
+      "avg_gain_gbp": 81.07581329345703,
       "share_receiving": 0.810758113861084,
-      "gain_pct_of_net_income": 0.20342083405972375,
+      "gain_pct_of_net_income": 0.20342083275318146,
       "avg_net_income": 39856.19921875,
       "e_h_on_ctr_survey_households": 6
     },
@@ -105,9 +99,9 @@
       "survey_households": 352,
       "records": 524,
       "households": 257955.15625,
-      "avg_gain_gbp": 73.19604728461759,
+      "avg_gain_gbp": 73.19603729248047,
       "share_receiving": 0.7319604754447937,
-      "gain_pct_of_net_income": 0.14991786810887378,
+      "gain_pct_of_net_income": 0.1499178558588028,
       "avg_net_income": 48824.09765625,
       "e_h_on_ctr_survey_households": 3
     },
@@ -116,9 +110,9 @@
       "survey_households": 357,
       "records": 569,
       "households": 257675.265625,
-      "avg_gain_gbp": 77.63110613232496,
+      "avg_gain_gbp": 77.631103515625,
       "share_receiving": 0.7763110399246216,
-      "gain_pct_of_net_income": 0.1550721353160849,
+      "gain_pct_of_net_income": 0.1550721377134323,
       "avg_net_income": 50061.28515625,
       "e_h_on_ctr_survey_households": 2
     },
@@ -127,9 +121,9 @@
       "survey_households": 345,
       "records": 599,
       "households": 257620.015625,
-      "avg_gain_gbp": 75.09862974619705,
+      "avg_gain_gbp": 75.09861755371094,
       "share_receiving": 0.7509862780570984,
-      "gain_pct_of_net_income": 0.12847075614356326,
+      "gain_pct_of_net_income": 0.1284707486629486,
       "avg_net_income": 58455.81640625,
       "e_h_on_ctr_survey_households": 1
     },
@@ -138,9 +132,9 @@
       "survey_households": 278,
       "records": 532,
       "households": 257902.9375,
-      "avg_gain_gbp": 59.32568327052479,
+      "avg_gain_gbp": 59.32568359375,
       "share_receiving": 0.5932568311691284,
-      "gain_pct_of_net_income": 0.08466748858120843,
+      "gain_pct_of_net_income": 0.08466748893260956,
       "avg_net_income": 70069.0234375,
       "e_h_on_ctr_survey_households": 1
     },
@@ -149,9 +143,9 @@
       "survey_households": 303,
       "records": 716,
       "households": 255368.0,
-      "avg_gain_gbp": 57.93161495535007,
+      "avg_gain_gbp": 57.93162155151367,
       "share_receiving": 0.5793161988258362,
-      "gain_pct_of_net_income": 0.07418497028232342,
+      "gain_pct_of_net_income": 0.07418497651815414,
       "avg_net_income": 78090.7734375,
       "e_h_on_ctr_survey_households": 0
     },
@@ -160,9 +154,9 @@
       "survey_households": 310,
       "records": 1608,
       "households": 260550.078125,
-      "avg_gain_gbp": 44.14732869470383,
+      "avg_gain_gbp": 44.1473274230957,
       "share_receiving": 0.4414733052253723,
-      "gain_pct_of_net_income": 0.03703629039030796,
+      "gain_pct_of_net_income": 0.037036288529634476,
       "avg_net_income": 119200.1875,
       "e_h_on_ctr_survey_households": 0
     }

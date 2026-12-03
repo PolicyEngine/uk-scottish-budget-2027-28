@@ -2,9 +2,14 @@
 
 policyengine 6.20.3 (policyengine-uk 2.179.2), certified dataset, through
 pe.uk.managed_microsimulation(). The model pays the UK Household Energy
-Payment in England only, so Scotland's payment is the announced rule applied
-to model outputs: £100 if the household's council tax band is A to D, or E to
-H with council_tax_reduction > 0.
+Payment in England only, so Scotland's payment runs as a PolicyEngine
+scenario: a second simulation whose ``ebr_council_tax_rebate`` (the council
+tax rebate the model counts in household net income) also pays £100 in
+fiscal year 2026 to a Scottish household in bands A to D, or in bands E to H
+with council_tax_reduction > 0. It is the rule of the dashboard's measure
+``council_tax_energy_credit`` (``measures/energy_payment_scotland.py``).
+Every figure is the change in household net income between the two
+simulations.
 
 The dataset holds each survey household as several weighted records (2 to 139
 each), so sample sizes count distinct survey households (source_household_id),
@@ -26,9 +31,69 @@ import policyengine as pe
 YEAR = 2026
 AMOUNT = 100.0
 # Distinct survey households; no population figure is published below this.
-MIN_SURVEY_HOUSEHOLDS = 30
+# The dashboard's floor.
+MIN_SURVEY_HOUSEHOLDS = 3
+REBATE = "ebr_council_tax_rebate"
+
+
+def scottish_payment(sim):
+    """Pay Scotland's £100 through the model's council tax rebate, on this
+    simulation only."""
+    from policyengine_core.reforms import Reform
+    from policyengine_uk.model_api import Variable
+    from policyengine_uk.utils.scenario import _apply_reform_class
+
+    system = sim.tax_benefit_system
+    native = system.get_variable(REBATE)
+    assert not (native.adds or native.subtracts)
+    assert not set(sim.get_holder(REBATE).get_input_periods(sim.branch_name))
+    countries = system.get_variable("country").possible_values
+    bands = system.get_variable("council_tax_band").possible_values
+
+    def formula(household, period, parameters):
+        previous = native.get_formula(period)
+        current = (
+            household.filled_array(native.default_value)
+            if previous is None
+            else previous(household, period, parameters)
+        )
+        if period.start.year != YEAR:
+            return current
+        band = household("council_tax_band", period)
+
+        def among(names):
+            found = np.zeros(household.count, dtype=bool)
+            for name in names:
+                found = found | (band == bands[name])
+            return found
+
+        reduced = household("council_tax_reduction", period) > 0
+        eligible = among("ABCD") | (among("EFGH") & reduced)
+        eligible = eligible & (
+            household("country", period) == countries["SCOTLAND"]
+        )
+        return current + eligible * AMOUNT
+
+    replacement = type(
+        REBATE, (Variable,), {"formula": formula, "__module__": __name__}
+    )
+
+    class ScottishPayment(Reform):
+        def apply(self):
+            self.update_variable(replacement)
+
+    _apply_reform_class(ScottishPayment, sim)
+    return sim
+
+
+def scenario():
+    from policyengine_uk.utils.scenario import Scenario
+
+    return Scenario(simulation_modifier=scottish_payment)
+
 
 sim = pe.uk.managed_microsimulation()
+reform = pe.uk.managed_microsimulation(scenario=scenario())
 tbs = sim.tax_benefit_system
 VARIABLES = (
     "council_tax_band",
@@ -73,8 +138,18 @@ df = pd.DataFrame(
         "equiv": arr("equiv_household_net_income"),
         "w": arr("household_weight"),
         "uk_payment": arr("household_energy_payment"),
+        "net_reform": np.asarray(
+            reform.calculate("household_net_income", YEAR, map_to="household")
+        ),
+        "ctr_reform": np.asarray(
+            reform.calculate("council_tax_reduction", YEAR, map_to="household")
+        ),
     }
 )
+assert (
+    np.asarray(reform.calculate("household_id", YEAR, map_to="household"))
+    == arr("household_id")
+).all()
 df["country"] = df["country"].astype(str)
 df["band"] = df["band"].astype(str)
 assert df.source.notna().all()
@@ -83,7 +158,14 @@ s = df[df.country == "SCOTLAND"].copy()
 s["ad"] = s.band.isin(list("ABCD"))
 s["eh"] = s.band.isin(list("EFGH"))
 s["eh_ctr"] = s.eh & (s.ctr > 0)
-s["pay"] = AMOUNT * (s.ad | s.eh_ctr)
+# The payment is the change in household net income in the scenario. It is
+# £100 or nothing, goes to exactly the households the rule names, changes no
+# Council Tax Reduction award and reaches nobody outside Scotland.
+df["pay"] = (df.net_reform - df.net).round(2)
+s["pay"] = (s.net_reform - s.net).round(2)
+assert np.allclose(s.pay, AMOUNT * (s.ad | s.eh_ctr), atol=0.01)
+assert np.allclose(df.pay[df.country != "SCOTLAND"], 0, atol=0.01)
+assert np.allclose(df.ctr_reform, df.ctr, atol=0.01)
 
 # Deciles of equivalised household net income, ranked within Scotland,
 # each holding a tenth of weighted households.
@@ -102,13 +184,16 @@ def published(households, n):
     return float(households) if n >= MIN_SURVEY_HOUSEHOLDS else None
 
 
+# Band E, and bands F to H together: one band alone below the floor could
+# otherwise be found by subtraction from the total.
 extension_by_band = {}
-for b in "EFGH":
-    g = s[(s.band == b) & s.eh_ctr]
-    extension_by_band[b] = {
+for label, group in (("E", "E"), ("F_to_H", "FGH")):
+    g = s[s.band.isin(list(group)) & s.eh_ctr]
+    extension_by_band[label] = {
         "survey_households": survey(g),
         "records": int(len(g)),
         "households": published(g.w.sum(), survey(g)),
+        "cost_gbp": published((g.w * g.pay).sum(), survey(g)),
     }
 
 out = {
@@ -135,9 +220,8 @@ out = {
         "recipients": float((s.w * (s.pay > 0)).sum()),
         "recipients_survey_households": survey(s[s.pay > 0]),
         "cost_gbp": float((s.w * s.pay).sum()),
-        # No weighted count of bands A to D or of bands E to H: recipients
-        # less bands A to D (or all households less bands E to H) would give
-        # back the withheld estimate of bands E to H on CTR.
+        "method": "scenario: change in household_net_income",
+        "bands_a_d_households": float((s.w * s.ad).sum()),
         "bands_a_d_survey_households": survey(s[s.ad]),
         "bands_e_h_survey_households": survey(s[s.eh]),
         "bands_e_h_on_ctr_households": published(
@@ -165,6 +249,7 @@ for d, g in s.groupby("decile"):
             "households": float(g.w.sum()),
             "avg_gain_gbp": float((g.w * g.pay).sum() / g.w.sum()),
             "share_receiving": float((g.w * (g.pay > 0)).sum() / g.w.sum()),
+            # Total payments in the decile over its total net income.
             "gain_pct_of_net_income": float(
                 100 * (g.w * g.pay).sum() / (g.w * g.net).sum()
             ),
