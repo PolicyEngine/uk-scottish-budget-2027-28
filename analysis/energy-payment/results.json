@@ -114,7 +114,7 @@
       "share_receiving": 0.7763110399246216,
       "gain_pct_of_net_income": 0.1550721377134323,
       "avg_net_income": 50061.28515625,
-      "e_h_on_ctr_survey_households": 2
+      "e_h_on_ctr_survey_households": null
     },
     {
       "decile": 7,
@@ -125,7 +125,7 @@
       "share_receiving": 0.7509862780570984,
       "gain_pct_of_net_income": 0.1284707486629486,
       "avg_net_income": 58455.81640625,
-      "e_h_on_ctr_survey_households": 1
+      "e_h_on_ctr_survey_households": null
     },
     {
       "decile": 8,
@@ -136,7 +136,7 @@
       "share_receiving": 0.5932568311691284,
       "gain_pct_of_net_income": 0.08466748893260956,
       "avg_net_income": 70069.0234375,
-      "e_h_on_ctr_survey_households": 1
+      "e_h_on_ctr_survey_households": null
     },
     {
       "decile": 9,
@@ -147,7 +147,7 @@
       "share_receiving": 0.5793161988258362,
       "gain_pct_of_net_income": 0.07418497651815414,
       "avg_net_income": 78090.7734375,
-      "e_h_on_ctr_survey_households": 0
+      "e_h_on_ctr_survey_households": null
     },
     {
       "decile": 10,
@@ -158,7 +158,7 @@
       "share_receiving": 0.4414733052253723,
       "gain_pct_of_net_income": 0.037036288529634476,
       "avg_net_income": 119200.1875,
-      "e_h_on_ctr_survey_households": 0
+      "e_h_on_ctr_survey_households": null
     }
   ]
 }

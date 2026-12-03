@@ -60,7 +60,7 @@ The model gives a CTR award to about a third of the administrative caseload, and
 
 Bands F, G and H are shown together: at least one of them rests on fewer than 3 survey households, and a band shown alone could be found by subtraction.
 
-There is no split of the extension by income decile: several decile cells hold fewer than 3 survey households.
+There is no split of the extension by income decile: several decile cells hold fewer than 3 survey households. `results.json` records the survey households behind the extension in each decile only where there are at least 3, and `null` otherwise, which also hides whether a cell is empty. A survey household's records can fall in more than one decile, so the cells shown do not add up to the 21 behind the extension, and a suppressed cell cannot be found by subtraction. No weighted figure rests on fewer than 3 survey households.
 
 ### Income deciles (the whole rule)
 

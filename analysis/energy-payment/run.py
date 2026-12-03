@@ -179,6 +179,12 @@ def survey(g):
     return int(g.source.nunique())
 
 
+def shown(n):
+    """An unweighted count of survey households, or None below the floor
+    (which also hides whether it is zero)."""
+    return int(n) if n >= MIN_SURVEY_HOUSEHOLDS else None
+
+
 def published(households, n):
     """A weighted count, or None when it rests on too few survey households."""
     return float(households) if n >= MIN_SURVEY_HOUSEHOLDS else None
@@ -190,8 +196,8 @@ extension_by_band = {}
 for label, group in (("E", "E"), ("F_to_H", "FGH")):
     g = s[s.band.isin(list(group)) & s.eh_ctr]
     extension_by_band[label] = {
-        "survey_households": survey(g),
-        "records": int(len(g)),
+        "survey_households": shown(survey(g)),
+        "records": int(len(g)) if shown(survey(g)) else None,
         "households": published(g.w.sum(), survey(g)),
         "cost_gbp": published((g.w * g.pay).sum(), survey(g)),
     }
@@ -254,7 +260,11 @@ for d, g in s.groupby("decile"):
                 100 * (g.w * g.pay).sum() / (g.w * g.net).sum()
             ),
             "avg_net_income": float((g.w * g.net).sum() / g.w.sum()),
-            "e_h_on_ctr_survey_households": survey(g[g.eh_ctr]),
+            # None where fewer than 3. A survey household's records can
+            # fall in more than one decile, so the cells do not add up to
+            # the 21 behind the extension and none can be found by
+            # subtraction.
+            "e_h_on_ctr_survey_households": shown(survey(g[g.eh_ctr])),
         }
     )
 (Path(__file__).parent / "results.json").write_text(
