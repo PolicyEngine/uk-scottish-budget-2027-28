@@ -34,6 +34,16 @@ describe("utils", () => {
     expect(calculatorMeasures(ms).map((m) => m.id)).toEqual(["signed"]);
   });
 
+  it("the example households include a measure held from the population results, which no chart has", () => {
+    const ms = [
+      { id: "scored", status: "published", calculator: true, budgetary_impact: [] },
+      { id: "held", status: "held", calculator: true, budgetary_impact: null },
+      { id: "held-elsewhere", status: "held", calculator: false, budgetary_impact: null },
+    ];
+    expect(calculatorMeasures(ms).map((m) => m.id)).toEqual(["scored", "held"]);
+    expect(chartedMeasures(ms).map((m) => m.id)).toEqual(["scored"]);
+  });
+
   it("a withheld cell withholds its decile, and years are kept apart", () => {
     const cells = [
       { measure_id: "a", year: 2027, decile: 1, avg_change_gbp: 5 },

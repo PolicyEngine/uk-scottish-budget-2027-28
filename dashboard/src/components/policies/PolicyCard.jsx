@@ -6,7 +6,7 @@ import TitleIcon from "../TitleIcon";
 import { measureCategoryOf } from "../../utils/measureCategory";
 import { policyCardAnchor } from "../../utils/methodLink";
 import { policyDetail } from "../../utils/policyDetails";
-import { yearLabel } from "../../utils/displayYears";
+import { onlyYear, yearLabel } from "../../utils/displayYears";
 import PolicyChange from "./PolicyChange";
 import { whatChangesOf, whatChangesState } from "./policyParameters";
 import { isModelled, routeSentence, statusLabel, whyNotModelled } from "./policyStatus";
@@ -24,8 +24,9 @@ export const WHAT_CHANGES_PENDING = "A chart of the values this measure changes,
 
 /**
  * A card's At a glance facts: when it starts (its first year, else the
- * Budget year), its status in plain words and, where it says more than the
- * status, how the model takes it (the registry's route label).
+ * Budget year; a measure with an effect in one year only says which), its
+ * status in plain words and, where it says more than the status, how the
+ * model takes it (the registry's route label).
  *
  * @returns {Array<{key: string, label: string, value: string}>}
  */
@@ -33,9 +34,14 @@ export function cardFacts(measure, budgetYear) {
   // A decision made before the Budget is in every figure, not "not modelled"
   const status = measure.in_baseline ? "Current law" : statusLabel(measure);
   const baseline = Boolean(measure.in_baseline);
+  const only = onlyYear(measure);
   const facts = [
     // A decision already in force has no Budget start, unless the file gives one
-    !baseline || measure.first_year ? { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) } : null,
+    only !== null
+      ? { key: "starts", label: "When", value: `${yearLabel(only)} only` }
+      : !baseline || measure.first_year
+        ? { key: "starts", label: "Starts", value: yearLabel(measure.first_year ?? budgetYear) }
+        : null,
     // Why a modelled figure is not final yet (one awaiting sign-off), under its status
     { key: "status", label: "Status", value: status, detail: isModelled(measure) && !baseline ? measure.reason ?? null : null },
   ].filter(Boolean);
@@ -55,10 +61,11 @@ export const ORIGIN_LABELS = {
 };
 export const originLabel = (measure) => (measure.origin ? ORIGIN_LABELS[measure.origin] ?? measure.origin : null);
 
-/** The short flags at the top of a card: a later start, and a baseline decision's origin. */
+/** The short flags at the top of a card: a start in another year than the Budget's, and a baseline decision's origin. */
 export function cardPills(measure) {
+  const only = onlyYear(measure);
   return [
-    measure.first_year ? `From ${yearLabel(measure.first_year)}` : null,
+    only !== null ? `${yearLabel(only)} only` : measure.first_year ? `From ${yearLabel(measure.first_year)}` : null,
     measure.in_baseline ? originLabel(measure) : null,
   ].filter(Boolean);
 }

@@ -108,6 +108,35 @@ describe("Policies view", () => {
     expect(cardPills({})).toEqual([]);
   });
 
+  it("says which year a measure with an effect in one year only has it in", () => {
+    const figures = [2026, 2027, 2028].map((year) => ({ year, value_bn: year === 2026 ? -0.2 : 0 }));
+    const oneOff = { ...modelled[0], id: "x_one_off", name: "A one-off payment", first_year: 2026, budgetary_impact: figures };
+    renderWith([...results.measures, oneOff]);
+    const card = cardOf("x_one_off");
+    expect(within(card).getAllByText("2026-27 only").length).toBe(2);
+    expect(card.textContent).not.toContain("From 2026-27");
+    expect(cardFacts(oneOff, 2027)[0]).toMatchObject({ label: "When", value: "2026-27 only" });
+    // Every year it has figures for: it starts, and goes on
+    const lasting = { ...oneOff, budgetary_impact: figures.map((f) => ({ ...f, value_bn: -0.2 })) };
+    expect(cardFacts(lasting, 2027)[0]).toMatchObject({ label: "Starts", value: "2026-27" });
+    expect(cardPills(lasting)).toEqual(["From 2026-27"]);
+  });
+
+  it("shows a measure under review with its reason and the Commission's costing, and no effect to see", () => {
+    const row = { ...modelled[0], id: "x_review", name: "A measure under review", status: "held", reason: "We are reviewing the data.", budgetary_impact: null };
+    const costing = { measure_id: "x_review", year: 2027, official_value_bn: 0.083, official_post_behavioural_bn: 0.076, basis: "static", source: "The Commission" };
+    renderWith([...results.measures, row], { official_costings: [costing] });
+    const card = cardOf("x_review");
+    expect(card.classList.contains("is-not-modelled")).toBe(false);
+    expect(within(card).getByText(STATUS_LABEL.held)).toBeTruthy();
+    expect(within(card).getByText("We are reviewing the data.")).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: /Official costing/ }));
+    expect(within(card).getByTestId("official-costing").textContent).toContain("£83m");
+    expect(within(card).queryByRole("button", { name: /See its effect/ })).toBeNull();
+    // A measure with figures has the costing beside its own on Public finances, not here
+    expect(within(cardOf(modelled[0].id)).queryByRole("button", { name: /Official costing/ })).toBeNull();
+  });
+
   it("says how a baseline decision sits in the figures, from its own note", () => {
     // A synthetic baseline row, as the registry writes them: an origin and a basis note, no reason
     const row = { id: "x_decided", name: "A decision", description: "D", topic: "other", status: "ledger", route: "ledger", in_baseline: true, origin: "existing_policy", basis_note: "In the baseline from 2027-28.", budgetary_impact: null };

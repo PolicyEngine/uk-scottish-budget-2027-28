@@ -6,7 +6,7 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, planned for 3 December 2
 
 ## What the dashboard will show
 
-- **Cost or yield** of each personal tax and benefit measure in each year from 2027-28 to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
+- **Cost or yield** of each personal tax and benefit measure in each year from 2026-27 (the year the £100 Household Energy Payment is paid in) to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
 - **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
 - **Who gains and who loses**: average change in net income by income decile and by age group, and the share of people better or worse off.
 - **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.

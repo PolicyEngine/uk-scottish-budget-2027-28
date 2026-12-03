@@ -412,16 +412,17 @@ export function identifierKeyProblems(file) {
  * On a released build, results.json's rows must be final too, not only its
  * envelope. Each measure's status must be one a final combine writes
  * (src/scottish_budget/pipeline.py): published with figures; provisional
- * with none (computed, awaiting sign-off); not computable; recorded in the
- * ledger; or pending because it needs a model change first (route
- * needs-pe-uk-first). A pending measure on any other route has not been run
+ * with none (computed, awaiting sign-off); held, with none and a reason
+ * (modelled and in the household calculator, its population results under
+ * review); not computable; recorded in the ledger; or pending because it
+ * needs a model change first (route needs-pe-uk-first). A pending measure on any other route has not been run
  * (no parameter values yet, or a baseline change only), and anything else (a
  * placeholder, an unknown or miscased status) is refused. At least one
  * measure must be published, and the package tables, the example households
  * and the income tax curve filled (a final combine run without the package,
  * or with --no-households, would publish them empty).
  */
-const FINAL_STATUSES = new Set(["published", "provisional", "not-computable", "ledger", "pending"]);
+const FINAL_STATUSES = new Set(["published", "provisional", "held", "not-computable", "ledger", "pending"]);
 export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
   if (!release || !file.endsWith("results.json")) return [];
   const data = readJson(file);
@@ -433,6 +434,8 @@ export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_R
       problems.push(`${file}: measure ${m.id} is ${m.status}${m.placeholder ? " (placeholder)" : ""} in a released build`);
     } else if (m.status === "provisional" && figures) {
       problems.push(`${file}: measure ${m.id} is provisional but carries figures in a released build`);
+    } else if (m.status === "held" && (figures || !m.reason)) {
+      problems.push(`${file}: measure ${m.id} is held ${figures ? "but carries figures" : "without a reason"} in a released build`);
     } else if (m.status === "published" && !figures) {
       problems.push(`${file}: measure ${m.id} is published without figures in a released build`);
     } else if (m.status === "pending" && m.route !== "needs-pe-uk-first") {

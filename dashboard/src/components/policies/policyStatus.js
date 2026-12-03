@@ -7,13 +7,21 @@ export const STATUS_LABEL = {
   placeholder: "Placeholder figures",
   provisional: "Provisional",
   published: "Costed",
+  held: "Results under review",
   "not-computable": "Not computable",
   ledger: "Recorded, not modelled",
   pending: "Needs a model change first",
 };
 
-/** The statuses of a measure the model costs (with figures, or placeholders for them). */
-export const MODELLED_STATUSES = new Set(["placeholder", "provisional", "published"]);
+/**
+ * The statuses of a measure the model costs (with figures, or placeholders
+ * for them; held: modelled and in the household calculator, its population
+ * results not shown while they are reviewed).
+ */
+export const MODELLED_STATUSES = new Set(["placeholder", "provisional", "published", "held"]);
+
+/** The measures whose population results are under review (status "held"). */
+export const heldMeasures = (measures) => measures.filter((measure) => measure.status === "held");
 
 /** Whether the dashboard models a measure: it has figures to chart, or a status that will have them. */
 export const isModelled = (measure) => Boolean(measure.displayable) || MODELLED_STATUSES.has(measure.status);

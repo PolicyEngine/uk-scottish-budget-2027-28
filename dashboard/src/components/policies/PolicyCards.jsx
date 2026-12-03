@@ -1,3 +1,4 @@
+import OfficialCosting from "./OfficialCosting";
 import PolicyCard from "./PolicyCard";
 
 /**
@@ -7,9 +8,12 @@ import PolicyCard from "./PolicyCard";
  * 2026 dashboard (components/PolicyCards.jsx there). Figures stay in the
  * charts: "See its effect" opens Population impact with only that measure
  * selected. `years` (the policy years, as start years) and `preRun` (a
- * file from before the model run) are for each card's "What changes".
+ * file from before the model run) are for each card's "What changes". A
+ * measure whose population results are under review (status "held") has no
+ * chart with the Commission's costing, so its card carries it (`costings`,
+ * results.json official_costings).
  */
-export default function PolicyCards({ measures, budgetYear, years, preRun = false, repoUrl, onShowEffect }) {
+export default function PolicyCards({ measures, costings = [], budgetYear, years, preRun = false, repoUrl, onShowEffect }) {
   if (!measures.length) return null;
   return (
     <ul className="policy-cards" data-testid="policy-cards">
@@ -22,6 +26,7 @@ export default function PolicyCards({ measures, budgetYear, years, preRun = fals
           preRun={preRun}
           repoUrl={repoUrl}
           onShowEffect={onShowEffect}
+          footExtra={measure.status === "held" ? <OfficialCosting measure={measure} costings={costings} /> : null}
         />
       ))}
     </ul>

@@ -168,12 +168,16 @@ function pause(ms, signal) {
 /**
  * The measures a model file's example households apply, which the
  * calculator must apply too: the registry's calculator measures that
- * results.json gives figures (provisional or published). The pre-release
- * file has none.
+ * results.json gives figures (provisional or published) or holds from the
+ * population results only (held). The pre-release file has none.
  */
 export function expectedMeasureIds(measures) {
   return (measures ?? [])
-    .filter((m) => m.calculator && (m.status === "published" || m.status === "provisional") && Array.isArray(m.budgetary_impact))
+    .filter(
+      (m) =>
+        m.calculator &&
+        (m.status === "held" || ((m.status === "published" || m.status === "provisional") && Array.isArray(m.budgetary_impact))),
+    )
     .map((m) => m.id);
 }
 

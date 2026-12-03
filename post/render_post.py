@@ -114,7 +114,10 @@ GROUP_COLOURS = {"all": "primary", "children": "quinary"}
 BASES = {"ahc": "After housing costs", "bhc": "Before housing costs"}
 COLOURS = ("primary", "tertiary", "quinary")
 # The statuses of a measure we model, as the dashboard has them
-# (MODELLED_STATUSES, dashboard/src/components/policies/policyStatus.js).
+# (MODELLED_STATUSES, dashboard/src/components/policies/policyStatus.js), less
+# "held": a measure whose results are under review has no figure to wait for,
+# so the post lists it outside our estimates, with its reason and the
+# Commission's costing.
 MODELLED = ("placeholder", "provisional", "published")
 NUMBERS = "no one two three four five six seven eight nine ten".split()
 # The rows of the placeholder post's tables, and of its example households.

@@ -21,10 +21,10 @@ import YearSlider from "./YearSlider";
 import PolicySelector from "./PolicySelector";
 import PopulationImpactView, { POPULATION_SUB_TABS } from "./PopulationImpactView";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
-import { DisplayYearsContext } from "../utils/displayYears";
-import { DownloadContext, policiesLabel } from "../utils/downloadContext";
+import { DisplayYearsContext, openingYear } from "../utils/displayYears";
+import { DownloadContext, notIncludedLabel, policiesLabel } from "../utils/downloadContext";
 import { MOCK_TEXT } from "./PreReleaseBanner";
-import { OPEN_VIEW_EVENT } from "../utils/methodLink";
+import { OPEN_VIEW_EVENT, PolicyLink } from "../utils/methodLink";
 import { opensLanding } from "../utils/landing";
 import { useNarrowViewport } from "../utils/chartTheme";
 import { landAt, scrollBelowBars, scrollTopFor, settleHeadings } from "../utils/pageScroll";
@@ -35,6 +35,7 @@ import HouseholdView from "../views/HouseholdView";
 import OutlookView from "../views/OutlookView";
 import PoliciesView from "../views/PoliciesView";
 import MethodologyView from "../views/MethodologyView";
+import { heldMeasures } from "./policies/policyStatus";
 
 export const REPO_URL = "https://github.com/PolicyEngine/uk-scottish-budget-2027-28";
 
@@ -90,7 +91,7 @@ export default function Dashboard({ data, forecasts = null }) {
   const POLICIES = catalogue.displayable;
   const years = meta.years;
   const yearValues = useMemo(() => years.map((y) => y.year), [years]);
-  const defaultYear = yearValues[0];
+  const defaultYear = useMemo(() => openingYear(meta, POLICIES), [meta, POLICIES]);
   const allIds = useMemo(() => POLICIES.map((m) => m.id), [POLICIES]);
 
   // A link's ?policies= is a chosen selection; without one the selection
@@ -282,15 +283,32 @@ export default function Dashboard({ data, forecasts = null }) {
     : meta.placeholder || meta.status !== "published"
       ? meta.notice ?? "Not final figures"
       : null;
+  // Policies modelled in the household calculator only, their population
+  // results under review: named over every Population impact sub-tab and in
+  // its downloads, as "every measure" there leaves them out
+  const held = useMemo(() => heldMeasures(catalogue.measures), [catalogue]);
+  const notIncluded = notIncludedLabel(held);
   const downloadContext = (value) =>
     VIEW_BY_KEY[value]?.policies
-      ? { policies: policiesLabel(selectedIds, POLICIES), provisional }
-      : { policies: null, provisional };
+      ? { policies: policiesLabel(selectedIds, POLICIES), provisional, notIncluded }
+      : { policies: null, provisional, notIncluded: null };
 
   // Which policies the charts show, when not all
   const showingLine = selected.length > 0 && selected.length < POLICIES.length && (
     <p className="showing-line">
       {selected.length === 1 ? `Showing: ${selected[0].name}` : `Showing ${selected.length} of ${POLICIES.length} policies`}
+    </p>
+  );
+  const heldLine = held.length > 0 && (
+    <p className="showing-line" data-testid="held-line">
+      Not in these figures while we review our data:{" "}
+      {held.map((measure, index) => (
+        <span key={measure.id}>
+          {index > 0 && ", "}
+          <PolicyLink id={measure.id}>{measure.name}</PolicyLink>
+        </span>
+      ))}
+      . The household calculator has {held.length === 1 ? "it" : "them"}.
     </p>
   );
 
@@ -409,7 +427,15 @@ export default function Dashboard({ data, forecasts = null }) {
                   >
                     <DownloadContext.Provider value={downloadContext(value)}>
                       {value === "dashboard" && (
-                        <PopulationImpactView note={showingLine} active={activeTab === value && !landing}>
+                        <PopulationImpactView
+                          note={
+                            <>
+                              {showingLine}
+                              {heldLine}
+                            </>
+                          }
+                          active={activeTab === value && !landing}
+                        >
                           {populationPanel}
                         </PopulationImpactView>
                       )}

@@ -509,7 +509,7 @@ MEASURES: tuple[Measure, ...] = (
     Measure(
         reform=Reform(
             id="council_tax_energy_credit",
-            name="£100 council tax credit for energy costs",
+            name="£100 Household Energy Payment",
             description=(
                 "A one-off £100 credit, paid from January 2027, on the "
                 "council tax accounts of homes in Bands A to D, and of "
@@ -540,9 +540,9 @@ MEASURES: tuple[Measure, ...] = (
             "so this is shown below in the 2026-27 year.' No official "
             "costing beyond more than 1.9 million households; the modifier "
             "pays through ebr_council_tax_rebate, as benefit cap "
-            "mitigation does. Not in the calculator: the calculator's "
-            "years are the policy years, but the payment is once and the "
-            "page's household form starts at the Budget year."
+            "mitigation does. Not in the calculator: its years start at "
+            "the Budget year (years.CALCULATOR_YEARS), and the payment is "
+            "made once, the year before."
         ),
         issues=(3,),
         data_limits=(
