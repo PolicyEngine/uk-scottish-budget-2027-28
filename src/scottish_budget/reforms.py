@@ -191,23 +191,25 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="high",
         topic="income_tax",
         basis_note=(
-            "Our baseline already raises both bands with CPI inflation, to "
-            "£16,673 and £30,106 on the October 2026 forecast, so measured "
-            "against it the policy is worth about 14p a year at most to a "
-            "taxpayer. The Scottish Fiscal Commission's baseline has the "
-            "rise too, and the Budget calls its effect neutral."
+            "In the baseline of every figure: current law already raises "
+            "both bands with CPI inflation, to £16,673 and £30,106 on the "
+            "October 2026 forecast, within about £11 of the Budget's. The "
+            "Scottish Government and the Scottish Fiscal Commission count "
+            "the rise as no change of policy, so it costs nothing."
         ),
         internal_note=(
-            "Announced in the Budget and equal to the baseline, so listed "
-            "as a policy of the Budget (not among the decisions made before "
-            "it) and not costed: the release uprates the bands by CPI on the "
-            "overlay (4,102.67 and 17,535.91 above the allowance in "
-            "2027-28, against the Rate Resolution's 4,106 and 17,547): at "
-            "most 14p a year a taxpayer. Budget 2027-28 chapter 2: 'These "
-            "policies are already included in the baseline forecast "
-            "prepared by the Scottish Fiscal Commission, meaning the Budget "
-            "impact is neutral.' Record, do not cost."
+            "Baseline row (María Juaristi, 3 December 2026: baseline if the "
+            "Government counts it as no impact). The release uprates the "
+            "bands by CPI on the overlay (4,102.67 and 17,535.91 above the "
+            "allowance in 2027-28, against the Rate Resolution's 4,106 and "
+            "17,547): at most 14p a year a taxpayer. Distributional "
+            "analysis of the 2027-28 Budget, Part Two: the 'no policy "
+            "change' case uprates both bands with inflation and keeps the "
+            "upper thresholds frozen. Budget chapter 2: already in the "
+            "Commission's baseline, so the effect is neutral. Do not cost."
         ),
+        in_baseline=True,
+        origin="existing_policy",
         calculator=False,
         placeholder=False,
     ),
@@ -491,9 +493,9 @@ MEASURES: tuple[Measure, ...] = (
             id="council_tax_energy_credit",
             name="£100 council tax credit for energy costs",
             description=(
-                "A one-off £100 credit this winter on the council tax "
-                "accounts of homes in Bands A to D, and of Council Tax "
-                "Reduction recipients in Bands E to H."
+                "A one-off £100 credit, paid from January 2027, on the "
+                "council tax accounts of homes in Bands A to D, and of "
+                "Council Tax Reduction recipients in Bands E to H."
             ),
         ),
         route="ledger",
