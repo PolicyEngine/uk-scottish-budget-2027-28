@@ -542,6 +542,51 @@ def test_the_gini_falls_and_low_deciles_grow_most_under_a_flat_gain():
     assert all(fifths[(second, q)] == 0 for q in range(1, 6))
 
 
+def test_a_groups_mean_is_the_weighted_mean_of_its_people():
+    from scottish_budget.national import group_means
+
+    means, group = group_means([10, 20, 30, 40], [1, 1, 1, 1], 5)
+    # Two people to each end fifth, one to the next; an empty fifth has nan.
+    assert group.tolist() == [1, 2, 4, 5]
+    assert means[0] == 10 and means[1] == 20 and np.isnan(means[2])
+    # A person without weight counts for nothing.
+    means, _ = group_means([10, 999, 30], [1, 0, 1], 5)
+    assert np.nanmax(means) == 30
+    # A weight moves the mean: the people ranked 1 and 2 in a fifth of 10.
+    income = np.arange(1.0, 101.0)
+    means, group = group_means(income, np.full(100, 2.0), 10)
+    assert means[0] == 5.5 and means[9] == 95.5
+    assert means.shape == (10,) and group.max() == 10
+
+
+def test_a_groups_growth_is_its_mean_not_one_percentile():
+    """The upper half of one tenth gains: its mean rises by half of that;
+    its middle does not move at all if only the far end of it does."""
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    first = POLICY_YEARS[0]
+    # Households 270 to 299 are the upper half of tenth 5 (240 to 299).
+    reform = {
+        y: _wide(change=20.0, movers=range(270, 300))
+        if y == first
+        else _wide()
+        for y in POLICY_YEARS
+    }
+    out = distribution_tables("m", base, reform)
+    tenth = _first_tenths(out, first)[5]
+    # The tenth's mean income before is 12,000 + 150 * 269.5 over 1.5, and
+    # £20 for half of it is £10 a household: £6.67 a person in that scale.
+    before = (12_000 + 150 * 269.5) / 1.5
+    expected = (20.0 / 1.5 / 2) / before
+    assert tenth["value"] == round(expected, 5)
+    # Every household of the group's upper half changes: 30 rows, 15 survey
+    # households.
+    assert tenth["survey_households"] == "10–29"
+    # A tenth with none of the gainers does not grow differently.
+    assert _first_tenths(out, first)[2]["value"] == 0
+
+
 def _first_tenths(out, year, basis="bhc"):
     return {
         r["decile"]: r
