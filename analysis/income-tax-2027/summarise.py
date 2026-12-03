@@ -6,6 +6,13 @@ from pathlib import Path
 import numpy as np
 
 FLOOR = 30  # survey households under any published population figure
+# Weighted people are published to the nearest 10,000 only, and shares to
+# three decimal places (0.1 percentage points): the precision of the post.
+# Unrounded, two published figures can differ by a group under the floor
+# (the taxpayers the property rates add, on 4 survey households), and a
+# withheld share can be had back from the totals and the shares beside it.
+PEOPLE_TO = 10_000
+SHARE_DP = 3
 ALLOWANCE = 12_570
 FROZEN = (43_662 - ALLOWANCE, 75_000 - ALLOWANCE, 125_140)
 RAISED = (44_746 - ALLOWANCE, 77_177 - ALLOWANCE, 129_503)
@@ -41,13 +48,22 @@ def households(source, mask):
     return int(len(np.unique(source[mask])))
 
 
+def rounded_people(people):
+    return int(PEOPLE_TO * round(float(people) / PEOPLE_TO))
+
+
+def rounded_share(part, total):
+    """A share from the unrounded weights, to ``SHARE_DP`` places."""
+    return round(float(part / total), SHARE_DP) if total else None
+
+
 def count(weight, source, mask):
-    """Weighted people in ``mask``, withheld (None) under the floor."""
+    """Weighted people in ``mask`` to the nearest 10,000, withheld (None)
+    under the floor. No unrounded count is written."""
     n = households(source, mask)
     people = float(weight[mask].sum())
     return {
-        "people": round(people) if n >= FLOOR else None,
-        "people_rounded": int(round(people, -4)) if n >= FLOOR else None,
+        "people_rounded": rounded_people(people) if n >= FLOOR else None,
         "n_records": int(mask.sum()),
         "n_survey_households": n,
         "publishable": n >= FLOOR,
@@ -84,12 +100,25 @@ def comparison(weight, source, scotland, ours, ruk, extra=None):
     out = {"taxpayers": count(weight, source, payer)}
     for name, mask in groups.items():
         cell = count(weight, source, mask)
-        share = round(float(weight[mask].sum() / total), 4) if total else None
+        share = rounded_share(weight[mask].sum(), total)
         if not shown[name]:
-            cell["people"] = cell["people_rounded"] = share = None
+            cell["people_rounded"] = share = None
             cell["publishable"] = False
         out[name] = cell | {"share": share}
     return out
+
+
+def assert_rounded(node, key=""):
+    """No unrounded weighted count, and no share finer than ``SHARE_DP``,
+    anywhere in what is written."""
+    if isinstance(node, dict):
+        assert "people" not in node
+        for name, value in node.items():
+            assert_rounded(value, name)
+    elif key == "people_rounded" and node is not None:
+        assert node % PEOPLE_TO == 0
+    elif "share" in key and node is not None:
+        assert round(node, SHARE_DP) == node
 
 
 def bands(weight, source, payer, taxable, gift, thresholds):
@@ -169,8 +198,8 @@ def summarise(cache: Path, target: Path):
             }
         payer = scot & (ours > 0)
         below = payer & (base[f"total_income_{year}"] <= CROSSOVER)
-        row["share_total_income_at_or_below_34223"] = round(
-            float(w[below].sum() / w[payer].sum()), 4
+        row["share_total_income_at_or_below_34223"] = rounded_share(
+            w[below].sum(), w[payer].sum()
         )
         row["scottish_minus_rest_of_uk_gbp_m"] = round(
             float((w * (ours - ruk))[scot].sum() / 1e6), 1
@@ -195,6 +224,16 @@ def summarise(cache: Path, target: Path):
         )
         model["taxpayers"] = count(
             base[f"weight_{year}"], base[f"source_{year}"], payer
+        )
+        # The post's share at the higher rate or above, from the unrounded
+        # weights: the rounded counts give 26.1%, not 26.3%, in 2027-28.
+        above = payer & (
+            frame[f"non_savings_income_after_allowances_{year}"]
+            > FROZEN[0] + frame[f"gift_aid_grossed_up_{year}"]
+        )
+        model["higher_and_above"]["share_of_taxpayers"] = rounded_share(
+            base[f"weight_{year}"][above].sum(),
+            base[f"weight_{year}"][payer].sum(),
         )
         model["sfc"] = SFC[year]
         out["bands"][str(year)] = model
@@ -232,9 +271,17 @@ def summarise(cache: Path, target: Path):
     assert (change[~scot] == 0).all()
     # Two records of one survey household, with savings and dividend income
     # only, pay £33 less with the thresholds frozen: under £0.1 million.
+    # Asserted, not published: an amount beside the £33 would give the
+    # people behind one survey household.
     lower = scot & (change < -0.01)
-    assert (w * change)[lower].sum() > -0.5e6
+    assert households(source, lower) <= 1
+    assert (w * change)[lower].sum() > -0.1e6
     affected = scot & (change > 1)
+    at_steps = affected & np.isclose(
+        change[:, None], [227.64, 292.95, 423.84], atol=1.0
+    ).any(axis=1)
+    # The share at the three steps leaves the rest by subtraction.
+    assert households(source, affected & ~at_steps) >= FLOOR
     total = float((w * change)[scot].sum())
     higher = float(
         (w * (announced["income_tax_2027"] - higher_only["income_tax_2027"]))[
@@ -248,21 +295,11 @@ def summarise(cache: Path, target: Path):
         "advanced_and_top_gbp_m": round((total - higher) / 1e6, 1),
         "higher_threshold_per_1000_gbp_m": round(higher / 1e6 / 1.084, 1),
         "taxpayers_paying_more": count(w, source, affected),
-        "paying_less_gbp_m": round(float((w * change)[lower].sum() / 1e6), 2),
         "mean_extra_gbp": round(
             float((w * change)[affected].sum() / w[affected].sum())
         ),
-        "share_of_change_at_228_293_424": round(
-            float(
-                w[
-                    affected
-                    & np.isclose(
-                        change[:, None], [227.64, 292.95, 423.84], atol=1.0
-                    ).any(axis=1)
-                ].sum()
-                / w[affected].sum()
-            ),
-            3,
+        "share_of_change_at_228_293_424": rounded_share(
+            w[at_steps].sum(), w[affected].sum()
         ),
     }
     freeze["official"] = {
@@ -307,13 +344,18 @@ def summarise(cache: Path, target: Path):
             ),
             1,
         ),
-        "taxpayers_with_property_income_2027": count(
-            w,
-            source,
-            payer
-            & (base["taxable_property_income_after_allowances_2027"] > 0),
-        ),
     }
+    # With its share of taxpayers from the unrounded weights: the rounded
+    # counts give 6.3%, not the 6.4% the post cites.
+    landlord = payer & (
+        base["taxable_property_income_after_allowances_2027"] > 0
+    )
+    out["checks"]["taxpayers_with_property_income_2027"] = count(
+        w, source, landlord
+    ) | {
+        "share_of_taxpayers": rounded_share(w[landlord].sum(), w[payer].sum())
+    }
+    assert_rounded(out)
     provenance = cache / "provenance.json"
     if provenance.exists():
         out["provenance"] = json.loads(provenance.read_text())
