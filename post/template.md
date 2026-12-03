@@ -36,6 +36,12 @@ We score these measures against current law and the decisions made before the st
 We score these measures against current law.
 
 <!-- end -->
+In the baseline, the starter and basic rate income tax thresholds rise with CPI inflation. Council tax bills rise by about 3.7% in 2027-28, the rise in each bill that the OBR's forecast of Scottish council tax receipts implies.
+
+<!-- if:!outlook -->
+The dashboard's [pre-measures forecast](https://www.policyengine.org/uk/budgets/scottish-2027-28?tab=outlook) shows incomes and poverty in Scotland under the baseline, before any measure.
+
+<!-- end -->
 <!-- if:unmodelled -->
 The Budget makes other changes. [Measures outside our estimates](#measures-outside-our-estimates) lists those we don't model.
 
@@ -164,10 +170,17 @@ The remaining taxpayers pay within £1 a year of the same. The comparison change
 {{block:table_households}}
 
 These are constructed households, not households in the survey. Each claims every benefit it is eligible for, and net income is after council tax, from Scotland's average Band D charge and the household's band. {{prose?:households|one or two sentences, or delete}}
-
 <!-- end -->
+<!-- if:landlord -->
+The landlord's rental profit is after allowable expenses, with no mortgage interest, and the rest-of-UK schedule taxes it at 24%, 44% and 49%.
+<!-- end -->
+
 ## Measure by measure
 
+<!-- if:companions -->
+{{block:companions}}
+
+<!-- end -->
 {{block:paragraphs_measures}}
 
 <!-- if:costings -->
@@ -201,7 +214,7 @@ Our baseline projects incomes in Scotland under current law, on the OBR's Octobe
 
 {{block:table_outlook_poverty}}
 
-Median income is equivalised household net income, in {{price_base}} prices. {{prose?:outlook|one or two sentences on the path, or delete}}
+Median income is equivalised household net income, in {{price_base}} prices. Incomes in 2026-27 exclude the £100 credit on council tax accounts. {{prose?:outlook|one or two sentences on the path, or delete}}
 
 <!-- end -->
 ## Measures outside our estimates
@@ -212,7 +225,7 @@ Median income is equivalised household net income, in {{price_base}} prices. {{p
 {{block:table_unmodelled}}
 
 <!-- end -->
-Our baseline leaves out some current Scottish payments, which the model has no variables for: Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment and Carer Additional Person Payment. It leaves out council tax Bands I and J, which apply from April 2028 to homes worth over £1 million. It also leaves out the £100 credit on council tax accounts announced on 30 November 2026, which falls in 2026-27, before the Budget's years.
+Our baseline leaves out some current Scottish payments, which the model has no variables for: Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment and Carer Additional Person Payment. It leaves out council tax Bands I and J, which apply from April 2028 to homes worth over £1 million. It also leaves out the £100 credit on council tax accounts [announced on 30 November 2026](https://www.gov.scot/news/support-with-energy-costs-2/) (on our dashboard, the Household Energy Payment, a council tax rebate), which falls in 2026-27, before the Budget's years.
 
 ## Limitations
 
@@ -220,6 +233,9 @@ These results:
 
 - hold behaviour fixed: people work, earn, save and spend as they would without the measures;
 - cover only the measures in Table {{tab:measures}}, and no spending other than cash payments to households;
+<!-- if:!poverty -->
+- give no poverty figures, as too many of them rest on too few survey households to show;
+<!-- end -->
 - rest on a baseline without the payments listed above, so the baseline incomes of some low-income families run below their actual incomes;
 - treat Adult Disability Payment as Personal Independence Payment, and are not calibrated to Social Security Scotland's caseloads for Adult Disability Payment and Carer Support Payment;
 - {{prose:cap_mitigation|the baseline's benefit cap mitigation as decided for the final run, from METHOD, Baseline}};
@@ -239,7 +255,7 @@ Our estimates come from PolicyEngine's [Scottish Budget 2027-28 dashboard](https
 <!-- if:!baseline -->
 - **Baseline.** Current law.
 <!-- end -->
-- **Net income.** Earnings, pensions, other income and benefits, less direct taxes, council tax, student loan repayments and pension contributions.
+- **Net income.** Market income plus benefits, less taxes (council tax among them) and pension contributions, each as policyengine-uk counts it.
 - **Withheld figures.** We withhold a figure that rests on fewer than {{floor}} survey households. Where the parts of one run add up to a total, as a measure's deciles add up to its cost, we withhold other parts with it, so that the total less the parts shown does not give it back. The tables read "withheld" in its place, and a chart has no bar there and says so.
 
 Every PolicyEngine figure in this briefing comes from the dashboard's published results (SHA-256 starting {{sha}}). Every official costing comes from the Scottish Budget 2027-28 documents or the Scottish Fiscal Commission's December 2026 publication, linked above.

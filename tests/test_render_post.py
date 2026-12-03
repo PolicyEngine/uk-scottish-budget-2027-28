@@ -1061,6 +1061,12 @@ def test_a_placeholder_file_is_refused(tmp_path):
 def test_the_committed_results_render_as_a_template(tmp_path):
     out = tmp_path / "article.md"
     assert rp.main(["--placeholder", "--out", str(out)]) == 0
+    text = out.read_text()
+    shown = [c["title"].split(": ")[1][:20] for c in charts(text)]
+    assert shown == ["Cost to the Scottish", "Change in household "]
+    assert "relative poverty" not in text
+    everything = [x for part in rp.PARTS for x in ("--with", part)]
+    assert rp.main(["--placeholder", "--out", str(out), *everything]) == 0
     assert len(charts(out.read_text())) == 7
 
 
@@ -1242,7 +1248,7 @@ def test_the_committed_sentences_state_the_baselines_assumptions():
     assert len(bullets) == 2 and all(x.endswith(";") for x in bullets)
     cap, premium = bullets
     assert f"makes up {CAP_MITIGATION_TAKE_UP:.0%} of each" in cap
-    assert "[£5.4 million councils spent of a £9.5 million budget](" in cap
+    assert "[£5.4 million councils spent](" in cap
     assert UNDER_ONE_SHARE_OF_2027 == 0.5 and "half of 2027-28" in premium
 
 
@@ -1558,7 +1564,129 @@ def test_the_councils_message_fits_the_case(files, capsys):
     assert "no council rows" in said and "--councils" not in said
     files(results(), CSV)
     assert rp.main(files.args) == 0
-    assert "--councils, once signed off" in capsys.readouterr().err
+    assert "--with councils shows it" in capsys.readouterr().err
+
+
+# --------------------------------------------- what the post leaves out
+
+
+def test_a_section_left_out_leaves_no_trace():
+    out = article(
+        results(),
+        outlook=outlook(),
+        councils=True,
+        leave_out=("poverty", "bands", "councils", "curve", "outlook"),
+    )
+    assert len(charts(out)) == 2
+    for word in ("relative poverty", "council tax band", "Council areas"):
+        assert word not in out
+    assert "- give no poverty figures, as too many" in out
+    assert "[pre-measures forecast](" in out
+    numbers = [int(n) for n in re.findall(r"\*\*Table (\d+):", out)]
+    assert numbers == list(range(1, len(numbers) + 1))
+    full = article(results(), outlook=outlook(), councils=True)
+    assert "give no poverty figures" not in full
+    assert "pre-measures forecast" not in full
+
+
+def test_a_section_meta_does_not_know_is_an_error():
+    with pytest.raises(rp.RenderError, match="leaves out"):
+        article(results(), leave_out=("povety",))
+
+
+def test_with_brings_a_section_back(files):
+    files(results(), CSV)
+    assert rp.main(files.args) == 0
+    assert "### Relative poverty" not in files.out.read_text()
+    assert rp.main([*files.args, "--with", "poverty"]) == 0
+    text = files.out.read_text()
+    assert "### Relative poverty" in text and "Council areas" not in text
+    assert rp.main([*files.args, "--councils"]) == 0
+    assert "### Council areas" in files.out.read_text()
+
+
+def companions(*live):
+    return [
+        {"file": f, "about": a, "measures": m, "live": f in live}
+        for f, a, m in (
+            ("post-a", "measure a", ["a"]),
+            ("post-c", "measure c", ["c"]),
+        )
+    ]
+
+
+def test_only_live_companions_are_linked_each_once():
+    none = article(results(), companions=companions())
+    assert "post-a" not in none and "other posts" not in none
+    both = companions("post-a", "post-c")
+    both[0]["measures"] = ["b", "a"]
+    text = article(results(), companions=both)
+    assert (
+        "Our other posts on the Budget cover "
+        f"[measure c]({rp.RESEARCH}post-c)."
+    ) in text
+    assert text.count(f"{rp.RESEARCH}post-a") == 1
+    paragraph = next(
+        x for x in text.splitlines() if x.startswith("**Measure a.**")
+    )
+    assert paragraph.endswith(
+        f" See [our post on measure a]({rp.RESEARCH}post-a)."
+    )
+    assert "  " not in paragraph
+    draft = article(results(), placeholder=True, companions=companions())
+    assert "live: measure a; measure c]]" in draft
+
+
+def test_a_live_companion_has_to_be_in_the_checkout(files, written, capsys):
+    files(results(), CSV)
+    written()
+    path = files.folder / "post/meta.json"
+    meta = json.loads(path.read_text())
+    meta["companions"] = companions("post-a")
+    path.write_text(json.dumps(meta))
+    app = host(files.folder, check=True)
+    add_cover(app)
+    args = [*files.args[:-2], "--app-v2", str(app), "--final"]
+    assert rp.main(args) == 1
+    assert "not in the checkout: post-a" in capsys.readouterr().err
+    post = app / rp.ARTICLES / "post-a.md"
+    post.write_text("A draft: [[FILL: a figure]]")
+    assert rp.main(args) == 1
+    assert "still has markers: post-a" in capsys.readouterr().err
+    post.write_text("A post.")
+    assert rp.main(args) == 0
+
+
+def test_the_committed_companions_are_complete():
+    meta = json.loads((ROOT / "post/meta.json").read_text())
+    for c in meta["companions"]:
+        assert set(c) == {"file", "about", "measures", "live"}
+        assert c["file"].startswith("uk-scottish-budget-2027-28-")
+
+
+def test_the_landlords_note_goes_with_the_landlord():
+    assert "The landlord's rental profit" not in article(results())
+    res = results()
+    res["households"][0]["id"] = "landlord_45k"
+    assert "The landlord's rental profit is after" in article(res)
+
+
+def test_the_baseline_says_what_it_assumes():
+    """METHOD: thresholds with CPI; about 3.7% on each council tax bill."""
+    text = article(results())
+    assert "income tax thresholds rise with CPI inflation" in text
+    assert "Council tax bills rise by about 3.7% in 2027-28" in text
+
+
+def test_the_committed_caveats_follow_their_measures():
+    prose = (ROOT / "post/prose.md").read_text()
+    ids = ("young_parent_top_up", "lbtt_ads_increase")
+    res = results(ids)
+    text = rp.render(TEMPLATE, rp.Post(res, receipt=RECEIPT), prose)
+    part = text[text.index("## Measure by measure") :]
+    assert "it rests on very few survey households" in part
+    assert "modelled revenue is below Revenue Scotland's" in part
+    assert "Scottish property income rests on few" not in part
 
 
 def combined(day, tmp_path, ids, provisional):  # noqa: F811

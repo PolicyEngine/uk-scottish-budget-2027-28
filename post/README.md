@@ -4,7 +4,9 @@
 
 - `template.md`: the article. `{{name:...}}` is a figure, `{{block:...}}` a table, chart or list, `{{prose:slot|hint}}` a written sentence (`{{prose?:...}}` an optional one), and `<!-- if:part -->` a section left out when the results have nothing for it.
 - `prose.md`: the written sentences, one per heading. They use figure tokens. A typed figure (an amount, a share, a count, the word "million") stops the render, and so does a note to self such as "TBC" or "£XXm". A figure a document states, such as a rate the Budget sets, goes in `{{given:£40 a week}}` beside its source: the render prints each one to check.
-- `meta.json`: the `posts.json` entry. Delete `unfilled` once the authors, cover, tags and time are settled.
+- `meta.json`: the `posts.json` entry (delete `unfilled` once the authors, cover, tags and time are settled), and:
+  - `leave_out`: the sections the post leaves out, because the dashboard does too or a companion post covers them. `--with poverty` shows one again, for one render; `--councils` is `--with councils`.
+  - `companions`: the posts that go with this one. Set `live` to true once one is published: the post then links it after the first measure it is about, or above the measures if it is about none of them. With `--final --app-v2`, a live one has to be in the checkout, with no marker.
 
 ## Before the day
 
@@ -24,7 +26,7 @@ Every figure is a `[[FILL: ...]]` marker, and none is read from the results file
    ```
 
 3. Write the sentences in `prose.md` and render again, and check each `{{given:...}}` the render prints against its source. Rendering keeps the sentences, so a correction (G5) needs only another render.
-4. `--councils` adds the council section, once the council check is signed off.
+4. `--councils` adds the council section, once the council check is signed off; `--with` adds any other left out.
 5. `--final` writes nothing unless the results are final and app-v2's own rules pass: no marker in any form it refuses, no chart row or table cell left blank, no `unfilled` note in the entry, and the cover image in the checkout. Merge the app-v2 pull request only once `--final --app-v2` exits 0 on its head and leaves the checkout unchanged: app-v2's branch rules do not require the test that refuses markers. Without `--final`, the render prints what is not ready.
 
 A measure we model that has no figures yet (awaiting sign-off) is a marker in the first table, not a row of "Measures we don't model". An article from results that are not final says so in a marker at its top.

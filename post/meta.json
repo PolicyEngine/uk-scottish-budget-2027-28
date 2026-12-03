@@ -8,5 +8,38 @@
     "filename": "uk-scottish-budget-2027-28-briefing.md",
     "image": "uk-scottish-budget-2027-28-briefing/cover.webp",
     "unfilled": "[[FILL: confirm the authors and their order, the cover image and its credit, the tags and the publication time, then delete this field]]"
-  }
+  },
+  "leave_out": ["poverty", "bands", "councils", "curve", "outlook"],
+  "companions": [
+    {
+      "file": "uk-scottish-budget-2027-28-income-tax-rest-of-uk",
+      "about": "Scottish income tax and the rest of the UK",
+      "measures": ["starter_basic_thresholds", "starter_basic_thresholds_frozen", "upper_thresholds_freeze_extended", "higher_threshold_48k", "new_band_before_higher", "intermediate_rate_plus_1p", "starter_rate_20"],
+      "live": false
+    },
+    {
+      "file": "uk-scottish-budget-2027-28-property-income-rates",
+      "about": "Scottish property income rates",
+      "measures": ["scottish_property_income_rates"],
+      "live": false
+    },
+    {
+      "file": "uk-scottish-budget-2027-28-scottish-child-payment",
+      "about": "the Scottish Child Payment",
+      "measures": ["scp_increase"],
+      "live": false
+    },
+    {
+      "file": "uk-scottish-budget-2027-28-mitigation",
+      "about": "mitigating UK benefit rules in Scotland",
+      "measures": ["young_parent_top_up", "carer_supplement_increase"],
+      "live": false
+    },
+    {
+      "file": "uk-scottish-budget-2027-28-council-tax-bands",
+      "about": "council tax by band",
+      "measures": ["council_tax_freeze", "council_tax_cap"],
+      "live": false
+    }
+  ]
 }

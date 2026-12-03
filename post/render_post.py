@@ -13,7 +13,8 @@ What it reads:
   template.md   the article; tokens in double braces
   prose.md      the sentences people write; they may use the same tokens,
                 and ``{{given:...}}`` for a figure a document states
-  meta.json     the posts.json entry
+  meta.json     the posts.json entry, the sections to leave out (``--with``
+                brings one back) and the companion posts to link once live
 
 A figure or sentence that is still to come renders as ``[[FILL: ...]]``,
 which app-v2's post-placeholders test refuses. A withheld figure renders as
@@ -52,6 +53,8 @@ SLUG = "uk-scottish-budget-2027-28-briefing"
 ARTICLE = f"app/src/data/posts/articles/{SLUG}.md"
 POSTS = "app/src/data/posts/posts.json"
 # app-v2's own check that no post holds a marker.
+ARTICLES = "app/src/data/posts/articles"
+RESEARCH = "https://www.policyengine.org/uk/research/"
 HOST_CHECK = "website/src/__tests__/content/post-placeholders.test.ts"
 COVERS = "app/public/assets/posts"
 # What app-v2's check refuses, kept the same here (website/src/__tests__/
@@ -117,6 +120,11 @@ COLOURS = ("primary", "tertiary", "quinary")
 # (MODELLED_STATUSES, dashboard/src/components/policies/policyStatus.js).
 MODELLED = ("placeholder", "provisional", "published")
 NUMBERS = "no one two three four five six seven eight nine ten".split()
+# The sections meta.json may leave out.
+PARTS = (
+    *("winners", "poverty", "gini", "bands", "councils"),
+    *("ruk", "curve", "households", "outlook"),
+)
 # The rows of the placeholder post's tables, and of its example households.
 SLOTS = ("m1", "m2")
 EXAMPLES = (
@@ -313,6 +321,8 @@ class Post:
         receipt=None,
         placeholder=False,
         councils=False,
+        leave_out=(),
+        companions=(),
     ):
         self.results = results
         self.meta = results["meta"]
@@ -322,6 +332,13 @@ class Post:
         self.receipt = receipt or {}
         self.costings = list(costings)
         self.signed_councils = councils
+        self.leave_out = set(leave_out)
+        if self.leave_out - set(PARTS):
+            raise RenderError(
+                f"meta.json leaves out {sorted(self.leave_out - set(PARTS))}: "
+                f"the sections are {', '.join(PARTS)}"
+            )
+        self.companions = list(companions)
         rows = results["measures"]
         self.baseline = [m for m in rows if m.get("in_baseline")]
         # Measures we model that have no figures yet: not signed off.
@@ -355,6 +372,15 @@ class Post:
     # Which parts of the post there is something to show in
 
     def has(self, part) -> bool:
+        if part.split("_")[0] in self.leave_out:
+            return False
+        if part == "companions":
+            return bool(self.companions if self.placeholder else self.others)
+        if part == "landlord":
+            rows = self.results.get("households") or []
+            return self.has("households") and any(
+                r["id"].startswith("landlord") for r in rows
+            )
         if part == "draft":
             return self.placeholder
         if part == "council_sum":
@@ -392,6 +418,26 @@ class Post:
         if part == "gini":
             rows = [r for r in rows if r.get("measure_id") == PACKAGE]
         return bool(rows)
+
+    @property
+    def live(self) -> list:
+        """The companion posts to link."""
+        return [c for c in self.companions if c["live"]]
+
+    def companion_of(self, measure_id) -> list:
+        """The live companions to link after a measure: each one once, after
+        the first measure it is about."""
+        return [
+            c
+            for c in self.live
+            if measure_id
+            == next((m for m in self.ids if m in c["measures"]), None)
+        ]
+
+    @property
+    def others(self) -> list:
+        """The live companions about none of the measures with figures."""
+        return [c for c in self.live if not set(self.ids) & set(c["measures"])]
 
     @property
     def package_cost_known(self) -> bool:
@@ -551,6 +597,8 @@ class Post:
     @property
     def groups(self) -> list:
         """The groups whose poverty the results have, all people first."""
+        if "poverty" in self.leave_out:
+            return []
         if self.placeholder:
             return list(GROUPS)
         rows = self.results.get("poverty", [])
@@ -1240,14 +1288,25 @@ def blocks(post) -> dict:
                 poverty_sentences(m, y),
                 f"{{{{prose?:note.{m}|a caveat for {m}, from its caveats "
                 "and basis_note, or delete}}",
+                *(
+                    f"See {companion_link(c, 'our post on ')}."
+                    for c in post.companion_of(m)
+                ),
             ]
             out.append(" ".join(t for t in text if t))
         return "\n\n".join(out)
 
+    def companions():
+        if post.placeholder:
+            names = "; ".join(c["about"] for c in post.companions)
+            return fill(f"links to the companion posts that are live: {names}")
+        links = [companion_link(c) for c in post.others]
+        return f"Our other posts on the Budget cover {listed(links)}."
+
     def poverty_sentences(m, y):
         """What the measure alone does to each group's poverty."""
         out = []
-        for g in GROUPS:
+        for g in post.groups:
             people = GROUPS[g][1]
             if not post.placeholder and not post._row(
                 "poverty", measure_id=m, group=g, basis="ahc", year=y
@@ -1406,6 +1465,7 @@ def blocks(post) -> dict:
             table_ruk,
             figure_curve,
             table_households,
+            companions,
             paragraphs_measures,
             table_official,
             bullets_gaps,
@@ -1516,6 +1576,10 @@ def gap_reason(post, measure_id, years) -> str:
     return " ".join(out) or "There is no figure to compare in any year."
 
 
+def companion_link(companion, start="") -> str:
+    return f"[{start}{companion['about']}]({RESEARCH}{companion['file']})"
+
+
 def listed(words) -> str:
     """a, b and c"""
     return " and ".join(
@@ -1559,7 +1623,7 @@ def find_gaps(article) -> list[str]:
     return out
 
 
-def not_ready(article, entry, status, app_v2=None) -> list[str]:
+def not_ready(article, entry, status, app_v2=None, live=()) -> list[str]:
     """Why the post cannot be published: all that app-v2's check refuses,
     and results that are not final."""
     text = json.dumps(entry, ensure_ascii=False)
@@ -1569,6 +1633,12 @@ def not_ready(article, entry, status, app_v2=None) -> list[str]:
     cover = entry.get("image")
     if app_v2 and not (cover and (app_v2 / COVERS / cover).is_file()):
         out.append(f"no cover image at {COVERS}/{cover}")
+    for c in live if app_v2 else ():
+        path = app_v2 / ARTICLES / f"{c['file']}.md"
+        if not path.is_file():
+            out.append(f"linked as live, but not in the checkout: {c['file']}")
+        elif find_markers(path.read_text()):
+            out.append(f"linked as live, but still has markers: {c['file']}")
     note = entry.get("unfilled")
     if note and not find_markers(note):
         out.append(f"posts.json: {note}")
@@ -1709,6 +1779,8 @@ def render(template, post, prose_text="") -> str:
         return str(numbers[m[1]][m[2]])
 
     out = REFERRED.sub(number, DEFINED.sub(number, out))
+    if "<!-- " in out:
+        raise RenderError("A section inside another: sections do not nest")
     if "{{" in out:
         raise RenderError("Token left in: " + out[out.index("{{") :][:60])
     # What an empty optional sentence leaves behind, outside chart blocks
@@ -1716,6 +1788,7 @@ def render(template, post, prose_text="") -> str:
     for i in range(0, len(parts), 2):
         text = re.sub(r"^- [;.]?\n", "", parts[i], flags=re.M)
         text = re.sub(r"(?<=\S)[ \t]+$", "", text, flags=re.M)
+        text = re.sub(r"(?<=\S) {2,}(?=\S)", " ", text)
         parts[i] = re.sub(r"\n{3,}", "\n\n", text)
     out = "".join(parts)
     note = find_note(out)
@@ -1772,12 +1845,18 @@ def sentence(post, slot) -> str:
 # ------------------------------------------------------------ the files
 
 
-def load(args) -> Post:
+def load(args, meta_file=None) -> Post:
+    meta_file = meta_file or {}
+    shown = {*(args.with_part or ()), *(["councils"] if args.councils else ())}
+    layout = {
+        "leave_out": set(meta_file.get("leave_out", ())) - shown,
+        "companions": meta_file.get("companions", ()),
+    }
     raw = args.results.read_bytes()
     results = json.loads(raw)
     meta = results["meta"]
     if args.placeholder:
-        return Post(results, placeholder=True)
+        return Post(results, placeholder=True, **layout)
     if meta.get("placeholder") or "template" in meta.get("status", ""):
         raise RenderError(
             f"{args.results} holds placeholder figures: run with "
@@ -1805,6 +1884,7 @@ def load(args) -> Post:
         read_costings(results, receipt),
         receipt,
         councils=args.councils,
+        **layout,
     )
 
 
@@ -1901,7 +1981,16 @@ def report(post) -> None:
         say("no package deciles in the results: its rows are left out")
     if post.outlook_problem:
         say(f"the outlook is left out: {post.outlook_problem}")
-    if not post.results.get("council_impact"):
+    for part in sorted(post.leave_out):
+        say(f"left out in meta.json (--with {part} shows it): {part}")
+    for c in post.companions:
+        if not c["live"]:
+            say(
+                f"not linked, as meta.json does not say it is live: {c['file']}"
+            )
+    if "councils" in post.leave_out:
+        pass
+    elif not post.results.get("council_impact"):
         say("council areas are left out: no council rows in the results")
     elif not post.has("councils"):
         say("council areas are left out (--councils, once signed off)")
@@ -1925,6 +2014,13 @@ def main(argv=None) -> int:
         help="include council areas, once the council check is signed off",
     )
     parser.add_argument(
+        "--with",
+        dest="with_part",
+        action="append",
+        choices=PARTS,
+        help="show a section that meta.json leaves out",
+    )
+    parser.add_argument(
         "--final",
         action="store_true",
         help="fail if anything is still to fill, or the results are not final",
@@ -1933,13 +2029,14 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, help="write only the article")
     args = parser.parse_args(argv)
     try:
-        post = load(args)
+        meta = json.loads((HERE / "meta.json").read_text())
+        post = load(args, meta)
         article = render(
             (HERE / "template.md").read_text(),
             post,
             (HERE / "prose.md").read_text(),
         )
-        entry = posts_entry(json.loads((HERE / "meta.json").read_text()), post)
+        entry = posts_entry(meta, post)
         if args.app_v2:
             posts = args.app_v2 / POSTS
             updated = write_entry(posts.read_text(), entry)
@@ -1947,7 +2044,9 @@ def main(argv=None) -> int:
         print(f"error: {error}", file=sys.stderr)
         return 1
     report(post)
-    problems = not_ready(article, entry, post.meta["status"], args.app_v2)
+    problems = not_ready(
+        article, entry, post.meta["status"], args.app_v2, post.live
+    )
     text = json.dumps(entry, ensure_ascii=False)
     print(f"{len(find_markers(article) + find_markers(text))} markers left")
     if problems and not args.placeholder:

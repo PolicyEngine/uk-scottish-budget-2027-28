@@ -36,6 +36,9 @@ Also, for each measure id: measure.ID (what it changes), note.ID and gap.ID
 
 <!-- Optional. if the calculator is live: a sentence saying readers can calculate the effect on their own household; otherwise delete -->
 
+Its [household calculator](https://www.policyengine.org/uk/budgets/scottish-2027-28?tab=household)
+shows the effect on your own household.
+
 ## sources
 
 <!-- gov.scot Scottish Budget 2027-28, linked; Scottish Fiscal Commission, linked -->
@@ -90,12 +93,11 @@ Also, for each measure id: measure.ID (what it changes), note.ID and gap.ID
 
 assume, in the baseline from 2024-25, that a Discretionary Housing Payment
 makes up {{given:27%}} of each eligible capped family's benefit cap reduction,
-or of the rent it still has to meet if that is lower. At that share the
+or of the rent it still has to meet if that is lower: the share at which the
 modelled cost in 2025-26 matches the
-[{{given:£5.4 million councils spent of a £9.5 million budget}}](https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2025-to-31-march-2026/pages/expenditure-compared-to-estimated-funding-required-for-2025-26/).
-It is a share of the payment, not of the families, so poverty and decile
-figures for capped families are approximate. The example households show the
-full amount, if the council awards it
+[{{given:£5.4 million}} councils spent](https://www.gov.scot/publications/discretionary-housing-payments-in-scotland-1-april-2025-to-31-march-2026/pages/expenditure-compared-to-estimated-funding-required-for-2025-26/).
+It is a share of the payment, not of the families, so figures for capped
+families are approximate
 
 ## under_one_premium
 
@@ -112,3 +114,21 @@ Commission's costing of it implies, and in full in each later year
 ## funding
 
 <!-- Optional. funding line, if any -->
+
+<!-- Caveats that go with a measure, if it is in the results. -->
+
+## note.scottish_property_income_rates
+
+This estimate is indicative: Scottish property income rests on few survey
+households and is not calibrated to a Scottish total, so it could be too high.
+
+## note.lbtt_ads_increase
+
+This estimate is indicative: the survey holds few purchases that pay the
+supplement, and the modelled revenue is below Revenue Scotland's, so it may be
+too low.
+
+## note.young_parent_top_up
+
+This estimate is indicative: it rests on very few survey households, so small
+figures are not precise.
