@@ -26,7 +26,7 @@ Written to `dashboard/public/data/results.json` by `scottish-budget generate --p
 | `id`, `name`, `description` | string | From the registry; public text |
 | `route`, `route_label` | string | Route slug and its plain label |
 | `cause`, `topic`, `likelihood` | string | Ledger fields |
-| `status` | string | `placeholder`, `provisional`, `published`, `held`, `not-computable`, `ledger`, `pending`. `held`: modelled, and in the example households and the calculator, with no population figure (`Measure.population_held`): no `budgetary_impact`, no row in any table of population figures, and not in the package. `validate_results` refuses a held measure with a figure, a row or no reason |
+| `status` | string | `placeholder`, `provisional`, `published`, `held`, `not-computable`, `ledger`, `pending`. `held`: modelled, and in the example households, the income tax curves and the calculator (hand-built households), with no population figure (`Measure.population_held`): no `budgetary_impact`, no row in any table of population figures, and not in the package. `validate_results` refuses a held measure with a figure, a row or no reason |
 | `reason` | string or null | Required when `status` is `not-computable` or `held`; on a `ledger` row, why a measure we can run is left out (the registry's `held`) |
 | `basis_note` | string or null | Public note; null when it would repeat `reason` |
 | `caveats` | list of strings | The data limits that leave the measure computable (`data_limits.py`, `blocks=False`); the Method tab states each one, with the measures it applies to |

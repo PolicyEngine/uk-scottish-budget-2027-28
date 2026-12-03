@@ -36,7 +36,7 @@ export default function ScotlandRukView({ data, year, years }) {
         subtitle={`Income tax at each level of income in ${budgetYearLabel}, in Scotland and on the rest-of-UK schedule.`}
       />
       <section className="report-section">
-        <PackageDownloads>
+        <PackageDownloads households>
           <IncomeTaxCurveCards rows={data.income_tax_curve ?? []} curves={data.income_tax_curves ?? []} yearLabel={budgetYearLabel} />
         </PackageDownloads>
       </section>
