@@ -317,7 +317,7 @@ const MODELLED_SOURCES = {
   council_tax_energy_credit: [
     budget(1),
     {
-      label: "distributional analysis, Part Two",
+      label: "Scottish Government's distributional analysis, Part Two",
       href: "https://www.gov.scot/publications/scottish-budget-2027-2028-distributional-analysis/pages/4/",
     },
   ],
