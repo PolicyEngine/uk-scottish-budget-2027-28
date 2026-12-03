@@ -33,8 +33,10 @@ Scottish Government measures it. The page opens on absolute poverty before
 housing costs (María Juaristi, 2 December 2026), as the Autumn Budget
 dashboard does. Depth is the share of people in Scotland below 40%, 50% and
 60% of the same median. Deciles rank people in Scotland against each other
-(``national.scottish_deciles``), as the rest of the dashboard does. Median
-income and the Gini coefficient are also given for the UK, for comparison.
+(``national.scottish_deciles``), as the rest of the dashboard does, and each
+group's growth is the change in its mean income (``national.group_means``).
+Median income and the Gini coefficient are also given for the UK, for
+comparison.
 
 Disclosure. Every figure needs 3 survey households (not Microcosm rows) on
 each side it rests on: a rate on the people in and out of poverty, a decile
@@ -75,7 +77,7 @@ from scottish_budget.fingerprint import (
     forecast_fingerprint,
 )
 from scottish_budget.forecast import forecast_record
-from scottish_budget.national import scottish_deciles, weakest_side
+from scottish_budget.national import group_means, weakest_side
 from scottish_budget.publication import (
     BAND_MOST,
     DISCLOSURE_FLOOR,
@@ -188,7 +190,10 @@ POVERTY_SPLITS = (
 # 2026).
 SPLIT_MIN_HOUSEHOLDS = 30
 # Growth is given for tenths and for fifths of people (a fifth is two
-# tenths); each has its own table.
+# tenths); each has its own table. A group's figure is the change in its mean
+# income (``national.group_means``), not its median: a median is one point of
+# the distribution and, on Scotland's small sample with uneven weights, moves
+# with the few survey households near it (docs/OUTLOOK.md).
 GROWTH_GROUPINGS = {"decile": 10, "quintile": 5}
 # Depth: shares of the median income each poverty measure is drawn from.
 DEPTH_PERCENTS = (40, 50, 60)
@@ -404,43 +409,28 @@ def year_figures(a: dict, before: dict | None = None):
         "people": float(w.sum()),
         "median_income": {},
         "gini": {},
-        "decile_medians": {},
-        "quintile_medians": {},
+        "decile_means": {},
+        "quintile_means": {},
         "poverty": {},
     }
     for basis in BASES:
         income = np.asarray(a[f"eq_{basis}"], dtype=float)
         out["median_income"][basis] = {"value": wmedian(income, w), "n": n_all}
         out["gini"][basis] = {"value": gini(income, w), "n": n_all}
-        decile = scottish_deciles(income, w)
-        cells = []
-        for d in range(1, 11):
-            mask = (decile == d) & (w > 0)
-            cells.append(
+        # Each group's mean income, people ranked by their own income that
+        # year (a fifth is two tenths).
+        for grouping, count in GROWTH_GROUPINGS.items():
+            means, group = group_means(income, w, count)
+            out[f"{grouping}_means"][basis] = [
                 {
-                    "decile": d,
-                    "value": wmedian(income[mask], w[mask])
-                    if mask.any()
-                    else None,
-                    "n": survey_count(src, w, mask),
+                    grouping: g,
+                    "value": None
+                    if np.isnan(means[g - 1])
+                    else float(means[g - 1]),
+                    "n": survey_count(src, w, (group == g) & (w > 0)),
                 }
-            )
-        out["decile_medians"][basis] = cells
-        # A fifth is two tenths: 1 and 2, 3 and 4, ...
-        fifth = (decile + 1) // 2
-        cells = []
-        for q in range(1, 6):
-            mask = (fifth == q) & (w > 0)
-            cells.append(
-                {
-                    "quintile": q,
-                    "value": wmedian(income[mask], w[mask])
-                    if mask.any()
-                    else None,
-                    "n": survey_count(src, w, mask),
-                }
-            )
-        out["quintile_medians"][basis] = cells
+                for g in range(1, count + 1)
+            ]
     for measure in POVERTY_VARIABLES:
         flag = np.asarray(a[measure], dtype=bool)
         cells = {}
@@ -795,10 +785,10 @@ def build_outlook(projections: dict, generated_at: str | None = None) -> dict:
 
     growth = {grouping: [] for grouping in GROWTH_GROUPINGS}
     for grouping, cells in growth.items():
-        medians = f"{grouping}_medians"
+        means = f"{grouping}_means"
         for y in YEARS[1:]:
             for b in BASES:
-                pairs = zip(year(y)[medians][b], year(y - 1)[medians][b])
+                pairs = zip(year(y)[means][b], year(y - 1)[means][b])
                 for now, before in pairs:
                     value = None
                     if now["value"] and before["value"]:

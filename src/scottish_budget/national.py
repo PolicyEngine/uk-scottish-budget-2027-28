@@ -491,15 +491,22 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
     }
 
 
-def wquantile(values, weights, q) -> float:
-    """Weighted quantile, as ``outlook.wquantile`` (kept here so the
-    pipeline fingerprint covers it)."""
-    values = np.asarray(values, dtype=float)
-    weights = np.asarray(weights, dtype=np.float64)
-    order = np.argsort(values, kind="stable")
-    ordered, running = values[order], np.cumsum(weights[order])
-    at = np.searchsorted(running, q * running[-1])
-    return float(ordered[min(at, len(ordered) - 1)])
+def group_means(income, weight, count) -> tuple[np.ndarray, np.ndarray]:
+    """Each income group's mean income, and each person's group (1 is the
+    lowest). ``count`` is 10 (tenths) or 5 (fifths, two tenths each), people
+    ranked by ``income`` and weighted as ``scottish_deciles`` ranks them. A
+    group's mean is the weighted mean income of the people in it; a group
+    without weight has nan."""
+    income = np.asarray(income, dtype=float)
+    weight = np.asarray(weight, dtype=np.float64)
+    decile = scottish_deciles(income, weight)
+    group = decile if count == 10 else (decile + 1) // 2
+    means = np.full(count, np.nan)
+    for g in range(1, count + 1):
+        members = (group == g) & (weight > 0)
+        if members.any():
+            means[g - 1] = np.average(income[members], weights=weight[members])
+    return means, group
 
 
 def gini(values, weights) -> float:
@@ -568,21 +575,23 @@ def inequality_and_growth(
     change the measure makes to each income group's growth on the year
     before, for tenths (``decile``) and fifths (``quintile``) of people.
 
-    A group's median is the quantile at its middle (5%, 15%, ... for a
-    tenth; 10%, 30%, ... for a fifth; of people in Scotland, ranked afresh
-    on each side). ``ratio`` is that median with the measure over the one
+    A group's figure is its mean income: the people in it, ranked by income
+    afresh on each side (10 tenths, or 5 fifths of two tenths each; people in
+    Scotland, weighted). ``ratio`` is that mean with the measure over the one
     under current law; the effect on the year's growth is this year's ratio
     over last year's, less one (``ratio_before``: all ones before the first
     policy year, when the two sides are the same). Growth with the measure
-    is then ``(1 + baseline growth) * (1 + value) - 1``. Each figure rests
-    on the survey households whose equivalised income changes: all of
-    Scotland's for the Gini, the group's (under current law) for a group.
+    is then ``(1 + baseline growth) * (1 + value) - 1``. A group's mean moves
+    with the incomes of its people, and with who is in it, so a figure rests
+    on the survey households whose equivalised income changes and which are
+    in the group on either side: those who stay in it, leave it or join it.
+    (The Gini rests on all of Scotland's.)
 
     Where nobody in a group changes, a 0 rests on everyone in it. A figure
     that is not 0 then comes from the year before, whose ratio it undoes,
     and rests on the group's households that changed in that year
     (``moved_before``); or from households outside the group that cross
-    its middle, and rests on none of its own, so it is withheld.
+    its edge, and rests on none of its own, so it is withheld.
 
     Returns ``(gini_rows, growth_rows, ratios, moved)``."""
     scot = b["person_in_scotland"]
@@ -604,25 +613,20 @@ def inequality_and_growth(
                 ),
             }
         )
-        decile = scottish_deciles(before, weight)
         ratios[basis], moved[basis] = {}, {}
         for grouping, count in GROWTH_GROUPINGS.items():
             # A fifth is two tenths: 1 and 2, 3 and 4, ...
-            member = decile if count == 10 else (decile + 1) // 2
+            under, member_before = group_means(before, weight, count)
+            over, member_after = group_means(after, weight, count)
             earlier = ratio_before[basis][grouping]
             ratio = np.ones(count)
             movers = np.zeros(count, dtype=int)
             for g in range(1, count + 1):
-                middle = (g - 0.5) / count
-                under = wquantile(before, weight, middle)
-                ratio[g - 1] = (
-                    wquantile(after, weight, middle) / under
-                    if under > 0
-                    else 1.0
-                )
-                mask = member == g
+                if under[g - 1] > 0 and np.isfinite(over[g - 1]):
+                    ratio[g - 1] = over[g - 1] / under[g - 1]
+                in_group = (member_before == g) | (member_after == g)
                 value = round(float(ratio[g - 1] / earlier[g - 1] - 1), 5)
-                cell = source[mask], weight[mask], change[mask]
+                cell = source[in_group], weight[in_group], change[in_group]
                 movers[g - 1] = len(cell_movers(*cell))
                 rests = survey_households(*cell)
                 if value and not movers[g - 1]:

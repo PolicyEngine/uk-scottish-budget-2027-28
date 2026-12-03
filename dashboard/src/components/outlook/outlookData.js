@@ -242,7 +242,7 @@ export function lineCsv(rows, lines, { title, units, decimals = 4, notes = [] })
 export function growthCsv(rows, { title, notes = [], groups = TENTHS }) {
   return buildChartCsv({
     title,
-    units: "Real change in median income on the year before (fraction: 0.012 is 1.2%)",
+    units: "Real change in mean income on the year before (fraction: 0.012 is 1.2%)",
     source: `${CSV_SOURCE}; current law before the Budget's measures`,
     columns: [
       { key: "label", label: "Financial year" },

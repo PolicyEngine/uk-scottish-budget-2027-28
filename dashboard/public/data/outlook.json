@@ -60,16 +60,16 @@
     "dataset_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
     "label": "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3",
     "fingerprints": {
-      "projections_code": "1ce45a18b11d07e44fd986f6fbb85a97a0b35be3d578abffe866ece0a8f9b84b",
-      "public_code": "467e20eb0e1f4cbfcbe636386ad8f6dd0b8be5407177964434c13186ce74ed39"
+      "projections_code": "d9d7a33adcbd631168501d733cc488c628f2c3a64df31af0f53f8f9a53b2aa4d",
+      "public_code": "2d4301b02fcbd2a47c463d499f46c99ea9217e5a13fdee7be67e4d4fb9ec0bea"
     },
     "floors": {
       "disclosure_floor": 3,
       "headline_floor": 3,
       "split_floor": 30
     },
-    "projections_generated_at": "2026-12-02T18:32:59+00:00",
-    "generated_at": "2026-12-02T18:38:38+00:00",
+    "projections_generated_at": "2026-12-03T12:08:18+00:00",
+    "generated_at": "2026-12-03T12:13:47+00:00",
     "poverty_splits": [
       {
         "id": "tenure",
@@ -358,497 +358,497 @@
       "year": 2025,
       "basis": "bhc",
       "decile": 1,
-      "value": 0.0067,
+      "value": -0.0016,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "bhc",
       "decile": 2,
-      "value": 0.0043,
+      "value": 0.0006,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "bhc",
       "decile": 3,
-      "value": -0.0001,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "bhc",
-      "decile": 4,
-      "value": -0.0073,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "bhc",
-      "decile": 5,
-      "value": 0.0024,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "bhc",
-      "decile": 6,
       "value": -0.0043,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "bhc",
-      "decile": 7,
-      "value": -0.0073,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "bhc",
-      "decile": 8,
-      "value": -0.009,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "bhc",
-      "decile": 9,
-      "value": -0.0066,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "bhc",
-      "decile": 10,
-      "value": -0.0093,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 1,
-      "value": -0.0075,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 2,
-      "value": 0.0015,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 3,
-      "value": -0.0069,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
       "decile": 4,
       "value": -0.0052,
       "survey_households": "30+"
     },
     {
       "year": 2025,
-      "basis": "ahc",
-      "decile": 5,
-      "value": 0.002,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 6,
-      "value": -0.0012,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 7,
-      "value": 0.0038,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 8,
-      "value": -0.0047,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 9,
-      "value": 0.0014,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "decile": 10,
-      "value": 0.0022,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
       "basis": "bhc",
-      "decile": 1,
-      "value": 0.003,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 2,
-      "value": 0.01,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 3,
-      "value": -0.0,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 4,
-      "value": 0.0021,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 5,
-      "value": -0.0015,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 6,
-      "value": -0.0048,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 7,
-      "value": 0.0016,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 8,
-      "value": -0.0008,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 9,
-      "value": 0.0005,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "decile": 10,
-      "value": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 1,
-      "value": -0.0193,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 2,
-      "value": 0.0082,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 3,
-      "value": 0.0096,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 4,
-      "value": -0.0025,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
       "decile": 5,
       "value": -0.0038,
       "survey_households": "30+"
     },
     {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 6,
-      "value": -0.0003,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 7,
-      "value": -0.003,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 8,
-      "value": -0.0008,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 9,
-      "value": -0.0008,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "decile": 10,
-      "value": -0.0027,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 1,
-      "value": -0.0166,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 2,
-      "value": -0.0116,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 3,
-      "value": -0.0087,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 4,
-      "value": -0.0087,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 5,
-      "value": -0.0123,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
+      "year": 2025,
       "basis": "bhc",
       "decile": 6,
-      "value": -0.0138,
+      "value": -0.0042,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "bhc",
       "decile": 7,
-      "value": -0.0142,
+      "value": -0.0041,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "bhc",
       "decile": 8,
-      "value": -0.0106,
+      "value": -0.0055,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "bhc",
       "decile": 9,
-      "value": -0.0109,
+      "value": -0.005,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.0114,
+      "value": -0.0066,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 1,
-      "value": -0.0225,
+      "value": -0.017,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 2,
-      "value": -0.002,
+      "value": -0.0002,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 3,
-      "value": -0.0103,
+      "value": -0.0064,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 4,
-      "value": -0.0172,
+      "value": -0.0046,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 5,
-      "value": -0.0175,
+      "value": -0.0025,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 6,
-      "value": -0.0275,
+      "value": 0.0001,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 7,
-      "value": -0.0139,
+      "value": -0.0001,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 8,
-      "value": -0.021,
+      "value": -0.0035,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.0137,
+      "value": -0.0005,
       "survey_households": "30+"
     },
     {
-      "year": 2027,
+      "year": 2025,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.0134,
+      "value": -0.0019,
       "survey_households": "30+"
     },
     {
-      "year": 2028,
+      "year": 2026,
       "basis": "bhc",
       "decile": 1,
-      "value": -0.0539,
+      "value": 0.0032,
       "survey_households": "30+"
     },
     {
-      "year": 2028,
+      "year": 2026,
       "basis": "bhc",
       "decile": 2,
       "value": 0.0088,
       "survey_households": "30+"
     },
     {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 3,
+      "value": -0.0015,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 4,
+      "value": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 5,
+      "value": -0.0006,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 6,
+      "value": -0.0005,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 7,
+      "value": 0.0006,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 8,
+      "value": -0.0021,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 9,
+      "value": -0.0028,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "decile": 10,
+      "value": -0.0048,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 1,
+      "value": -0.0077,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 2,
+      "value": 0.0075,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 3,
+      "value": -0.0012,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 4,
+      "value": -0.0026,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 5,
+      "value": -0.0037,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 6,
+      "value": -0.0008,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 7,
+      "value": -0.0016,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 8,
+      "value": -0.0026,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 9,
+      "value": -0.0032,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "decile": 10,
+      "value": -0.0062,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 1,
+      "value": -0.0154,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 2,
+      "value": -0.0086,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 3,
+      "value": -0.0073,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 4,
+      "value": -0.0118,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 5,
+      "value": -0.0105,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 6,
+      "value": -0.0131,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 7,
+      "value": -0.012,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 8,
+      "value": -0.0104,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 9,
+      "value": -0.0111,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 10,
+      "value": -0.0124,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 1,
+      "value": -0.0191,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 2,
+      "value": -0.0095,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 3,
+      "value": -0.0118,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 4,
+      "value": -0.0162,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 5,
+      "value": -0.0157,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 6,
+      "value": -0.0174,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 7,
+      "value": -0.016,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 8,
+      "value": -0.0136,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 9,
+      "value": -0.014,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "decile": 10,
+      "value": -0.016,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "decile": 1,
+      "value": -0.0235,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "decile": 2,
+      "value": 0.0049,
+      "survey_households": "30+"
+    },
+    {
       "year": 2028,
       "basis": "bhc",
       "decile": 3,
-      "value": -0.002,
+      "value": 0.0048,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "bhc",
       "decile": 4,
-      "value": -0.0003,
+      "value": 0.0046,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "bhc",
       "decile": 5,
-      "value": 0.0042,
+      "value": 0.0025,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "bhc",
       "decile": 6,
-      "value": 0.0006,
+      "value": -0.0011,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "bhc",
       "decile": 7,
-      "value": 0.0,
+      "value": -0.0011,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "bhc",
       "decile": 8,
-      "value": -0.0033,
+      "value": -0.0014,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "bhc",
       "decile": 9,
-      "value": 0.0009,
+      "value": -0.0027,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.0115,
+      "value": -0.0031,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "ahc",
       "decile": 1,
-      "value": -0.0538,
+      "value": -0.0439,
       "survey_households": "30+"
     },
     {
@@ -862,392 +862,392 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 3,
-      "value": 0.0015,
+      "value": 0.003,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "ahc",
       "decile": 4,
-      "value": 0.002,
+      "value": 0.0039,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "ahc",
       "decile": 5,
-      "value": -0.0024,
+      "value": -0.0007,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "ahc",
       "decile": 6,
-      "value": 0.0016,
+      "value": -0.0002,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "ahc",
       "decile": 7,
-      "value": -0.0015,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "ahc",
-      "decile": 8,
       "value": -0.0027,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "ahc",
+      "decile": 8,
+      "value": -0.0019,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
       "decile": 9,
-      "value": -0.003,
+      "value": -0.0045,
       "survey_households": "30+"
     },
     {
       "year": 2028,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.0068,
+      "value": -0.0027,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 1,
-      "value": -0.005,
+      "value": -0.0012,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 2,
-      "value": 0.0006,
+      "value": -0.0006,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 3,
-      "value": 0.0007,
+      "value": -0.0012,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 4,
-      "value": -0.0015,
+      "value": -0.0005,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 5,
-      "value": 0.0038,
+      "value": -0.001,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 6,
-      "value": 0.0006,
+      "value": -0.0008,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 7,
-      "value": -0.0021,
+      "value": -0.0002,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 8,
-      "value": 0.0021,
+      "value": -0.0008,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 9,
-      "value": -0.0021,
+      "value": -0.0022,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.0097,
+      "value": -0.0018,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "ahc",
       "decile": 1,
-      "value": -0.0185,
+      "value": -0.0073,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "ahc",
       "decile": 2,
-      "value": 0.0076,
+      "value": -0.0038,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "ahc",
       "decile": 3,
-      "value": -0.0044,
+      "value": -0.0026,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "ahc",
       "decile": 4,
-      "value": -0.0027,
+      "value": -0.0033,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "ahc",
       "decile": 5,
-      "value": 0.0001,
+      "value": -0.0016,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "ahc",
       "decile": 6,
+      "value": -0.0013,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 7,
+      "value": -0.0019,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 8,
+      "value": -0.0002,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 9,
+      "value": -0.0032,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 10,
+      "value": -0.0016,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 1,
+      "value": -0.0027,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 2,
       "value": 0.0017,
       "survey_households": "30+"
     },
     {
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 7,
-      "value": -0.002,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 8,
-      "value": 0.0011,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 9,
-      "value": -0.003,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 10,
-      "value": -0.0023,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 1,
-      "value": -0.0099,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 2,
-      "value": 0.0002,
-      "survey_households": "30+"
-    },
-    {
       "year": 2030,
       "basis": "bhc",
       "decile": 3,
-      "value": -0.0004,
+      "value": 0.0016,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
       "decile": 4,
-      "value": 0.0027,
+      "value": 0.0018,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
       "decile": 5,
-      "value": 0.0032,
+      "value": 0.0016,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
       "decile": 6,
-      "value": 0.0011,
+      "value": 0.0019,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
       "decile": 7,
+      "value": 0.0011,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 8,
+      "value": 0.0024,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 9,
       "value": 0.0026,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
-      "decile": 8,
-      "value": -0.001,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 9,
-      "value": 0.0006,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2030,
-      "basis": "bhc",
       "decile": 10,
-      "value": 0.003,
+      "value": 0.0042,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "decile": 1,
-      "value": -0.0225,
+      "value": -0.0104,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "decile": 2,
-      "value": -0.0028,
+      "value": -0.0015,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "decile": 3,
-      "value": -0.0014,
+      "value": 0.0004,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "decile": 4,
-      "value": -0.001,
+      "value": 0.0002,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "decile": 5,
-      "value": 0.0011,
+      "value": 0.0006,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "decile": 6,
-      "value": 0.0054,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 7,
-      "value": -0.0024,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 8,
       "value": 0.0016,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
+      "decile": 7,
+      "value": 0.0008,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 8,
+      "value": 0.0022,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2030,
+      "basis": "ahc",
       "decile": 9,
-      "value": 0.0005,
+      "value": 0.0003,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "decile": 10,
-      "value": 0.003,
+      "value": 0.0021,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "bhc",
       "decile": 1,
-      "value": 0.011,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 2,
-      "value": 0.0024,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 3,
-      "value": 0.0014,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 4,
-      "value": 0.0013,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 5,
       "value": -0.0003,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "bhc",
+      "decile": 2,
+      "value": 0.0023,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 3,
+      "value": 0.0021,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 4,
+      "value": 0.0026,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 5,
+      "value": 0.004,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
       "decile": 6,
-      "value": 0.0046,
+      "value": 0.0048,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "bhc",
       "decile": 7,
-      "value": 0.0024,
+      "value": 0.004,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "bhc",
       "decile": 8,
-      "value": 0.0027,
+      "value": 0.0048,
       "survey_households": "30+"
     },
     {
@@ -1261,77 +1261,77 @@
       "year": 2031,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.0018,
+      "value": 0.0034,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 1,
-      "value": -0.0232,
+      "value": -0.0013,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 2,
-      "value": 0.0011,
+      "value": 0.0,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 3,
-      "value": 0.0037,
+      "value": -0.0001,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 4,
-      "value": -0.0002,
+      "value": 0.0029,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 5,
-      "value": 0.0025,
+      "value": 0.0027,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 6,
-      "value": 0.0021,
+      "value": 0.0038,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 7,
-      "value": 0.0036,
+      "value": 0.0024,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 8,
-      "value": 0.0028,
+      "value": 0.0037,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 9,
-      "value": 0.0056,
+      "value": 0.0027,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "decile": 10,
-      "value": 0.0027,
+      "value": 0.0037,
       "survey_households": "30+"
     }
   ],
@@ -1340,350 +1340,350 @@
       "year": 2025,
       "basis": "bhc",
       "quintile": 1,
-      "value": -0.0,
+      "value": -0.0005,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "bhc",
       "quintile": 2,
-      "value": -0.0046,
+      "value": -0.005,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "bhc",
       "quintile": 3,
-      "value": -0.0006,
+      "value": -0.0042,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "bhc",
       "quintile": 4,
-      "value": -0.0056,
+      "value": -0.0049,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "bhc",
       "quintile": 5,
-      "value": -0.0091,
+      "value": -0.0059,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "ahc",
       "quintile": 1,
+      "value": -0.0056,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2025,
+      "basis": "ahc",
+      "quintile": 2,
       "value": -0.0045,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "ahc",
-      "quintile": 2,
-      "value": -0.0026,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
       "quintile": 3,
-      "value": 0.0017,
+      "value": -0.0015,
       "survey_households": "30+"
     },
     {
       "year": 2025,
       "basis": "ahc",
       "quintile": 4,
-      "value": 0.0016,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2025,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": 0.0008,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": 0.0139,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "quintile": 2,
-      "value": -0.0019,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "quintile": 3,
-      "value": -0.0023,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "quintile": 4,
-      "value": -0.0048,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": -0.0013,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "quintile": 1,
-      "value": 0.0001,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": -0.0085,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": -0.0008,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "quintile": 4,
-      "value": -0.0025,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2026,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": 0.0024,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": -0.006,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "quintile": 2,
-      "value": -0.0145,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "quintile": 3,
-      "value": -0.0098,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "quintile": 4,
-      "value": -0.0109,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": -0.0076,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "ahc",
-      "quintile": 1,
-      "value": -0.0143,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": -0.0164,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": -0.0141,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "ahc",
-      "quintile": 4,
-      "value": -0.0136,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2027,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": -0.0262,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": -0.0054,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "bhc",
-      "quintile": 2,
-      "value": 0.0022,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "bhc",
-      "quintile": 3,
-      "value": -0.0027,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "bhc",
-      "quintile": 4,
-      "value": 0.0005,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": -0.0079,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "ahc",
-      "quintile": 1,
-      "value": -0.0135,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": 0.0086,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": 0.0021,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "ahc",
-      "quintile": 4,
-      "value": -0.0047,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2028,
-      "basis": "ahc",
-      "quintile": 5,
       "value": -0.0016,
       "survey_households": "30+"
     },
     {
+      "year": 2025,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -0.0022,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "quintile": 1,
+      "value": 0.0069,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "quintile": 2,
+      "value": -0.001,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "quintile": 3,
+      "value": -0.0005,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "quintile": 4,
+      "value": -0.0011,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -0.0041,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": 0.0028,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": -0.0016,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": -0.0017,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -0.0022,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2026,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -0.0042,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "quintile": 1,
+      "value": -0.0116,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "quintile": 2,
+      "value": -0.0094,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "quintile": 3,
+      "value": -0.0118,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "quintile": 4,
+      "value": -0.0107,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -0.0121,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -0.0172,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": -0.0151,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": -0.0178,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -0.0149,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2027,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -0.0148,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "quintile": 1,
+      "value": -0.0063,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "quintile": 2,
+      "value": 0.0052,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "quintile": 3,
+      "value": 0.0008,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "quintile": 4,
+      "value": -0.0015,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -0.0035,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -0.0168,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": 0.0038,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": 0.0001,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -0.0019,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2028,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -0.0042,
+      "survey_households": "30+"
+    },
+    {
       "year": 2029,
       "basis": "bhc",
       "quintile": 1,
-      "value": 0.0014,
+      "value": -0.0013,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "quintile": 2,
-      "value": -0.0021,
+      "value": -0.0013,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "quintile": 3,
-      "value": -0.0025,
+      "value": -0.0011,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
       "quintile": 4,
-      "value": 0.0033,
+      "value": -0.0013,
       "survey_households": "30+"
     },
     {
       "year": 2029,
       "basis": "bhc",
+      "quintile": 5,
+      "value": -0.0019,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -0.0045,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": -0.0029,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": -0.0014,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -0.0017,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2029,
+      "basis": "ahc",
       "quintile": 5,
       "value": -0.0018,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 1,
-      "value": -0.0033,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": 0.0012,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": -0.0032,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 4,
-      "value": -0.0023,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": -0.0008,
       "survey_households": "30+"
     },
     {
@@ -1697,133 +1697,133 @@
       "year": 2030,
       "basis": "bhc",
       "quintile": 2,
-      "value": 0.0035,
+      "value": 0.0017,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
       "quintile": 3,
-      "value": 0.009,
+      "value": 0.0018,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
       "quintile": 4,
-      "value": -0.0003,
+      "value": 0.0025,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "bhc",
       "quintile": 5,
-      "value": 0.0028,
+      "value": 0.003,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "quintile": 1,
-      "value": -0.0044,
+      "value": -0.0018,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "quintile": 2,
-      "value": -0.0046,
+      "value": 0.0004,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "quintile": 3,
-      "value": 0.0006,
+      "value": 0.001,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "quintile": 4,
-      "value": 0.0016,
+      "value": 0.0015,
       "survey_households": "30+"
     },
     {
       "year": 2030,
       "basis": "ahc",
       "quintile": 5,
+      "value": 0.0013,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "quintile": 1,
+      "value": 0.0008,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "quintile": 2,
+      "value": 0.0024,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "quintile": 3,
+      "value": 0.0042,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "quintile": 4,
+      "value": 0.0046,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": 0.0041,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -0.0035,
+      "survey_households": "30+"
+    },
+    {
+      "year": 2031,
+      "basis": "ahc",
+      "quintile": 2,
       "value": 0.0011,
       "survey_households": "30+"
     },
     {
       "year": 2031,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": 0.0009,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "bhc",
-      "quintile": 2,
-      "value": 0.0016,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "bhc",
+      "basis": "ahc",
       "quintile": 3,
-      "value": 0.0062,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "bhc",
-      "quintile": 4,
       "value": 0.0033,
       "survey_households": "30+"
     },
     {
       "year": 2031,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": 0.004,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "ahc",
-      "quintile": 1,
-      "value": 0.0004,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": 0.0065,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": 0.0029,
-      "survey_households": "30+"
-    },
-    {
-      "year": 2031,
       "basis": "ahc",
       "quintile": 4,
-      "value": 0.0048,
+      "value": 0.0041,
       "survey_households": "30+"
     },
     {
       "year": 2031,
       "basis": "ahc",
       "quintile": 5,
-      "value": 0.0002,
+      "value": 0.0032,
       "survey_households": "30+"
     }
   ],

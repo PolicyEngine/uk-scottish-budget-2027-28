@@ -99,6 +99,24 @@ def real_projections():
     return saved
 
 
+def test_each_group_has_its_mean_income():
+    """A group's figure is the weighted mean income of its people, and a
+    fifth's lies between its two tenths'."""
+    from scottish_budget.national import group_means
+
+    a = population(outlook.FIRST_YEAR)
+    figures = outlook.year_figures(a)
+    for basis in outlook.BASES:
+        for grouping, count in outlook.GROWTH_GROUPINGS.items():
+            means, _ = group_means(a[f"eq_{basis}"], a["weight"], count)
+            cells = figures[f"{grouping}_means"][basis]
+            assert [c["value"] for c in cells] == pytest.approx(means)
+        tenths = [c["value"] for c in figures["decile_means"][basis]]
+        fifths = [c["value"] for c in figures["quintile_means"][basis]]
+        for q in range(5):
+            assert tenths[2 * q] <= fifths[q] <= tenths[2 * q + 1]
+
+
 def test_weighted_median_and_gini():
     assert outlook.wmedian([1, 2, 3], [1, 1, 1]) == 2
     assert outlook.wmedian([1, 2, 3], [1, 1, 10]) == 3
