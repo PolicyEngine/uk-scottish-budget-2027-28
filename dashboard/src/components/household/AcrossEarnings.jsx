@@ -27,7 +27,7 @@ const RATE_DESCRIPTION = "The share of each extra pound of earnings that taxes a
  * @param {string} [props.name] - What its files are named after: an example's id, or "your-household"
  * @param {{id: string, label: string}|null} [props.example] - A chosen example, which the files' titles name
  */
-export default function AcrossEarnings({ sweep, salary, yearLabel, name = "your-household", example = null }) {
+export default function AcrossEarnings({ sweep, salary, yearLabel, period = "a year", name = "your-household", example = null }) {
   if (!sweep) {
     return (
       <div className="charts-grid">
@@ -37,7 +37,7 @@ export default function AcrossEarnings({ sweep, salary, yearLabel, name = "your-
     );
   }
   // Its own view and chips for each example
-  return <EarningsPair key={name} sweep={sweep} salary={salary ?? sweep.own?.income ?? null} yearLabel={yearLabel} name={name} example={example} />;
+  return <EarningsPair key={name} sweep={sweep} salary={salary ?? sweep.own?.income ?? null} yearLabel={yearLabel} period={period} name={name} example={example} />;
 }
 
 /**
@@ -48,7 +48,7 @@ export default function AcrossEarnings({ sweep, salary, yearLabel, name = "your-
  * brings it forward on both), and the salary hovered on one marked on the
  * other.
  */
-function EarningsPair({ sweep, salary, yearLabel, name, example }) {
+function EarningsPair({ sweep, salary, yearLabel, period, name, example }) {
   const narrow = useNarrowViewport();
   const [view, setView] = useState("after");
   const [hidden, setHidden] = useState([]);
@@ -107,7 +107,7 @@ function EarningsPair({ sweep, salary, yearLabel, name, example }) {
         </p>
       )}
       <div className="charts-grid single-year-chart-pair" data-testid="across-earnings">
-        <EarningsChart sweep={sweep} salary={salary} yearLabel={yearLabel} name={name} example={example} sync={sync} />
+        <EarningsChart sweep={sweep} salary={salary} yearLabel={yearLabel} period={period} name={name} example={example} sync={sync} />
         <MarginalRateChart sweep={sweep} salary={salary} yearLabel={yearLabel} name={name} example={example} sync={sync} />
       </div>
     </>

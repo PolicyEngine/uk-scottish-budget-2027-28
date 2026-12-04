@@ -216,7 +216,7 @@ export function RowLegend({ items }) {
  *   it (AcrossEarnings): { view, setView, hidden (component keys switched
  *   off), setHidden, hover: {income, card} | null, setHover }
  */
-export default function EarningsChart({ sweep, salary, yearLabel, name = "your-household", example = null, sync = null }) {
+export default function EarningsChart({ sweep, salary, yearLabel, period = "a year", name = "your-household", example = null, sync = null }) {
   const [ownView, setOwnView] = useState("after");
   const view = sync?.view ?? ownView;
   const setView = sync?.setView ?? setOwnView;
@@ -406,7 +406,7 @@ export default function EarningsChart({ sweep, salary, yearLabel, name = "your-h
       : isChange
         ? youRounded === 0
           ? `${at}, the policies barely change your household's net income.`
-          : `${at}, the policies ${youRounded > 0 ? "add" : "take"} about ${money(Math.abs(youRounded))} a year ${youRounded > 0 ? "to" : "from"} your household's net income${flatChange ? ", about the same at every salary" : ""}.`
+          : `${at}, the policies ${youRounded > 0 ? "add" : "take"} about ${money(Math.abs(youRounded))} ${period} ${youRounded > 0 ? "to" : "from"} your household's net income${flatChange ? ", about the same at every salary" : ""}.`
         : isBoth && youBefore != null
           ? `${at}, your household's net income is about ${money(toTen(youBefore))} a year under current law and ${money(youRounded)} with the policies.`
           : `${at}, your household's net income is about ${money(youRounded)} a year ${sideWords}.`;

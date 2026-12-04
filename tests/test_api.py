@@ -119,6 +119,7 @@ def test_version_names_the_commit_mode_and_measures(client):
     assert found["git_sha"] == "a" * 40
     assert found["mode"] == "published"
     assert [y["year"] for y in found["years"]] == [
+        2026,
         2027,
         2028,
         2029,

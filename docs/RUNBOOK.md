@@ -4,6 +4,27 @@ The draft Scottish Budget 2027-28 goes to the Scottish Parliament on Thursday 3 
 
 One integrator pushes. Everyone else posts defects as PR comments within 5 minutes. A merge to main, which deploys the page (and the household calculator, if its code changes), and the release (On the day, step 6) each need a go-ahead, from the integrator or the reviewer.
 
+## Phase 1
+
+What the public page shows is one committed setting, `published` in `dashboard/src/lib/publishedViews.json`: `phase-1` (the Household calculator, Forecast changes under Pre-measures forecast, and Policies) or `everything`. Nothing is deleted to hide a view (María Juaristi, 3 December 2026). The page reads it through `publishedViews.mjs` and the pipeline through `published_views.py`, so the two cannot differ:
+
+- the tabs, sub-tabs, links, year and policy controls, landing cards, page description and link-preview card are those of the shown views. The address of a hidden view opens a shown one;
+- with no population view shown, `combine` writes the calculator-only file: the registry (the cards), the example households in 2026-27 and 2027-28 and the Commission's costings, with every table of population figures and the income tax curves empty, no data limit and no note on population results. It reads no partial, even beside some. A modelled measure's status is `held`, with the years it is in force as its reason. The calculator is the only place it has a result;
+- both public-data guards (`scripts/check_public_data.py`, `dashboard/scripts/check-public-files.mjs`) refuse a population table's row, a measure's figure or a data limit while the population views are hidden, and a released build refuses any file but the calculator-only one;
+- `outlook.json` stays in `public/data` (a real run on the baseline before the day), but no page loads or links it.
+
+To make the file and release it:
+
+1. `uv sync --locked --extra dev --extra model`, then `uv run --extra model scottish-budget combine` on a clean tree (the example households on the engine, about a minute and a half; no dataset, no token, no lock). Commit `results.json` and `receipt.json` (`calculator_only` true, `clean_tree` true).
+2. `uv run pytest`, `uv run --extra model --extra api pytest -m engine -k "examples_engine or calculator_engine"`, `uv run python scripts/check_public_data.py dashboard/public/data`; in `dashboard/`, `bun run test`, `bun run lint`, and `bun run build` with and without `NEXT_PUBLIC_RELEASE=1`, then `bun run start` and `scripts/smoke-built-site.sh` (with `RELEASE` for the release build).
+3. Merge with the go-ahead. The service must serve the same registry as the page before the page goes out: run "Deploy the household API" and check `/api/version` names the merge's commit and both measures (`scottish_property_income_rates`, `council_tax_energy_credit`), or the page says the calculator is being updated.
+4. Build and deploy with `NEXT_PUBLIC_RELEASE=1` (On the day, step 6).
+
+To bring the rest back:
+
+1. Set `"published": "everything"` (or add a phase, with the views it shows). `combine` needs the runs again, the guards take population figures again, and `src/phase1.test.jsx`, which reads the committed setting, goes with the phase.
+2. Run the measures, the councils and the package, then `combine` as below. Partials already made on this registry and forecast are still good: no measure's definition, nor the forecast, changes with the phase.
+
 ## Set-up
 
 - `uv sync --locked --extra dev --extra model`, then `cd dashboard && bun install --frozen-lockfile`.

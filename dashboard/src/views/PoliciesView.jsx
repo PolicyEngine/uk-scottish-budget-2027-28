@@ -45,6 +45,7 @@ export default function PoliciesView({ data, catalogue, years, onShowEffect, rep
         costings={data.official_costings ?? []}
         budgetYear={budgetYear}
         repoUrl={repoUrl}
+        preRun={Boolean(data.meta?.placeholder)}
       />
       <UnmodelledMeasures
         measures={baseline}

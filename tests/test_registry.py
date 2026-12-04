@@ -117,13 +117,110 @@ def test_only_baseline_rows_have_an_origin():
 
 
 def test_earlier_decisions_are_baseline_not_dropdown_policies():
-    """Only what the statement announces is a dropdown policy. The £100
-    credit (2026-27) and Bands I and J (2028) are not modelled, so they
-    are on the Methodology tab only."""
+    """Only what the statement announces is a dropdown policy."""
     for measure_id in EARLIER_DECISIONS:
         assert measure(measure_id).in_baseline, measure_id
     ids = {m.id for m in MEASURES}
     assert not ids & {"energy_payment_bands_a_d", "council_tax_bands_i_j"}
+
+
+# The Budget of 3 December 2026, sorted by María Juaristi that day: the two
+# new policies that move a household in our model; what was decided or
+# announced before, or changes nothing, in the baseline; and everything else
+# in the Budget's tax chapter, and its payments to households, not modelled.
+NEW_AND_MODELLED = {
+    "scottish_property_income_rates",
+    "council_tax_energy_credit",
+}
+NOT_MODELLED = {
+    # Business and environmental taxes
+    "ndr_basic_property_rate",
+    "ndr_small_business_bonus",
+    "ndr_hospitality_relief",
+    "ndr_growth_fresh_start",
+    "ndr_other_reliefs",
+    "air_departure_tax",
+    "landfill_tax",
+    "aggregates_tax",
+    "building_safety_levy",
+    # Households
+    "council_tax_new_bands",
+    "bus_fare_cap",
+    "free_breakfast_clubs",
+    "welcome_to_school_bag",
+    "school_clothing_grant",
+    "discretionary_housing_payments",
+    "scottish_welfare_fund",
+}
+
+
+def test_the_budgets_measures_are_in_their_groups():
+    modelled = {
+        m.id
+        for m in MEASURES
+        if m.route in ("dashboard-param", "dashboard-structural")
+    }
+    baseline = {m.id for m in MEASURES if m.in_baseline}
+    rest = {m.id for m in MEASURES} - modelled - baseline
+    assert modelled == NEW_AND_MODELLED
+    assert rest == NOT_MODELLED
+    assert {
+        "starter_basic_uprating",
+        "lbtt_unchanged",
+        "council_tax_by_councils",
+        "other_benefits_uprating",
+    } <= baseline
+    for m in MEASURES:
+        # A reason for what is not modelled, in public words
+        if m.id in NOT_MODELLED:
+            assert m.route == "ledger" and m.cause == "coverage", m.id
+            assert m.basis_note and not m.calculator, m.id
+
+
+def test_the_modelled_measures_are_both_in_the_calculator():
+    for measure_id in NEW_AND_MODELLED:
+        assert measure(measure_id).calculator, measure_id
+    payment = measure("council_tax_energy_credit")
+    # Paid once, the year before the Budget year
+    assert payment.first_year == payment.last_year == POLICY_YEARS[0]
+    assert measure("scottish_property_income_rates").last_year is None
+
+
+def test_the_energy_payment_is_one_budget_measure():
+    """Bands A to D, and Council Tax Reduction recipients in Bands E to H,
+    as the Government's distributional analysis counts it among the Budget's
+    decisions (María Juaristi, 3 December 2026): nothing of it is in the
+    baseline."""
+    import inspect
+
+    from scottish_budget.measures.energy_payment_scotland import (
+        energy_payment_scotland,
+    )
+
+    payment = measure("council_tax_energy_credit")
+    assert not payment.in_baseline and payment.origin is None
+    modifier = payment.reform.simulation_modifier
+    assert modifier.func is energy_payment_scotland and not modifier.args
+    pays = {
+        name: parameter.default
+        for name, parameter in inspect.signature(
+            energy_payment_scotland
+        ).parameters.items()
+    } | modifier.keywords
+    assert pays["bands"] == ("A", "B", "C", "D")
+    assert pays["ctr_bands"] == ("E", "F", "G", "H")
+    assert pays["country"] == "SCOTLAND"
+    assert pays["amount"] == 100 and pays["year"] == POLICY_YEARS[0]
+    assert not any(
+        m.in_baseline and "Energy Payment" in m.reform.name for m in MEASURES
+    )
+
+
+def test_a_last_year_is_never_before_the_first():
+    for m in MEASURES:
+        if m.last_year is not None:
+            assert m.first_year is not None, m.id
+            assert m.first_year <= m.last_year, m.id
 
 
 def test_starter_basic_central_case_encoding(template):

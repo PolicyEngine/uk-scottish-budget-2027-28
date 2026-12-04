@@ -7,7 +7,7 @@ import pytest
 
 from scottish_budget import partials, pipeline, sign_off
 from scottish_budget.publication import validate_results
-from scottish_budget.years import CALCULATOR_YEARS, POLICY_YEARS
+from scottish_budget.years import POLICY_YEARS
 
 SHA = "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
 BUILD = "uk-frs-calibration-attempt-20261122T100732Z-b891aa69"
@@ -161,7 +161,7 @@ def test_provisional_file_passes_validation(day):
     assert h["id"] == "single_25k" and h["short"] and h["description"]
     assert h["people"] == {"adults": 1, "child_ages": []}
     assert h["sweep"]["own_point"]["employment_income"] == h["earnings"]
-    assert [y["year"] for y in h["by_year"]] == list(CALCULATOR_YEARS)
+    assert [y["year"] for y in h["by_year"]] == list(POLICY_YEARS)
     assert {m["id"] for m in h["by_measure"]} == {
         "starter_basic_thresholds",
         "scp_increase",

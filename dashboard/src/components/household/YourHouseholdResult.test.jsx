@@ -129,6 +129,8 @@ describe("Your household's result", () => {
     expect([...card().querySelectorAll(".result-foot-item")].map((row) => row.textContent)).toEqual([
       "Earnings in 2027-28£25,000",
       "Council tax in 2026-27£1,100 · band C",
+      // None in the synthetic answer
+      "Council Tax Reduction in 2027-28None",
       "Rent£650 a month",
       "Universal CreditClaimed if entitled",
     ]);

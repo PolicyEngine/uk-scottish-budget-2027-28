@@ -6,6 +6,7 @@ import TwinLink from "../components/TwinLink";
 import ForecastChangesPanel from "../components/forecast/ForecastChangesPanel";
 import { LivingCards, PovertyCards } from "../components/outlook/OutlookCards";
 import { useOutlook } from "../components/outlook/outlookData";
+import { isPublished } from "../lib/publishedViews.mjs";
 
 /**
  * The Pre-measures forecast: incomes and poverty under current law, and the
@@ -18,14 +19,19 @@ import { useOutlook } from "../components/outlook/outlookData";
  * Scottish Fiscal Commission's headline economy forecasts, its new one
  * beside the one before (public/data/sfc_forecasts.json); every run of
  * ours uses the OBR forecast in results.json meta.forecast.
+ *
+ * Only the published sub-tabs are here (lib/publishedViews.json), and one
+ * alone has no sub-tab row. The outlook file is fetched only for a sub-tab
+ * that reads it.
  */
 export const OUTLOOK_SUB_TABS = [
   { value: "living", label: "Living standards", icon: "coins" },
   { value: "poverty", label: "Poverty", icon: "percent" },
   { value: "forecast", label: "Forecast changes", icon: "trend" },
-];
+].filter(({ value }) => isPublished("outlook", value));
 
 const SUB_TAB_VALUES = OUTLOOK_SUB_TABS.map((tab) => tab.value);
+const READS_OUTLOOK = SUB_TAB_VALUES.some((value) => value !== "forecast");
 const ID_PREFIX = "outlook";
 
 function LivingPanel({ onOpenTab, outlook }) {
@@ -117,11 +123,19 @@ const PANELS = { living: LivingPanel, poverty: PovertyPanel, forecast: ForecastP
 
 export default function OutlookView({ active = true, onOpenTab, forecasts, data, year, outlook: given }) {
   // The current-law outlook: fetched once the view is opened, unless given
-  const loaded = useOutlook(active && given === undefined);
+  const loaded = useOutlook(READS_OUTLOOK && active && given === undefined);
   const outlook = given !== undefined ? given : loaded.status === "ready" ? loaded.doc : null;
   const [sub, setSub] = useSubTabParam(SUB_TAB_VALUES, active);
   const [visited, setVisited] = useState([sub]);
   if (!visited.includes(sub)) setVisited([...visited, sub]);
+  if (OUTLOOK_SUB_TABS.length === 1) {
+    const Panel = PANELS[SUB_TAB_VALUES[0]];
+    return (
+      <div className="sub-panel">
+        <Panel onOpenTab={onOpenTab} forecasts={forecasts} data={data} year={year} outlook={outlook} />
+      </div>
+    );
+  }
   // A fragment: the sub-tab band is the panel's own child, as globals.css
   // expects (it sticks, and never fades in with the content)
   return (

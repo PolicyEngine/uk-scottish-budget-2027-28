@@ -2181,6 +2181,7 @@ html[data-site-nav-shown] {
 /* The type on the first line */
 .policy-card-topline {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;

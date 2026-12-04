@@ -149,9 +149,12 @@ def test_a_measure_on_the_standard_rate_sets_the_under_one_total_too():
 def test_the_premiums_public_note_states_the_overlays_totals():
     """The card for the under-one premium quotes the weekly totals: if the
     overlay's change (a new start date), the note changes with them."""
+    import re
+
     (row,) = [m for m in MEASURES if m.id == "scp_under_one_premium"]
-    for year in ("2027", "2028", "2031"):
-        assert f"£{UNDER_ONE_WEEKLY[year]:.2f}" in row.basis_note, year
+    stated = [f"£{UNDER_ONE_WEEKLY[year]:.2f}" for year in ("2027", "2028")]
+    # Those two, and no other amount to fall out of step
+    assert re.findall(r"£\d+\.\d+", row.basis_note) == stated
 
 
 def test_benefit_cap_mitigation_is_a_current_policy_modifier():
@@ -173,7 +176,7 @@ def test_benefit_cap_mitigation_is_a_current_policy_modifier():
     (row,) = [m for m in MEASURES if m.id == "benefit_cap_mitigation"]
     assert (
         f"{CAP_MITIGATION_TAKE_UP:.0%} of each family's cap reduction"
-        in row.basis_note
+        in row.population_note
     )
     assert cap.keywords["start_year"] <= BASE_YEAR
 

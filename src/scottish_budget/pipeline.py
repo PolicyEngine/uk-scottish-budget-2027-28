@@ -24,6 +24,12 @@ to ``council_impact``. With no council partial it writes no council table, so
 the national figures never wait for the council runs; once there is one,
 every scored measure needs its own. The package is not published by council
 (``council_tables``).
+
+While the published views leave out Population impact (``published_views``),
+``combine`` writes a calculator-only file: nothing is scored, no population
+run is read or needed, every modelled measure is ``held`` (in the household
+calculator and the example households) and every table that rests on survey
+data is empty.
 """
 
 import datetime as dt
@@ -32,7 +38,7 @@ import json
 import time
 from pathlib import Path
 
-from scottish_budget import __version__
+from scottish_budget import __version__, published_views
 from scottish_budget.data_build import DATA_BUILD, LABEL, LOCAL_AREA
 from scottish_budget.data_limits import blocking_limits, data_limit
 from scottish_budget.engine import (
@@ -132,7 +138,25 @@ def _placeholder_amount(m: Measure, year: int) -> float:
     return round(m.placeholder_sign * size, 2)
 
 
-def _status(m: Measure) -> tuple[str, str | None]:
+def _when(m: Measure) -> str:
+    """When a measure applies: "in 2026-27", "from 2027-28", or the first
+    and last of its years."""
+    first = m.first_year if m.first_year is not None else BUDGET_YEAR
+    if m.last_year is None:
+        return f"from {fiscal_year_label(first)}"
+    if m.last_year == first:
+        return f"in {fiscal_year_label(first)}"
+    return f"{fiscal_year_label(first)} to {fiscal_year_label(m.last_year)}"
+
+
+def _in_calculator(m: Measure) -> str:
+    """What a calculator-only file says of a modelled measure."""
+    return f"For the example households and your own, {_when(m)}."
+
+
+def _status(
+    m: Measure, calculator_only: bool = False
+) -> tuple[str, str | None]:
     blocking = blocking_limits(m.data_limits)
     if m.route == "not-computable" or blocking:
         reasons = [limit.reason for limit in blocking] or [m.basis_note]
@@ -155,6 +179,8 @@ def _status(m: Measure) -> tuple[str, str | None]:
         ):
             return "pending", "Not run: the measure changes only its baseline."
         return "pending", "Not run yet: no parameter values or modifier."
+    if calculator_only:
+        return "held", _in_calculator(m)
     if m.population_held:
         # Modelled and in the household calculator; its population results
         # are left out of the file until the data behind them are reviewed.
@@ -162,8 +188,8 @@ def _status(m: Measure) -> tuple[str, str | None]:
     return "provisional", None
 
 
-def _measure_row(m: Measure) -> dict:
-    status, reason = _status(m)
+def _measure_row(m: Measure, calculator_only: bool = False) -> dict:
+    status, reason = _status(m, calculator_only)
     # A held measure is a ledger row, whatever route it would run on.
     route = "ledger" if status == "ledger" else m.route
     figures = None
@@ -178,7 +204,10 @@ def _measure_row(m: Measure) -> dict:
             }
             for y in POLICY_YEARS
         ]
-    note = m.basis_note if m.basis_note and m.basis_note != reason else None
+    notes = [m.basis_note, "" if calculator_only else m.population_note]
+    note = " ".join(n for n in notes if n)
+    if note == reason:
+        note = ""
     return {
         "id": m.id,
         "name": m.reform.name,
@@ -197,15 +226,18 @@ def _measure_row(m: Measure) -> dict:
         "issues": list(m.issues),
         "status": status,
         "reason": reason,
-        "basis_note": note,
+        "basis_note": note or None,
         # The data limits that leave the measure computable: the Method tab
         # states them (a blocking limit's reason is the measure's reason).
+        # They are about the survey data, which a calculator-only file has
+        # no figure from.
         "caveats": [
             data_limit(i).reason
             for i in m.data_limits
-            if not data_limit(i).blocks
+            if not data_limit(i).blocks and not calculator_only
         ],
         "first_year": m.first_year,
+        "last_year": m.last_year,
         "placeholder": m.placeholder,
         "publish": m.publish,
         "budgetary_impact": figures,
@@ -309,9 +341,11 @@ def _placeholder_council_cells(rows: list[dict]) -> list[dict]:
 def _placeholder_households() -> list[dict]:
     """Who each example household is: every result is null until the model
     runs."""
-    from scottish_budget.household_examples import pending_rows
+    from scottish_budget.household_examples import EXAMPLE_YEARS, pending_rows
 
-    return pending_rows(presets())
+    return [
+        row for year in EXAMPLE_YEARS for row in pending_rows(presets(), year)
+    ]
 
 
 def _years_meta() -> list[dict]:
@@ -733,6 +767,25 @@ def _engine_meta(partials: dict[str, dict]) -> dict:
     }
 
 
+CALCULATOR_NOTICE = (
+    "PolicyEngine household results for the Scottish Budget 2027-28."
+)
+
+
+def _pinned_meta() -> dict:
+    """The engine of a calculator-only file: the pinned bundle's, which the
+    example households run on (``check_engine`` refuses another). No survey
+    data is read, so the dataset is the bundle's, named and not loaded."""
+    return {
+        "policyengine": DATA_BUILD.policyengine,
+        "policyengine_uk": DATA_BUILD.engine,
+        "policyengine_core": DATA_BUILD.core,
+        "dataset": DATA_BUILD.id,
+        "dataset_sha256": DATA_BUILD.sha256,
+        "engine_label": LABEL,
+    }
+
+
 def _council_pair(partials: dict[str, dict]) -> str:
     """The local-area file's SHA-256 if every council partial ran on
     DATA_BUILD's engine and LOCAL_AREA's file; otherwise refuse."""
@@ -910,12 +963,17 @@ def household_rows(measures, calculate=None) -> list[dict]:
     and its result show, from one simulation a policy side, kept between
     runs in ``data_outputs/household_examples.json``. ``calculate`` is a
     stand-in for ``household.calculate``, for tests."""
-    from scottish_budget.household_examples import example_rows
+    from scottish_budget.household_examples import EXAMPLE_YEARS, example_rows
 
     # Given the measures, not their reforms: it keeps those the calculator
     # shows itself (the household calculator's service applies the same:
-    # calculator.calculator_measures), and names each one.
-    return example_rows(presets(), measures, calculate)
+    # calculator.calculator_measures), and names each one. One row an
+    # example in each year the reader can choose, the Budget year's first.
+    return [
+        row
+        for year in EXAMPLE_YEARS
+        for row in example_rows(presets(), measures, calculate, year=year)
+    ]
 
 
 def _scatter_bins() -> dict:
@@ -948,8 +1006,14 @@ def combine(
     official=None,
     parameters=None,
     with_councils: bool = True,
+    calculator_only: bool | None = None,
 ) -> tuple[dict, dict]:
     """results.json and its receipt from the partials and the registry.
+
+    ``calculator_only`` writes a file with no population results, and so
+    none of the partials, the package or the council runs: every modelled
+    measure is in the household calculator only. Left out, it follows the
+    published views (``published_views.population_published``).
 
     ``parameters`` is the parameter tree the "What changes" entries read
     current law from. Without one they come from the engine, in the same
@@ -970,9 +1034,13 @@ def combine(
         official = Path(official)
         if not official.is_file():
             raise CombineError(f"No costings file at {official}.")
-    with partials_lock(out_dir, shared=True):
-        partials = read_partials(out_dir)
-    if not partials:
+    if calculator_only is None:
+        calculator_only = not published_views.population_published()
+    partials = {}
+    if not calculator_only:
+        with partials_lock(out_dir, shared=True):
+            partials = read_partials(out_dir)
+    if not partials and not calculator_only:
         raise CombineError(
             f"No partial files in {repo_path(out_dir)}: run "
             "`scottish-budget generate --reforms ID` for each measure first."
@@ -987,13 +1055,19 @@ def combine(
     kept = [m for m in MEASURES if not m.placeholder]
     rows, cells, winners, poverty, scored = [], [], [], [], []
     ages, ginis, growth, scatter = [], [], [], []
-    not_yet_run, calculator_only = [], []
+    not_yet_run, held = [], []
     for m in kept:
-        row = _measure_row(m)
+        row = _measure_row(m, calculator_only)
         partial = partials.get(m.id)
         if row["status"] == "held":
             # No population figures; its household results still show.
-            calculator_only.append(m)
+            if calculator_only and not m.calculator:
+                raise CombineError(
+                    f"{m.id} is modelled but not in the calculator, so a "
+                    "file without population results has nothing for it: "
+                    "set calculator=True, or hold it out (`held`)."
+                )
+            held.append(m)
             rows.append(row)
             continue
         if row["status"] == "provisional":
@@ -1067,12 +1141,16 @@ def combine(
             "package with `make package MODE=provisional` for G2, "
             "`MODE=final` for the final file), then combine."
         )
-    engine = _engine_meta(
-        {**partials, **({PACKAGE_ID: package} if package else {})}
+    engine = (
+        _pinned_meta()
+        if calculator_only
+        else _engine_meta(
+            {**partials, **({PACKAGE_ID: package} if package else {})}
+        )
     )
     councils, council_record = (
         council_tables(scored, out_dir)
-        if with_councils
+        if with_councils and not calculator_only
         else ([], _no_council_record(scored))
     )
     on_engine = with_households and (calculate is None or curve is None)
@@ -1087,10 +1165,12 @@ def combine(
     # What the household examples and the income tax curves apply: the
     # scored measures and those held from the population results, in the
     # registry's order.
-    applied = [m for m in kept if m in scored or m in calculator_only]
+    applied = [m for m in kept if m in scored or m in held]
+    # The curves are on Population impact, which a calculator-only file is
+    # published without.
     curve_rows, curves = (
         income_tax_curve_tables(applied, curve)
-        if with_households
+        if with_households and not calculator_only
         else ([], [])
     )
     status = "provisional" if provisional else "published"
@@ -1101,6 +1181,8 @@ def combine(
             "notice": (
                 "Provisional figures."
                 if provisional
+                else CALCULATOR_NOTICE
+                if calculator_only
                 else "PolicyEngine estimates of the Scottish Budget 2027-28."
             ),
             "generated_by": f"scottish_budget {__version__}",
@@ -1153,7 +1235,8 @@ def combine(
         "forecast_fingerprint": forecast_fingerprint(),
         "measures_scored": [m.id for m in scored],
         # Modelled, in the calculator, but with no population results here.
-        "measures_held": [m.id for m in calculator_only],
+        "calculator_only": calculator_only,
+        "measures_held": [m.id for m in held],
         "not_yet_run": [m.id for m in not_yet_run],
         "changes_nobody": [
             m.id for m in scored if changes_nobody(partials[m.id])

@@ -13,7 +13,9 @@ const LANDLORDS = { RENT_PRIVATELY: "a private landlord", RENT_FROM_COUNCIL: "th
 
 const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
 const exempt = "A home where everyone is under 18, or 18 or 19 and at school or college, is exempt.";
-const grownTo = (yearLabel) => `grown to ${yearLabel} under current law and with the policies`;
+// The bill is for one year: in that year it is the bill itself
+const grownTo = (council, yearLabel) =>
+  council.year_label === yearLabel ? "" : `, grown to ${yearLabel} under current law and with the policies`;
 const lessDiscount = (council) =>
   council.single_person_discount > 0 ? `, less the ${Math.round(council.single_person_discount * 100)}% single person discount` : "";
 
@@ -27,12 +29,12 @@ export function exampleCouncilTax(council, yearLabel) {
   const item = { id: "council-tax", label: `Council tax in ${council.year_label}` };
   if (council.exempt) return { ...item, value: "None", detail: exempt };
   const value = `${money(council.bill)}${council.band ? ` · band ${council.band}` : ""}`;
-  if (council.basis !== "scotland") return { ...item, value, detail: `The bill, ${grownTo(yearLabel)}.` };
+  if (council.basis !== "scotland") return { ...item, value, detail: `The bill${grownTo(council, yearLabel)}.` };
   const band = council.band ? `band ${council.band}` : "the household's band";
   return {
     ...item,
     value,
-    detail: `Estimated from Scotland's average Band D and ${band}${lessDiscount(council)}, ${grownTo(yearLabel)}.`,
+    detail: `Estimated from Scotland's average Band D and ${band}${lessDiscount(council)}${grownTo(council, yearLabel)}.`,
   };
 }
 
@@ -44,7 +46,7 @@ export function exampleCouncilTax(council, yearLabel) {
 export function yourCouncilTax(council, inputs, yearLabel) {
   if (!council || !isNumber(council.bill)) return null;
   const item = { id: "council-tax", label: `Council tax in ${council.year_label}` };
-  if (council.basis === "entered") return { ...item, value: money(council.bill), detail: `Your bill, ${grownTo(yearLabel)}.` };
+  if (council.basis === "entered") return { ...item, value: money(council.bill), detail: `Your bill${grownTo(council, yearLabel)}.` };
   // Nobody counts as a resident: everyone is under 18, or 18 or 19 and at
   // school or college (a student), and such a home is exempt
   // (calculator.council_tax_estimate)
@@ -57,8 +59,45 @@ export function yourCouncilTax(council, inputs, yearLabel) {
   return {
     ...item,
     value: `${money(council.bill)} · band ${band}`,
-    detail: `Estimated from ${from} and band ${band}${lessDiscount(council)}, ${grownTo(yearLabel)}. Enter your bill in the form if it differs.`,
+    detail: `Estimated from ${from} and band ${band}${lessDiscount(council)}${grownTo(council, yearLabel)}. Enter your bill in the form if it differs.`,
   };
+}
+
+/**
+ * The Council Tax Reduction a result counts, £ a year under current law, or
+ * null for an answer that does not say what makes up net income.
+ */
+const reductionOf = ({ programmes }) =>
+  programmes ? (programmes.find(({ id }) => id === "council_tax_benefit")?.before ?? 0) : null;
+
+/** An example's Council Tax Reduction, where it gets one. */
+function exampleReduction(answer) {
+  const amount = reductionOf(answer);
+  if (!amount || Math.round(amount) === 0) return null;
+  return {
+    id: "council-tax-reduction",
+    label: `Council Tax Reduction in ${answer.yearLabel}`,
+    value: money(amount),
+    detail: "What its income and its bill entitle it to, under current law.",
+  };
+}
+
+const UPPER_BANDS = new Set(["E", "F", "G", "H"]);
+
+/**
+ * Your household's Council Tax Reduction: what the answers entitle it to,
+ * or none, so it is clear whether what goes with it (the £100 in Bands E to
+ * H) can be counted.
+ */
+export function yourReduction(answer, inputs) {
+  const item = { id: "council-tax-reduction", label: `Council Tax Reduction in ${answer.yearLabel}` };
+  if (inputs.claims_council_tax_reduction === false) return { ...item, value: "Not claimed", detail: "Nor what goes with it." };
+  const amount = reductionOf(answer);
+  if (amount === null) return null;
+  if (Math.round(amount) > 0) return { ...item, value: money(amount), detail: "What your answers entitle you to, under current law." };
+  // Bands E to H have a relief of their own, which policyengine-uk does not have
+  const relief = UPPER_BANDS.has(inputs.council_tax_band) ? " Our model leaves out the extra relief for lower incomes in Bands E to H." : "";
+  return { ...item, value: "None", detail: `Your answers do not entitle you to it.${relief}` };
 }
 
 /** An example's facts: what its row of results.json says. */
@@ -72,6 +111,7 @@ export function exampleBasis(answer) {
       detail: "The first adult's pay before tax.",
     },
     exampleCouncilTax(answer.councilTax, yearLabel),
+    exampleReduction(answer),
   ].filter(Boolean);
 }
 
@@ -88,6 +128,7 @@ export function yourBasis(answer, inputs) {
       detail: "Pay before tax, as you entered it.",
     },
     yourCouncilTax(answer.councilTax, inputs, yearLabel),
+    yourReduction(answer, inputs),
     isRenting(inputs.tenure) && {
       id: "rent",
       label: "Rent",
@@ -110,11 +151,15 @@ export function yourBasis(answer, inputs) {
   ].filter(Boolean);
 }
 
+// Whether a council tax measure's part moves the bill (a freeze, a cap). A
+// payment made through the council tax account does not rest on the bill.
+const movesBill = (row) => !row.programmes || row.programmes.some(({ id }) => id === "council_tax");
+
 /**
- * Whether most of a change comes from council tax policies while the bill
- * they act on is an estimate, as the Autumn Budget's caveat on assumed fuel
- * and electricity spending: their part has the change's sign and is more
- * than half of it.
+ * Whether most of a change comes from policies that act on the council tax
+ * bill while the bill is an estimate, as the Autumn Budget's caveat on
+ * assumed fuel and electricity spending: their part has the change's sign
+ * and is more than half of it.
  *
  * @param {Object} answer
  * @param {Array<{id: string, topic: string}>} measures - The catalogue's
@@ -123,6 +168,8 @@ export function mostlyFromEstimatedCouncilTax(answer, measures) {
   const { byPolicy, councilTax, net } = answer;
   if (!byPolicy || !net.change || !councilTax || councilTax.basis === "entered") return false;
   const topics = new Map(measures.map((measure) => [measure.id, measure.topic]));
-  const part = byPolicy.measures.filter((row) => topics.get(row.id) === "council_tax").reduce((sum, row) => sum + row.change, 0);
+  const part = byPolicy.measures
+    .filter((row) => topics.get(row.id) === "council_tax" && movesBill(row))
+    .reduce((sum, row) => sum + row.change, 0);
   return part / net.change > 0.5;
 }

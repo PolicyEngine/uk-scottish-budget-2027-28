@@ -2,12 +2,21 @@
 // one place for the Policies cards and the Methodology view. Statuses are
 // results.json's (docs/RESULTS_SCHEMA.md, measures[].status).
 
+import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
+
+/**
+ * A measure modelled for the household calculator and the example
+ * households, on a page published without the population results: what it
+ * is in, in plain words.
+ */
+export const IN_CALCULATOR = "In the household calculator";
+
 /** Each status as the page says it (the template's own labels). */
 export const STATUS_LABEL = {
   placeholder: "Placeholder figures",
   provisional: "Provisional",
   published: "Costed",
-  held: "Results under review",
+  held: POPULATION_PUBLISHED ? "Results under review" : IN_CALCULATOR,
   "not-computable": "Not computable",
   ledger: "Recorded, not modelled",
   pending: "Needs a model change first",
@@ -15,12 +24,12 @@ export const STATUS_LABEL = {
 
 /**
  * The statuses of a measure the model costs (with figures, or placeholders
- * for them; held: modelled and in the household calculator, its population
- * results not shown while they are reviewed).
+ * for them; held: modelled and in the household calculator, with no
+ * population results shown).
  */
 export const MODELLED_STATUSES = new Set(["placeholder", "provisional", "published", "held"]);
 
-/** The measures whose population results are under review (status "held"). */
+/** The measures modelled with no population results shown (status "held"). */
 export const heldMeasures = (measures) => measures.filter((measure) => measure.status === "held");
 
 /** Whether the dashboard models a measure: it has figures to chart, or a status that will have them. */

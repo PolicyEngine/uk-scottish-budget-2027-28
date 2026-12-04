@@ -3,10 +3,12 @@ import HouseholdCards from "../components/household/HouseholdCards";
 import HouseholdForm from "../components/household/HouseholdForm";
 import HouseholdResult from "../components/household/HouseholdResult";
 import YourHouseholdResult from "../components/household/YourHouseholdResult";
-import { householdApiUrl } from "../components/household/householdApi";
+import { expectedMeasureIds, householdApiUrl } from "../components/household/householdApi";
 import { DEFAULT_INPUTS, inputProblems } from "../components/household/householdInputs";
 import { land } from "../components/household/householdScroll";
 import useHouseholdImpact from "../components/household/useHouseholdImpact";
+import { cardRows, exampleYears } from "../components/household/YearChoice";
+import { POPULATION_PUBLISHED } from "../lib/publishedViews.mjs";
 import { budgetYearOf } from "../utils/displayYears";
 import "../components/household/Household.css";
 
@@ -24,20 +26,32 @@ const FORM_PANEL_ID = "household-form-panel";
  *
  * Two sources. The example households come from results.json
  * (households[]: the pipeline's src/scottish_budget/household.py, with
- * every calculator measure in force in the Budget year). Your household
- * comes from the household calculator's service
+ * every calculator measure, one row an example in each year the reader can
+ * choose). Your household comes from the household calculator's service
  * (NEXT_PUBLIC_HOUSEHOLD_API_URL, src/scottish_budget/api.py), which
  * computes it with the same measures and the same code; the page checks
  * each answer against results.json's measures and engine
  * (householdApi.checkAnswer). A build without the service shows the form
- * as a preview. Neither band pill changes this view (Dashboard.jsx VIEWS).
+ * as a preview.
+ *
+ * The year is this view's own (YearChoice.jsx), for the examples and for
+ * your household alike; it opens on the Budget year. A card shows the year
+ * its household changes in (cardRows), and choosing it opens its result in
+ * that year. Neither band pill changes this view (Dashboard.jsx VIEWS).
  */
-export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
-  const households = data.households ?? [];
-  // The examples and the calculator are for the Budget year
+export default function HouseholdView({ data, catalogue, placeholder, years, onOpenTab }) {
+  const rows = data.households ?? [];
   const budgetYear = budgetYearOf(data.meta) ?? years[0];
-  const year = households[0]?.year ?? budgetYear.year;
+  const choices = exampleYears(rows, years);
+  const [year, setYear] = useState(() =>
+    choices.some((choice) => choice.year === budgetYear.year) ? budgetYear.year : (choices[0]?.year ?? budgetYear.year),
+  );
   const yearLabel = years.find((y) => y.year === year)?.label ?? budgetYear.label;
+  // What the calculator applies, in every year
+  const applied = useMemo(() => {
+    const ids = expectedMeasureIds(data.measures);
+    return (catalogue?.measures ?? data.measures).filter((measure) => ids.includes(measure.id));
+  }, [data.measures, catalogue]);
   const live = householdApiUrl() !== null;
   // The example chosen, if any: it and the form are never both open
   const [exampleId, setExampleId] = useState(null);
@@ -46,8 +60,10 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
   const problems = useMemo(() => inputProblems(inputs), [inputs]);
   const result = useHouseholdImpact({ year, meta: data.meta, measures: data.measures });
   const asked = result.submitted !== null;
-  const changed = asked && JSON.stringify(result.submitted.inputs) !== JSON.stringify(inputs);
-  const example = households.find((h) => h.id === exampleId) ?? null;
+  const sameAnswers = asked && JSON.stringify(result.submitted.inputs) === JSON.stringify(inputs);
+  const changed = asked && !(sameAnswers && result.submitted.year === year);
+  const example = rows.find((row) => row.id === exampleId && row.year === year) ?? null;
+  const households = cardRows(rows, year, example?.id ?? null);
 
   // What the last press opened, brought into view once it is laid out: a
   // new object each press, so the same household lands again
@@ -67,10 +83,11 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
     };
   }, [landing]);
 
-  // An example closes the form and shows its result at once; chosen
-  // already, its result comes back into view
-  const chooseExample = (id) => {
+  // An example closes the form and shows its result at once, in the year its
+  // card shows; chosen already, its result comes back into view
+  const chooseExample = (id, inYear = year) => {
     setExampleId(id);
+    setYear(inYear);
     setFormOpen(false);
     setLanding({ on: "result", focus: true });
   };
@@ -80,9 +97,18 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
   // answers to start from). Chosen already, it opens or closes the form:
   // closing it moves nothing
   const chooseYours = () => {
+    // Its result is for the year now chosen: asked again if that has moved
+    if (sameAnswers && result.submitted.year !== year) result.calculate(result.submitted.inputs, year);
     setExampleId(null);
     setFormOpen(!formOpen);
     setLanding(formOpen ? null : { on: "form" });
+  };
+  // Another year: the examples' rows are in the file, and your household's
+  // result is asked for again, while its answers stand
+  const chooseYear = (next) => {
+    if (next === year) return;
+    setYear(next);
+    if (sameAnswers) result.calculate(result.submitted.inputs, next);
   };
   // The form stays open, as AB's does: its result starts under it
   const calculate = () => {
@@ -103,7 +129,8 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
         households={households}
         distribution={data.income_distribution}
         placeholder={placeholder}
-        provisional={placeholder || data.meta.status !== "published"}
+        // Without the population results the page has the policies we model, not the Budget
+        provisional={placeholder || data.meta.status !== "published" || !POPULATION_PUBLISHED}
         value={exampleId}
         onChoose={chooseExample}
         formOpen={formOpen}
@@ -114,6 +141,11 @@ export default function HouseholdView({ data, placeholder, years, onOpenTab }) {
         yoursSelected={example === null && (formOpen || asked)}
         chosen={example !== null || formOpen || asked}
         yearLabel={yearLabel}
+        years={choices}
+        year={year}
+        onYear={chooseYear}
+        applied={applied}
+        budgetYear={budgetYear.year}
         live={live}
       />
       <div className="household-layout" ref={layoutRef}>

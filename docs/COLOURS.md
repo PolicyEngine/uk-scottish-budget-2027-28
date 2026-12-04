@@ -4,7 +4,7 @@ One colour template for the dashboard, ported with the Autumn Budget 2026 dashbo
 
 - **CSS** takes the `--c-*`, `--ramp-*` and `--series-*` tokens in the `:root` blocks of [`dashboard/app/globals.css`](../dashboard/app/globals.css) (over `@policyengine/ui-kit/theme.css`).
 - **JS and charts** take the mirror in [`dashboard/src/utils/chartTheme.js`](../dashboard/src/utils/chartTheme.js) (`CHART_COLOURS`, `POLICY_RAMPS`, `MAGNITUDE_RAMPS`, `SERIES_COLOURS`), because SVG and PNG downloads need literal values.
-- **Measures** take their colour from the measure catalogue ([`dashboard/src/utils/measureCatalogue.jsx`](../dashboard/src/utils/measureCatalogue.jsx)): within each budgetary direction, the measures with figures, ranked by the size of their published figures (largest first), take that direction's ramp in order, largest darkest. A withheld figure counts as nothing in that ranking. A measure's colour is its identity on every chart, key, card and pill.
+- **Measures** take their colour from the measure catalogue ([`dashboard/src/utils/measureCatalogue.jsx`](../dashboard/src/utils/measureCatalogue.jsx)): within each budgetary direction, the measures with figures, ranked by the size of their published figures (largest first), take that direction's ramp in order, largest darkest. A withheld figure counts as nothing in that ranking. A measure in the household calculator alone (status `held`) has no figure: it takes its direction from the example households, in whichever year it moves them (what they gain is a cost), and its colour from that direction's ramp. A measure we do not model is grey. A measure's colour is its identity on every chart, key, card and pill.
 
 ## Roles
 

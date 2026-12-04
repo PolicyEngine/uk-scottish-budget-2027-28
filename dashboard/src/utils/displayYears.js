@@ -34,8 +34,13 @@ export const effectYears = (measure) =>
     .map((figure) => figure.year)
     .filter((year) => hasEffectIn(measure, year));
 
-/** The one year a measure has an effect in, where its figures cover more years than that; else null. */
+/**
+ * The one year a measure has an effect in, where its figures cover more
+ * years than that, or where its first year is its last (results.json
+ * first_year, last_year: a payment made once); else null.
+ */
 export function onlyYear(measure) {
+  if (measure?.last_year && measure.last_year === measure.first_year) return measure.first_year;
   const years = effectYears(measure);
   return years.length === 1 && measure.budgetary_impact.length > 1 ? years[0] : null;
 }
