@@ -10,8 +10,8 @@
     "dataset": "uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
     "dataset_sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7",
     "engine_label": "build 6608c43f, policyengine-uk 2.179.2, certified in policyengine 6.22.0",
-    "local_area_dataset": "uk-local-candidate-f100-s42-20261123T075147Z-7081d968",
-    "local_area_dataset_sha256": "cf1c98acd76467cd8421df67820e49c9e8bfc4b4f64eb0af27adf88994d63a15",
+    "local_area_dataset": null,
+    "local_area_dataset_sha256": null,
     "forecast": {
       "vintage": "OBR EFO October 2026",
       "source_url": "https://obr.uk/efo/economic-and-fiscal-outlook-october-2026/"
@@ -146,7 +146,7 @@
       "reason": null,
       "basis_note": "Measured against current law, which taxes property income at the Scottish rates on earnings. The Budget sets the rates for 2027-28; we hold them 6p above in the later years, as the Commission does.",
       "caveats": [
-        "Our data match the Scottish Government's figures for the number of Scottish taxpayers with property income and for the total they have. In 2027-28 that total is £1.62 billion, against £1.66 billion in the Scottish Fiscal Commission's forecast (December 2026, paragraph A.5). More of it is above tax-free allowances than in the Commission's costing (about 93% against 83%), so our estimate is higher. No official table gives Scottish property income by income band, so its spread over incomes follows the UK's. Council results come from a separate local-area file without the Scottish total, which holds about £1.35 billion, so they come out lower."
+        "Our data match the Scottish Government's figures for the number of Scottish taxpayers with property income and for the total they have. In 2027-28 that total is £1.62 billion, against £1.66 billion in the Scottish Fiscal Commission's forecast (December 2026, paragraph A.5). More of it is above tax-free allowances than in the Commission's costing (about 93% against 83%), so our estimate is higher. No official table gives Scottish property income by income band, so its spread over incomes follows the UK's."
       ],
       "first_year": null,
       "last_year": null,
@@ -843,7 +843,7 @@
       "reason": null,
       "basis_note": "Paid once, in 2026-27, so nothing in the later years. The Government's analysis shows it in 2026-27 too, against no policy change. There is no official costing: the Scottish Government expects more than 1.9 million households to get it, and the Scottish Fiscal Commission says the UK Government's rebate in England brought about £200 million of funding for a similar policy in Scotland.",
       "caveats": [
-        "The data hold main homes only (1.83m Scottish households in Bands A to D against about 1.9m dwellings), so payments keyed on dwellings are slightly understated.",
+        "The data hold main homes only: 1.86m Scottish households get the payment in them (1.85m in Bands A to D), against the more than 1.9 million the Scottish Government expects, so payments keyed on dwellings are slightly understated.",
         "Our data hold far fewer Scottish households on Council Tax Reduction than official figures do (over 450,000), so the payment to homes on it in Bands E to H is understated."
       ],
       "first_year": 2026,
@@ -3951,3464 +3951,7 @@
       "survey_households": "30+"
     }
   ],
-  "council_impact": [
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2026,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": -21.75,
-      "pct_change": -0.038,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": -34.47,
-      "pct_change": -0.056,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": -41.27,
-      "pct_change": -0.075,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": -14.6,
-      "pct_change": -0.028,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": -30.72,
-      "pct_change": -0.051,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": -27.23,
-      "pct_change": -0.052,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": -16.25,
-      "pct_change": -0.031,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": -14.95,
-      "pct_change": -0.029,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": -2.77,
-      "pct_change": -0.006,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": -33.13,
-      "pct_change": -0.053,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": -34.74,
-      "pct_change": -0.056,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": -53.05,
-      "pct_change": -0.081,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": -36.25,
-      "pct_change": -0.065,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": -32.04,
-      "pct_change": -0.061,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": -28.52,
-      "pct_change": -0.057,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": -21.35,
-      "pct_change": -0.04,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": -47.57,
-      "pct_change": -0.092,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": -23.27,
-      "pct_change": -0.038,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": -20.34,
-      "pct_change": -0.039,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": -13.01,
-      "pct_change": -0.02,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": -12.47,
-      "pct_change": -0.026,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": -26.08,
-      "pct_change": -0.049,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": -9.75,
-      "pct_change": -0.019,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": -18.67,
-      "pct_change": -0.031,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": -33.21,
-      "pct_change": -0.06,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": -27.62,
-      "pct_change": -0.053,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": -8.4,
-      "pct_change": -0.015,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": -43.87,
-      "pct_change": -0.078,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": -29.54,
-      "pct_change": -0.054,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": -50.38,
-      "pct_change": -0.083,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": -48.69,
-      "pct_change": -0.093,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": -32.44,
-      "pct_change": -0.056,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": -22.47,
-      "pct_change": -0.039,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": -35.83,
-      "pct_change": -0.057,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": -42.83,
-      "pct_change": -0.076,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": -15.5,
-      "pct_change": -0.029,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": -32.15,
-      "pct_change": -0.053,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": -28.28,
-      "pct_change": -0.053,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": -17.33,
-      "pct_change": -0.033,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": -15.59,
-      "pct_change": -0.03,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": -3.84,
-      "pct_change": -0.008,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": -34.88,
-      "pct_change": -0.054,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": -36.51,
-      "pct_change": -0.058,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": -55.03,
-      "pct_change": -0.083,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": -37.74,
-      "pct_change": -0.067,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": -33.08,
-      "pct_change": -0.061,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": -29.97,
-      "pct_change": -0.059,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": -22.33,
-      "pct_change": -0.041,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": -49.7,
-      "pct_change": -0.095,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": -23.91,
-      "pct_change": -0.038,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": -18.93,
-      "pct_change": -0.036,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": -13.44,
-      "pct_change": -0.02,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": -13.11,
-      "pct_change": -0.026,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": -27.24,
-      "pct_change": -0.05,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": -10.08,
-      "pct_change": -0.02,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": -19.98,
-      "pct_change": -0.033,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": -34.14,
-      "pct_change": -0.061,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": -29.05,
-      "pct_change": -0.055,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": -9.12,
-      "pct_change": -0.016,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": -45.3,
-      "pct_change": -0.08,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": -30.77,
-      "pct_change": -0.055,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": -52.19,
-      "pct_change": -0.084,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": -50.3,
-      "pct_change": -0.095,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2028,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": -33.63,
-      "pct_change": -0.057,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": -23.25,
-      "pct_change": -0.04,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": -37.21,
-      "pct_change": -0.058,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": -44.48,
-      "pct_change": -0.078,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": -16.45,
-      "pct_change": -0.03,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": -33.64,
-      "pct_change": -0.054,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": -29.42,
-      "pct_change": -0.054,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": -18.45,
-      "pct_change": -0.034,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": -16.27,
-      "pct_change": -0.031,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": -4.87,
-      "pct_change": -0.01,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": -36.58,
-      "pct_change": -0.056,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": -38.63,
-      "pct_change": -0.06,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": -57.19,
-      "pct_change": -0.085,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": -39.26,
-      "pct_change": -0.068,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": -34.31,
-      "pct_change": -0.063,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": -31.47,
-      "pct_change": -0.061,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": -23.56,
-      "pct_change": -0.043,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": -51.81,
-      "pct_change": -0.097,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": -24.74,
-      "pct_change": -0.039,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": -19.67,
-      "pct_change": -0.037,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": -13.91,
-      "pct_change": -0.02,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": -13.81,
-      "pct_change": -0.027,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": -28.5,
-      "pct_change": -0.052,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": -10.43,
-      "pct_change": -0.02,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": -21.3,
-      "pct_change": -0.034,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": -35.24,
-      "pct_change": -0.061,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": -30.52,
-      "pct_change": -0.057,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": -9.9,
-      "pct_change": -0.017,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": -46.84,
-      "pct_change": -0.081,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": -32.12,
-      "pct_change": -0.057,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": -54.49,
-      "pct_change": -0.087,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": -52.04,
-      "pct_change": -0.097,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": -34.9,
-      "pct_change": -0.059,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": -24.03,
-      "pct_change": -0.04,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": -38.66,
-      "pct_change": -0.06,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": -46.15,
-      "pct_change": -0.079,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": -17.43,
-      "pct_change": -0.031,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": -35.18,
-      "pct_change": -0.055,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": -30.57,
-      "pct_change": -0.055,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": -19.6,
-      "pct_change": -0.036,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": -16.97,
-      "pct_change": -0.032,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": -5.92,
-      "pct_change": -0.011,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": -38.47,
-      "pct_change": -0.058,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": -40.65,
-      "pct_change": -0.062,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": -59.35,
-      "pct_change": -0.086,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": -40.86,
-      "pct_change": -0.07,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": -35.54,
-      "pct_change": -0.064,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": -33.05,
-      "pct_change": -0.062,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": -24.71,
-      "pct_change": -0.044,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": -54.05,
-      "pct_change": -0.099,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": -25.57,
-      "pct_change": -0.039,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": -20.4,
-      "pct_change": -0.037,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": -14.38,
-      "pct_change": -0.021,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": -14.52,
-      "pct_change": -0.028,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": -29.84,
-      "pct_change": -0.053,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": -10.78,
-      "pct_change": -0.02,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": -22.63,
-      "pct_change": -0.036,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": -36.33,
-      "pct_change": -0.062,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": -31.98,
-      "pct_change": -0.059,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": -10.7,
-      "pct_change": -0.018,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": -48.39,
-      "pct_change": -0.082,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": -33.53,
-      "pct_change": -0.058,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": -56.67,
-      "pct_change": -0.088,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": -53.79,
-      "pct_change": -0.098,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": -36.17,
-      "pct_change": -0.06,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": -24.81,
-      "pct_change": -0.041,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": -39.92,
-      "pct_change": -0.06,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": -47.69,
-      "pct_change": -0.08,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": -18.14,
-      "pct_change": -0.032,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": -36.44,
-      "pct_change": -0.056,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": -31.62,
-      "pct_change": -0.056,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": -20.42,
-      "pct_change": -0.036,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": -17.59,
-      "pct_change": -0.032,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": -6.38,
-      "pct_change": -0.012,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": -39.82,
-      "pct_change": -0.059,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": -41.91,
-      "pct_change": -0.063,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": -61.37,
-      "pct_change": -0.087,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": -42.23,
-      "pct_change": -0.07,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": -36.69,
-      "pct_change": -0.065,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": -34.25,
-      "pct_change": -0.063,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": -25.41,
-      "pct_change": -0.044,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": -55.87,
-      "pct_change": -0.101,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": -26.35,
-      "pct_change": -0.04,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": -21.08,
-      "pct_change": -0.038,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": -14.85,
-      "pct_change": -0.021,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": -15.09,
-      "pct_change": -0.029,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": -30.86,
-      "pct_change": -0.054,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": -11.13,
-      "pct_change": -0.021,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": -23.55,
-      "pct_change": -0.036,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": -37.43,
-      "pct_change": -0.063,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": -33.14,
-      "pct_change": -0.059,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": -11.23,
-      "pct_change": -0.018,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": -49.95,
-      "pct_change": -0.083,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": -34.64,
-      "pct_change": -0.059,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": -58.23,
-      "pct_change": -0.089,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": -55.55,
-      "pct_change": -0.099,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": -37.38,
-      "pct_change": -0.06,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 70.23,
-      "pct_change": 0.126,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 56.79,
-      "pct_change": 0.094,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 76.01,
-      "pct_change": 0.141,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 68.42,
-      "pct_change": 0.132,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 61.47,
-      "pct_change": 0.104,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": 73.78,
-      "pct_change": 0.142,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 74.2,
-      "pct_change": 0.144,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 85.5,
-      "pct_change": 0.17,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 80.34,
-      "pct_change": 0.166,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 46.14,
-      "pct_change": 0.075,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 60.98,
-      "pct_change": 0.099,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 43.62,
-      "pct_change": 0.068,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 75.12,
-      "pct_change": 0.137,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 74.6,
-      "pct_change": 0.143,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 83.81,
-      "pct_change": 0.17,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 71.57,
-      "pct_change": 0.136,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 82.5,
-      "pct_change": 0.163,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 69.0,
-      "pct_change": 0.114,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 77.53,
-      "pct_change": 0.152,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 87.46,
-      "pct_change": 0.137,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 79.33,
-      "pct_change": 0.166,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 79.81,
-      "pct_change": 0.153,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 81.31,
-      "pct_change": 0.165,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 62.84,
-      "pct_change": 0.107,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 74.47,
-      "pct_change": 0.136,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 71.23,
-      "pct_change": 0.14,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 82.95,
-      "pct_change": 0.147,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 65.96,
-      "pct_change": 0.12,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 72.08,
-      "pct_change": 0.134,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 55.83,
-      "pct_change": 0.093,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 83.59,
-      "pct_change": 0.163,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 74.22,
-      "pct_change": 0.131,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2028,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2029,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2030,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000033",
-      "council_name": "Aberdeen City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000034",
-      "council_name": "Aberdeenshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000041",
-      "council_name": "Angus",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000035",
-      "council_name": "Argyll and Bute",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000036",
-      "council_name": "City of Edinburgh",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000005",
-      "council_name": "Clackmannanshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000006",
-      "council_name": "Dumfries and Galloway",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000042",
-      "council_name": "Dundee City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000008",
-      "council_name": "East Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000045",
-      "council_name": "East Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000010",
-      "council_name": "East Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000011",
-      "council_name": "East Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000014",
-      "council_name": "Falkirk",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000047",
-      "council_name": "Fife",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000049",
-      "council_name": "Glasgow City",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000017",
-      "council_name": "Highland",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000018",
-      "council_name": "Inverclyde",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000019",
-      "council_name": "Midlothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000020",
-      "council_name": "Moray",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000013",
-      "council_name": "Na h-Eileanan Siar",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000021",
-      "council_name": "North Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000050",
-      "council_name": "North Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000023",
-      "council_name": "Orkney Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000048",
-      "council_name": "Perth and Kinross",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000038",
-      "council_name": "Renfrewshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000026",
-      "council_name": "Scottish Borders",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000027",
-      "council_name": "Shetland Islands",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000028",
-      "council_name": "South Ayrshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000029",
-      "council_name": "South Lanarkshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000030",
-      "council_name": "Stirling",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000039",
-      "council_name": "West Dunbartonshire",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2031,
-      "council_code": "S12000040",
-      "council_name": "West Lothian",
-      "avg_change_gbp": 0.0,
-      "pct_change": 0.0,
-      "survey_households": "30+"
-    }
-  ],
+  "council_impact": [],
   "official_costings": [
     {
       "measure_id": "scottish_property_income_rates",
@@ -86685,14 +83228,6 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 4,
-      "value": -0.0005,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 5,
       "value": -0.00039,
       "survey_households": "<10"
     },
@@ -86700,8 +83235,16 @@
       "measure_id": "scottish_property_income_rates",
       "year": 2027,
       "basis": "bhc",
+      "decile": 5,
+      "value": -0.00049,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "basis": "bhc",
       "decile": 6,
-      "value": -0.0004,
+      "value": -0.00034,
       "survey_households": "<10"
     },
     {
@@ -86709,7 +83252,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 7,
-      "value": -0.00053,
+      "value": -0.00055,
       "survey_households": "10–29"
     },
     {
@@ -86717,7 +83260,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 8,
-      "value": -0.00087,
+      "value": -0.00059,
       "survey_households": "10–29"
     },
     {
@@ -86725,7 +83268,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 9,
-      "value": -0.00083,
+      "value": -0.00047,
       "survey_households": "10–29"
     },
     {
@@ -86733,7 +83276,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.00167,
+      "value": -0.0017,
       "survey_households": "30+"
     },
     {
@@ -86749,7 +83292,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 2,
-      "value": -0.00037,
+      "value": -0.00031,
       "survey_households": "10–29"
     },
     {
@@ -86757,7 +83300,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 3,
-      "value": -0.00042,
+      "value": -0.00041,
       "survey_households": "10–29"
     },
     {
@@ -86765,7 +83308,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 4,
-      "value": -0.00098,
+      "value": -0.00057,
       "survey_households": "10–29"
     },
     {
@@ -86773,7 +83316,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 5,
-      "value": -0.00194,
+      "value": -0.00121,
       "survey_households": "30+"
     },
     {
@@ -86798,7 +83341,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 3,
-      "value": -0.00023,
+      "value": -0.00019,
       "survey_households": "<10"
     },
     {
@@ -86806,7 +83349,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 4,
-      "value": -0.00042,
+      "value": -0.00052,
       "survey_households": "<10"
     },
     {
@@ -86822,7 +83365,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 6,
-      "value": -0.00038,
+      "value": -0.00045,
       "survey_households": "<10"
     },
     {
@@ -86830,7 +83373,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 7,
-      "value": -0.00024,
+      "value": -0.00054,
       "survey_households": "10–29"
     },
     {
@@ -86838,7 +83381,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 8,
-      "value": -0.00031,
+      "value": -0.00061,
       "survey_households": "10–29"
     },
     {
@@ -86846,7 +83389,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.00038,
+      "value": -0.00053,
       "survey_households": "10–29"
     },
     {
@@ -86854,7 +83397,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.00163,
+      "value": -0.00182,
       "survey_households": "30+"
     },
     {
@@ -86894,7 +83437,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 5,
-      "value": -0.0012,
+      "value": -0.00132,
       "survey_households": "30+"
     },
     {
@@ -86926,7 +83469,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 4,
-      "value": -0.00011,
+      "value": 6e-05,
       "survey_households": "<10"
     },
     {
@@ -86934,7 +83477,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 5,
-      "value": 0.00014,
+      "value": -5e-05,
       "survey_households": "<10"
     },
     {
@@ -86942,7 +83485,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 6,
-      "value": 0.00013,
+      "value": 2e-05,
       "survey_households": "<10"
     },
     {
@@ -86950,7 +83493,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 7,
-      "value": 5e-05,
+      "value": -3e-05,
       "survey_households": "10–29"
     },
     {
@@ -86958,7 +83501,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 8,
-      "value": 0.00018,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -86966,7 +83509,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 9,
-      "value": 0.00035,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -86974,7 +83517,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 10,
-      "value": -3e-05,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -86990,7 +83533,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 2,
-      "value": -7e-05,
+      "value": 1e-05,
       "survey_households": "10–29"
     },
     {
@@ -86998,7 +83541,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 3,
-      "value": 0.00019,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -87006,7 +83549,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 4,
-      "value": 0.00031,
+      "value": -2e-05,
       "survey_households": "10–29"
     },
     {
@@ -87014,7 +83557,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 5,
-      "value": 0.00065,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -87022,7 +83565,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 1,
-      "value": 0.00153,
+      "value": 4e-05,
       "survey_households": "<10"
     },
     {
@@ -87030,7 +83573,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 2,
-      "value": 0.0003,
+      "value": -7e-05,
       "survey_households": "<10"
     },
     {
@@ -87046,7 +83589,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 4,
-      "value": 9e-05,
+      "value": 0.00019,
       "survey_households": "<10"
     },
     {
@@ -87054,7 +83597,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 5,
-      "value": 6e-05,
+      "value": -3e-05,
       "survey_households": "<10"
     },
     {
@@ -87062,7 +83605,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 6,
-      "value": 0.0002,
+      "value": 3e-05,
       "survey_households": "<10"
     },
     {
@@ -87070,7 +83613,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 7,
-      "value": 0.00013,
+      "value": 3e-05,
       "survey_households": "10–29"
     },
     {
@@ -87078,7 +83621,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 8,
-      "value": 8e-05,
+      "value": -5e-05,
       "survey_households": "10–29"
     },
     {
@@ -87086,7 +83629,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.00017,
+      "value": -7e-05,
       "survey_households": "10–29"
     },
     {
@@ -87094,7 +83637,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.0003,
+      "value": 1e-05,
       "survey_households": "30+"
     },
     {
@@ -87134,7 +83677,7 @@
       "year": 2028,
       "basis": "ahc",
       "quintile": 5,
-      "value": -4e-05,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -87150,7 +83693,7 @@
       "year": 2029,
       "basis": "bhc",
       "decile": 2,
-      "value": 5e-05,
+      "value": 1e-05,
       "survey_households": "<10"
     },
     {
@@ -87158,7 +83701,7 @@
       "year": 2029,
       "basis": "bhc",
       "decile": 3,
-      "value": -2e-05,
+      "value": -6e-05,
       "survey_households": "<10"
     },
     {
@@ -87166,516 +83709,276 @@
       "year": 2029,
       "basis": "bhc",
       "decile": 4,
-      "value": -4e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 5,
-      "value": 7e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 6,
-      "value": -7e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 7,
-      "value": -0.0003,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 8,
-      "value": -8e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 9,
-      "value": 5e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 10,
-      "value": 4e-05,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": 7e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 2,
-      "value": -0.0,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 3,
-      "value": -2e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 4,
-      "value": 1e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": 0.0001,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 1,
-      "value": -4e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 2,
       "value": -1e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "scottish_property_income_rates",
       "year": 2029,
-      "basis": "ahc",
-      "decile": 3,
+      "basis": "bhc",
+      "decile": 5,
       "value": 1e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "scottish_property_income_rates",
       "year": 2029,
-      "basis": "ahc",
-      "decile": 4,
-      "value": 0.00016,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 5,
-      "value": -0.00018,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
+      "basis": "bhc",
       "decile": 6,
-      "value": -0.00011,
+      "value": -1e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "scottish_property_income_rates",
       "year": 2029,
-      "basis": "ahc",
+      "basis": "bhc",
       "decile": 7,
-      "value": 3e-05,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
       "year": 2029,
-      "basis": "ahc",
+      "basis": "bhc",
       "decile": 8,
-      "value": -3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 9,
-      "value": -5e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 10,
-      "value": 9e-05,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 1,
       "value": -2e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": 0.00016,
       "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
       "year": 2029,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": 9e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 4,
-      "value": -3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": -0.00013,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 1,
-      "value": -4e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 2,
-      "value": 4e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 3,
-      "value": -3e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 4,
-      "value": -7e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 5,
-      "value": 1e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 6,
-      "value": 0.0001,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 7,
-      "value": 0.00022,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 8,
-      "value": 0.00012,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
       "basis": "bhc",
       "decile": 9,
-      "value": 6e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 10,
-      "value": -8e-05,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": 5e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 2,
       "value": -6e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
-      "year": 2030,
+      "year": 2029,
       "basis": "bhc",
-      "quintile": 3,
-      "value": 3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 4,
-      "value": 0.00011,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": 0.00014,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 1,
-      "value": 1e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 2,
-      "value": 0.00021,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 3,
-      "value": 0.00025,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 4,
-      "value": -0.0004,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 5,
-      "value": -2e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 6,
-      "value": -0.0,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 7,
-      "value": 1e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 8,
-      "value": 2e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 9,
-      "value": 3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
       "decile": 10,
-      "value": 0.00027,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 1,
-      "value": 0.00067,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": 2e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": -8e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 4,
       "value": 1e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": -1e-05,
       "survey_households": "30+"
     },
     {
       "measure_id": "scottish_property_income_rates",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 1,
+      "quintile": 1,
       "value": -1e-05,
-      "survey_households": "<10"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 2,
-      "value": -0.00012,
-      "survey_households": "<10"
+      "quintile": 2,
+      "value": -3e-05,
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 3,
-      "value": -9e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 4,
-      "value": 6e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 5,
+      "quintile": 3,
       "value": -0.0,
-      "survey_households": "<10"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 6,
+      "quintile": 4,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 1,
       "value": -4e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "bhc",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 2,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 3,
+      "value": -3e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 4,
+      "value": 2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 5,
+      "value": -0.00024,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 6,
+      "value": 0.00013,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
       "decile": 7,
-      "value": 0.0,
+      "value": 1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 8,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
-      "year": 2031,
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 9,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 10,
+      "value": -3e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": -4e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 1,
+      "value": -4e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 2,
+      "value": 1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 3,
+      "value": -6e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 4,
+      "value": -0.00033,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 5,
+      "value": 0.00028,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 6,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 7,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
       "basis": "bhc",
       "decile": 8,
       "value": -1e-05,
@@ -87683,10 +83986,250 @@
     },
     {
       "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 9,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 10,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 1,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 2,
+      "value": -0.0002,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 3,
+      "value": 0.00013,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 4,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -1e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 1,
+      "value": -5e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 2,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 3,
+      "value": 2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 4,
+      "value": -7e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 5,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 6,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 7,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 8,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 9,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 10,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -3e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": -3e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 1,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 2,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 3,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 4,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 5,
+      "value": 0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 6,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 7,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 8,
+      "value": 9e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
       "year": 2031,
       "basis": "bhc",
       "decile": 9,
-      "value": -0.00025,
+      "value": -9e-05,
       "survey_households": "10–29"
     },
     {
@@ -87694,7 +84237,7 @@
       "year": 2031,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.0001,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -87702,7 +84245,7 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 1,
-      "value": -0.0002,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -87710,7 +84253,7 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 2,
-      "value": -2e-05,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -87718,7 +84261,7 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 3,
-      "value": 4e-05,
+      "value": -0.0,
       "survey_households": "10–29"
     },
     {
@@ -87726,55 +84269,55 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 4,
-      "value": -7e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": -0.00031,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 1,
-      "value": -2e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 2,
-      "value": -0.00062,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 3,
-      "value": -0.00014,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 4,
       "value": 5e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "scottish_property_income_rates",
       "year": 2031,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -4e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 1,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 2,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 3,
+      "value": 3e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 4,
+      "value": -5e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
       "basis": "ahc",
       "decile": 5,
-      "value": 0.00022,
+      "value": -0.0,
       "survey_households": "<10"
     },
     {
@@ -87790,15 +84333,15 @@
       "year": 2031,
       "basis": "ahc",
       "decile": 7,
-      "value": -0.0003,
-      "survey_households": "10–29"
+      "value": -0.0,
+      "survey_households": "<10"
     },
     {
       "measure_id": "scottish_property_income_rates",
       "year": 2031,
       "basis": "ahc",
       "decile": 8,
-      "value": -0.00027,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -87806,7 +84349,7 @@
       "year": 2031,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.00016,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -87814,7 +84357,7 @@
       "year": 2031,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.00034,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -87822,7 +84365,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 1,
-      "value": -0.00108,
+      "value": -1e-05,
       "survey_households": "<10"
     },
     {
@@ -87830,7 +84373,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 2,
-      "value": -7e-05,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -87838,7 +84381,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 3,
-      "value": 0.00018,
+      "value": -0.0,
       "survey_households": "10–29"
     },
     {
@@ -87846,7 +84389,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 4,
-      "value": 0.0,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -87862,7 +84405,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 1,
-      "value": 0.006,
+      "value": 0.00507,
       "survey_households": "30+"
     },
     {
@@ -87870,7 +84413,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 2,
-      "value": 0.00355,
+      "value": 0.003,
       "survey_households": "30+"
     },
     {
@@ -87878,7 +84421,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 3,
-      "value": 0.004,
+      "value": 0.00296,
       "survey_households": "30+"
     },
     {
@@ -87886,7 +84429,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 4,
-      "value": 0.00299,
+      "value": 0.00224,
       "survey_households": "30+"
     },
     {
@@ -87894,7 +84437,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 5,
-      "value": 0.00175,
+      "value": 0.00177,
       "survey_households": "30+"
     },
     {
@@ -87902,7 +84445,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 6,
-      "value": 0.00176,
+      "value": 0.00166,
       "survey_households": "30+"
     },
     {
@@ -87910,7 +84453,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 7,
-      "value": 0.00133,
+      "value": 0.00128,
       "survey_households": "30+"
     },
     {
@@ -87918,7 +84461,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 8,
-      "value": 0.00075,
+      "value": 0.00084,
       "survey_households": "30+"
     },
     {
@@ -87926,7 +84469,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 9,
-      "value": 0.00055,
+      "value": 0.00081,
       "survey_households": "30+"
     },
     {
@@ -87934,7 +84477,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 10,
-      "value": -9e-05,
+      "value": 0.00038,
       "survey_households": "30+"
     },
     {
@@ -87942,7 +84485,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 1,
-      "value": 0.0042,
+      "value": 0.00383,
       "survey_households": "30+"
     },
     {
@@ -87950,7 +84493,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 2,
-      "value": 0.00269,
+      "value": 0.00257,
       "survey_households": "30+"
     },
     {
@@ -87958,7 +84501,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 3,
-      "value": 0.00178,
+      "value": 0.00171,
       "survey_households": "30+"
     },
     {
@@ -87974,7 +84517,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 5,
-      "value": 0.00036,
+      "value": 0.00055,
       "survey_households": "30+"
     },
     {
@@ -87982,7 +84525,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 1,
-      "value": 0.00714,
+      "value": 0.00876,
       "survey_households": "30+"
     },
     {
@@ -87990,7 +84533,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 2,
-      "value": 0.00506,
+      "value": 0.00433,
       "survey_households": "30+"
     },
     {
@@ -87998,7 +84541,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 3,
-      "value": 0.00399,
+      "value": 0.00312,
       "survey_households": "30+"
     },
     {
@@ -88006,7 +84549,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 4,
-      "value": 0.00263,
+      "value": 0.00258,
       "survey_households": "30+"
     },
     {
@@ -88014,7 +84557,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 5,
-      "value": 0.00228,
+      "value": 0.002,
       "survey_households": "30+"
     },
     {
@@ -88022,7 +84565,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 6,
-      "value": 0.00214,
+      "value": 0.00187,
       "survey_households": "30+"
     },
     {
@@ -88030,7 +84573,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 7,
-      "value": 0.00171,
+      "value": 0.0015,
       "survey_households": "30+"
     },
     {
@@ -88038,7 +84581,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 8,
-      "value": 0.00113,
+      "value": 0.00087,
       "survey_households": "30+"
     },
     {
@@ -88046,7 +84589,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 9,
-      "value": 0.00099,
+      "value": 0.00093,
       "survey_households": "30+"
     },
     {
@@ -88054,7 +84597,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 10,
-      "value": 0.00069,
+      "value": 0.00052,
       "survey_households": "30+"
     },
     {
@@ -88062,7 +84605,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 1,
-      "value": 0.00819,
+      "value": 0.00577,
       "survey_households": "30+"
     },
     {
@@ -88070,7 +84613,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 2,
-      "value": 0.0036,
+      "value": 0.00282,
       "survey_households": "30+"
     },
     {
@@ -88078,7 +84621,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 3,
-      "value": 0.00192,
+      "value": 0.00193,
       "survey_households": "30+"
     },
     {
@@ -88086,7 +84629,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 4,
-      "value": 0.00116,
+      "value": 0.00117,
       "survey_households": "30+"
     },
     {
@@ -88102,7 +84645,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 1,
-      "value": -0.00596,
+      "value": -0.00505,
       "survey_households": "30+"
     },
     {
@@ -88110,22 +84653,6 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 2,
-      "value": -0.00354,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 3,
-      "value": -0.00398,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2027,
-      "basis": "bhc",
-      "decile": 4,
       "value": -0.00299,
       "survey_households": "30+"
     },
@@ -88133,8 +84660,24 @@
       "measure_id": "council_tax_energy_credit",
       "year": 2027,
       "basis": "bhc",
+      "decile": 3,
+      "value": -0.00295,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "basis": "bhc",
+      "decile": 4,
+      "value": -0.00223,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "basis": "bhc",
       "decile": 5,
-      "value": -0.00175,
+      "value": -0.00177,
       "survey_households": "30+"
     },
     {
@@ -88142,7 +84685,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 6,
-      "value": -0.00176,
+      "value": -0.00166,
       "survey_households": "30+"
     },
     {
@@ -88150,7 +84693,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 7,
-      "value": -0.00133,
+      "value": -0.00128,
       "survey_households": "30+"
     },
     {
@@ -88158,7 +84701,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 8,
-      "value": -0.00075,
+      "value": -0.00084,
       "survey_households": "30+"
     },
     {
@@ -88166,7 +84709,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 9,
-      "value": -0.00055,
+      "value": -0.00081,
       "survey_households": "30+"
     },
     {
@@ -88174,7 +84717,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 10,
-      "value": 9e-05,
+      "value": -0.00038,
       "survey_households": "30+"
     },
     {
@@ -88182,7 +84725,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 1,
-      "value": -0.00418,
+      "value": -0.00382,
       "survey_households": "30+"
     },
     {
@@ -88190,7 +84733,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 2,
-      "value": -0.00268,
+      "value": -0.00256,
       "survey_households": "30+"
     },
     {
@@ -88198,7 +84741,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 3,
-      "value": -0.00178,
+      "value": -0.00171,
       "survey_households": "30+"
     },
     {
@@ -88206,7 +84749,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 4,
-      "value": -0.00104,
+      "value": -0.00105,
       "survey_households": "30+"
     },
     {
@@ -88214,7 +84757,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 5,
-      "value": -0.00036,
+      "value": -0.00055,
       "survey_households": "30+"
     },
     {
@@ -88222,7 +84765,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 1,
-      "value": -0.00709,
+      "value": -0.00869,
       "survey_households": "30+"
     },
     {
@@ -88230,7 +84773,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 2,
-      "value": -0.00504,
+      "value": -0.00431,
       "survey_households": "30+"
     },
     {
@@ -88238,7 +84781,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 3,
-      "value": -0.00397,
+      "value": -0.00311,
       "survey_households": "30+"
     },
     {
@@ -88246,7 +84789,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 4,
-      "value": -0.00263,
+      "value": -0.00257,
       "survey_households": "30+"
     },
     {
@@ -88254,7 +84797,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 5,
-      "value": -0.00227,
+      "value": -0.00199,
       "survey_households": "30+"
     },
     {
@@ -88262,7 +84805,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 6,
-      "value": -0.00214,
+      "value": -0.00187,
       "survey_households": "30+"
     },
     {
@@ -88270,7 +84813,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 7,
-      "value": -0.00171,
+      "value": -0.0015,
       "survey_households": "30+"
     },
     {
@@ -88278,7 +84821,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 8,
-      "value": -0.00113,
+      "value": -0.00087,
       "survey_households": "30+"
     },
     {
@@ -88286,7 +84829,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.00099,
+      "value": -0.00093,
       "survey_households": "30+"
     },
     {
@@ -88294,7 +84837,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.00069,
+      "value": -0.00052,
       "survey_households": "30+"
     },
     {
@@ -88302,7 +84845,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 1,
-      "value": -0.00812,
+      "value": -0.00573,
       "survey_households": "30+"
     },
     {
@@ -88310,7 +84853,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 2,
-      "value": -0.00359,
+      "value": -0.00282,
       "survey_households": "30+"
     },
     {
@@ -88318,7 +84861,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 3,
-      "value": -0.00192,
+      "value": -0.00193,
       "survey_households": "30+"
     },
     {
@@ -88326,7 +84869,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 4,
-      "value": -0.00116,
+      "value": -0.00117,
       "survey_households": "30+"
     },
     {
@@ -89302,7 +85845,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 1,
-      "value": 0.006,
+      "value": 0.00507,
       "survey_households": "30+"
     },
     {
@@ -89310,7 +85853,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 2,
-      "value": 0.00355,
+      "value": 0.003,
       "survey_households": "30+"
     },
     {
@@ -89318,7 +85861,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 3,
-      "value": 0.004,
+      "value": 0.00296,
       "survey_households": "30+"
     },
     {
@@ -89326,7 +85869,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 4,
-      "value": 0.00299,
+      "value": 0.00224,
       "survey_households": "30+"
     },
     {
@@ -89334,7 +85877,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 5,
-      "value": 0.00175,
+      "value": 0.00177,
       "survey_households": "30+"
     },
     {
@@ -89342,7 +85885,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 6,
-      "value": 0.00176,
+      "value": 0.00166,
       "survey_households": "30+"
     },
     {
@@ -89350,7 +85893,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 7,
-      "value": 0.00133,
+      "value": 0.00128,
       "survey_households": "30+"
     },
     {
@@ -89358,7 +85901,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 8,
-      "value": 0.00075,
+      "value": 0.00084,
       "survey_households": "30+"
     },
     {
@@ -89366,7 +85909,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 9,
-      "value": 0.00055,
+      "value": 0.00081,
       "survey_households": "30+"
     },
     {
@@ -89374,7 +85917,7 @@
       "year": 2026,
       "basis": "bhc",
       "decile": 10,
-      "value": -9e-05,
+      "value": 0.00038,
       "survey_households": "30+"
     },
     {
@@ -89382,7 +85925,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 1,
-      "value": 0.0042,
+      "value": 0.00383,
       "survey_households": "30+"
     },
     {
@@ -89390,7 +85933,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 2,
-      "value": 0.00269,
+      "value": 0.00257,
       "survey_households": "30+"
     },
     {
@@ -89398,7 +85941,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 3,
-      "value": 0.00178,
+      "value": 0.00171,
       "survey_households": "30+"
     },
     {
@@ -89414,7 +85957,7 @@
       "year": 2026,
       "basis": "bhc",
       "quintile": 5,
-      "value": 0.00036,
+      "value": 0.00055,
       "survey_households": "30+"
     },
     {
@@ -89422,7 +85965,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 1,
-      "value": 0.00714,
+      "value": 0.00876,
       "survey_households": "30+"
     },
     {
@@ -89430,7 +85973,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 2,
-      "value": 0.00506,
+      "value": 0.00433,
       "survey_households": "30+"
     },
     {
@@ -89438,7 +85981,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 3,
-      "value": 0.00399,
+      "value": 0.00312,
       "survey_households": "30+"
     },
     {
@@ -89446,7 +85989,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 4,
-      "value": 0.00263,
+      "value": 0.00258,
       "survey_households": "30+"
     },
     {
@@ -89454,7 +85997,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 5,
-      "value": 0.00228,
+      "value": 0.002,
       "survey_households": "30+"
     },
     {
@@ -89462,7 +86005,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 6,
-      "value": 0.00214,
+      "value": 0.00187,
       "survey_households": "30+"
     },
     {
@@ -89470,7 +86013,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 7,
-      "value": 0.00171,
+      "value": 0.0015,
       "survey_households": "30+"
     },
     {
@@ -89478,7 +86021,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 8,
-      "value": 0.00113,
+      "value": 0.00087,
       "survey_households": "30+"
     },
     {
@@ -89486,7 +86029,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 9,
-      "value": 0.00099,
+      "value": 0.00093,
       "survey_households": "30+"
     },
     {
@@ -89494,7 +86037,7 @@
       "year": 2026,
       "basis": "ahc",
       "decile": 10,
-      "value": 0.00069,
+      "value": 0.00052,
       "survey_households": "30+"
     },
     {
@@ -89502,7 +86045,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 1,
-      "value": 0.00819,
+      "value": 0.00577,
       "survey_households": "30+"
     },
     {
@@ -89510,7 +86053,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 2,
-      "value": 0.0036,
+      "value": 0.00282,
       "survey_households": "30+"
     },
     {
@@ -89518,7 +86061,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 3,
-      "value": 0.00192,
+      "value": 0.00193,
       "survey_households": "30+"
     },
     {
@@ -89526,7 +86069,7 @@
       "year": 2026,
       "basis": "ahc",
       "quintile": 4,
-      "value": 0.00116,
+      "value": 0.00117,
       "survey_households": "30+"
     },
     {
@@ -89542,7 +86085,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 1,
-      "value": -0.00631,
+      "value": -0.00539,
       "survey_households": "<10"
     },
     {
@@ -89550,7 +86093,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 2,
-      "value": -0.00363,
+      "value": -0.00309,
       "survey_households": "<10"
     },
     {
@@ -89558,7 +86101,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 3,
-      "value": -0.0042,
+      "value": -0.00316,
       "survey_households": "<10"
     },
     {
@@ -89566,7 +86109,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 4,
-      "value": -0.00349,
+      "value": -0.00262,
       "survey_households": "<10"
     },
     {
@@ -89574,7 +86117,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 5,
-      "value": -0.00213,
+      "value": -0.00225,
       "survey_households": "<10"
     },
     {
@@ -89582,7 +86125,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 6,
-      "value": -0.00216,
+      "value": -0.00199,
       "survey_households": "<10"
     },
     {
@@ -89590,7 +86133,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 7,
-      "value": -0.00185,
+      "value": -0.00182,
       "survey_households": "10–29"
     },
     {
@@ -89598,7 +86141,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 8,
-      "value": -0.00162,
+      "value": -0.00144,
       "survey_households": "10–29"
     },
     {
@@ -89606,7 +86149,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 9,
-      "value": -0.00138,
+      "value": -0.00127,
       "survey_households": "10–29"
     },
     {
@@ -89614,7 +86157,7 @@
       "year": 2027,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.00158,
+      "value": -0.00209,
       "survey_households": "30+"
     },
     {
@@ -89622,7 +86165,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 1,
-      "value": -0.00438,
+      "value": -0.00401,
       "survey_households": "10–29"
     },
     {
@@ -89630,7 +86173,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 2,
-      "value": -0.00305,
+      "value": -0.00287,
       "survey_households": "10–29"
     },
     {
@@ -89638,7 +86181,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 3,
-      "value": -0.0022,
+      "value": -0.00211,
       "survey_households": "10–29"
     },
     {
@@ -89646,7 +86189,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 4,
-      "value": -0.00202,
+      "value": -0.00162,
       "survey_households": "10–29"
     },
     {
@@ -89654,7 +86197,7 @@
       "year": 2027,
       "basis": "bhc",
       "quintile": 5,
-      "value": -0.00229,
+      "value": -0.00176,
       "survey_households": "30+"
     },
     {
@@ -89662,7 +86205,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 1,
-      "value": -0.0077,
+      "value": -0.0093,
       "survey_households": "<10"
     },
     {
@@ -89679,7 +86222,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 3,
-      "value": -0.0042,
+      "value": -0.0033,
       "survey_households": "<10"
     },
     {
@@ -89687,7 +86230,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 4,
-      "value": -0.00305,
+      "value": -0.00309,
       "survey_households": "<10"
     },
     {
@@ -89695,7 +86238,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 5,
-      "value": -0.00283,
+      "value": -0.00255,
       "survey_households": "<10"
     },
     {
@@ -89703,7 +86246,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 6,
-      "value": -0.00252,
+      "value": -0.00231,
       "survey_households": "<10"
     },
     {
@@ -89711,7 +86254,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 7,
-      "value": -0.00194,
+      "value": -0.00203,
       "survey_households": "10–29"
     },
     {
@@ -89719,7 +86262,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 8,
-      "value": -0.00144,
+      "value": -0.00148,
       "survey_households": "10–29"
     },
     {
@@ -89727,7 +86270,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.00136,
+      "value": -0.00146,
       "survey_households": "10–29"
     },
     {
@@ -89735,7 +86278,7 @@
       "year": 2027,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.00232,
+      "value": -0.00234,
       "survey_households": "30+"
     },
     {
@@ -89743,7 +86286,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 1,
-      "value": -0.00843,
+      "value": -0.00604,
       "survey_households": "<10"
     },
     {
@@ -89751,7 +86294,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 2,
-      "value": -0.00396,
+      "value": -0.00319,
       "survey_households": "10–29"
     },
     {
@@ -89767,7 +86310,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 4,
-      "value": -0.00174,
+      "value": -0.00175,
       "survey_households": "10–29"
     },
     {
@@ -89775,7 +86318,7 @@
       "year": 2027,
       "basis": "ahc",
       "quintile": 5,
-      "value": -0.00188,
+      "value": -0.002,
       "survey_households": "30+"
     },
     {
@@ -89807,7 +86350,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 4,
-      "value": -0.00011,
+      "value": 6e-05,
       "survey_households": "<10"
     },
     {
@@ -89815,7 +86358,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 5,
-      "value": 0.00014,
+      "value": -5e-05,
       "survey_households": "<10"
     },
     {
@@ -89823,7 +86366,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 6,
-      "value": 0.00013,
+      "value": 2e-05,
       "survey_households": "<10"
     },
     {
@@ -89831,7 +86374,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 7,
-      "value": 5e-05,
+      "value": -3e-05,
       "survey_households": "10–29"
     },
     {
@@ -89839,7 +86382,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 8,
-      "value": 0.00018,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -89847,7 +86390,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 9,
-      "value": 0.00035,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -89855,7 +86398,7 @@
       "year": 2028,
       "basis": "bhc",
       "decile": 10,
-      "value": -3e-05,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -89871,7 +86414,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 2,
-      "value": -7e-05,
+      "value": 1e-05,
       "survey_households": "10–29"
     },
     {
@@ -89879,7 +86422,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 3,
-      "value": 0.00019,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -89887,7 +86430,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 4,
-      "value": 0.00031,
+      "value": -2e-05,
       "survey_households": "10–29"
     },
     {
@@ -89895,7 +86438,7 @@
       "year": 2028,
       "basis": "bhc",
       "quintile": 5,
-      "value": 0.00065,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -89903,7 +86446,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 1,
-      "value": 0.00153,
+      "value": 4e-05,
       "survey_households": "<10"
     },
     {
@@ -89911,7 +86454,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 2,
-      "value": 0.0003,
+      "value": -7e-05,
       "survey_households": "<10"
     },
     {
@@ -89927,7 +86470,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 4,
-      "value": 9e-05,
+      "value": 0.00019,
       "survey_households": "<10"
     },
     {
@@ -89935,7 +86478,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 5,
-      "value": 6e-05,
+      "value": -3e-05,
       "survey_households": "<10"
     },
     {
@@ -89943,7 +86486,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 6,
-      "value": 0.0002,
+      "value": 3e-05,
       "survey_households": "<10"
     },
     {
@@ -89951,7 +86494,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 7,
-      "value": 0.00013,
+      "value": 3e-05,
       "survey_households": "10–29"
     },
     {
@@ -89959,7 +86502,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 8,
-      "value": 8e-05,
+      "value": -5e-05,
       "survey_households": "10–29"
     },
     {
@@ -89967,7 +86510,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.00017,
+      "value": -7e-05,
       "survey_households": "10–29"
     },
     {
@@ -89975,7 +86518,7 @@
       "year": 2028,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.0003,
+      "value": 1e-05,
       "survey_households": "30+"
     },
     {
@@ -90015,7 +86558,7 @@
       "year": 2028,
       "basis": "ahc",
       "quintile": 5,
-      "value": -4e-05,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -90031,7 +86574,7 @@
       "year": 2029,
       "basis": "bhc",
       "decile": 2,
-      "value": 5e-05,
+      "value": 1e-05,
       "survey_households": "<10"
     },
     {
@@ -90039,7 +86582,7 @@
       "year": 2029,
       "basis": "bhc",
       "decile": 3,
-      "value": -2e-05,
+      "value": -6e-05,
       "survey_households": "<10"
     },
     {
@@ -90047,516 +86590,276 @@
       "year": 2029,
       "basis": "bhc",
       "decile": 4,
-      "value": -4e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 5,
-      "value": 7e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 6,
-      "value": -7e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 7,
-      "value": -0.0003,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 8,
-      "value": -8e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 9,
-      "value": 5e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "decile": 10,
-      "value": 4e-05,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": 7e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 2,
-      "value": -0.0,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 3,
-      "value": -2e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 4,
-      "value": 1e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": 0.0001,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 1,
-      "value": -4e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 2,
       "value": -1e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "package",
       "year": 2029,
-      "basis": "ahc",
-      "decile": 3,
+      "basis": "bhc",
+      "decile": 5,
       "value": 1e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "package",
       "year": 2029,
-      "basis": "ahc",
-      "decile": 4,
-      "value": 0.00016,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 5,
-      "value": -0.00018,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
+      "basis": "bhc",
       "decile": 6,
-      "value": -0.00011,
+      "value": -1e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "package",
       "year": 2029,
-      "basis": "ahc",
+      "basis": "bhc",
       "decile": 7,
-      "value": 3e-05,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "package",
       "year": 2029,
-      "basis": "ahc",
+      "basis": "bhc",
       "decile": 8,
-      "value": -3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 9,
-      "value": -5e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "decile": 10,
-      "value": 9e-05,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 1,
       "value": -2e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": 0.00016,
       "survey_households": "10–29"
     },
     {
       "measure_id": "package",
       "year": 2029,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": 9e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 4,
-      "value": -3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2029,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": -0.00013,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 1,
-      "value": -4e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 2,
-      "value": 4e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 3,
-      "value": -3e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 4,
-      "value": -7e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 5,
-      "value": 1e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 6,
-      "value": 0.0001,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 7,
-      "value": 0.00022,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 8,
-      "value": 0.00012,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
       "basis": "bhc",
       "decile": 9,
-      "value": 6e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "decile": 10,
-      "value": -8e-05,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 1,
-      "value": 5e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 2,
       "value": -6e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "package",
-      "year": 2030,
+      "year": 2029,
       "basis": "bhc",
-      "quintile": 3,
-      "value": 3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 4,
-      "value": 0.00011,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": 0.00014,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 1,
-      "value": 1e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 2,
-      "value": 0.00021,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 3,
-      "value": 0.00025,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 4,
-      "value": -0.0004,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 5,
-      "value": -2e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 6,
-      "value": -0.0,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 7,
-      "value": 1e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 8,
-      "value": 2e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "decile": 9,
-      "value": 3e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
       "decile": 10,
-      "value": 0.00027,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 1,
-      "value": 0.00067,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 2,
-      "value": 2e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 3,
-      "value": -8e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 4,
       "value": 1e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2030,
-      "basis": "ahc",
-      "quintile": 5,
-      "value": -1e-05,
       "survey_households": "30+"
     },
     {
       "measure_id": "package",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 1,
+      "quintile": 1,
       "value": -1e-05,
-      "survey_households": "<10"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "package",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 2,
-      "value": -0.00012,
-      "survey_households": "<10"
+      "quintile": 2,
+      "value": -3e-05,
+      "survey_households": "10–29"
     },
     {
       "measure_id": "package",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 3,
-      "value": -9e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 4,
-      "value": 6e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "basis": "bhc",
-      "decile": 5,
+      "quintile": 3,
       "value": -0.0,
-      "survey_households": "<10"
+      "survey_households": "10–29"
     },
     {
       "measure_id": "package",
-      "year": 2031,
+      "year": 2029,
       "basis": "bhc",
-      "decile": 6,
+      "quintile": 4,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 1,
       "value": -4e-05,
       "survey_households": "<10"
     },
     {
       "measure_id": "package",
-      "year": 2031,
-      "basis": "bhc",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 2,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 3,
+      "value": -3e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 4,
+      "value": 2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 5,
+      "value": -0.00024,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 6,
+      "value": 0.00013,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
       "decile": 7,
-      "value": 0.0,
+      "value": 1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 8,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "package",
-      "year": 2031,
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 9,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "decile": 10,
+      "value": -3e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": -4e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2029,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 1,
+      "value": -4e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 2,
+      "value": 1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 3,
+      "value": -6e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 4,
+      "value": -0.00033,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 5,
+      "value": 0.00028,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 6,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 7,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
       "basis": "bhc",
       "decile": 8,
       "value": -1e-05,
@@ -90564,10 +86867,250 @@
     },
     {
       "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 9,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "decile": 10,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 1,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 2,
+      "value": -0.0002,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 3,
+      "value": 0.00013,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 4,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -1e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 1,
+      "value": -5e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 2,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 3,
+      "value": 2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 4,
+      "value": -7e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 5,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 6,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 7,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 8,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 9,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "decile": 10,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 1,
+      "value": -3e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 2,
+      "value": -3e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 3,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 4,
+      "value": -1e-05,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2030,
+      "basis": "ahc",
+      "quintile": 5,
+      "value": -2e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 1,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 2,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 3,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 4,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 5,
+      "value": 0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 6,
+      "value": -0.0,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 7,
+      "value": -0.0,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "bhc",
+      "decile": 8,
+      "value": 9e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
       "year": 2031,
       "basis": "bhc",
       "decile": 9,
-      "value": -0.00025,
+      "value": -9e-05,
       "survey_households": "10–29"
     },
     {
@@ -90575,7 +87118,7 @@
       "year": 2031,
       "basis": "bhc",
       "decile": 10,
-      "value": -0.0001,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -90583,7 +87126,7 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 1,
-      "value": -0.0002,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -90591,7 +87134,7 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 2,
-      "value": -2e-05,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -90599,7 +87142,7 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 3,
-      "value": 4e-05,
+      "value": -0.0,
       "survey_households": "10–29"
     },
     {
@@ -90607,55 +87150,55 @@
       "year": 2031,
       "basis": "bhc",
       "quintile": 4,
-      "value": -7e-05,
-      "survey_households": "10–29"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "basis": "bhc",
-      "quintile": 5,
-      "value": -0.00031,
-      "survey_households": "30+"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 1,
-      "value": -2e-05,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 2,
-      "value": -0.00062,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 3,
-      "value": -0.00014,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "basis": "ahc",
-      "decile": 4,
       "value": 5e-05,
       "survey_households": "10–29"
     },
     {
       "measure_id": "package",
       "year": 2031,
+      "basis": "bhc",
+      "quintile": 5,
+      "value": -4e-05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 1,
+      "value": -2e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 2,
+      "value": -1e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 3,
+      "value": 3e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
+      "basis": "ahc",
+      "decile": 4,
+      "value": -5e-05,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "package",
+      "year": 2031,
       "basis": "ahc",
       "decile": 5,
-      "value": 0.00022,
+      "value": -0.0,
       "survey_households": "<10"
     },
     {
@@ -90671,15 +87214,15 @@
       "year": 2031,
       "basis": "ahc",
       "decile": 7,
-      "value": -0.0003,
-      "survey_households": "10–29"
+      "value": -0.0,
+      "survey_households": "<10"
     },
     {
       "measure_id": "package",
       "year": 2031,
       "basis": "ahc",
       "decile": 8,
-      "value": -0.00027,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -90687,7 +87230,7 @@
       "year": 2031,
       "basis": "ahc",
       "decile": 9,
-      "value": -0.00016,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -90695,7 +87238,7 @@
       "year": 2031,
       "basis": "ahc",
       "decile": 10,
-      "value": -0.00034,
+      "value": -2e-05,
       "survey_households": "30+"
     },
     {
@@ -90703,7 +87246,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 1,
-      "value": -0.00108,
+      "value": -1e-05,
       "survey_households": "<10"
     },
     {
@@ -90711,7 +87254,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 2,
-      "value": -7e-05,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -90719,7 +87262,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 3,
-      "value": 0.00018,
+      "value": -0.0,
       "survey_households": "10–29"
     },
     {
@@ -90727,7 +87270,7 @@
       "year": 2031,
       "basis": "ahc",
       "quintile": 4,
-      "value": 0.0,
+      "value": -1e-05,
       "survey_households": "10–29"
     },
     {
@@ -92382,15 +88925,6 @@
       "measure_id": "scottish_property_income_rates",
       "year": 2031,
       "income_band": 60000,
-      "change_band": -200,
-      "change_band_upper": -100,
-      "households": 3300,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "scottish_property_income_rates",
-      "year": 2031,
-      "income_band": 60000,
       "change_band": -1,
       "change_band_upper": 1,
       "households": 250500,
@@ -92508,6 +89042,15 @@
       "measure_id": "council_tax_energy_credit",
       "year": 2026,
       "income_band": 0,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 5200,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "income_band": 0,
       "change_band": 100,
       "change_band_upper": 200,
       "households": 30900,
@@ -92517,9 +89060,18 @@
       "measure_id": "council_tax_energy_credit",
       "year": 2026,
       "income_band": 10000,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 10600,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "income_band": 10000,
       "change_band": 100,
       "change_band_upper": 200,
-      "households": 202100,
+      "households": 202600,
       "survey_households": "30+"
     },
     {
@@ -92535,18 +89087,9 @@
       "measure_id": "council_tax_energy_credit",
       "year": 2026,
       "income_band": 20000,
-      "change_band": 50,
-      "change_band_upper": 100,
-      "households": 300,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "council_tax_energy_credit",
-      "year": 2026,
-      "income_band": 20000,
       "change_band": 100,
       "change_band_upper": 200,
-      "households": 327500,
+      "households": 327800,
       "survey_households": "30+"
     },
     {
@@ -92562,18 +89105,18 @@
       "measure_id": "council_tax_energy_credit",
       "year": 2026,
       "income_band": 30000,
-      "change_band": 50,
-      "change_band_upper": 100,
-      "households": 3300,
-      "survey_households": "<10"
+      "change_band": 100,
+      "change_band_upper": 200,
+      "households": 311000,
+      "survey_households": "30+"
     },
     {
       "measure_id": "council_tax_energy_credit",
       "year": 2026,
-      "income_band": 30000,
-      "change_band": 100,
-      "change_band_upper": 200,
-      "households": 307700,
+      "income_band": 40000,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 93300,
       "survey_households": "30+"
     },
     {
@@ -92582,7 +89125,16 @@
       "income_band": 40000,
       "change_band": 100,
       "change_band_upper": 200,
-      "households": 276200,
+      "households": 276600,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "income_band": 50000,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 93300,
       "survey_households": "30+"
     },
     {
@@ -93183,6 +89735,15 @@
       "measure_id": "package",
       "year": 2026,
       "income_band": 0,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 5200,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2026,
+      "income_band": 0,
       "change_band": 100,
       "change_band_upper": 200,
       "households": 30900,
@@ -93192,9 +89753,18 @@
       "measure_id": "package",
       "year": 2026,
       "income_band": 10000,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 10600,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2026,
+      "income_band": 10000,
       "change_band": 100,
       "change_band_upper": 200,
-      "households": 202100,
+      "households": 202600,
       "survey_households": "30+"
     },
     {
@@ -93210,18 +89780,9 @@
       "measure_id": "package",
       "year": 2026,
       "income_band": 20000,
-      "change_band": 50,
-      "change_band_upper": 100,
-      "households": 300,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2026,
-      "income_band": 20000,
       "change_band": 100,
       "change_band_upper": 200,
-      "households": 327500,
+      "households": 327800,
       "survey_households": "30+"
     },
     {
@@ -93237,18 +89798,18 @@
       "measure_id": "package",
       "year": 2026,
       "income_band": 30000,
-      "change_band": 50,
-      "change_band_upper": 100,
-      "households": 3300,
-      "survey_households": "<10"
+      "change_band": 100,
+      "change_band_upper": 200,
+      "households": 311000,
+      "survey_households": "30+"
     },
     {
       "measure_id": "package",
       "year": 2026,
-      "income_band": 30000,
-      "change_band": 100,
-      "change_band_upper": 200,
-      "households": 307700,
+      "income_band": 40000,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 93300,
       "survey_households": "30+"
     },
     {
@@ -93257,7 +89818,16 @@
       "income_band": 40000,
       "change_band": 100,
       "change_band_upper": 200,
-      "households": 276200,
+      "households": 276600,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "package",
+      "year": 2026,
+      "income_band": 50000,
+      "change_band": -1,
+      "change_band_upper": 1,
+      "households": 93300,
       "survey_households": "30+"
     },
     {
@@ -94895,15 +91465,6 @@
       "income_band": 60000,
       "change_band": -500,
       "change_band_upper": -200,
-      "households": 3300,
-      "survey_households": "<10"
-    },
-    {
-      "measure_id": "package",
-      "year": 2031,
-      "income_band": 60000,
-      "change_band": -200,
-      "change_band_upper": -100,
       "households": 3300,
       "survey_households": "<10"
     },

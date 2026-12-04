@@ -1,8 +1,8 @@
 {
   "package_run": true,
-  "git_sha": "018d44833b122a9d861264d5d13cff0b15e002a9",
+  "git_sha": "549665b9f4cd9983562bd8afa701842a96849583",
   "clean_tree": true,
-  "generated_at": "2026-12-04T09:12:03+00:00",
+  "generated_at": "2026-12-04T11:49:12+00:00",
   "versions": {
     "policyengine": "6.22.0",
     "policyengine-uk": "2.179.2",
@@ -33,17 +33,17 @@
   "changes_nobody": [],
   "placeholders_dropped": [],
   "council_runs": {
-    "measures": [
+    "measures": [],
+    "without_council_results": [
       "scottish_property_income_rates",
       "council_tax_energy_credit"
     ],
-    "without_council_results": [],
-    "local_area_dataset": "uk-local-candidate-f100-s42-20261123T075147Z-7081d968",
-    "local_area_dataset_sha256": "cf1c98acd76467cd8421df67820e49c9e8bfc4b4f64eb0af27adf88994d63a15"
+    "local_area_dataset": null,
+    "local_area_dataset_sha256": null
   },
   "official_costings": {
     "path": "data_inputs/official/sfc_costings_2027_28.csv",
     "sha256": "2abfca36a6a0d95d78b180f691f8081ef4540cd82cddf48d0fdd115f056c55c5"
   },
-  "results_sha256": "e4a7127893a05f6d4b13528fbbb414315dbd4fa7ec68de760ce979487560ec20"
+  "results_sha256": "f1dd49de4122a9c4c1592aaa9f18714f8f61c0474be18b0c980ed87ebfdbffdc"
 }
