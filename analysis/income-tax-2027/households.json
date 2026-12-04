@@ -1,5 +1,5 @@
 {
-  "household": "single adult aged 35, employment income only",
+  "household": "single adult aged 40, employment income only",
   "year": "2027-28",
   "thresholds": {
     "announced_band_tops": [
@@ -25,10 +25,73 @@
       "largest_saving_gbp": 41.06
     }
   },
+  "largest_difference_current_law_gbp": 0.14,
+  "marginal_rates_per_cent": [
+    {
+      "from": 0,
+      "scotland": 0.0,
+      "rest_of_uk": 0.0
+    },
+    {
+      "from": 12570,
+      "scotland": 19.0,
+      "rest_of_uk": 20.0
+    },
+    {
+      "from": 16676,
+      "scotland": 20.0,
+      "rest_of_uk": 20.0
+    },
+    {
+      "from": 30117,
+      "scotland": 21.0,
+      "rest_of_uk": 20.0
+    },
+    {
+      "from": 43662,
+      "scotland": 42.0,
+      "rest_of_uk": 20.0
+    },
+    {
+      "from": 50270,
+      "scotland": 42.0,
+      "rest_of_uk": 40.0
+    },
+    {
+      "from": 75000,
+      "scotland": 45.0,
+      "rest_of_uk": 40.0
+    },
+    {
+      "from": 100000,
+      "scotland": 67.5,
+      "rest_of_uk": 60.0
+    },
+    {
+      "from": 125140,
+      "scotland": 48.0,
+      "rest_of_uk": 45.0
+    },
+    {
+      "from": 149900,
+      "scotland": 48.0,
+      "rest_of_uk": 45.0
+    }
+  ],
   "rows": [
+    {
+      "gross": 0,
+      "income_tax_scotland": 0.0,
+      "income_tax_scotland_current_law": 0.0,
+      "income_tax_rest_of_uk": 0.0,
+      "employee_ni": 0.0,
+      "extra_from_upper_threshold_freeze": 0.0,
+      "extra_if_starter_and_basic_frozen": 0.0
+    },
     {
       "gross": 12570,
       "income_tax_scotland": 0.0,
+      "income_tax_scotland_current_law": 0.0,
       "income_tax_rest_of_uk": 0.0,
       "employee_ni": 0.0,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -37,6 +100,7 @@
     {
       "gross": 13000,
       "income_tax_scotland": 81.7,
+      "income_tax_scotland_current_law": 81.7,
       "income_tax_rest_of_uk": 86.0,
       "employee_ni": 34.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -45,6 +109,7 @@
     {
       "gross": 14000,
       "income_tax_scotland": 271.7,
+      "income_tax_scotland_current_law": 271.7,
       "income_tax_rest_of_uk": 286.0,
       "employee_ni": 114.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -53,6 +118,7 @@
     {
       "gross": 15000,
       "income_tax_scotland": 461.7,
+      "income_tax_scotland_current_law": 461.7,
       "income_tax_rest_of_uk": 486.0,
       "employee_ni": 194.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -61,6 +127,7 @@
     {
       "gross": 16000,
       "income_tax_scotland": 651.7,
+      "income_tax_scotland_current_law": 651.7,
       "income_tax_rest_of_uk": 686.0,
       "employee_ni": 274.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -69,6 +136,7 @@
     {
       "gross": 16537,
       "income_tax_scotland": 753.73,
+      "income_tax_scotland_current_law": 753.73,
       "income_tax_rest_of_uk": 793.4,
       "employee_ni": 317.36,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -77,6 +145,7 @@
     {
       "gross": 16676,
       "income_tax_scotland": 780.14,
+      "income_tax_scotland_current_law": 780.17,
       "income_tax_rest_of_uk": 821.2,
       "employee_ni": 328.48,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -85,6 +154,7 @@
     {
       "gross": 17000,
       "income_tax_scotland": 844.94,
+      "income_tax_scotland_current_law": 844.97,
       "income_tax_rest_of_uk": 886.0,
       "employee_ni": 354.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -93,6 +163,7 @@
     {
       "gross": 18000,
       "income_tax_scotland": 1044.94,
+      "income_tax_scotland_current_law": 1044.97,
       "income_tax_rest_of_uk": 1086.0,
       "employee_ni": 434.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -101,6 +172,7 @@
     {
       "gross": 19000,
       "income_tax_scotland": 1244.94,
+      "income_tax_scotland_current_law": 1244.97,
       "income_tax_rest_of_uk": 1286.0,
       "employee_ni": 514.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -109,6 +181,7 @@
     {
       "gross": 20000,
       "income_tax_scotland": 1444.94,
+      "income_tax_scotland_current_law": 1444.97,
       "income_tax_rest_of_uk": 1486.0,
       "employee_ni": 594.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -117,6 +190,7 @@
     {
       "gross": 21000,
       "income_tax_scotland": 1644.94,
+      "income_tax_scotland_current_law": 1644.97,
       "income_tax_rest_of_uk": 1686.0,
       "employee_ni": 674.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -125,6 +199,7 @@
     {
       "gross": 22000,
       "income_tax_scotland": 1844.94,
+      "income_tax_scotland_current_law": 1844.97,
       "income_tax_rest_of_uk": 1886.0,
       "employee_ni": 754.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -133,6 +208,7 @@
     {
       "gross": 23000,
       "income_tax_scotland": 2044.94,
+      "income_tax_scotland_current_law": 2044.97,
       "income_tax_rest_of_uk": 2086.0,
       "employee_ni": 834.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -141,6 +217,7 @@
     {
       "gross": 24000,
       "income_tax_scotland": 2244.94,
+      "income_tax_scotland_current_law": 2244.97,
       "income_tax_rest_of_uk": 2286.0,
       "employee_ni": 914.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -149,6 +226,7 @@
     {
       "gross": 25000,
       "income_tax_scotland": 2444.94,
+      "income_tax_scotland_current_law": 2444.97,
       "income_tax_rest_of_uk": 2486.0,
       "employee_ni": 994.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -157,6 +235,7 @@
     {
       "gross": 26000,
       "income_tax_scotland": 2644.94,
+      "income_tax_scotland_current_law": 2644.97,
       "income_tax_rest_of_uk": 2686.0,
       "employee_ni": 1074.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -165,6 +244,7 @@
     {
       "gross": 27000,
       "income_tax_scotland": 2844.94,
+      "income_tax_scotland_current_law": 2844.97,
       "income_tax_rest_of_uk": 2886.0,
       "employee_ni": 1154.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -173,6 +253,7 @@
     {
       "gross": 28000,
       "income_tax_scotland": 3044.94,
+      "income_tax_scotland_current_law": 3044.97,
       "income_tax_rest_of_uk": 3086.0,
       "employee_ni": 1234.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -181,6 +262,7 @@
     {
       "gross": 29000,
       "income_tax_scotland": 3244.94,
+      "income_tax_scotland_current_law": 3244.97,
       "income_tax_rest_of_uk": 3286.0,
       "employee_ni": 1314.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -189,6 +271,7 @@
     {
       "gross": 29526,
       "income_tax_scotland": 3350.14,
+      "income_tax_scotland_current_law": 3350.17,
       "income_tax_rest_of_uk": 3391.2,
       "employee_ni": 1356.48,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -197,6 +280,7 @@
     {
       "gross": 30000,
       "income_tax_scotland": 3444.94,
+      "income_tax_scotland_current_law": 3444.97,
       "income_tax_rest_of_uk": 3486.0,
       "employee_ni": 1394.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -205,6 +289,7 @@
     {
       "gross": 30117,
       "income_tax_scotland": 3468.34,
+      "income_tax_scotland_current_law": 3468.48,
       "income_tax_rest_of_uk": 3509.4,
       "employee_ni": 1403.76,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -213,6 +298,7 @@
     {
       "gross": 31000,
       "income_tax_scotland": 3653.77,
+      "income_tax_scotland_current_law": 3653.91,
       "income_tax_rest_of_uk": 3686.0,
       "employee_ni": 1474.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -221,6 +307,7 @@
     {
       "gross": 32000,
       "income_tax_scotland": 3863.77,
+      "income_tax_scotland_current_law": 3863.91,
       "income_tax_rest_of_uk": 3886.0,
       "employee_ni": 1554.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -229,6 +316,7 @@
     {
       "gross": 33000,
       "income_tax_scotland": 4073.77,
+      "income_tax_scotland_current_law": 4073.91,
       "income_tax_rest_of_uk": 4086.0,
       "employee_ni": 1634.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -237,6 +325,7 @@
     {
       "gross": 34000,
       "income_tax_scotland": 4283.77,
+      "income_tax_scotland_current_law": 4283.91,
       "income_tax_rest_of_uk": 4286.0,
       "employee_ni": 1714.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -245,6 +334,7 @@
     {
       "gross": 34223,
       "income_tax_scotland": 4330.6,
+      "income_tax_scotland_current_law": 4330.74,
       "income_tax_rest_of_uk": 4330.6,
       "employee_ni": 1732.24,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -253,6 +343,7 @@
     {
       "gross": 35000,
       "income_tax_scotland": 4493.77,
+      "income_tax_scotland_current_law": 4493.91,
       "income_tax_rest_of_uk": 4486.0,
       "employee_ni": 1794.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -261,6 +352,7 @@
     {
       "gross": 36000,
       "income_tax_scotland": 4703.77,
+      "income_tax_scotland_current_law": 4703.91,
       "income_tax_rest_of_uk": 4686.0,
       "employee_ni": 1874.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -269,6 +361,7 @@
     {
       "gross": 37000,
       "income_tax_scotland": 4913.77,
+      "income_tax_scotland_current_law": 4913.91,
       "income_tax_rest_of_uk": 4886.0,
       "employee_ni": 1954.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -277,6 +370,7 @@
     {
       "gross": 38000,
       "income_tax_scotland": 5123.77,
+      "income_tax_scotland_current_law": 5123.91,
       "income_tax_rest_of_uk": 5086.0,
       "employee_ni": 2034.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -285,6 +379,7 @@
     {
       "gross": 39000,
       "income_tax_scotland": 5333.77,
+      "income_tax_scotland_current_law": 5333.91,
       "income_tax_rest_of_uk": 5286.0,
       "employee_ni": 2114.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -293,6 +388,7 @@
     {
       "gross": 40000,
       "income_tax_scotland": 5543.77,
+      "income_tax_scotland_current_law": 5543.91,
       "income_tax_rest_of_uk": 5486.0,
       "employee_ni": 2194.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -301,6 +397,7 @@
     {
       "gross": 41000,
       "income_tax_scotland": 5753.77,
+      "income_tax_scotland_current_law": 5753.91,
       "income_tax_rest_of_uk": 5686.0,
       "employee_ni": 2274.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -309,6 +406,7 @@
     {
       "gross": 42000,
       "income_tax_scotland": 5963.77,
+      "income_tax_scotland_current_law": 5963.91,
       "income_tax_rest_of_uk": 5886.0,
       "employee_ni": 2354.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -317,6 +415,7 @@
     {
       "gross": 43000,
       "income_tax_scotland": 6173.77,
+      "income_tax_scotland_current_law": 6173.91,
       "income_tax_rest_of_uk": 6086.0,
       "employee_ni": 2434.4,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -325,6 +424,7 @@
     {
       "gross": 43662,
       "income_tax_scotland": 6312.79,
+      "income_tax_scotland_current_law": 6312.93,
       "income_tax_rest_of_uk": 6218.4,
       "employee_ni": 2487.36,
       "extra_from_upper_threshold_freeze": 0.0,
@@ -333,6 +433,7 @@
     {
       "gross": 44000,
       "income_tax_scotland": 6454.75,
+      "income_tax_scotland_current_law": 6454.89,
       "income_tax_rest_of_uk": 6286.0,
       "employee_ni": 2514.4,
       "extra_from_upper_threshold_freeze": 70.98,
@@ -341,6 +442,7 @@
     {
       "gross": 44746,
       "income_tax_scotland": 6768.07,
+      "income_tax_scotland_current_law": 6768.21,
       "income_tax_rest_of_uk": 6435.2,
       "employee_ni": 2574.08,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -349,6 +451,7 @@
     {
       "gross": 45000,
       "income_tax_scotland": 6874.75,
+      "income_tax_scotland_current_law": 6874.89,
       "income_tax_rest_of_uk": 6486.0,
       "employee_ni": 2594.4,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -357,6 +460,7 @@
     {
       "gross": 46000,
       "income_tax_scotland": 7294.75,
+      "income_tax_scotland_current_law": 7294.89,
       "income_tax_rest_of_uk": 6686.0,
       "employee_ni": 2674.4,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -365,6 +469,7 @@
     {
       "gross": 47000,
       "income_tax_scotland": 7714.75,
+      "income_tax_scotland_current_law": 7714.89,
       "income_tax_rest_of_uk": 6886.0,
       "employee_ni": 2754.4,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -373,6 +478,7 @@
     {
       "gross": 48000,
       "income_tax_scotland": 8134.75,
+      "income_tax_scotland_current_law": 8134.89,
       "income_tax_rest_of_uk": 7086.0,
       "employee_ni": 2834.4,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -381,6 +487,7 @@
     {
       "gross": 49000,
       "income_tax_scotland": 8554.75,
+      "income_tax_scotland_current_law": 8554.89,
       "income_tax_rest_of_uk": 7286.0,
       "employee_ni": 2914.4,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -389,6 +496,7 @@
     {
       "gross": 50000,
       "income_tax_scotland": 8974.75,
+      "income_tax_scotland_current_law": 8974.89,
       "income_tax_rest_of_uk": 7486.0,
       "employee_ni": 2994.4,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -397,6 +505,7 @@
     {
       "gross": 50270,
       "income_tax_scotland": 9088.15,
+      "income_tax_scotland_current_law": 9088.29,
       "income_tax_rest_of_uk": 7540.0,
       "employee_ni": 3016.0,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -405,6 +514,7 @@
     {
       "gross": 51000,
       "income_tax_scotland": 9394.75,
+      "income_tax_scotland_current_law": 9394.89,
       "income_tax_rest_of_uk": 7832.0,
       "employee_ni": 3030.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -413,6 +523,7 @@
     {
       "gross": 52000,
       "income_tax_scotland": 9814.75,
+      "income_tax_scotland_current_law": 9814.89,
       "income_tax_rest_of_uk": 8232.0,
       "employee_ni": 3050.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -421,6 +532,7 @@
     {
       "gross": 53000,
       "income_tax_scotland": 10234.75,
+      "income_tax_scotland_current_law": 10234.89,
       "income_tax_rest_of_uk": 8632.0,
       "employee_ni": 3070.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -429,6 +541,7 @@
     {
       "gross": 54000,
       "income_tax_scotland": 10654.75,
+      "income_tax_scotland_current_law": 10654.89,
       "income_tax_rest_of_uk": 9032.0,
       "employee_ni": 3090.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -437,6 +550,7 @@
     {
       "gross": 55000,
       "income_tax_scotland": 11074.75,
+      "income_tax_scotland_current_law": 11074.89,
       "income_tax_rest_of_uk": 9432.0,
       "employee_ni": 3110.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -445,6 +559,7 @@
     {
       "gross": 56000,
       "income_tax_scotland": 11494.75,
+      "income_tax_scotland_current_law": 11494.89,
       "income_tax_rest_of_uk": 9832.0,
       "employee_ni": 3130.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -453,6 +568,7 @@
     {
       "gross": 57000,
       "income_tax_scotland": 11914.75,
+      "income_tax_scotland_current_law": 11914.89,
       "income_tax_rest_of_uk": 10232.0,
       "employee_ni": 3150.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -461,6 +577,7 @@
     {
       "gross": 58000,
       "income_tax_scotland": 12334.75,
+      "income_tax_scotland_current_law": 12334.89,
       "income_tax_rest_of_uk": 10632.0,
       "employee_ni": 3170.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -469,6 +586,7 @@
     {
       "gross": 59000,
       "income_tax_scotland": 12754.75,
+      "income_tax_scotland_current_law": 12754.89,
       "income_tax_rest_of_uk": 11032.0,
       "employee_ni": 3190.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -477,6 +595,7 @@
     {
       "gross": 60000,
       "income_tax_scotland": 13174.75,
+      "income_tax_scotland_current_law": 13174.89,
       "income_tax_rest_of_uk": 11432.0,
       "employee_ni": 3210.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -485,6 +604,7 @@
     {
       "gross": 61000,
       "income_tax_scotland": 13594.75,
+      "income_tax_scotland_current_law": 13594.89,
       "income_tax_rest_of_uk": 11832.0,
       "employee_ni": 3230.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -493,6 +613,7 @@
     {
       "gross": 62000,
       "income_tax_scotland": 14014.75,
+      "income_tax_scotland_current_law": 14014.89,
       "income_tax_rest_of_uk": 12232.0,
       "employee_ni": 3250.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -501,6 +622,7 @@
     {
       "gross": 63000,
       "income_tax_scotland": 14434.75,
+      "income_tax_scotland_current_law": 14434.89,
       "income_tax_rest_of_uk": 12632.0,
       "employee_ni": 3270.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -509,6 +631,7 @@
     {
       "gross": 64000,
       "income_tax_scotland": 14854.75,
+      "income_tax_scotland_current_law": 14854.89,
       "income_tax_rest_of_uk": 13032.0,
       "employee_ni": 3290.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -517,6 +640,7 @@
     {
       "gross": 65000,
       "income_tax_scotland": 15274.75,
+      "income_tax_scotland_current_law": 15274.89,
       "income_tax_rest_of_uk": 13432.0,
       "employee_ni": 3310.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -525,6 +649,7 @@
     {
       "gross": 66000,
       "income_tax_scotland": 15694.75,
+      "income_tax_scotland_current_law": 15694.89,
       "income_tax_rest_of_uk": 13832.0,
       "employee_ni": 3330.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -533,6 +658,7 @@
     {
       "gross": 67000,
       "income_tax_scotland": 16114.75,
+      "income_tax_scotland_current_law": 16114.89,
       "income_tax_rest_of_uk": 14232.0,
       "employee_ni": 3350.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -541,6 +667,7 @@
     {
       "gross": 68000,
       "income_tax_scotland": 16534.75,
+      "income_tax_scotland_current_law": 16534.89,
       "income_tax_rest_of_uk": 14632.0,
       "employee_ni": 3370.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -549,6 +676,7 @@
     {
       "gross": 69000,
       "income_tax_scotland": 16954.75,
+      "income_tax_scotland_current_law": 16954.89,
       "income_tax_rest_of_uk": 15032.0,
       "employee_ni": 3390.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -557,6 +685,7 @@
     {
       "gross": 70000,
       "income_tax_scotland": 17374.75,
+      "income_tax_scotland_current_law": 17374.89,
       "income_tax_rest_of_uk": 15432.0,
       "employee_ni": 3410.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -565,6 +694,7 @@
     {
       "gross": 71000,
       "income_tax_scotland": 17794.75,
+      "income_tax_scotland_current_law": 17794.89,
       "income_tax_rest_of_uk": 15832.0,
       "employee_ni": 3430.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -573,6 +703,7 @@
     {
       "gross": 72000,
       "income_tax_scotland": 18214.75,
+      "income_tax_scotland_current_law": 18214.89,
       "income_tax_rest_of_uk": 16232.0,
       "employee_ni": 3450.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -581,6 +712,7 @@
     {
       "gross": 73000,
       "income_tax_scotland": 18634.75,
+      "income_tax_scotland_current_law": 18634.89,
       "income_tax_rest_of_uk": 16632.0,
       "employee_ni": 3470.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -589,6 +721,7 @@
     {
       "gross": 74000,
       "income_tax_scotland": 19054.75,
+      "income_tax_scotland_current_law": 19054.89,
       "income_tax_rest_of_uk": 17032.0,
       "employee_ni": 3490.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -597,6 +730,7 @@
     {
       "gross": 75000,
       "income_tax_scotland": 19474.75,
+      "income_tax_scotland_current_law": 19474.89,
       "income_tax_rest_of_uk": 17432.0,
       "employee_ni": 3510.6,
       "extra_from_upper_threshold_freeze": 227.64,
@@ -605,6 +739,7 @@
     {
       "gross": 76000,
       "income_tax_scotland": 19924.75,
+      "income_tax_scotland_current_law": 19924.89,
       "income_tax_rest_of_uk": 17832.0,
       "employee_ni": 3530.6,
       "extra_from_upper_threshold_freeze": 257.64,
@@ -613,6 +748,7 @@
     {
       "gross": 77000,
       "income_tax_scotland": 20374.75,
+      "income_tax_scotland_current_law": 20374.89,
       "income_tax_rest_of_uk": 18232.0,
       "employee_ni": 3550.6,
       "extra_from_upper_threshold_freeze": 287.64,
@@ -621,6 +757,7 @@
     {
       "gross": 77177,
       "income_tax_scotland": 20454.4,
+      "income_tax_scotland_current_law": 20454.54,
       "income_tax_rest_of_uk": 18302.8,
       "employee_ni": 3554.14,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -629,6 +766,7 @@
     {
       "gross": 78000,
       "income_tax_scotland": 20824.75,
+      "income_tax_scotland_current_law": 20824.89,
       "income_tax_rest_of_uk": 18632.0,
       "employee_ni": 3570.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -637,6 +775,7 @@
     {
       "gross": 79000,
       "income_tax_scotland": 21274.75,
+      "income_tax_scotland_current_law": 21274.89,
       "income_tax_rest_of_uk": 19032.0,
       "employee_ni": 3590.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -645,6 +784,7 @@
     {
       "gross": 80000,
       "income_tax_scotland": 21724.75,
+      "income_tax_scotland_current_law": 21724.89,
       "income_tax_rest_of_uk": 19432.0,
       "employee_ni": 3610.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -653,6 +793,7 @@
     {
       "gross": 81000,
       "income_tax_scotland": 22174.75,
+      "income_tax_scotland_current_law": 22174.89,
       "income_tax_rest_of_uk": 19832.0,
       "employee_ni": 3630.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -661,6 +802,7 @@
     {
       "gross": 82000,
       "income_tax_scotland": 22624.75,
+      "income_tax_scotland_current_law": 22624.89,
       "income_tax_rest_of_uk": 20232.0,
       "employee_ni": 3650.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -669,6 +811,7 @@
     {
       "gross": 83000,
       "income_tax_scotland": 23074.75,
+      "income_tax_scotland_current_law": 23074.89,
       "income_tax_rest_of_uk": 20632.0,
       "employee_ni": 3670.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -677,6 +820,7 @@
     {
       "gross": 84000,
       "income_tax_scotland": 23524.75,
+      "income_tax_scotland_current_law": 23524.89,
       "income_tax_rest_of_uk": 21032.0,
       "employee_ni": 3690.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -685,6 +829,7 @@
     {
       "gross": 85000,
       "income_tax_scotland": 23974.75,
+      "income_tax_scotland_current_law": 23974.89,
       "income_tax_rest_of_uk": 21432.0,
       "employee_ni": 3710.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -693,6 +838,7 @@
     {
       "gross": 86000,
       "income_tax_scotland": 24424.75,
+      "income_tax_scotland_current_law": 24424.89,
       "income_tax_rest_of_uk": 21832.0,
       "employee_ni": 3730.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -701,6 +847,7 @@
     {
       "gross": 87000,
       "income_tax_scotland": 24874.75,
+      "income_tax_scotland_current_law": 24874.89,
       "income_tax_rest_of_uk": 22232.0,
       "employee_ni": 3750.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -709,6 +856,7 @@
     {
       "gross": 88000,
       "income_tax_scotland": 25324.75,
+      "income_tax_scotland_current_law": 25324.89,
       "income_tax_rest_of_uk": 22632.0,
       "employee_ni": 3770.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -717,6 +865,7 @@
     {
       "gross": 89000,
       "income_tax_scotland": 25774.75,
+      "income_tax_scotland_current_law": 25774.89,
       "income_tax_rest_of_uk": 23032.0,
       "employee_ni": 3790.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -725,6 +874,7 @@
     {
       "gross": 90000,
       "income_tax_scotland": 26224.75,
+      "income_tax_scotland_current_law": 26224.89,
       "income_tax_rest_of_uk": 23432.0,
       "employee_ni": 3810.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -733,6 +883,7 @@
     {
       "gross": 91000,
       "income_tax_scotland": 26674.75,
+      "income_tax_scotland_current_law": 26674.89,
       "income_tax_rest_of_uk": 23832.0,
       "employee_ni": 3830.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -741,6 +892,7 @@
     {
       "gross": 92000,
       "income_tax_scotland": 27124.75,
+      "income_tax_scotland_current_law": 27124.89,
       "income_tax_rest_of_uk": 24232.0,
       "employee_ni": 3850.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -749,6 +901,7 @@
     {
       "gross": 93000,
       "income_tax_scotland": 27574.75,
+      "income_tax_scotland_current_law": 27574.89,
       "income_tax_rest_of_uk": 24632.0,
       "employee_ni": 3870.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -757,6 +910,7 @@
     {
       "gross": 94000,
       "income_tax_scotland": 28024.75,
+      "income_tax_scotland_current_law": 28024.89,
       "income_tax_rest_of_uk": 25032.0,
       "employee_ni": 3890.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -765,6 +919,7 @@
     {
       "gross": 95000,
       "income_tax_scotland": 28474.75,
+      "income_tax_scotland_current_law": 28474.89,
       "income_tax_rest_of_uk": 25432.0,
       "employee_ni": 3910.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -773,6 +928,7 @@
     {
       "gross": 96000,
       "income_tax_scotland": 28924.75,
+      "income_tax_scotland_current_law": 28924.89,
       "income_tax_rest_of_uk": 25832.0,
       "employee_ni": 3930.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -781,6 +937,7 @@
     {
       "gross": 97000,
       "income_tax_scotland": 29374.75,
+      "income_tax_scotland_current_law": 29374.89,
       "income_tax_rest_of_uk": 26232.0,
       "employee_ni": 3950.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -789,6 +946,7 @@
     {
       "gross": 98000,
       "income_tax_scotland": 29824.75,
+      "income_tax_scotland_current_law": 29824.89,
       "income_tax_rest_of_uk": 26632.0,
       "employee_ni": 3970.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -797,6 +955,7 @@
     {
       "gross": 99000,
       "income_tax_scotland": 30274.75,
+      "income_tax_scotland_current_law": 30274.89,
       "income_tax_rest_of_uk": 27032.0,
       "employee_ni": 3990.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -805,6 +964,7 @@
     {
       "gross": 100000,
       "income_tax_scotland": 30724.75,
+      "income_tax_scotland_current_law": 30724.89,
       "income_tax_rest_of_uk": 27432.0,
       "employee_ni": 4010.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -813,6 +973,7 @@
     {
       "gross": 101000,
       "income_tax_scotland": 31399.75,
+      "income_tax_scotland_current_law": 31399.89,
       "income_tax_rest_of_uk": 28032.0,
       "employee_ni": 4030.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -821,6 +982,7 @@
     {
       "gross": 102000,
       "income_tax_scotland": 32074.75,
+      "income_tax_scotland_current_law": 32074.89,
       "income_tax_rest_of_uk": 28632.0,
       "employee_ni": 4050.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -829,6 +991,7 @@
     {
       "gross": 103000,
       "income_tax_scotland": 32749.75,
+      "income_tax_scotland_current_law": 32749.89,
       "income_tax_rest_of_uk": 29232.0,
       "employee_ni": 4070.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -837,6 +1000,7 @@
     {
       "gross": 104000,
       "income_tax_scotland": 33424.75,
+      "income_tax_scotland_current_law": 33424.89,
       "income_tax_rest_of_uk": 29832.0,
       "employee_ni": 4090.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -845,6 +1009,7 @@
     {
       "gross": 105000,
       "income_tax_scotland": 34099.75,
+      "income_tax_scotland_current_law": 34099.89,
       "income_tax_rest_of_uk": 30432.0,
       "employee_ni": 4110.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -853,6 +1018,7 @@
     {
       "gross": 106000,
       "income_tax_scotland": 34774.75,
+      "income_tax_scotland_current_law": 34774.89,
       "income_tax_rest_of_uk": 31032.0,
       "employee_ni": 4130.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -861,6 +1027,7 @@
     {
       "gross": 107000,
       "income_tax_scotland": 35449.75,
+      "income_tax_scotland_current_law": 35449.89,
       "income_tax_rest_of_uk": 31632.0,
       "employee_ni": 4150.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -869,6 +1036,7 @@
     {
       "gross": 108000,
       "income_tax_scotland": 36124.75,
+      "income_tax_scotland_current_law": 36124.89,
       "income_tax_rest_of_uk": 32232.0,
       "employee_ni": 4170.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -877,6 +1045,7 @@
     {
       "gross": 109000,
       "income_tax_scotland": 36799.75,
+      "income_tax_scotland_current_law": 36799.89,
       "income_tax_rest_of_uk": 32832.0,
       "employee_ni": 4190.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -885,6 +1054,7 @@
     {
       "gross": 110000,
       "income_tax_scotland": 37474.75,
+      "income_tax_scotland_current_law": 37474.89,
       "income_tax_rest_of_uk": 33432.0,
       "employee_ni": 4210.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -893,6 +1063,7 @@
     {
       "gross": 111000,
       "income_tax_scotland": 38149.75,
+      "income_tax_scotland_current_law": 38149.89,
       "income_tax_rest_of_uk": 34032.0,
       "employee_ni": 4230.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -901,6 +1072,7 @@
     {
       "gross": 112000,
       "income_tax_scotland": 38824.75,
+      "income_tax_scotland_current_law": 38824.89,
       "income_tax_rest_of_uk": 34632.0,
       "employee_ni": 4250.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -909,6 +1081,7 @@
     {
       "gross": 113000,
       "income_tax_scotland": 39499.75,
+      "income_tax_scotland_current_law": 39499.89,
       "income_tax_rest_of_uk": 35232.0,
       "employee_ni": 4270.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -917,6 +1090,7 @@
     {
       "gross": 114000,
       "income_tax_scotland": 40174.75,
+      "income_tax_scotland_current_law": 40174.89,
       "income_tax_rest_of_uk": 35832.0,
       "employee_ni": 4290.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -925,6 +1099,7 @@
     {
       "gross": 115000,
       "income_tax_scotland": 40849.75,
+      "income_tax_scotland_current_law": 40849.89,
       "income_tax_rest_of_uk": 36432.0,
       "employee_ni": 4310.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -933,6 +1108,7 @@
     {
       "gross": 116000,
       "income_tax_scotland": 41524.75,
+      "income_tax_scotland_current_law": 41524.89,
       "income_tax_rest_of_uk": 37032.0,
       "employee_ni": 4330.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -941,6 +1117,7 @@
     {
       "gross": 117000,
       "income_tax_scotland": 42199.75,
+      "income_tax_scotland_current_law": 42199.89,
       "income_tax_rest_of_uk": 37632.0,
       "employee_ni": 4350.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -949,6 +1126,7 @@
     {
       "gross": 118000,
       "income_tax_scotland": 42874.75,
+      "income_tax_scotland_current_law": 42874.89,
       "income_tax_rest_of_uk": 38232.0,
       "employee_ni": 4370.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -957,6 +1135,7 @@
     {
       "gross": 119000,
       "income_tax_scotland": 43549.75,
+      "income_tax_scotland_current_law": 43549.89,
       "income_tax_rest_of_uk": 38832.0,
       "employee_ni": 4390.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -965,6 +1144,7 @@
     {
       "gross": 120000,
       "income_tax_scotland": 44224.75,
+      "income_tax_scotland_current_law": 44224.89,
       "income_tax_rest_of_uk": 39432.0,
       "employee_ni": 4410.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -973,6 +1153,7 @@
     {
       "gross": 121000,
       "income_tax_scotland": 44899.75,
+      "income_tax_scotland_current_law": 44899.89,
       "income_tax_rest_of_uk": 40032.0,
       "employee_ni": 4430.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -981,6 +1162,7 @@
     {
       "gross": 122000,
       "income_tax_scotland": 45574.75,
+      "income_tax_scotland_current_law": 45574.89,
       "income_tax_rest_of_uk": 40632.0,
       "employee_ni": 4450.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -989,6 +1171,7 @@
     {
       "gross": 123000,
       "income_tax_scotland": 46249.75,
+      "income_tax_scotland_current_law": 46249.89,
       "income_tax_rest_of_uk": 41232.0,
       "employee_ni": 4470.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -997,6 +1180,7 @@
     {
       "gross": 124000,
       "income_tax_scotland": 46924.75,
+      "income_tax_scotland_current_law": 46924.89,
       "income_tax_rest_of_uk": 41832.0,
       "employee_ni": 4490.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -1005,6 +1189,7 @@
     {
       "gross": 125000,
       "income_tax_scotland": 47599.75,
+      "income_tax_scotland_current_law": 47599.89,
       "income_tax_rest_of_uk": 42432.0,
       "employee_ni": 4510.6,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -1013,6 +1198,7 @@
     {
       "gross": 125140,
       "income_tax_scotland": 47694.25,
+      "income_tax_scotland_current_law": 47694.39,
       "income_tax_rest_of_uk": 42516.0,
       "employee_ni": 4513.4,
       "extra_from_upper_threshold_freeze": 292.95,
@@ -1021,6 +1207,7 @@
     {
       "gross": 126000,
       "income_tax_scotland": 48107.05,
+      "income_tax_scotland_current_law": 48107.2,
       "income_tax_rest_of_uk": 42903.0,
       "employee_ni": 4530.6,
       "extra_from_upper_threshold_freeze": 318.75,
@@ -1029,6 +1216,7 @@
     {
       "gross": 127000,
       "income_tax_scotland": 48587.05,
+      "income_tax_scotland_current_law": 48587.2,
       "income_tax_rest_of_uk": 43353.0,
       "employee_ni": 4550.6,
       "extra_from_upper_threshold_freeze": 348.75,
@@ -1037,6 +1225,7 @@
     {
       "gross": 128000,
       "income_tax_scotland": 49067.05,
+      "income_tax_scotland_current_law": 49067.2,
       "income_tax_rest_of_uk": 43803.0,
       "employee_ni": 4570.6,
       "extra_from_upper_threshold_freeze": 378.75,
@@ -1045,6 +1234,7 @@
     {
       "gross": 129000,
       "income_tax_scotland": 49547.05,
+      "income_tax_scotland_current_law": 49547.2,
       "income_tax_rest_of_uk": 44253.0,
       "employee_ni": 4590.6,
       "extra_from_upper_threshold_freeze": 408.75,
@@ -1053,6 +1243,7 @@
     {
       "gross": 129503,
       "income_tax_scotland": 49788.49,
+      "income_tax_scotland_current_law": 49788.63,
       "income_tax_rest_of_uk": 44479.35,
       "employee_ni": 4600.66,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1061,6 +1252,7 @@
     {
       "gross": 130000,
       "income_tax_scotland": 50027.05,
+      "income_tax_scotland_current_law": 50027.2,
       "income_tax_rest_of_uk": 44703.0,
       "employee_ni": 4610.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1069,6 +1261,7 @@
     {
       "gross": 131000,
       "income_tax_scotland": 50507.05,
+      "income_tax_scotland_current_law": 50507.2,
       "income_tax_rest_of_uk": 45153.0,
       "employee_ni": 4630.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1077,6 +1270,7 @@
     {
       "gross": 132000,
       "income_tax_scotland": 50987.05,
+      "income_tax_scotland_current_law": 50987.2,
       "income_tax_rest_of_uk": 45603.0,
       "employee_ni": 4650.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1085,6 +1279,7 @@
     {
       "gross": 133000,
       "income_tax_scotland": 51467.05,
+      "income_tax_scotland_current_law": 51467.2,
       "income_tax_rest_of_uk": 46053.0,
       "employee_ni": 4670.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1093,6 +1288,7 @@
     {
       "gross": 134000,
       "income_tax_scotland": 51947.05,
+      "income_tax_scotland_current_law": 51947.2,
       "income_tax_rest_of_uk": 46503.0,
       "employee_ni": 4690.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1101,6 +1297,7 @@
     {
       "gross": 135000,
       "income_tax_scotland": 52427.05,
+      "income_tax_scotland_current_law": 52427.2,
       "income_tax_rest_of_uk": 46953.0,
       "employee_ni": 4710.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1109,6 +1306,7 @@
     {
       "gross": 136000,
       "income_tax_scotland": 52907.05,
+      "income_tax_scotland_current_law": 52907.2,
       "income_tax_rest_of_uk": 47403.0,
       "employee_ni": 4730.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1117,6 +1315,7 @@
     {
       "gross": 137000,
       "income_tax_scotland": 53387.05,
+      "income_tax_scotland_current_law": 53387.2,
       "income_tax_rest_of_uk": 47853.0,
       "employee_ni": 4750.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1125,6 +1324,7 @@
     {
       "gross": 138000,
       "income_tax_scotland": 53867.05,
+      "income_tax_scotland_current_law": 53867.2,
       "income_tax_rest_of_uk": 48303.0,
       "employee_ni": 4770.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1133,6 +1333,7 @@
     {
       "gross": 139000,
       "income_tax_scotland": 54347.05,
+      "income_tax_scotland_current_law": 54347.2,
       "income_tax_rest_of_uk": 48753.0,
       "employee_ni": 4790.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1141,6 +1342,7 @@
     {
       "gross": 140000,
       "income_tax_scotland": 54827.05,
+      "income_tax_scotland_current_law": 54827.2,
       "income_tax_rest_of_uk": 49203.0,
       "employee_ni": 4810.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1149,6 +1351,7 @@
     {
       "gross": 141000,
       "income_tax_scotland": 55307.05,
+      "income_tax_scotland_current_law": 55307.2,
       "income_tax_rest_of_uk": 49653.0,
       "employee_ni": 4830.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1157,6 +1360,7 @@
     {
       "gross": 142000,
       "income_tax_scotland": 55787.05,
+      "income_tax_scotland_current_law": 55787.2,
       "income_tax_rest_of_uk": 50103.0,
       "employee_ni": 4850.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1165,6 +1369,7 @@
     {
       "gross": 143000,
       "income_tax_scotland": 56267.05,
+      "income_tax_scotland_current_law": 56267.2,
       "income_tax_rest_of_uk": 50553.0,
       "employee_ni": 4870.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1173,6 +1378,7 @@
     {
       "gross": 144000,
       "income_tax_scotland": 56747.05,
+      "income_tax_scotland_current_law": 56747.2,
       "income_tax_rest_of_uk": 51003.0,
       "employee_ni": 4890.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1181,6 +1387,7 @@
     {
       "gross": 145000,
       "income_tax_scotland": 57227.05,
+      "income_tax_scotland_current_law": 57227.2,
       "income_tax_rest_of_uk": 51453.0,
       "employee_ni": 4910.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1189,6 +1396,7 @@
     {
       "gross": 146000,
       "income_tax_scotland": 57707.05,
+      "income_tax_scotland_current_law": 57707.2,
       "income_tax_rest_of_uk": 51903.0,
       "employee_ni": 4930.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1197,6 +1405,7 @@
     {
       "gross": 147000,
       "income_tax_scotland": 58187.05,
+      "income_tax_scotland_current_law": 58187.2,
       "income_tax_rest_of_uk": 52353.0,
       "employee_ni": 4950.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1205,6 +1414,7 @@
     {
       "gross": 148000,
       "income_tax_scotland": 58667.05,
+      "income_tax_scotland_current_law": 58667.2,
       "income_tax_rest_of_uk": 52803.0,
       "employee_ni": 4970.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1213,6 +1423,7 @@
     {
       "gross": 149000,
       "income_tax_scotland": 59147.05,
+      "income_tax_scotland_current_law": 59147.2,
       "income_tax_rest_of_uk": 53253.0,
       "employee_ni": 4990.6,
       "extra_from_upper_threshold_freeze": 423.84,
@@ -1221,6 +1432,7 @@
     {
       "gross": 150000,
       "income_tax_scotland": 59627.05,
+      "income_tax_scotland_current_law": 59627.2,
       "income_tax_rest_of_uk": 53703.0,
       "employee_ni": 5010.6,
       "extra_from_upper_threshold_freeze": 423.84,

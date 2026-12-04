@@ -7,7 +7,7 @@ Analysis for the post "Scottish income tax in 2027-28: how bills compare with th
 1. The share of Scottish income tax payers in 2027-28 who pay less, the same (within £1 a year) or more income tax than the same person would on the rest-of-UK schedule, under the schedule announced in the Scottish Budget 2027-28; the same for the model's baseline and for 2026-27.
 2. The number of taxpayers at the higher, advanced and top rates with the upper thresholds frozen (£43,662, £75,000, £125,140) and with them raised by 3.5% (£44,746, £77,177, £129,503), and the static yield of the freeze in 2027-28.
 3. How those compare with the Scottish Government's and the Scottish Fiscal Commission's figures.
-4. The post's household figures: a single employee's income tax at each salary in Scotland and on the rest-of-UK schedule (`households.py`, `households.json`).
+4. The post's household figures: income tax at each salary in Scotland and on the rest-of-UK schedule, and the marginal rate on each, for a single adult aged 40 with earnings only, the dashboard's single earner (`households.py`, `households.json`).
 
 ## Method
 
@@ -25,7 +25,7 @@ Analysis for the post "Scottish income tax in 2027-28: how bills compare with th
 - **Bands.** By where non-savings taxable income after allowances (`non_savings_income_after_allowances`) ends, with thresholds extended by gift aid as the model extends them.
 - **Small samples.** The file holds 1,684 survey households in Scotland (14,895 person records; 1,429 survey households with an income tax payer). A figure resting on fewer than 3 survey households is withheld (`null` in `results.json`), as on the dashboard; the floor was 30 until 4 December 2026. Counts are of distinct `source_household_id`, not records. Where a figure rests on few survey households, the number is given beside it.
 - **Rounding.** `results.json` gives weighted people to the nearest 10,000 only (`people_rounded`) and shares to 0.1 percentage points, the precision of the post; it holds no unrounded count. See "Rounding and what it protects" below.
-- **Households.** `households.py` builds each person by hand with policyengine-uk (the version the bundle pins, checked before it runs) and the Budget's thresholds, and reads no survey data: its figures depend on the engine version and not on the Microcosm build. `households.json` holds every point in the post's Figures 3 to 8 and the break-even salaries.
+- **Households.** `households.py` builds each person by hand with policyengine-uk (the version the bundle pins, checked before it runs) and the Budget's thresholds, and reads no survey data: its figures depend on the engine version and not on the Microcosm build. `households.json` holds every point in the post's household figures, the break-even salaries, and the marginal income tax rate from each threshold (the tax on the next £100 of earnings). It also holds income tax under current law, the model's baseline with the starter and basic limits raised by CPI, which is within £0.14 of the Budget's schedule at every salary.
 
 ## Results
 

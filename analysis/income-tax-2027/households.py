@@ -1,5 +1,6 @@
-"""The post's household figures: a single employee aged 35 in Scotland and
-the same person taxed on the rest-of-UK schedule.
+"""The post's household figures: a single adult aged 40 with earnings only
+in Scotland (the dashboard's single earner) and the same person taxed on the
+rest-of-UK schedule.
 
     uv run --extra model python analysis/income-tax-2027/households.py
 
@@ -30,8 +31,13 @@ LIMITS_2026 = {1: 16_537 - ALLOWANCE, 2: 29_526 - ALLOWANCE}
 THRESHOLDS = (12_570, 16_537, 16_676, 29_526, 30_117, 43_662, 44_746)
 THRESHOLDS += (50_270, 75_000, 77_177, 100_000, 125_140, 129_503)
 # The post's points: every £1,000, each threshold and the break-even.
-GRID = sorted({*range(13_000, 150_001, 1_000), *THRESHOLDS, 34_223})
+GRID = sorted({0, *range(13_000, 150_001, 1_000), *THRESHOLDS, 34_223})
 FINE = list(range(30_000, 40_001))  # every £1, for the break-even
+# Where a marginal rate changes on either schedule in 2027-28, and the last
+# £100 of the axis. The rate from each point is measured over the next £100.
+RATE_FROM = (0, 12_570, 16_676, 30_117, 43_662, 50_270, 75_000, 100_000)
+RATE_FROM += (125_140, 149_900)
+RATE_STEP = 100
 
 
 def situation(incomes, year):
@@ -42,7 +48,7 @@ def situation(incomes, year):
         for income in incomes:
             name = f"p{len(people)}"
             people[name] = {
-                "age": {year: 35},
+                "age": {year: 40},
                 "employment_income": {year: income},
                 "pays_scottish_income_tax": {year: scottish},
             }
@@ -91,6 +97,25 @@ def break_even(year, changes=None):
     }
 
 
+def marginal_rates(year, changes):
+    """The income tax rate on the next £100 of earnings from each point in
+    ``RATE_FROM``, per cent, in Scotland and on the rest-of-UK schedule."""
+    low = taxes(list(RATE_FROM), year, changes)
+    high = taxes([x + RATE_STEP for x in RATE_FROM], year, changes)
+    return [
+        {
+            "from": x,
+            "scotland": round(
+                float(high["scotland"][i] - low["scotland"][i]), 2
+            ),
+            "rest_of_uk": round(
+                float(high["rest_of_uk"][i] - low["rest_of_uk"][i]), 2
+            ),
+        }
+        for i, x in enumerate(RATE_FROM)
+    ]
+
+
 def main():
     from bundle import provenance, use_bundle
 
@@ -108,6 +133,10 @@ def main():
 
     announced = _thresholds(ANNOUNCED)
     budget = taxes(GRID, 2027, announced)
+    # Current law: the model's baseline, which raises the starter and basic
+    # limits by CPI (the dashboard's "current law" line).
+    current = taxes(GRID, 2027)
+    assert np.allclose(current["rest_of_uk"], budget["rest_of_uk"])
     raised = taxes(GRID, 2027, _thresholds({**ANNOUNCED, **RAISED}))
     held = taxes(GRID, 2027, _thresholds(LIMITS_2026))
     assert np.allclose(budget["ni"], budget["ni_rest_of_uk"])
@@ -116,6 +145,9 @@ def main():
         {
             "gross": gross,
             "income_tax_scotland": round(float(budget["scotland"][i]), 2),
+            "income_tax_scotland_current_law": round(
+                float(current["scotland"][i]), 2
+            ),
             "income_tax_rest_of_uk": round(float(budget["rest_of_uk"][i]), 2),
             "employee_ni": round(float(budget["ni"][i]), 2),
             "extra_from_upper_threshold_freeze": round(
@@ -128,7 +160,7 @@ def main():
         for i, gross in enumerate(GRID)
     ]
     out = {
-        "household": "single adult aged 35, employment income only",
+        "household": "single adult aged 40, employment income only",
         "year": "2027-28",
         "thresholds": {
             "announced_band_tops": [16_676, 30_117, 43_662, 75_000, 125_140],
@@ -138,6 +170,10 @@ def main():
             "2026-27": break_even(2026),
             "2027-28": break_even(2027, announced),
         },
+        "largest_difference_current_law_gbp": round(
+            float(np.abs(current["scotland"] - budget["scotland"]).max()), 2
+        ),
+        "marginal_rates_per_cent": marginal_rates(2027, announced),
         "rows": rows,
         "provenance": {
             k: v
