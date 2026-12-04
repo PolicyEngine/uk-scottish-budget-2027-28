@@ -10,8 +10,8 @@
     "dataset": "uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
     "dataset_sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7",
     "engine_label": "build 6608c43f, policyengine-uk 2.179.2, certified in policyengine 6.22.0",
-    "local_area_dataset": null,
-    "local_area_dataset_sha256": null,
+    "local_area_dataset": "uk-local-candidate-f100-s42-20261123T075147Z-7081d968",
+    "local_area_dataset_sha256": "cf1c98acd76467cd8421df67820e49c9e8bfc4b4f64eb0af27adf88994d63a15",
     "forecast": {
       "vintage": "OBR EFO October 2026",
       "source_url": "https://obr.uk/efo/economic-and-fiscal-outlook-october-2026/"
@@ -3951,7 +3951,3464 @@
       "survey_households": "30+"
     }
   ],
-  "council_impact": [],
+  "council_impact": [
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2026,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": -21.75,
+      "pct_change": -0.038,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": -34.47,
+      "pct_change": -0.056,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": -41.27,
+      "pct_change": -0.075,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": -14.6,
+      "pct_change": -0.028,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": -30.72,
+      "pct_change": -0.051,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": -27.23,
+      "pct_change": -0.052,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": -16.25,
+      "pct_change": -0.031,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": -14.95,
+      "pct_change": -0.029,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": -2.77,
+      "pct_change": -0.006,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": -33.13,
+      "pct_change": -0.053,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": -34.74,
+      "pct_change": -0.056,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": -53.05,
+      "pct_change": -0.081,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": -36.25,
+      "pct_change": -0.065,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": -32.04,
+      "pct_change": -0.061,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": -28.52,
+      "pct_change": -0.057,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": -21.35,
+      "pct_change": -0.04,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": -47.57,
+      "pct_change": -0.092,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": -23.27,
+      "pct_change": -0.038,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": -20.34,
+      "pct_change": -0.039,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": -13.01,
+      "pct_change": -0.02,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": -12.47,
+      "pct_change": -0.026,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": -26.08,
+      "pct_change": -0.049,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": -9.75,
+      "pct_change": -0.019,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": -18.67,
+      "pct_change": -0.031,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": -33.21,
+      "pct_change": -0.06,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": -27.62,
+      "pct_change": -0.053,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": -8.4,
+      "pct_change": -0.015,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": -43.87,
+      "pct_change": -0.078,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": -29.54,
+      "pct_change": -0.054,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": -50.38,
+      "pct_change": -0.083,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": -48.69,
+      "pct_change": -0.093,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2027,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": -32.44,
+      "pct_change": -0.056,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": -22.47,
+      "pct_change": -0.039,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": -35.83,
+      "pct_change": -0.057,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": -42.83,
+      "pct_change": -0.076,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": -15.5,
+      "pct_change": -0.029,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": -32.15,
+      "pct_change": -0.053,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": -28.28,
+      "pct_change": -0.053,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": -17.33,
+      "pct_change": -0.033,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": -15.59,
+      "pct_change": -0.03,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": -3.84,
+      "pct_change": -0.008,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": -34.88,
+      "pct_change": -0.054,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": -36.51,
+      "pct_change": -0.058,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": -55.03,
+      "pct_change": -0.083,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": -37.74,
+      "pct_change": -0.067,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": -33.08,
+      "pct_change": -0.061,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": -29.97,
+      "pct_change": -0.059,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": -22.33,
+      "pct_change": -0.041,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": -49.7,
+      "pct_change": -0.095,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": -23.91,
+      "pct_change": -0.038,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": -18.93,
+      "pct_change": -0.036,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": -13.44,
+      "pct_change": -0.02,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": -13.11,
+      "pct_change": -0.026,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": -27.24,
+      "pct_change": -0.05,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": -10.08,
+      "pct_change": -0.02,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": -19.98,
+      "pct_change": -0.033,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": -34.14,
+      "pct_change": -0.061,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": -29.05,
+      "pct_change": -0.055,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": -9.12,
+      "pct_change": -0.016,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": -45.3,
+      "pct_change": -0.08,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": -30.77,
+      "pct_change": -0.055,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": -52.19,
+      "pct_change": -0.084,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": -50.3,
+      "pct_change": -0.095,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2028,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": -33.63,
+      "pct_change": -0.057,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": -23.25,
+      "pct_change": -0.04,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": -37.21,
+      "pct_change": -0.058,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": -44.48,
+      "pct_change": -0.078,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": -16.45,
+      "pct_change": -0.03,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": -33.64,
+      "pct_change": -0.054,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": -29.42,
+      "pct_change": -0.054,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": -18.45,
+      "pct_change": -0.034,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": -16.27,
+      "pct_change": -0.031,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": -4.87,
+      "pct_change": -0.01,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": -36.58,
+      "pct_change": -0.056,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": -38.63,
+      "pct_change": -0.06,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": -57.19,
+      "pct_change": -0.085,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": -39.26,
+      "pct_change": -0.068,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": -34.31,
+      "pct_change": -0.063,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": -31.47,
+      "pct_change": -0.061,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": -23.56,
+      "pct_change": -0.043,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": -51.81,
+      "pct_change": -0.097,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": -24.74,
+      "pct_change": -0.039,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": -19.67,
+      "pct_change": -0.037,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": -13.91,
+      "pct_change": -0.02,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": -13.81,
+      "pct_change": -0.027,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": -28.5,
+      "pct_change": -0.052,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": -10.43,
+      "pct_change": -0.02,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": -21.3,
+      "pct_change": -0.034,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": -35.24,
+      "pct_change": -0.061,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": -30.52,
+      "pct_change": -0.057,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": -9.9,
+      "pct_change": -0.017,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": -46.84,
+      "pct_change": -0.081,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": -32.12,
+      "pct_change": -0.057,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": -54.49,
+      "pct_change": -0.087,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": -52.04,
+      "pct_change": -0.097,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2029,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": -34.9,
+      "pct_change": -0.059,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": -24.03,
+      "pct_change": -0.04,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": -38.66,
+      "pct_change": -0.06,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": -46.15,
+      "pct_change": -0.079,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": -17.43,
+      "pct_change": -0.031,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": -35.18,
+      "pct_change": -0.055,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": -30.57,
+      "pct_change": -0.055,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": -19.6,
+      "pct_change": -0.036,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": -16.97,
+      "pct_change": -0.032,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": -5.92,
+      "pct_change": -0.011,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": -38.47,
+      "pct_change": -0.058,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": -40.65,
+      "pct_change": -0.062,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": -59.35,
+      "pct_change": -0.086,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": -40.86,
+      "pct_change": -0.07,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": -35.54,
+      "pct_change": -0.064,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": -33.05,
+      "pct_change": -0.062,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": -24.71,
+      "pct_change": -0.044,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": -54.05,
+      "pct_change": -0.099,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": -25.57,
+      "pct_change": -0.039,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": -20.4,
+      "pct_change": -0.037,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": -14.38,
+      "pct_change": -0.021,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": -14.52,
+      "pct_change": -0.028,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": -29.84,
+      "pct_change": -0.053,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": -10.78,
+      "pct_change": -0.02,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": -22.63,
+      "pct_change": -0.036,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": -36.33,
+      "pct_change": -0.062,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": -31.98,
+      "pct_change": -0.059,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": -10.7,
+      "pct_change": -0.018,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": -48.39,
+      "pct_change": -0.082,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": -33.53,
+      "pct_change": -0.058,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": -56.67,
+      "pct_change": -0.088,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": -53.79,
+      "pct_change": -0.098,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2030,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": -36.17,
+      "pct_change": -0.06,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": -24.81,
+      "pct_change": -0.041,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": -39.92,
+      "pct_change": -0.06,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": -47.69,
+      "pct_change": -0.08,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": -18.14,
+      "pct_change": -0.032,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": -36.44,
+      "pct_change": -0.056,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": -31.62,
+      "pct_change": -0.056,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": -20.42,
+      "pct_change": -0.036,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": -17.59,
+      "pct_change": -0.032,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": -6.38,
+      "pct_change": -0.012,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": -39.82,
+      "pct_change": -0.059,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": -41.91,
+      "pct_change": -0.063,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": -61.37,
+      "pct_change": -0.087,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": -42.23,
+      "pct_change": -0.07,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": -36.69,
+      "pct_change": -0.065,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": -34.25,
+      "pct_change": -0.063,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": -25.41,
+      "pct_change": -0.044,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": -55.87,
+      "pct_change": -0.101,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": -26.35,
+      "pct_change": -0.04,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": -21.08,
+      "pct_change": -0.038,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": -14.85,
+      "pct_change": -0.021,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": -15.09,
+      "pct_change": -0.029,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": -30.86,
+      "pct_change": -0.054,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": -11.13,
+      "pct_change": -0.021,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": -23.55,
+      "pct_change": -0.036,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": -37.43,
+      "pct_change": -0.063,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": -33.14,
+      "pct_change": -0.059,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": -11.23,
+      "pct_change": -0.018,
+      "survey_households": "<10"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": -49.95,
+      "pct_change": -0.083,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": -34.64,
+      "pct_change": -0.059,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": -58.23,
+      "pct_change": -0.089,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": -55.55,
+      "pct_change": -0.099,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "scottish_property_income_rates",
+      "year": 2031,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": -37.38,
+      "pct_change": -0.06,
+      "survey_households": "10–29"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": 70.23,
+      "pct_change": 0.126,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": 56.79,
+      "pct_change": 0.094,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": 76.01,
+      "pct_change": 0.141,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": 68.42,
+      "pct_change": 0.132,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": 61.47,
+      "pct_change": 0.104,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": 73.78,
+      "pct_change": 0.142,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": 74.2,
+      "pct_change": 0.144,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": 85.5,
+      "pct_change": 0.17,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": 80.34,
+      "pct_change": 0.166,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": 46.14,
+      "pct_change": 0.075,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": 60.98,
+      "pct_change": 0.099,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": 43.62,
+      "pct_change": 0.068,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": 75.12,
+      "pct_change": 0.137,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": 74.6,
+      "pct_change": 0.143,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": 83.81,
+      "pct_change": 0.17,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": 71.57,
+      "pct_change": 0.136,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": 82.5,
+      "pct_change": 0.163,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": 69.0,
+      "pct_change": 0.114,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": 77.53,
+      "pct_change": 0.152,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": 87.46,
+      "pct_change": 0.137,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": 79.33,
+      "pct_change": 0.166,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": 79.81,
+      "pct_change": 0.153,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": 81.31,
+      "pct_change": 0.165,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": 62.84,
+      "pct_change": 0.107,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": 74.47,
+      "pct_change": 0.136,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": 71.23,
+      "pct_change": 0.14,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": 82.95,
+      "pct_change": 0.147,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": 65.96,
+      "pct_change": 0.12,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": 72.08,
+      "pct_change": 0.134,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": 55.83,
+      "pct_change": 0.093,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": 83.59,
+      "pct_change": 0.163,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2026,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": 74.22,
+      "pct_change": 0.131,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2027,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2028,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2029,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2030,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000033",
+      "council_name": "Aberdeen City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000034",
+      "council_name": "Aberdeenshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000041",
+      "council_name": "Angus",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000035",
+      "council_name": "Argyll and Bute",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000036",
+      "council_name": "City of Edinburgh",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000005",
+      "council_name": "Clackmannanshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000006",
+      "council_name": "Dumfries and Galloway",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000042",
+      "council_name": "Dundee City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000008",
+      "council_name": "East Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000045",
+      "council_name": "East Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000010",
+      "council_name": "East Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000011",
+      "council_name": "East Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000014",
+      "council_name": "Falkirk",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000047",
+      "council_name": "Fife",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000049",
+      "council_name": "Glasgow City",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000017",
+      "council_name": "Highland",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000018",
+      "council_name": "Inverclyde",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000019",
+      "council_name": "Midlothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000020",
+      "council_name": "Moray",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000013",
+      "council_name": "Na h-Eileanan Siar",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000021",
+      "council_name": "North Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000050",
+      "council_name": "North Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000023",
+      "council_name": "Orkney Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000048",
+      "council_name": "Perth and Kinross",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000038",
+      "council_name": "Renfrewshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000026",
+      "council_name": "Scottish Borders",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000027",
+      "council_name": "Shetland Islands",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000028",
+      "council_name": "South Ayrshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000029",
+      "council_name": "South Lanarkshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000030",
+      "council_name": "Stirling",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000039",
+      "council_name": "West Dunbartonshire",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    },
+    {
+      "measure_id": "council_tax_energy_credit",
+      "year": 2031,
+      "council_code": "S12000040",
+      "council_name": "West Lothian",
+      "avg_change_gbp": 0.0,
+      "pct_change": 0.0,
+      "survey_households": "30+"
+    }
+  ],
   "official_costings": [
     {
       "measure_id": "scottish_property_income_rates",
