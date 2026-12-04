@@ -1,0 +1,76 @@
+{
+  "engine": "2.179.2",
+  "year": 2026,
+  "full_new_state_pension": 12547.6,
+  "households": [
+    {
+      "example": "Band C renter: single employee, 30, \u00a328,000, rent \u00a3650 a month",
+      "band": "C",
+      "council_tax_bill": 1102.29,
+      "scotland": {
+        "council_tax_reduction": 0.0,
+        "pension_credit": 0.0,
+        "universal_credit": 0.0,
+        "state_pension": 0.0,
+        "model_household_energy_payment": 0.0,
+        "rule_bands_a_to_d": true,
+        "rule_ctr_in_e_to_h": false,
+        "scottish_payment_by_rule": 100,
+        "uk_design_payment": 100
+      },
+      "england_twin": {
+        "council_tax_reduction": 0.0,
+        "pension_credit": 0.0,
+        "universal_credit": 0.0,
+        "state_pension": 0.0,
+        "model_household_energy_payment": 100.0
+      }
+    },
+    {
+      "example": "Band F pensioner: single, 72, full new State Pension and \u00a32,000 private pension",
+      "band": "F",
+      "council_tax_bill": 2015.13,
+      "scotland": {
+        "council_tax_reduction": 1843.16,
+        "pension_credit": 0.0,
+        "universal_credit": 0.0,
+        "state_pension": 12547.6,
+        "model_household_energy_payment": 0.0,
+        "rule_bands_a_to_d": false,
+        "rule_ctr_in_e_to_h": true,
+        "scottish_payment_by_rule": 100,
+        "uk_design_payment": 0
+      },
+      "england_twin": {
+        "council_tax_reduction": 1847.11,
+        "pension_credit": 0.0,
+        "universal_credit": 0.0,
+        "state_pension": 12547.6,
+        "model_household_energy_payment": 0.0
+      }
+    },
+    {
+      "example": "Band F couple: two employees, 45, \u00a345,000 and \u00a330,000",
+      "band": "F",
+      "council_tax_bill": 2686.84,
+      "scotland": {
+        "council_tax_reduction": 0.0,
+        "pension_credit": 0.0,
+        "universal_credit": 0.0,
+        "state_pension": 0.0,
+        "model_household_energy_payment": 0.0,
+        "rule_bands_a_to_d": false,
+        "rule_ctr_in_e_to_h": false,
+        "scottish_payment_by_rule": 0,
+        "uk_design_payment": 0
+      },
+      "england_twin": {
+        "council_tax_reduction": 0.0,
+        "pension_credit": 0.0,
+        "universal_credit": 0.0,
+        "state_pension": 0.0,
+        "model_household_energy_payment": 0.0
+      }
+    }
+  ]
+}

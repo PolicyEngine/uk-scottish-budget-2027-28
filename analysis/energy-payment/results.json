@@ -1,0 +1,164 @@
+{
+  "versions": {
+    "policyengine": "6.22.0",
+    "policyengine-uk": "2.179.2"
+  },
+  "bundle": {
+    "bundle_id": "uk-6.22.0",
+    "model_version": "2.179.2",
+    "default_dataset": "microcosm_uk_2024_25",
+    "certified_data_build_id": "uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
+    "certified_data_artifact_sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7",
+    "runtime_dataset_sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7"
+  },
+  "year": 2026,
+  "min_survey_households": 3,
+  "scotland": {
+    "survey_households": 1684,
+    "records": 7198,
+    "households": 2579687.0,
+    "recipients": 1860212.0,
+    "recipients_survey_households": 1383,
+    "cost_gbp": 186021184.0,
+    "method": "scenario: change in household_net_income",
+    "bands_a_d_households": 1847648.25,
+    "bands_a_d_survey_households": 1371,
+    "bands_e_h_survey_households": 715,
+    "bands_e_h_on_ctr_households": 12563.712890625,
+    "bands_e_h_on_ctr_survey_households": 23,
+    "bands_e_h_on_ctr_records": 46,
+    "bands_e_h_on_ctr_by_band": {
+      "E": {
+        "survey_households": 15,
+        "records": 30,
+        "households": 7024.68603515625,
+        "cost_gbp": 702468.5625
+      },
+      "F_to_H": {
+        "survey_households": 8,
+        "records": 16,
+        "households": 5539.0263671875,
+        "cost_gbp": 553902.625
+      }
+    },
+    "ctr_households": 149938.46875,
+    "ctr_survey_households": 179,
+    "other_band_households": 0.0
+  },
+  "england_check": {
+    "model_uk_payment_gbp": 1964916480.0,
+    "recipients": 19649166.0
+  },
+  "deciles": [
+    {
+      "decile": 1,
+      "survey_households": 464,
+      "records": 1148,
+      "households": 352465.875,
+      "avg_gain_gbp": 87.06417846679688,
+      "share_receiving": 0.8706417083740234,
+      "gain_pct_of_net_income": 0.4573427736759186,
+      "avg_net_income": 19036.96484375,
+      "e_h_on_ctr_survey_households": 10
+    },
+    {
+      "decile": 2,
+      "survey_households": 387,
+      "records": 624,
+      "households": 298049.375,
+      "avg_gain_gbp": 82.45962524414062,
+      "share_receiving": 0.8245962262153625,
+      "gain_pct_of_net_income": 0.26558855175971985,
+      "avg_net_income": 31047.8828125,
+      "e_h_on_ctr_survey_households": 5
+    },
+    {
+      "decile": 3,
+      "survey_households": 401,
+      "records": 636,
+      "households": 271036.0,
+      "avg_gain_gbp": 79.9179916381836,
+      "share_receiving": 0.7991799116134644,
+      "gain_pct_of_net_income": 0.21448886394500732,
+      "avg_net_income": 37259.73828125,
+      "e_h_on_ctr_survey_households": 6
+    },
+    {
+      "decile": 4,
+      "survey_households": 334,
+      "records": 507,
+      "households": 247431.8125,
+      "avg_gain_gbp": 77.17648315429688,
+      "share_receiving": 0.771764874458313,
+      "gain_pct_of_net_income": 0.17458821833133698,
+      "avg_net_income": 44204.8671875,
+      "e_h_on_ctr_survey_households": null
+    },
+    {
+      "decile": 5,
+      "survey_households": 357,
+      "records": 545,
+      "households": 239063.34375,
+      "avg_gain_gbp": 77.27925109863281,
+      "share_receiving": 0.7727925777435303,
+      "gain_pct_of_net_income": 0.1584116369485855,
+      "avg_net_income": 48783.8203125,
+      "e_h_on_ctr_survey_households": 4
+    },
+    {
+      "decile": 6,
+      "survey_households": 349,
+      "records": 572,
+      "households": 251426.5625,
+      "avg_gain_gbp": 74.78085327148438,
+      "share_receiving": 0.7478084564208984,
+      "gain_pct_of_net_income": 0.1383644938468933,
+      "avg_net_income": 54046.2734375,
+      "e_h_on_ctr_survey_households": null
+    },
+    {
+      "decile": 7,
+      "survey_households": 302,
+      "records": 536,
+      "households": 240370.328125,
+      "avg_gain_gbp": 75.72863006591797,
+      "share_receiving": 0.7572864294052124,
+      "gain_pct_of_net_income": 0.12693671882152557,
+      "avg_net_income": 59658.5703125,
+      "e_h_on_ctr_survey_households": null
+    },
+    {
+      "decile": 8,
+      "survey_households": 221,
+      "records": 366,
+      "households": 206196.0625,
+      "avg_gain_gbp": 58.0178108215332,
+      "share_receiving": 0.5801780819892883,
+      "gain_pct_of_net_income": 0.07876940816640854,
+      "avg_net_income": 73655.2578125,
+      "e_h_on_ctr_survey_households": null
+    },
+    {
+      "decile": 9,
+      "survey_households": 268,
+      "records": 630,
+      "households": 221723.734375,
+      "avg_gain_gbp": 54.3946533203125,
+      "share_receiving": 0.5439467430114746,
+      "gain_pct_of_net_income": 0.07011664658784866,
+      "avg_net_income": 77577.3828125,
+      "e_h_on_ctr_survey_households": null
+    },
+    {
+      "decile": 10,
+      "survey_households": 315,
+      "records": 1634,
+      "households": 251923.84375,
+      "avg_gain_gbp": 41.66876983642578,
+      "share_receiving": 0.4166877269744873,
+      "gain_pct_of_net_income": 0.03443130478262901,
+      "avg_net_income": 121020.0078125,
+      "e_h_on_ctr_survey_households": null
+    }
+  ]
+}
