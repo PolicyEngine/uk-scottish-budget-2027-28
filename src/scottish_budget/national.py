@@ -152,6 +152,11 @@ SCATTER_CHANGE_EDGES = (
     1_000,
     2_000,
 )
+# Net income is float32 in the engine, so a change of exactly £100 can come
+# out a fraction of a penny short of it. The change edges are whole pounds:
+# a change this close to a whole pound beyond the band of no change is
+# banded as that pound.
+SCATTER_EDGE_TOLERANCE_GBP = 0.05
 # Weighted households in a cell, to the nearest 100.
 SCATTER_ROUND = 100
 SCATTER_BINS = {
@@ -674,12 +679,22 @@ def scatter_cells(measure_id, year, b, r) -> list:
         SCATTER_INCOME_MAX,
     ).astype(int)
     edges = np.asarray(SCATTER_CHANGE_EDGES, dtype=float)
+    # A float a fraction of a penny off a whole pound is that pound
+    # (SCATTER_EDGE_TOLERANCE_GBP), so the £100 payment is never banded
+    # as £50 to £100. Not at ±£1: a loss of just over £1 stays a loss.
+    whole = np.round(change)
+    banded = np.where(
+        (np.abs(change - whole) < SCATTER_EDGE_TOLERANCE_GBP)
+        & (np.abs(whole) > CHANGE_THRESHOLD_GBP),
+        whole,
+        change,
+    )
     # The band from -1 to 1 holds a change of exactly £1 either way, as a
     # household gains or loses only by more than £1.
     step = np.where(
         np.abs(change) <= CHANGE_THRESHOLD_GBP,
         int(np.searchsorted(edges, 0.0)),
-        np.searchsorted(edges, change, side="right"),
+        np.searchsorted(edges, banded, side="right"),
     )
     rows = []
     for income_band in sorted(set(band[present].tolist())):

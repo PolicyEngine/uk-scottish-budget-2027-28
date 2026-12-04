@@ -91,9 +91,14 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="main_homes_only",
         inputs=("council_tax_band", "council_tax"),
         reason=(
-            "The data hold main homes only (1.83m Scottish households in "
-            "Bands A to D against about 1.9m dwellings), so payments keyed "
-            "on dwellings are slightly understated."
+            # Build 6608c43f, 2026-27: 1.85m households in Bands A to D and
+            # 1.86m paid with the homes on Council Tax Reduction in Bands E to
+            # H (the run's £186.0m); "more than 1.9 million" is the Scottish
+            # Government's (Scottish Budget 2027-28, chapter 1)
+            "The data hold main homes only: 1.86m Scottish households get "
+            "the payment in them (1.85m in Bands A to D), against the more "
+            "than 1.9 million the Scottish Government expects, so payments "
+            "keyed on dwellings are slightly understated."
         ),
         issue=3,
         blocks=False,

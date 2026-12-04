@@ -725,6 +725,31 @@ def test_the_scatter_counts_households_by_income_and_change_band():
     } == {(-1, 1)}
 
 
+def test_the_scatter_bands_a_float_a_penny_off_an_edge_at_the_edge():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+
+    def bands(change):
+        reform = {y: _wide(change=change) for y in POLICY_YEARS}
+        return {
+            (c["change_band"], c["change_band_upper"])
+            for c in distribution_tables("m", base, reform)[
+                "household_scatter"
+            ]
+            if c["year"] == POLICY_YEARS[0]
+        }
+
+    # The engine's net income is float32: a flat £100 can come out a
+    # fraction of a penny short of it, and a £50 loss a fraction over.
+    assert bands(100.0 - 0.004) == {(100, 200)}
+    assert bands(-50.0 - 0.004) == {(-50, -20)}
+    # A change that is really short of an edge keeps its band, and a loss
+    # of just over £1 is still a loss.
+    assert bands(99.5) == {(50, 100)}
+    assert bands(-1.03) == {(-20, -1)}
+
+
 def _incomes(n, change=None):
     """``n`` rows in Scotland, two to a survey household, with equivalised
     incomes £100 apart (£50 apart within a survey household's two rows), and
