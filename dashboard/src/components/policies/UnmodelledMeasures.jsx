@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import TitleIcon from "../TitleIcon";
 import PolicyCard from "./PolicyCard";
-import OfficialCosting from "./OfficialCosting";
+import OfficialCosting, { costingRows } from "./OfficialCosting";
 import { OPEN_VIEW_EVENT, policyCardAnchor } from "../../utils/methodLink";
 import "./UnmodelledMeasures.css";
 
@@ -34,7 +34,9 @@ const linksHere = (anchors) => typeof window !== "undefined" && anchors.has(wind
  * opens and closes it, each measure a Policies card that says why it is
  * left out, with its official costing. The cards stay in the page while
  * closed, so a link to one (the Methodology view's, or an address with its
- * #policy- anchor) finds it; such a link opens the section.
+ * #policy- anchor) finds it; such a link opens the section. Before the run
+ * (`preRun`) every card says that its costing is still to come; after it,
+ * only a measure the Commission costs has one.
  */
 export default function UnmodelledMeasures({
   measures,
@@ -47,6 +49,7 @@ export default function UnmodelledMeasures({
   headingId = "budget-policies-we-do-not-model",
   testId = "unmodelled",
   showCosting = true,
+  preRun = false,
 }) {
   const anchorKey = measures.map((measure) => measure.id).join(",");
   const [open, setOpen] = useState(() => linksHere(new Set(measures.map((m) => policyCardAnchor(m.id)))));
@@ -109,7 +112,11 @@ export default function UnmodelledMeasures({
               measure={measure}
               budgetYear={budgetYear}
               repoUrl={repoUrl}
-              footExtra={showCosting ? <OfficialCosting measure={measure} costings={costings} /> : null}
+              footExtra={
+                showCosting && (preRun || costingRows(costings, measure.id).length > 0) ? (
+                  <OfficialCosting measure={measure} costings={costings} />
+                ) : null
+              }
             />
           ))}
         </ul>

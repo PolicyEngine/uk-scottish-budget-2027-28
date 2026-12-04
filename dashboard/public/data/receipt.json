@@ -1,0 +1,49 @@
+{
+  "package_run": true,
+  "git_sha": "549665b9f4cd9983562bd8afa701842a96849583",
+  "clean_tree": true,
+  "generated_at": "2026-12-04T11:49:12+00:00",
+  "versions": {
+    "policyengine": "6.22.0",
+    "policyengine-uk": "2.179.2",
+    "policyengine-core": "3.34.10"
+  },
+  "pinned_dataset": {
+    "build": "uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
+    "sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7",
+    "repo_id": "policyengine/populace-uk-private",
+    "repo_type": "dataset",
+    "path": "releases/microcosm-uk-2024-25-national/uk-frs-calibration-attempt-20261203T195135Z-6608c43f/microcosm_uk_2024_25.h5",
+    "revision": "80834866d45da9965518c4dc5561a0dd523549d3",
+    "policyengine": "6.22.0",
+    "policyengine_uk": "2.179.2",
+    "policyengine_core": "3.34.10",
+    "label": "build 6608c43f, policyengine-uk 2.179.2, certified in policyengine 6.22.0"
+  },
+  "dataset": "uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
+  "dataset_sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7",
+  "forecast_fingerprint": "c4fc99e73a482d5a41473b0efe138234924f2e8f61cfdb87807f54ace1f07ae6",
+  "measures_scored": [
+    "scottish_property_income_rates",
+    "council_tax_energy_credit"
+  ],
+  "calculator_only": false,
+  "measures_held": [],
+  "not_yet_run": [],
+  "changes_nobody": [],
+  "placeholders_dropped": [],
+  "council_runs": {
+    "measures": [],
+    "without_council_results": [
+      "scottish_property_income_rates",
+      "council_tax_energy_credit"
+    ],
+    "local_area_dataset": null,
+    "local_area_dataset_sha256": null
+  },
+  "official_costings": {
+    "path": "data_inputs/official/sfc_costings_2027_28.csv",
+    "sha256": "2abfca36a6a0d95d78b180f691f8081ef4540cd82cddf48d0fdd115f056c55c5"
+  },
+  "results_sha256": "f1dd49de4122a9c4c1592aaa9f18714f8f61c0474be18b0c980ed87ebfdbffdc"
+}

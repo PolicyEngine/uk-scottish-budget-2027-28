@@ -211,7 +211,8 @@ def _combine(args) -> int:
         out_dir=args.partial_dir or PARTIAL_DIR,
         with_households=not args.no_households,
         official=official,
-        with_councils=not args.no_councils,
+        # Without the flag, the published views decide
+        with_councils=False if args.no_councils else None,
     )
     path = write(results, args.out)
     write(receipt, path.with_name("receipt.json"))
@@ -388,7 +389,8 @@ def main(argv=None) -> int:
     com.add_argument(
         "--no-councils",
         action="store_true",
-        help="Leave the council partials out: a national-only file",
+        help="Leave the council partials out: a national-only file "
+        "(without it, the published views decide)",
     )
     com.add_argument(
         "--official",

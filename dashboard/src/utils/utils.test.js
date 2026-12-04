@@ -3,13 +3,18 @@ import { decileRows } from "../components/households/decileData";
 import { curveRows } from "../components/ruk/curveData";
 import { calculatorMeasures, chartedMeasures } from "./calculatorOnlyMeasures";
 import { formatBn, formatBnTick, formatChangeGbp, toCsv } from "./format";
-import { policyDetail } from "./policyDetails";
+import { policyDetail, shortNameOf } from "./policyDetails";
 
 describe("utils", () => {
   it("policy text is ignored once the description changes", () => {
     const details = { a: { writtenFor: "old", summary: "text" } };
     expect(policyDetail({ id: "a", description: "old" }, details)).toBe("text");
     expect(policyDetail({ id: "a", description: "new" }, details)).toBeNull();
+    // A short name alone adds no text to the card
+    const named = { a: { writtenFor: "old", shortName: "Short" } };
+    expect(policyDetail({ id: "a", description: "old" }, named)).toBeNull();
+    expect(shortNameOf({ id: "a", name: "A long name", description: "old" }, named)).toBe("Short");
+    expect(shortNameOf({ id: "a", name: "A long name", description: "new" }, named)).toBe("A long name");
   });
 
   it("charted and calculator measures come from the catalogue", () => {
@@ -32,6 +37,16 @@ describe("utils", () => {
       { id: "later", status: "published", calculator: true, budgetary_impact: [], first_year: 2028 },
     ];
     expect(calculatorMeasures(ms).map((m) => m.id)).toEqual(["signed"]);
+  });
+
+  it("the example households include a measure held from the population results, which no chart has", () => {
+    const ms = [
+      { id: "scored", status: "published", calculator: true, budgetary_impact: [] },
+      { id: "held", status: "held", calculator: true, budgetary_impact: null },
+      { id: "held-elsewhere", status: "held", calculator: false, budgetary_impact: null },
+    ];
+    expect(calculatorMeasures(ms).map((m) => m.id)).toEqual(["scored", "held"]);
+    expect(chartedMeasures(ms).map((m) => m.id)).toEqual(["scored"]);
   });
 
   it("a withheld cell withholds its decile, and years are kept apart", () => {

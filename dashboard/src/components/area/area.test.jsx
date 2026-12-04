@@ -2,9 +2,11 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it } from "vitest";
 import CouncilMapCard from "./CouncilMapCard";
 import {
+  COUNCIL_NOTES,
   COUNCIL_SHAPES,
   SCALE_COLOURS,
   councilCsv,
+  councilNotes,
   councilSentence,
   councilValues,
   formatCouncilValue,
@@ -82,7 +84,7 @@ describe("council figures", () => {
     expect(orkney).toMatchObject({ status: "shown", value: 1, leftOut: ["a"], reason: null });
     expect(orkney.parts).toEqual([
       { id: "a", value: null, withheld: true },
-      { id: "b", value: 1, withheld: false },
+      { id: "b", value: 1, withheld: false, band: "30+" },
     ]);
     expect(isPartialCouncil(orkney)).toBe(true);
     // The withheld policy alone: no figure at all
@@ -122,6 +124,21 @@ describe("council figures", () => {
     expect(partial.split("\r\n").find((line) => line.startsWith("Orkney Islands"))).toBe(`Orkney Islands,${ORKNEY},1,Policy a`);
     expect(partial).toContain('figures shown","Left out, as withheld"');
     expect(councilSentence(both, "avg_change_gbp", "2027-28")).toContain("In 1 of the 32 councils a withheld figure is left out.");
+  });
+
+  it("never names a council on fewer than 30 survey households as an end of the range, and says how many there are", () => {
+    const band = (i) => (i < 3 ? "<10" : i < 30 ? "10–29" : "30+");
+    const thinRows = CODES.map((code, i) => ({ measure_id: "p", year: 2027, council_code: code, council_name: COUNCIL_SHAPES.councils[i].name, avg_change_gbp: -10 - i, pct_change: -0.01, survey_households: band(i) }));
+    const values = councilValues(thinRows, ["p"], 2027, "avg_change_gbp");
+    expect(values.filter((v) => v.thin)).toHaveLength(30);
+    const sentence = councilSentence(values, "avg_change_gbp", "2027-28");
+    expect(sentence).toContain("among the councils on 30 or more survey households");
+    expect(sentence).toContain("30 of the 32 councils' figures rest on fewer than 30 survey households");
+    for (const v of values.filter((v) => v.thin)) expect(sentence).not.toContain(` in ${v.name}`);
+    // A 0 on few households is no figure to doubt
+    const zero = councilValues(thinRows.map((r) => ({ ...r, avg_change_gbp: 0 })), ["p"], 2027, "avg_change_gbp");
+    expect(zero.some((v) => v.thin)).toBe(false);
+    expect(councilNotes(["p", "scottish_property_income_rates"])).toEqual([COUNCIL_NOTES.scottish_property_income_rates]);
   });
 });
 

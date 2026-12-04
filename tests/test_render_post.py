@@ -1129,7 +1129,19 @@ def test_the_statuses_we_model_are_the_dashboards():
     line = re.search(
         r"MODELLED_STATUSES = new Set\(\[(.*?)\]\)", source.read_text()
     )
-    assert set(re.findall(r'"([\w-]+)"', line[1])) == set(rp.MODELLED)
+    statuses = set(re.findall(r'"([\w-]+)"', line[1]))
+    assert statuses == {*rp.MODELLED, "held"}
+
+
+def test_a_measure_under_review_is_outside_our_estimates_with_its_reason():
+    res = unsigned(results())
+    for m in res["measures"]:
+        if m["id"] == "b":
+            m.update(status="held", reason="We are reviewing our data.")
+    text = article(res)
+    outside = text[text.index("## Measures outside our estimates\n") :]
+    assert "Measure b" in outside and "We are reviewing our data" in outside
+    assert "Measure b" not in text[: text.index("## The combined effect")]
 
 
 @pytest.mark.parametrize(

@@ -76,7 +76,8 @@ function ForecastChart({ rows, lines, hovered, unit }) {
           ticks={ticks}
           tickFormatter={tick}
           tick={TICK_STYLE}
-          width={axisWidth([ticks[0], ticks.at(-1)], tick)}
+          // Every tick's: "1.5%" is wider than the "0%" and "2%" at the ends
+          width={axisWidth(ticks, tick)}
           axisLine={false}
           tickLine={false}
         />

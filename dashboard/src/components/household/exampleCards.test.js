@@ -75,6 +75,26 @@ describe("a card's chips", () => {
     expect(more).toEqual([]);
   });
 
+  it("say the earlier year a measure moved it in, when none does this year or later", () => {
+    const by_year = [
+      { year: 2026, baseline: 20000, reform: 20100, change: 100, by_measure: { beta: 100, alpha: 0 } },
+      { year: 2027, baseline: 20000, reform: 20000, change: 0, by_measure: { beta: 0, alpha: 0 } },
+      { year: 2028, baseline: 20000, reform: 20000, change: 0, by_measure: { beta: 0, alpha: 0 } },
+    ];
+    const { chips, accent } = cardMeasures(row({ beta: 0, alpha: 0 }, {}, { by_year }), CATALOGUE);
+    expect(chips).toEqual([{ id: "beta", name: "Beta payment raised", part: null, from: null, past: 2026, color: colorOf("beta") }]);
+    expect(accent).toBe(colorOf("beta"));
+    // Beside one that moves it this year, where there is room; a later year comes before an earlier one
+    const both = cardMeasures(
+      row({ alpha: -50, beta: 0 }, {}, { by_year: [by_year[0], { ...by_year[1], by_measure: { alpha: -50 } }, { ...by_year[2], by_measure: { gamma: 20 } }] }),
+      CATALOGUE,
+    );
+    expect(both.chips.map(({ id, from, past }) => ({ id, from, past }))).toEqual([
+      { id: "alpha", from: null, past: undefined },
+      { id: "gamma", from: 2028, past: undefined },
+    ]);
+  });
+
   it("name a later measure the Budget year's rows do not have", () => {
     const household = row({ alpha: 0 }, { 2028: { beta: 12 } });
     expect(cardMeasures(household, CATALOGUE).chips).toMatchObject([{ name: "Beta payment raised", from: 2028 }]);

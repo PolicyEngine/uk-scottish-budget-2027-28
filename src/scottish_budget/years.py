@@ -13,7 +13,12 @@ _CONFIG = json.loads(YEARS_FILE.read_text())
 
 BASE_YEAR: int = _CONFIG["base_year"]
 BUDGET_YEAR: int = _CONFIG["budget_year"]
+# The years the population results are scored in: 2026-27, where the one-off
+# council tax credit falls, then the Budget year to 2031-32.
 POLICY_YEARS: list[int] = list(_CONFIG["policy_years"])
+# The years the household calculator and the example households cover: from
+# the Budget year, when the policies they hold begin.
+CALCULATOR_YEARS: list[int] = [y for y in POLICY_YEARS if y >= BUDGET_YEAR]
 BASIS: dict[str, str] = dict(_CONFIG["basis"])
 
 

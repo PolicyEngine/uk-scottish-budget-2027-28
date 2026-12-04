@@ -2,15 +2,15 @@
   "source": "Scottish Fiscal Commission, Scotland's Economic and Fiscal Forecasts",
   "licence": "Open Government Licence v3.0",
   "table": "Headline economy forecasts, growth rates unless otherwise specified",
-  "sheet": "Figure 3.6",
+  "sheet": "Figure 3.10",
   "years": [
-    "2024-25",
     "2025-26",
     "2026-27",
     "2027-28",
     "2028-29",
     "2029-30",
-    "2030-31"
+    "2030-31",
+    "2031-32"
   ],
   "series": [
     {
@@ -47,65 +47,125 @@
   "forecasts": [
     {
       "label": "January 2026",
-      "outturn_year": "2024-25",
+      "outturn_year": null,
       "figures": {
         "gdp": [
-          1.1612,
           1.1501,
           1.2803,
           1.3575,
           1.4872,
           1.5167,
-          1.5107
+          1.5107,
+          null
         ],
         "cpi_inflation": [
-          2.3545,
           3.5422,
           2.1823,
           1.9936,
           2.0957,
           2.0095,
-          1.9999
+          1.9999,
+          null
         ],
         "nominal_earnings": [
-          5.7526,
           5.1728,
           2.8657,
           2.6827,
           2.7251,
           2.7558,
-          2.7836
+          2.7836,
+          null
         ],
         "real_earnings": [
-          3.0906,
           1.9067,
           0.5909,
           0.6628,
           0.6578,
           0.7204,
-          0.7644
+          0.7644,
+          null
         ],
         "employment": [
-          0.2375,
           -0.2853,
           0.1138,
           0.3966,
           0.4656,
           0.4777,
-          0.5034
+          0.5034,
+          null
         ],
         "unemployment_rate": [
-          3.7224,
           4.0313,
           4.1874,
           4.2233,
           4.1873,
           4.142,
-          4.1037
+          4.1037,
+          null
         ]
       },
       "url": "https://fiscalcommission.scot/?p=15069"
+    },
+    {
+      "label": "December 2026",
+      "outturn_year": "2025-26",
+      "figures": {
+        "gdp": [
+          0.9858,
+          1.5397,
+          1.1484,
+          1.2519,
+          1.1902,
+          1.2374,
+          1.2452
+        ],
+        "cpi_inflation": [
+          3.4451,
+          3.285,
+          3.0648,
+          2.0136,
+          2.1275,
+          1.9822,
+          1.9999
+        ],
+        "nominal_earnings": [
+          4.7753,
+          4.4306,
+          3.3113,
+          2.8016,
+          2.8788,
+          2.9062,
+          2.9319
+        ],
+        "real_earnings": [
+          1.5108,
+          1.5134,
+          0.4135,
+          0.7462,
+          0.7716,
+          0.8898,
+          0.9104
+        ],
+        "employment": [
+          -0.4661,
+          -0.0647,
+          0.4375,
+          0.4313,
+          0.3531,
+          0.3497,
+          0.3773
+        ],
+        "unemployment_rate": [
+          4.3516,
+          4.4256,
+          4.3908,
+          4.3025,
+          4.228,
+          4.1646,
+          4.128
+        ]
+      },
+      "url": "https://fiscalcommission.scot/publications/scotlands-economic-and-fiscal-forecasts-december-2026/"
     }
-  ],
-  "pending": "December 2026"
+  ]
 }

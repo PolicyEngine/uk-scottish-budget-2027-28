@@ -71,7 +71,7 @@ export default function HeadlineTiles({ measures, year, versus = [], placeholder
           value={less ? (less.withheld ? WITHHELD : formatShare(less.share_paying_less)) : "—"}
           withheld={Boolean(less?.withheld)}
           label="Scottish income taxpayers paying less than in the rest of the UK"
-          sub={less ? "With all the measures." : PENDING_LINE}
+          sub={less ? "With every measure in these figures." : PENDING_LINE}
         />
       </div>
     </div>

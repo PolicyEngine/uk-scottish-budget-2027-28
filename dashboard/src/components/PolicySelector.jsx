@@ -119,6 +119,10 @@ function PolicySelector({ policies: providedPolicies, selectedPolicies, onPolicy
     if (inactiveReason) setIsExpanded(false);
   }, [inactiveReason]);
   const unit = (n) => (n === 1 ? "policy" : "policies");
+  // "All 9", "3 of 9"; where there is one policy, "1" or "0 of 1"
+  const every = selectedCount === policies.length;
+  const before = every && policies.length > 1 ? "All " : "";
+  const after = every ? "" : ` of ${policies.length}`;
   // One at a time: the chosen policy's short name on the pill
   const chosen = single ? policies.find((policy) => selectedPolicies.includes(policy.id)) : null;
 
@@ -151,7 +155,7 @@ function PolicySelector({ policies: providedPolicies, selectedPolicies, onPolicy
             ? `No policies yet${reason ? `: ${reason}` : ""}`
             : chosen
             ? `Policies ${shortNameOf(chosen)}${inactiveReason ? `: ${inactiveReason}` : reason ? `: ${reason}` : ", choose one policy"}`
-            : `Policies ${selectedCount === policies.length ? "All " : ""}${selectedCount}${selectedCount === policies.length ? "" : ` of ${policies.length}`} ${unit(policies.length)}${
+            : `Policies ${before}${selectedCount}${after} ${unit(policies.length)}${
                 inactiveReason ? `: ${inactiveReason}` : reason ? `: ${reason}` : ", choose which to include"
               }`
         }
@@ -178,9 +182,9 @@ function PolicySelector({ policies: providedPolicies, selectedPolicies, onPolicy
               {/* "All 9 policies" or "3 of 9 policies"; on a phone "All 9"
                   or "3 of 9" (the unit is hidden) */}
               <span className="band-control-value">
-                {selectedCount === policies.length ? "All " : ""}
+                {before}
                 <span className="policy-selector-count">{selectedCount}</span>
-                {selectedCount === policies.length ? "" : ` of ${policies.length}`}
+                {after}
                 <span className="band-control-unit"> {unit(policies.length)}</span>
               </span>
             </>

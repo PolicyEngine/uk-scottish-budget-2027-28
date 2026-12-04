@@ -804,7 +804,7 @@ def test_the_pipelines_own_errors_stand_as_they_are():
         engine.EngineMismatch("installed policyengine-uk is 2.174.1"),
         engine.DatasetMismatch("has SHA-256 ab12, not the cd34"),
         councils.CouncilError("Councils not in the list: ['S12000033']."),
-        dataset_cache.DatasetCacheError("the national file (ae116bc3)"),
+        dataset_cache.DatasetCacheError("the national file (96b1c955)"),
         ModalRunError("sent back 'a1.json'"),
     ):
         name = type(error).__name__

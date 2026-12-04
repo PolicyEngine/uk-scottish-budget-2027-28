@@ -18,7 +18,6 @@ import {
   pounds,
   readBins,
   scatterCsv,
-  scatterSentence,
   scatterView,
   sortedCells,
 } from "./scatterData";
@@ -31,6 +30,7 @@ import "./scatter.css";
 const PLOT_HEIGHT = 400;
 // With nothing drawn (not available, pending, a notice): what the card is
 const LEAD = "How household net incomes change, by income under current law.";
+export const SHARES_POINTER = "For the shares of people who gain and lose, see Who gains and who loses below.";
 // The colours of an image download's key. On the page the key is in the
 // card's sentence (DotsLine), as on the Autumn Budget dashboard
 const KEY = [
@@ -159,7 +159,10 @@ export default function HouseholdScatterCard({ rows, bins, selected, year, onOpe
   const drawn = result.kind === "cells";
   const published = drawn || result.kind === "notice";
   const info = useMemo(() => scatterInfo(readBins(bins)), [bins]);
-  const sentence = drawn ? scatterSentence(result.cells) : null;
+  // No shares here: the groups left out for disclosure are not in the
+  // chart, so its shares are not every household's (Vahid's review of #65).
+  // The shares of people who gain and lose are Who gains and who loses's.
+  const sentence = drawn ? SHARES_POINTER : null;
   const onChart = view === "chart";
   const dotsLine = drawn ? dotsSentence(result.perDot) : null;
 

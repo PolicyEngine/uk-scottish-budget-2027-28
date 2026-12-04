@@ -14,6 +14,7 @@ export const TOPIC_CATEGORIES = {
 const TEXT_CATEGORIES = [
   { label: "Air travel", icon: "compass", pattern: /air departure|\bflight|airport/ },
   { label: "Business rates", icon: "building", pattern: /non.domestic|business rates|poundage/ },
+  { label: "Environmental taxes", icon: "layers", pattern: /landfill|aggregates/ },
   { label: "Income tax", icon: "wallet", pattern: /income tax|starter|basic rate|higher rate|intermediate/ },
   { label: "Social security", icon: "piggy", pattern: /payment|supplement|benefit|carer|disability|universal credit/ },
   { label: "Council tax", icon: "landmark", pattern: /council tax/ },

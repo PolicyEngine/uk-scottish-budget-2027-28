@@ -3,16 +3,22 @@ import "./HouseholdResult.css";
 import { useMemo } from "react";
 import { PlaceholderCard } from "../ChartCard";
 import SectionHeading from "../SectionHeading";
+import { POPULATION_PUBLISHED, isPublished } from "../../lib/publishedViews.mjs";
+import { budgetYearOf } from "../../utils/displayYears";
 import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import AcrossEarnings from "./AcrossEarnings";
 import ProgrammeTable from "./ProgrammeTable";
 import ResultCard from "./ResultCard";
 import WhereYouSit from "./WhereYouSit";
+import { changePeriod, measuresInForce } from "./YearChoice";
 import { mostlyFromEstimatedCouncilTax } from "./basedOn";
 import { ABSENT, PENDING, READY } from "./exampleDetail";
 import { PLACEHOLDER } from "./householdFigures";
 import { positionFor } from "./incomePlace";
 import { headlineTotals, policyRows } from "./singleYear";
+
+// No place among people in Scotland: the population results are not published
+const NO_PLACE = Object.freeze({ status: "absent", reason: null });
 
 // The waterfall's split by policy, and the table's, from the split's state
 const WATERFALL_SPLIT = { [READY]: "ready", loading: "pending" };
@@ -29,7 +35,10 @@ const TABLE_SPLIT = { [READY]: "ready", loading: "loading" };
  * A part the answer does not hold keeps its place and says so: "Shown once
  * the measures are run" (PENDING: the pre-release file, or a calculator
  * that applies no measure yet) or "Not available" (ABSENT: an older file or
- * service).
+ * service). What compares the household with other people in Scotland
+ * ("Where you sit", the percentile tile, the tenth's average) rests on the
+ * population results, and is here while they are published
+ * (lib/publishedViews.json).
  *
  * @param {Object} props
  * @param {Object} props.answer - answer.js's shape
@@ -62,13 +71,24 @@ export default function HouseholdResults({
   const totals = useMemo(() => (word ? null : headlineTotals(answer.net)), [answer, word]);
   const place = useMemo(() => {
     if (word === PLACEHOLDER) return positionFor(answer, data, true);
+    if (!POPULATION_PUBLISHED) return NO_PLACE;
     // No figures of its own: no place either
     return word ? { status: "absent", reason: "Not available for this household." } : positionFor(answer, data);
   }, [answer, data, word]);
+  const budgetYear = budgetYearOf(data?.meta)?.year ?? null;
   const bars = useMemo(
-    () => (totals && answer.byPolicy ? policyRows(answer.byPolicy, totals.change, measures, answer.year) : null),
-    [answer, totals, measures],
+    () => (totals && answer.byPolicy ? policyRows(answer.byPolicy, totals.change, measures, answer.year, budgetYear) : null),
+    [answer, totals, measures, budgetYear],
   );
+  // The measures applied that are in force in the answer's year, and how
+  // their change is said ("a year", or "in 2026-27" for a payment made once)
+  const { inForce, period } = useMemo(() => {
+    const applied = answer.included.map((id) => measures.find((measure) => measure.id === id) ?? { id });
+    return {
+      inForce: measuresInForce(applied, answer.year, budgetYear).length,
+      period: changePeriod(applied, answer.year, budgetYear),
+    };
+  }, [answer, measures, budgetYear]);
   const split = bars ? READY : states.byPolicy === "loading" ? "loading" : states.byPolicy;
   // An example and a visitor's household each keep their own ids
   const prefix = example ? "household" : "your-household";
@@ -92,6 +112,8 @@ export default function HouseholdResults({
           word={word}
           place={place}
           data={data}
+          inForce={inForce}
+          period={period}
           bars={bars}
           split={WATERFALL_SPLIT[split] ?? "unavailable"}
           foot={
@@ -110,7 +132,9 @@ export default function HouseholdResults({
       </div>
 
       <div className="single-year-details">
-        <WhereYouSit answer={answer} place={place} data={data} id={`${prefix}-where-you-sit`} policySteps={bars?.rows ?? null} name={name} />
+        {POPULATION_PUBLISHED && (
+          <WhereYouSit answer={answer} place={place} data={data} id={`${prefix}-where-you-sit`} policySteps={bars?.rows ?? null} name={name} />
+        )}
 
         {/* No section heading: the card's own title names the table and its
             year (one home for it) */}
@@ -123,6 +147,7 @@ export default function HouseholdResults({
               rows={bars}
               splitStatus={TABLE_SPLIT[split] ?? "error"}
               yearLabel={yearLabel}
+              period={period}
               example={example}
             />
           ) : (
@@ -145,7 +170,7 @@ export default function HouseholdResults({
           subtitle={
             <>
               How your net income, its change and your marginal tax rate vary with earnings.
-              {onOpenTab && (
+              {onOpenTab && isPublished("dashboard", "ruk") && (
                 <>
                   {" "}
                   <a
@@ -165,7 +190,7 @@ export default function HouseholdResults({
         />
         <section className="report-section">
           {ready(states.sweep) ? (
-            <AcrossEarnings sweep={answer.sweep} salary={answer.salaryUsed} yearLabel={yearLabel} name={name} example={example} />
+            <AcrossEarnings sweep={answer.sweep} salary={answer.salaryUsed} yearLabel={yearLabel} period={period} name={name} example={example} />
           ) : (
             <div className="charts-grid">
               <PlaceholderCard

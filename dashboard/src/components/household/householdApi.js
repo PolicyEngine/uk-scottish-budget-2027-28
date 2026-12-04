@@ -22,6 +22,7 @@
  */
 
 import { HOUSEHOLD_COLUMNS } from "./householdFigures";
+import { awardGiven, isAwarded } from "./ctrAward";
 
 export const HOUSEHOLD_API_VAR = "NEXT_PUBLIC_HOUSEHOLD_API_URL";
 
@@ -68,6 +69,8 @@ export const FIELD_LABELS = {
   monthly_rent: "Rent",
   council_tax_band: "Council tax band",
   council_tax: "Council tax this year",
+  claims_council_tax_reduction: "Council Tax Reduction",
+  council_tax_reduction_award: "Your Council Tax Reduction",
   claims_universal_credit: "Universal Credit",
   is_carer: "You care for someone, unpaid",
   care_hours_per_week: "Hours of care a week",
@@ -168,12 +171,16 @@ function pause(ms, signal) {
 /**
  * The measures a model file's example households apply, which the
  * calculator must apply too: the registry's calculator measures that
- * results.json gives figures (provisional or published). The pre-release
- * file has none.
+ * results.json gives figures (provisional or published) or holds from the
+ * population results only (held). The pre-release file has none.
  */
 export function expectedMeasureIds(measures) {
   return (measures ?? [])
-    .filter((m) => m.calculator && (m.status === "published" || m.status === "provisional") && Array.isArray(m.budgetary_impact))
+    .filter(
+      (m) =>
+        m.calculator &&
+        (m.status === "held" || ((m.status === "published" || m.status === "provisional") && Array.isArray(m.budgetary_impact))),
+    )
     .map((m) => m.id);
 }
 
@@ -231,6 +238,14 @@ export function buildHouseholdRequest(inputs, { year, include = [], measures = n
     fuel_spending: amount(inputs.fuel_spending),
   };
   if (inputs.local_authority) household.local_authority = inputs.local_authority;
+  // Council Tax Reduction: not awarded (No), none, nor the £100 that goes
+  // with it in Bands E to H; awarded, that, and the annual award where the
+  // household gives it (only an amount it gives is used: ctrAward.js)
+  if (!isAwarded(inputs)) household.claims_council_tax_reduction = false;
+  else {
+    household.council_tax_reduction_awarded = true;
+    if (awardGiven(inputs)) household.council_tax_reduction_award = amount(inputs.council_tax_reduction_award);
+  }
   // This year's bill, when given; left out, the service estimates it
   if (String(inputs.council_tax ?? "").trim() !== "") household.council_tax = amount(inputs.council_tax);
   if (household.has_partner) {
@@ -419,12 +434,16 @@ export async function postHouseholdImpactRetrying(body, { retry = {}, onRetry = 
 
 /**
  * The engine an answer was computed on, against the published figures':
- * results.json's meta names policyengine and policyengine-uk. Returns the
- * differences, empty when they agree (or the file names none).
+ * policyengine-uk and policyengine-core, which compute a household, as
+ * results.json's meta names them. Not policyengine.py: it certifies the
+ * population data, and the calculator builds each household from the
+ * answers alone (docs/HOUSEHOLD_API.md), so figures moved to a new data
+ * bundle on the same engine take the service's answers before it moves.
+ * Returns the differences, empty when they agree (or the file names none).
  */
 export function engineDifferences(meta, engine) {
   const differences = [];
-  for (const key of ["policyengine", "policyengine_uk"]) {
+  for (const key of ["policyengine_uk", "policyengine_core"]) {
     if (meta?.[key] && engine?.[key] !== meta[key]) {
       differences.push(`${key.replace("_", "-")} ${engine?.[key] ?? "unknown"}, not ${meta[key]}`);
     }

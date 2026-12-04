@@ -1,8 +1,12 @@
+import { isPublished } from "../lib/publishedViews.mjs";
+
 /**
  * A link from a card's "About this chart" to the Methodology view, at one
  * of its terms or sections: a real link (?tab=methodology#id), so it opens
  * in a new tab too; a plain click switches the view in place (App listens
- * for OPEN_VIEW_EVENT) and brings the target into view.
+ * for OPEN_VIEW_EVENT) and brings the target into view. While Methodology
+ * is hidden (lib/publishedViews.json) there is nothing to link to: the
+ * words alone.
  */
 export const OPEN_VIEW_EVENT = "dashboard:open-view";
 
@@ -45,7 +49,11 @@ export function PolicyLink({ id, children }) {
   );
 }
 
+/** Whether the Methodology view is published, so there is something to link to. */
+export const METHODOLOGY_PUBLISHED = isPublished("methodology");
+
 export function MethodLink({ anchor, children }) {
+  if (!METHODOLOGY_PUBLISHED) return <>{children}</>;
   return (
     <a
       className="method-link"

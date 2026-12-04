@@ -46,7 +46,13 @@ from concurrent.futures import Future, ProcessPoolExecutor, wait
 from multiprocessing import get_context
 from typing import Annotated, Literal, Optional
 
-from pydantic import BaseModel, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from scottish_budget.data_limits import blocking_limits
 from scottish_budget.household import (
@@ -60,7 +66,11 @@ from scottish_budget.household import (
     scotland_average_council_tax,
 )
 from scottish_budget.sweep import sweep_answer
-from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS, fiscal_year_label
+from scottish_budget.years import (
+    BUDGET_YEAR,
+    POLICY_YEARS,
+    fiscal_year_label,
+)
 
 MODES = ("published", "provisional", "placeholder")
 MODE_ENV = "CALCULATOR_MEASURES"
@@ -84,17 +94,16 @@ def measures_mode() -> str:
 def calculator_measures(mode: str = "published") -> list:
     """The registry measures the calculator applies, in registry order.
 
-    ``published`` and ``provisional`` take the measures the package run
-    covers in that mode (``pipeline.package_measures``: computable, and
-    signed off for the final file, which needs nothing while the sign-off
-    switch is off) that the registry shows in the
-    calculator (``calculator=True``) and that no data limit blocks: the
-    measures ``combine`` gives figures and the example households apply
-    (``pipeline.household_rows``). ``placeholder`` takes every such
+    ``published`` and ``provisional`` take the computable measures (signed
+    off for the final file, which needs nothing while the sign-off switch is
+    off) that the registry shows in the calculator (``calculator=True``) and
+    that no data limit blocks: the measures the example households apply
+    (``pipeline.household_rows``), those ``combine`` gives figures and those
+    held from the population results only (``Measure.population_held``). ``placeholder`` takes every such
     measure the registry can run, placeholders included.
     """
     from scottish_budget import reforms
-    from scottish_budget.pipeline import package_measures
+    from scottish_budget.reforms import computable, signed_off
 
     if mode not in MODES:
         raise ValueError(f"Mode is one of {', '.join(MODES)}, not {mode!r}")
@@ -106,7 +115,9 @@ def calculator_measures(mode: str = "published") -> list:
             and (m.reform.parameter_changes or m.reform.is_structural())
         ]
     else:
-        candidates = package_measures(provisional=mode == "provisional")
+        candidates = [
+            m for m in computable() if mode == "provisional" or signed_off(m)
+        ]
     return [
         m
         for m in candidates
@@ -284,6 +295,37 @@ class HouseholdAnswers(BaseModel):
             "it). No: it claims neither."
         ),
     )
+    claims_council_tax_reduction: bool = Field(
+        default=True,
+        description=(
+            "Yes: the household claims the Council Tax Reduction its "
+            "answers entitle it to. No: it claims none, so it is not paid "
+            "what goes with it either (the £100 Household Energy Payment in "
+            "Bands E to H)."
+        ),
+    )
+    council_tax_reduction_awarded: bool = Field(
+        default=False,
+        description=(
+            "The household says its council has awarded it Council Tax "
+            "Reduction for this home. It is then paid what goes with the "
+            "reduction (the £100 Household Energy Payment in Bands E to H, "
+            "where the engine leaves out the reduction for lower incomes), "
+            "and its reduction is the award it gives, or, with none, left "
+            "out of its net income (the page says so)."
+        ),
+    )
+    council_tax_reduction_award: Optional[float] = Field(
+        default=None,
+        gt=0,
+        le=MAX_COUNCIL_TAX,
+        description=(
+            "The award, £ a year in the year asked about, from the "
+            "household's council tax bill: its reduction, in place of what "
+            "its answers would entitle it to. Needs "
+            "council_tax_reduction_awarded."
+        ),
+    )
     is_carer: bool = False
     care_hours_per_week: float = Field(default=35, ge=0, le=168)
     savings_interest_income: float = _amount()
@@ -312,6 +354,28 @@ class HouseholdAnswers(BaseModel):
             "the council's Band D and the band (council_tax_estimate)."
         ),
     )
+
+    @model_validator(mode="after")
+    def _award_is_claimed(self):
+        """An award with no claim, or an amount with no award, says two
+        things at once."""
+        if (
+            self.council_tax_reduction_awarded
+            and not self.claims_council_tax_reduction
+        ):
+            raise ValueError(
+                "council_tax_reduction_awarded needs "
+                "claims_council_tax_reduction true"
+            )
+        if (
+            self.council_tax_reduction_award is not None
+            and not self.council_tax_reduction_awarded
+        ):
+            raise ValueError(
+                "council_tax_reduction_award needs "
+                "council_tax_reduction_awarded true"
+            )
+        return self
 
 
 def council_tax_estimate(
@@ -412,7 +476,10 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
     it. A value set for some people makes the engine take its default,
     False, for everyone left unset: a 16- to 19-year-old's False alone
     would leave the unit with no claimant, and no Universal Credit."""
-    from scottish_budget.household import not_claiming
+    from scottish_budget.household import (
+        not_claiming,
+        not_claiming_council_tax_reduction,
+    )
 
     y = str(year)
     people = {
@@ -462,7 +529,24 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
     }
     if not answers.claims_universal_credit:
         situation = not_claiming(situation, year)
+    if not answers.claims_council_tax_reduction:
+        situation = not_claiming_council_tax_reduction(situation, year)
+    if answers.council_tax_reduction_awarded:
+        # The award as given, in place of what the answers entitle it to:
+        # the engine's household reduction sums its benefit unit's, so it
+        # is the award too, and the £100 in Bands E to H follows from it.
+        # Awarded with no amount: a penny, so the £100 still follows while
+        # net income leaves the reduction out (the page says so)
+        award = answers.council_tax_reduction_award
+        situation["benunits"]["benunit"]["council_tax_benefit"] = {
+            y: AWARD_WITHOUT_AMOUNT if award is None else award
+        }
     return situation
+
+
+# A household awarded Council Tax Reduction that gives no amount: its
+# reduction, so that what goes with it is paid, and nothing that shows
+AWARD_WITHOUT_AMOUNT = 0.01
 
 
 # --- The request --------------------------------------------------------
@@ -505,6 +589,10 @@ class HouseholdImpactRequest(BaseModel):
     @field_validator("year")
     @classmethod
     def _policy_year(cls, year: int) -> int:
+        # Every policy year, 2026-27 included: the £100 Household Energy
+        # Payment is paid in it. A measure not in force in the year asked is
+        # applied all the same and changes nothing, so the page's list of
+        # measures and the service's are one list in every year.
         if year not in POLICY_YEARS:
             raise ValueError(
                 "Choose a year from "
@@ -812,19 +900,57 @@ def _child_changes(before: dict, after: dict) -> list[dict]:
     return rows
 
 
+# The engine's variable that pays both benefit cap mitigation (in the
+# baseline) and the £100 Household Energy Payment (a measure), and the row
+# the payment has of its own (the engine's, which pays in England only).
+REBATE_ROW = "energy_bills_rebate"
+PAYMENT_ROW = "household_energy_payment"
+PAYMENT_LABEL = "Household Energy Payment"
+
+
+def _payment_apart(before: list[dict], after: list[dict]) -> list[dict]:
+    """``after`` with what a measure adds to the rebate row
+    (``REBATE_ROW``) in a row of its own. Under current law the variable
+    holds benefit cap mitigation alone, and the row is named for it
+    (``household.PROGRAMME_LABELS``); what a measure adds to it is the £100
+    Household Energy Payment (``measures/energy_payment_scotland.py``)."""
+    was = {row["id"]: row["value"] for row in before}.get(REBATE_ROW, 0.0)
+    rows = {row["id"]: row for row in after}
+    paid = rows[REBATE_ROW]["value"] - was if REBATE_ROW in rows else 0.0
+    if paid < 0.005:
+        return after
+    payment = rows.get(PAYMENT_ROW) or {
+        **rows[REBATE_ROW],
+        "id": PAYMENT_ROW,
+        "value": 0.0,
+        "children": [],
+    }
+    rows[REBATE_ROW] = {**rows[REBATE_ROW], "value": was}
+    rows[PAYMENT_ROW] = {
+        **payment,
+        "label": PAYMENT_LABEL,
+        "value": payment["value"] + paid,
+    }
+    return list(rows.values())
+
+
 def programme_changes(before: dict, after: dict) -> list[dict]:
     """What makes up a household's net income under current law and with
     the measures, from each side's run (its ``programmes`` and its
     ``household_net_income``): market income, taxes, benefits and pension
     contributions, in the engine's order (a programme only one side counts
     comes after), each with its parts; those the household has none of on
-    either side are left out.
+    either side are left out. The £100 Household Energy Payment has a row
+    of its own (``_payment_apart``).
 
     Each amount is to the penny, and on each side the rows add up to net
     income to the penny: income and benefits, less taxes and pension
     contributions. A row neither side moves is the same on both."""
     old = {row["id"]: row for row in before["programmes"]}
-    new = {row["id"]: row for row in after["programmes"]}
+    new = {
+        row["id"]: row
+        for row in _payment_apart(before["programmes"], after["programmes"])
+    }
     lines = []
     for programme in [*old, *(p for p in new if p not in old)]:
         row = old.get(programme) or new[programme]

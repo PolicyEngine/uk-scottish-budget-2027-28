@@ -4,8 +4,13 @@
 // the same checks and names any field it refuses (householdApi.js).
 import councils from "./scottishCouncils.json";
 import { OLDEST_CHILD_AGE, asksEducation, isRenting, parseAmount } from "./householdApi";
+import { awardGiven } from "./ctrAward";
+import { money as pounds } from "./singleYear";
 
 export { parseAmount };
+
+/** The year a council tax bill is for: the service grows it to the year asked about. */
+export const COUNCIL_TAX_YEAR = "2026-27";
 
 /** Every answer starts at a typical value, as the Autumn Budget's form. */
 export const DEFAULT_INPUTS = Object.freeze({
@@ -21,6 +26,9 @@ export const DEFAULT_INPUTS = Object.freeze({
   monthly_rent: "650",
   council_tax_band: "D",
   council_tax: "",
+  // Not awarded until the household says so: most households are not
+  claims_council_tax_reduction: false,
+  council_tax_reduction_award: "",
   claims_universal_credit: true,
   is_carer: false,
   care_hours_per_week: "35",
@@ -144,7 +152,7 @@ export const FORM_GROUPS = [
   {
     key: "home",
     title: "Council tax",
-    hint: "Your home's band and your bill, as on your council tax bill.",
+    hint: "Your home's band, your bill and any Council Tax Reduction, as on your council tax bill.",
     fields: [
       {
         key: "council_tax_band",
@@ -159,6 +167,26 @@ export const FORM_GROUPS = [
         max: 100_000,
         optional: true,
         hint: "Your 2026-27 bill as charged, after any single person discount, before any Council Tax Reduction and without water and sewerage charges. Leave it empty and we estimate it from your council, band and household.",
+      }),
+      // Awarded or not, as the council tax bill shows (María's review of
+      // #65): an award is the household's reduction, and in Bands E to H
+      // the £100 payment goes with it, which the model alone can miss there
+      {
+        key: "claims_council_tax_reduction",
+        label: "Council Tax Reduction for this home",
+        hint: "Has your council awarded your household Council Tax Reduction? It shows on your council tax bill. In Bands E to H, the £100 payment goes with it.",
+        kind: "choice",
+        options: YES_NO,
+      },
+      // Yes: the annual award from the bill, if the household has it. Only
+      // an amount it gives is used; left blank, the £100 still counts and the
+      // figures leave the reduction out (the result says so)
+      money("council_tax_reduction_award", "Your Council Tax Reduction", "a year", {
+        min: 1,
+        max: 100_000,
+        optional: true,
+        shown: (inputs) => inputs.claims_council_tax_reduction === true,
+        hint: "Optional: the annual award on your council tax bill. Left blank, your figures leave the reduction out.",
       }),
     ],
   },
@@ -246,6 +274,25 @@ export function inputProblems(inputs) {
     if (problem) problems[`children.${index}`] = problem;
   });
   return problems;
+}
+
+/**
+ * Answers that conflict, by field key: a warning under the field that does
+ * not stop Calculate (María's review of #65). The result says so too where
+ * it is calculated with them (basedOn.js awardConflict). Today: a Council
+ * Tax Reduction award above the bill entered, a zero bill included (the bill
+ * is before any reduction, so an award is at most the bill).
+ */
+export function inputWarnings(inputs) {
+  const warnings = {};
+  if (awardGiven(inputs) && String(inputs.council_tax ?? "").trim() !== "") {
+    const award = parseAmount(inputs.council_tax_reduction_award);
+    const bill = parseAmount(inputs.council_tax);
+    if (Number.isFinite(award) && Number.isFinite(bill) && award > bill + 0.005) {
+      warnings.council_tax_reduction_award = `This is more than the council tax bill you entered (${pounds(bill)}), and an award cannot be more than the bill. Enter your bill before any reduction, and the award for the year.`;
+    }
+  }
+  return warnings;
 }
 
 /** Whether a child of this (typed) age is asked about education. */

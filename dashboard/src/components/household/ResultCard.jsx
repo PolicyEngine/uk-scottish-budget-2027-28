@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Percent, Scale, UsersRound, Wallet } from "lucide-react";
 import NotAvailable from "../NotAvailable";
 import { InfoTip } from "../Tip";
+import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
 import { prefersReducedMotion } from "../../utils/chartMotion";
 import { scrollBelowBars } from "../../utils/pageScroll";
 import AboutResult from "./AboutResult";
@@ -9,6 +10,7 @@ import NetIncomeWaterfall, { WaterfallTitle } from "./NetIncomeWaterfall";
 import { PLACEHOLDER, WITHHELD, toneOf } from "./householdFigures";
 import { PENDING_REASON, PERCENTILE_DEFINITION, positionSummary, shortPlace, signedPct, tenthTotals, tenthsLeftOut } from "./incomePlace";
 import { decileOf } from "./incomePosition";
+import { A_YEAR } from "./YearChoice";
 import { MINUS, money, signedMoney } from "./singleYear";
 import useCountUp from "./useCountUp";
 
@@ -20,13 +22,13 @@ const TWIN_NOTE = "Only the income tax schedule changes: every Scottish payment 
 const TWIN_TIP =
   "Your net income less the same household's on the rest-of-UK income tax schedule, both with the policies in force. It is a difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500.";
 
-/** The change tile's line: the year and how many policies, a link to the waterfall's split of them. */
-function ChangeNote({ answer, waterfallId }) {
-  const count = answer.included.length;
+/** The change tile's line: the year and how many policies are in force in it, a link to the waterfall's split of them. */
+function ChangeNote({ answer, inForce, period = A_YEAR, waterfallId }) {
+  const count = inForce ?? answer.included.length;
   if (count > 0) {
     return (
       <>
-        {`In ${answer.yearLabel}, with `}
+        {period === A_YEAR ? `In ${answer.yearLabel}, with ` : "With "}
         <a className="result-policies-link" href={`#${waterfallId}`} onClick={(event) => scrollToPart(event, waterfallId)}>
           {`${count} ${count === 1 ? "policy" : "policies"}`}
         </a>
@@ -132,25 +134,35 @@ function twinTile(gap) {
  * share of net income with your tenth's average, and your income
  * percentile, in Scotland) and one that is Scottish: against the same
  * household on the rest-of-UK income tax schedule. With no figures, each
- * says the `word` that stands for them, never 0 or a blank.
+ * says the `word` that stands for them, never 0 or a blank. Without the
+ * population results (lib/publishedViews.json) there is no percentile, and
+ * the share stands beside your net income, not your tenth's average.
  */
-function ResultTiles({ answer, totals, word, place, data, changeValue, changeNote }) {
+function ResultTiles({ answer, totals, word, place, data, changeValue, changeNote, pending, period }) {
   const { net, restOfUk } = answer;
   // From the unrounded net income, as the card below, so the two agree
   const share = totals && net.before > 0 ? (net.change / net.before) * 100 : null;
   const percentile = percentileTile(place, answer);
   // While the measures wait, so does the twin with them in force
   const twin = word !== PLACEHOLDER && restOfUk.gap !== null ? twinTile(restOfUk.gap) : null;
-  const line = useMemo(() => tenthLine(place, answer, data), [place, answer, data]);
+  const line = useMemo(
+    () =>
+      POPULATION_PUBLISHED
+        ? tenthLine(place, answer, data)
+        : totals
+          ? `Net income under current law: ${money(totals.before)} a year`
+          : nbsp,
+    [place, answer, data, totals],
+  );
   return (
-    <div className="forecast-tiles result-tiles">
+    <div className={`forecast-tiles result-tiles${POPULATION_PUBLISHED ? "" : " is-three"}`}>
       <ResultTile
         id="change"
         icon={Wallet}
         name="Your change"
         value={changeValue}
         isWord={!totals}
-        caption={totals ? "a year, with the policies" : nbsp}
+        caption={totals ? `${period}, with the policies` : nbsp}
         meaning={changeNote}
       />
       <ResultTile
@@ -160,17 +172,19 @@ function ResultTiles({ answer, totals, word, place, data, changeValue, changeNot
         value={totals ? (share === null ? "Not available" : signedPct(share)) : "—"}
         isWord={Boolean(totals) && share === null}
         caption="of your household's net income"
-        meaning={place.status === "pending" ? place.reason : line}
+        meaning={pending ? PENDING_REASON : line}
       />
-      <ResultTile
-        id="percentile"
-        icon={UsersRound}
-        name="Income percentile"
-        info={percentile.info}
-        value={percentile.value}
-        caption={percentile.caption}
-        meaning={percentile.meaning}
-      />
+      {POPULATION_PUBLISHED && (
+        <ResultTile
+          id="percentile"
+          icon={UsersRound}
+          name="Income percentile"
+          info={percentile.info}
+          value={percentile.value}
+          caption={percentile.caption}
+          meaning={percentile.meaning}
+        />
+      )}
       <ResultTile
         id="rest-of-uk"
         icon={Scale}
@@ -202,7 +216,7 @@ function ChangeValue({ change }) {
 
 /**
  * The result: one card, as the Autumn Budget 2026 dashboard's
- * (personal/SingleYearResults.jsx ResultCard). The four tiles on top, then
+ * (personal/SingleYearResults.jsx ResultCard). The tiles on top, then
  * the waterfall from net income under current law through each policy with
  * an effect to net income with the policies, and About this result. Each
  * fact once.
@@ -213,6 +227,8 @@ function ChangeValue({ change }) {
  * @param {string|null} props.word - What stands for a figure there is not ("Placeholder", "withheld")
  * @param {Object} props.place - incomePlace.js positionFor
  * @param {Object} props.data - results.json
+ * @param {number} [props.inForce] - How many of the policies applied are in force in the year
+ * @param {string} [props.period] - "a year", or the year of a payment made once (YearChoice.jsx changePeriod)
  * @param {Object|null} props.bars - policyRows(...)
  * @param {"ready"|"pending"|"unavailable"} props.split - The waterfall's split by policy
  * @param {React.ReactNode} [props.foot] - Under the waterfall's bars (its split's waiting panel)
@@ -220,7 +236,7 @@ function ChangeValue({ change }) {
  * @param {boolean} [props.caution]
  * @param {string} props.waterfallId
  */
-export default function ResultCard({ answer, totals, word, place, data, bars, split, foot = null, items, caution = false, waterfallId }) {
+export default function ResultCard({ answer, totals, word, place, data, inForce, period = A_YEAR, bars, split, foot = null, items, caution = false, waterfallId }) {
   const { yearLabel } = answer;
   const pending = place.status === "pending";
   const tone = totals ? (totals.change > 0 ? "is-gain" : totals.change < 0 ? "is-loss" : "is-zero") : "";
@@ -232,12 +248,14 @@ export default function ResultCard({ answer, totals, word, place, data, bars, sp
         word={word}
         place={place}
         data={data}
+        pending={pending}
+        period={period}
         changeValue={totals ? <ChangeValue change={totals.change} /> : word}
-        changeNote={totals ? <ChangeNote answer={answer} waterfallId={waterfallId} /> : pending ? PENDING_REASON : nbsp}
+        changeNote={totals ? <ChangeNote answer={answer} inForce={inForce} period={period} waterfallId={waterfallId} /> : pending ? PENDING_REASON : nbsp}
       />
       <div className="result-card-body">
         {totals ? (
-          <NetIncomeWaterfall totals={totals} steps={bars ? bars.rows : null} yearLabel={yearLabel} id={waterfallId} split={split} foot={foot} />
+          <NetIncomeWaterfall totals={totals} steps={bars ? bars.rows : null} yearLabel={yearLabel} period={period} id={waterfallId} split={split} foot={foot} />
         ) : (
           <div className="net-income-waterfall" id={waterfallId}>
             <div className="waterfall-header">

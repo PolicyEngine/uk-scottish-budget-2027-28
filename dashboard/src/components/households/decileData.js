@@ -13,6 +13,9 @@ import { buildChartCsv, fiscalYear } from "../../utils/chartCsv";
 
 export const DECILES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
+/** The survey-household bands under 30: a figure on one is shown, and said to be uncertain. */
+export const THIN_BANDS = new Set(["<10", "10–29"]);
+
 /** The two ways the card shows the change (its Options), as on the Autumn Budget dashboard. */
 export const DECILE_METRICS = {
   avg_change_gbp: {
@@ -63,13 +66,16 @@ export function decileRows(cells, selectedIds, year, metric = "avg_change_gbp") 
  * change of the figures shown, and `leftOut`: the series keys of the
  * measures whose cell is withheld there. `withheld` is true only when the
  * decile has a withheld cell and no figure at all: no bar, no net, no dot.
+ * `thin` is true where a figure shown that is not 0 rests on fewer than 30
+ * survey households (its band, "<10" or "10–29"): the card says so, and its
+ * sentence does not lead with it.
  *
  * @param {Array<Object>} cells - results.json decile_impact
  * @param {Array<{id: string, seriesKey: string}>} measures - The selected measures, in the catalogue's order
  */
 export function decilePoints(cells, measures, year, metric) {
   return DECILES.map((decile) => {
-    const point = { decile, withheld: false, netChange: null, leftOut: [] };
+    const point = { decile, withheld: false, netChange: null, leftOut: [], thin: false };
     let net = 0;
     let any = false;
     for (const measure of measures) {
@@ -80,6 +86,7 @@ export function decilePoints(cells, measures, year, metric) {
       if (typeof value === "number") {
         net += value;
         any = true;
+        if (value !== 0 && THIN_BANDS.has(cell.survey_households)) point.thin = true;
       }
     }
     if (any) point.netChange = net;
@@ -158,14 +165,23 @@ const UNIT = { absolute: " a year", relative: " of net income" };
 /**
  * The card's one plain sentence, as on the Autumn Budget dashboard
  * (plainSentences.js decileSentence): the lowest- and highest-income
- * tenths, rounded. Null when either end has no net change, withheld
- * included, so a withheld figure is never put into words.
+ * tenths, rounded. Null when either end has no net change, withheld or not
+ * computed. An end whose figure rests on fewer than 30 survey households
+ * (`thin`) is not put into words: the sentence gives the other end alone,
+ * or is null when both are thin.
  */
 export function decileSentence(points, kind) {
   const ends = [points[0], points[points.length - 1]];
   if (ends.some((p) => !p || p.withheld || typeof p.netChange !== "number")) return null;
   const [low, high] = ends.map((p) => rounded(p.netChange, kind));
   const unit = UNIT[kind];
+  const one = (which, value) =>
+    value === 0
+      ? `The ${which}-income tenth sees almost no change.`
+      : `The ${which}-income tenth ${value > 0 ? "gains" : "loses"} ${amount(value, kind)}${unit}.`;
+  if (ends[0].thin && ends[1].thin) return null;
+  if (ends[0].thin) return one("highest", high);
+  if (ends[1].thin) return one("lowest", low);
   if (low === 0 && high === 0) return "The lowest- and highest-income tenths see almost no change.";
   if (low === high) return `The lowest- and highest-income tenths each ${low > 0 ? "gain" : "lose"} ${amount(low, kind)}${unit}.`;
   if (low === 0) {
@@ -178,6 +194,35 @@ export function decileSentence(points, kind) {
       : `${Math.sign(high) === Math.sign(low) ? "" : `${high > 0 ? "gains" : "loses"} `}${amount(high, kind)}`;
   return `The lowest-income tenth ${verb} ${amount(low, kind)}${unit} and the highest ${highPart}.`;
 }
+
+/** The note on the deciles whose figures rest on fewer than 30 survey households, or null. */
+export function thinNote(points) {
+  const thin = points.filter((p) => p.thin && !p.withheld).map((p) => p.decile);
+  if (!thin.length) return null;
+  const many = thin.length > 1;
+  return `Income decile${many ? "s" : ""} ${decileList(thin)} rest${many ? "" : "s"} on fewer than 30 survey households whose income changes, so ${many ? "their figures" : "its figure"}, and the differences between deciles, are uncertain.`;
+}
+
+/**
+ * The Scottish Government's own finding by income decile for a measure, beside
+ * ours where our lowest deciles rest on few survey households (Vahid's review
+ * of #65): by measure id, from the year it describes. Its deciles are
+ * households ranked by household income, so its figures and ours differ.
+ */
+export const OFFICIAL_DECILE_FINDINGS = {
+  scottish_property_income_rates: {
+    from: 2027,
+    text: "The Scottish Government's distributional analysis finds the property income rates progressive: higher-income households lose most, in cash and as a share of income (around £150 a year, about 0.13%, in the top tenth in 2027-28), and lower-income households' losses are negligible.",
+    source: {
+      label: "Scottish Budget 2027-28: distributional analysis, Part Two",
+      href: "https://www.gov.scot/publications/scottish-budget-2027-2028-distributional-analysis/pages/4/",
+    },
+  },
+};
+
+/** The official findings for the selected measures in `year`: [{text, source}]. */
+export const officialFindings = (measures, year) =>
+  measures.map((measure) => OFFICIAL_DECILE_FINDINGS[measure.id]).filter((finding) => finding && year >= finding.from);
 
 /**
  * The CSV of what the chart plots: the decile, each selected measure's own
@@ -204,6 +249,10 @@ export function decileCsv(points, measures, { metric, year }) {
       { key: "netChange", label: partial ? "Net change, figures shown" : "Net change", decimals: spec.decimals },
     ],
     rows,
-    notes: partial ? ["A withheld figure is left out of its decile's net change"] : [],
+    notes: [
+      partial && "A withheld figure is left out of its decile's net change",
+      thinNote(points),
+      ...officialFindings(measures, year).map((finding) => `${finding.text} Source: ${finding.source.label}, ${finding.source.href}`),
+    ].filter(Boolean),
   });
 }

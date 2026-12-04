@@ -2,6 +2,7 @@ import SourceLink from "./SourceLink";
 import ForecastLink from "./ForecastLink";
 import { ChevronRight } from "lucide-react";
 import TitleIcon from "./TitleIcon";
+import { POPULATION_PUBLISHED, isPublished } from "../lib/publishedViews.mjs";
 import "./LandingPage.css";
 
 /** One of the three boxes: a link that opens its view in place. */
@@ -36,29 +37,73 @@ function LandingBox({ tab, sub, icon, title, description, onOpen }) {
 /**
  * The three ways in, in order: [tab, sub, icon, title, line]. While the
  * measures are provisional, the policies box names them as modelled
- * measures, not the Budget's contents.
+ * measures, not the Budget's contents. Only published views have a box
+ * (lib/publishedViews.json): without Population impact, the economy
+ * forecasts take its place.
  */
-const boxes = (provisional) => [
-  ["dashboard", "finances", "users", "The Budget and society", "Costs and who gains or loses"],
-  ["household", undefined, "house", "Your household", "How example households' incomes change"],
-  ["policies", undefined, "list", provisional ? "The measures modelled" : "What's in the Budget", "Every measure, and how we model it"],
-];
+const boxes = (provisional) =>
+  [
+    POPULATION_PUBLISHED ? ["dashboard", "finances", "users", "The Budget and society", "Costs and who gains or loses"] : null,
+    [
+      "household",
+      undefined,
+      "house",
+      "Your household",
+      POPULATION_PUBLISHED ? "How example households' incomes change" : "How example households' incomes change, and yours",
+    ],
+    POPULATION_PUBLISHED
+      ? null
+      : ["outlook", "forecast", "trend", "Economy forecasts", "The Scottish Fiscal Commission's, beside January's"],
+    [
+      "policies",
+      undefined,
+      "list",
+      provisional ? "The measures modelled" : "What's in the Budget",
+      POPULATION_PUBLISHED ? "Every measure, and how we model it" : "Each policy, and whether we model it",
+    ],
+  ].filter((box) => box && isPublished(box[0], box[1]));
+
+/** What the dashboard is, with every view published: its title and paragraph. */
+const FULL_INTRO = {
+  heading: "Scottish Budget 2027-28: fiscal and distributional analysis",
+  Text: ({ forecast }) => (
+    <>
+      Estimates from <SourceLink source="policyengine_uk_model" />{" "}of how
+      Scottish Budget 2027-28 measures affect the Scottish Government&rsquo;s
+      revenue and the incomes of households in Scotland across the income
+      distribution, set against current law. The figures are our own; the
+      economic forecast is the <ForecastLink forecast={forecast} />.
+    </>
+  ),
+};
+
+/** Without the population results: the calculator, the forecasts and the policies. */
+const CALCULATOR_INTRO = {
+  heading: "Scottish Budget 2027-28: households, forecasts and policies",
+  Text: ({ forecast }) => (
+    <>
+      How the policies we model change a household&rsquo;s net income, what
+      else is in the Budget, and the Scottish Fiscal Commission&rsquo;s new
+      economy forecasts. The household figures are estimates from{" "}
+      <SourceLink source="policyengine_uk_model" />, against current law, on
+      the <ForecastLink forecast={forecast} />.
+    </>
+  ),
+};
 
 /**
  * What the dashboard is: the heading (its id given, as the
  * landing page and the overview drawer each name themselves by it), the
- * paragraph and the provisional notice. One source for both.
+ * paragraph and the provisional notice. One source for both, and it says
+ * only what the published views show.
  */
 export function LandingIntro({ headingId, provisional, note = null, forecast = null, className = "landing-hero" }) {
+  const { heading, Text } = POPULATION_PUBLISHED ? FULL_INTRO : CALCULATOR_INTRO;
   return (
     <div className={className}>
-      <h2 id={headingId} className="landing-heading">Scottish Budget 2027-28: fiscal and distributional analysis</h2>
+      <h2 id={headingId} className="landing-heading">{heading}</h2>
       <p className="landing-intro">
-        Estimates from <SourceLink source="policyengine_uk_model" />{" "}of how
-        Scottish Budget 2027-28 measures affect the Scottish Government&rsquo;s
-        revenue and the incomes of households in Scotland across the income
-        distribution, set against current law. The figures are our own; the
-        economic forecast is the <ForecastLink forecast={forecast} />.
+        <Text forecast={forecast} />
       </p>
       {note && <p className="landing-intro landing-intro-note">{note}</p>}
       {typeof provisional === "string" ? <p className="publication-provisional">{provisional}</p> : provisional}
@@ -118,8 +163,8 @@ export function LandingBoxes({ onOpen, list = false, labelledBy, provisional = f
 
 /**
  * The landing page, at the bare address only (utils/landing.js): what the
- * dashboard does, then three ways in, over a silhouette of the Public
- * finances view (App.jsx).
+ * dashboard does, then three ways in, over a silhouette of the first view
+ * (landing/LandingBackdrop.jsx).
  *
  * @param {Object} props
  * @param {(tab: string, sub?: string) => void} props.onOpen - Open a view (App's handleTabChange)

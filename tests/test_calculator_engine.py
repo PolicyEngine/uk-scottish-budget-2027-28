@@ -23,6 +23,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from scottish_budget import api, pipeline, reforms  # noqa: E402
 from scottish_budget.calculator import (  # noqa: E402
     SCOTTISH_COUNCILS,
+    HouseholdAnswers,
     HouseholdImpactRequest,
     Runner,
     council_tax_estimate,
@@ -205,7 +206,7 @@ def test_the_sweep_passes_through_the_households_own_result(monkeypatch):
 @pytest.mark.parametrize(
     "example",
     [
-        "couple_two_children_uc",
+        "pensioner_band_f",
         "single_45k",
         "lone_parent_under_one",
         "landlord_45k",
@@ -222,7 +223,8 @@ def test_the_calculator_agrees_with_the_example_households(
     install(monkeypatch, measure)
     preset = presets(YEAR)[example]
     monkeypatch.setattr(pipeline, "presets", lambda: {example: preset})
-    (row,) = pipeline.household_rows([measure])
+    rows = {row["year"]: row for row in pipeline.household_rows([measure])}
+    row = rows[YEAR]
     calculated = answer(same_household(preset), include=["by_measure"])
     assert calculated["figures"] == {key: row[key] for key in FIGURES}
     for part in ("programmes", "by_measure", "interaction", "sweep"):
@@ -486,3 +488,149 @@ def test_the_registry_measures_run_in_the_calculator():
     assert [row["id"] for row in result["by_measure"]] == [
         m.id for m in runnable
     ]
+
+
+@pytest.mark.parametrize(
+    "answers, paid",
+    [
+        # Bands A to D: £100 by the band alone, whatever the income
+        ({"council_tax_band": "D"}, 100),
+        ({**LONE_PARENT_ON_UC, "council_tax_band": "A"}, 100),
+        # Bands E to H on Council Tax Reduction
+        ({**LONE_PARENT_ON_UC, "council_tax_band": "E"}, 100),
+        (
+            {
+                "age": 72,
+                "employment_income": 0,
+                "state_pension": 12_000,
+                "tenure": "OWNED_OUTRIGHT",
+                "council_tax_band": "H",
+            },
+            100,
+        ),
+        # Bands E to H that pay their bill in full: nothing
+        ({"employment_income": 90_000, "council_tax_band": "E"}, 0),
+        # María's review of #65: a single Band E homeowner in Stirling on
+        # £17,500, whom the model gives no reduction (it leaves out the
+        # one for lower incomes in Bands E to H), awarded the reduction:
+        # paid, with the amount from the bill or with none given
+        (
+            {
+                "employment_income": 17_500,
+                "local_authority": "STIRLING",
+                "council_tax_band": "E",
+                "council_tax": 1727.31,
+                "council_tax_reduction_awarded": True,
+                "council_tax_reduction_award": 700.0,
+            },
+            100,
+        ),
+        (
+            {
+                "employment_income": 17_500,
+                "local_authority": "STIRLING",
+                "council_tax_band": "E",
+                "council_tax": 1727.31,
+                "council_tax_reduction_awarded": True,
+            },
+            100,
+        ),
+        # Entitled to the reduction, and not claiming it: nothing either
+        (
+            {
+                **LONE_PARENT_ON_UC,
+                "council_tax_band": "E",
+                "claims_council_tax_reduction": False,
+            },
+            0,
+        ),
+        # Bands A to D do not go by the reduction
+        (
+            {
+                **LONE_PARENT_ON_UC,
+                "council_tax_band": "D",
+                "claims_council_tax_reduction": False,
+            },
+            100,
+        ),
+    ],
+)
+def test_the_service_pays_the_energy_payment(answers, paid):
+    """The same through the service, with the committed registry: £100 in
+    2026-27 in Bands A to D, and in Bands E to H on Council Tax Reduction,
+    in a row of its own. No year after has it."""
+    measure = "council_tax_energy_credit"
+    app = api.create_app(mode="published", runner=Runner())
+    with TestClient(app) as client:
+        results = {}
+        for year in (2026, 2027):
+            response = client.post(
+                "/api/household-impact",
+                json={
+                    "year": year,
+                    "household": answers,
+                    "include": ["by_measure"],
+                },
+            )
+            assert response.status_code == 200, response.text
+            results[year] = response.json()
+
+    result = results[2026]
+    rows = {row["id"]: row for row in result["programmes"]}
+    row = rows.get("household_energy_payment")
+    if paid:
+        assert (row["baseline"], row["reform"]) == (0, paid)
+        assert row["label"] == "Household Energy Payment"
+    else:
+        assert row is None
+    assert "energy_bills_rebate" not in rows
+    assert result["figures"]["change"] == paid
+    changes = {m["id"]: m["change"] for m in result["by_measure"]}
+    assert changes[measure] == paid
+    reduction = rows.get("council_tax_benefit", {"baseline": 0})["baseline"]
+    if answers.get("claims_council_tax_reduction") is False:
+        assert reduction == 0
+    if answers["council_tax_band"] in "EFGH":
+        assert (reduction > 0) == (paid > 0)
+
+    result = results[2027]
+    assert not any(
+        row["id"] == "household_energy_payment" for row in result["programmes"]
+    )
+    changes = {m["id"]: m["change"] for m in result["by_measure"]}
+    assert changes[measure] == 0
+
+
+def test_an_award_is_the_households_reduction_in_its_net_income():
+    """An award given replaces what the answers entitle the household to, so
+    its net income holds it on both sides; awarded with no amount, net
+    income leaves the reduction out (a penny) and the £100 is still paid."""
+    answers = {
+        "employment_income": 17_500,
+        "local_authority": "STIRLING",
+        "council_tax_band": "E",
+        "council_tax": 1727.31,
+    }
+    runner = Runner()
+
+    def figures(**more):
+        return household_impact(
+            HouseholdImpactRequest(
+                year=2026, household=HouseholdAnswers(**answers, **more)
+            ),
+            runner=runner,
+        )["figures"]
+
+    without = figures(claims_council_tax_reduction=False)
+    given = figures(
+        council_tax_reduction_awarded=True, council_tax_reduction_award=700.0
+    )
+    blank = figures(council_tax_reduction_awarded=True)
+    for side, payment in (
+        ("baseline_net_income", 0),
+        ("reform_net_income", 100),
+    ):
+        assert given[side] - without[side] == pytest.approx(
+            700.0 + payment, abs=0.01
+        )
+        assert blank[side] - without[side] == pytest.approx(payment, abs=0.02)

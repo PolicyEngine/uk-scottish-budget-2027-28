@@ -1,7 +1,7 @@
 import { isValidElement } from "react";
 import { BookOpen, Calculator, Eye, History, Link2, TriangleAlert } from "lucide-react";
 import { GLOSSARY, glossaryAnchor } from "./methodology/glossary";
-import { MethodLink } from "../utils/methodLink";
+import { METHODOLOGY_PUBLISHED, MethodLink } from "../utils/methodLink";
 import "./InfoSections.css";
 
 /**
@@ -43,10 +43,11 @@ export function infoParts(info = {}) {
     shows: info.shows || null,
     how: clean(info.how),
     own: definitions.filter((d) => !d.ref),
-    shared: definitions.filter((d) => d.ref && GLOSSARY[d.ref]),
+    // The links to Methodology, while it is published
+    shared: METHODOLOGY_PUBLISHED ? definitions.filter((d) => d.ref && GLOSSARY[d.ref]) : [],
     caveats: clean(info.caveats),
     sources: clean(info.sources),
-    method: info.method || null,
+    method: (METHODOLOGY_PUBLISHED && info.method) || null,
   };
 }
 

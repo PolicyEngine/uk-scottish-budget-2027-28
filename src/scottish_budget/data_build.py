@@ -66,14 +66,14 @@ class DataBuild:
         )
 
 
-# Switched 26 November 2026 to the bundle in policyengine 6.20.3 (the pair
-# the Milburn review dashboard runs on). Before: build 6f918b81 on
-# policyengine-uk 2.177.7, loaded outside any policyengine.py release.
+# Switched 4 December 2026 to the bundle in policyengine 6.22.0, whose national
+# build binds Scottish taxpayers' property income (PolicyEngine/microcosm#1868).
+# Before: build b891aa69, certified in policyengine 6.20.3, on the same engine.
 DATA_BUILD = DataBuild(
-    id="uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
-    sha256="ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
-    revision="a80a4bf70ab4ffeac77357fe0633d3cee4ce7401",
-    policyengine="6.20.3",
+    id="uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
+    sha256="96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7",
+    revision="80834866d45da9965518c4dc5561a0dd523549d3",
+    policyengine="6.22.0",
     engine="2.179.2",
     core="3.34.10",
 )
@@ -104,7 +104,7 @@ class LocalAreaFile:
         )
 
 
-# The file policyengine 6.20.3 names microcosm_uk_2024_25_dense and points
+# The file policyengine 6.22.0 names microcosm_uk_2024_25_dense and points
 # region_datasets.local_authority at: made on policyengine-uk 2.179.2, the
 # national build's engine (fit checked 1 December 2026).
 LOCAL_AREA = LocalAreaFile(

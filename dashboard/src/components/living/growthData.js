@@ -66,10 +66,13 @@ export function currentLawGrowth(outlook, year, basis, groups = TENTHS) {
 /**
  * One point per income group for a year and basis, from one set of rows
  * (a policy's own, or the package's):
- * {group, missing, effect, effectWithheld, baseline, baselineWithheld,
- * reform, reformWithheld}, every figure a fraction or null. `missing`: the
- * set has no row for the group. `baseline` is growth under current law
- * and `reform` growth with the policies; both null without `currentLaw`.
+ * {group, missing, effect, effectIsRatio, effectWithheld, baseline,
+ * baselineWithheld, reform, reformWithheld}, every figure a fraction or
+ * null. `missing`: the set has no row for the group. `baseline` is growth
+ * under current law and `reform` growth with the policies; both null
+ * without `currentLaw`. `effect` is `reform` less `baseline`, in
+ * percentage points as a fraction; where `baseline` is null the file's
+ * ratio stands in (`effectIsRatio`).
  *
  * @param {Array<Object>} rows - One measure_id's rows of growth_effect
  * @param {Map<number, {value: number|null, withheld: boolean}>|null} [currentLaw] - currentLawGrowth
@@ -80,17 +83,24 @@ export function growthPoints(rows, year, basis, currentLaw = null, groups = TENT
     const row = (rows ?? []).find((r) => r.year === year && r.basis === basis && r[groups.key] === group);
     const base = currentLaw?.get(group);
     const effectWithheld = Boolean(row) && (Boolean(row.withheld) || !isNumber(row.value));
-    const effect = row && !effectWithheld ? row.value : null;
+    // The file's value: the change in the growth factor, (1 + with) / (1 + current law) - 1
+    const ratio = row && !effectWithheld ? row.value : null;
     const baselineWithheld = Boolean(base?.withheld);
     const baseline = base && !base.withheld ? base.value : null;
+    const reform = ratio !== null && baseline !== null ? (1 + baseline) * (1 + ratio) - 1 : null;
     return {
       group,
       missing: !row,
-      effect,
+      // The effect in percentage points: growth with the policies less growth
+      // under current law, (1 + baseline) * ratio (exactly 0 where the ratio
+      // is). Without current law's growth (not in the outlook, or withheld)
+      // the ratio stands in, within a few hundredths of a point
+      effect: reform !== null ? ratio * (1 + baseline) : ratio,
+      effectIsRatio: ratio !== null && reform === null,
       effectWithheld,
       baseline,
       baselineWithheld,
-      reform: effect !== null && baseline !== null ? (1 + baseline) * (1 + effect) - 1 : null,
+      reform,
       reformWithheld: Boolean(row) && Boolean(base) && (effectWithheld || baselineWithheld),
     };
   });
@@ -243,6 +253,8 @@ export function growthCsv(byYear, { title, withBaseline, withLabel, groups = TEN
     ),
     notes: [
       anyWithheld && "withheld: the figure rests on too few survey households to publish",
+      points.some((p) => p.effectIsRatio) &&
+        "Where growth under current law is not available, the effect is the change in the growth factor, within a few hundredths of a percentage point of the difference in growth",
       !withBaseline && "Growth under current law is not available here, so this file has the effect on growth alone",
       withBaseline && byYear.some((y) => !y.hasBaseline) && "not available: the forecast has no growth under current law for that year",
       "These figures do not add up across policies",

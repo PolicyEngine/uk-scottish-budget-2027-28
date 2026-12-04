@@ -1,37 +1,36 @@
 # Scottish Budget 2027-28 dashboard
 
-PolicyEngine dashboard for the Scottish Budget 2027-28, planned for 3 December 2026 alongside the Scottish Fiscal Commission's economic and fiscal forecasts. It will show the tax and benefit changes in the draft Budget and their effect on households in Scotland.
+PolicyEngine dashboard for the Scottish Budget 2027-28, published on 3 December 2026 alongside the Scottish Fiscal Commission's economic and fiscal forecasts. It shows the tax and benefit changes in the draft Budget and their effect on households in Scotland.
 
-**Status: pre-release template.** Nothing in this repository is a costing of the Budget. Until the Budget is published, every measure is a placeholder and every figure is a placeholder.
+**Status:** every view is published (`dashboard/src/lib/publishedViews.json`: `"published": "everything"`). The page shows the costs and population results of the Budget's two policies that move households in our model, the Scottish property income rates and the £100 Household Energy Payment, beside the household calculator, the current-law outlook, the Commission's forecasts and every policy of the Budget. Phase 1, which showed the calculator, the forecasts and the policies alone, is one setting away (`docs/RUNBOOK.md`, Phase 1).
 
-## What the dashboard will show
+## What the page shows
 
-- **Cost or yield** of each personal tax and benefit measure in each year from 2027-28 to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
+- **Cost or yield** of each personal tax and benefit measure in each year from 2026-27 (the year the £100 Household Energy Payment is paid in) to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
 - **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
 - **Who gains and who loses**: average change in net income by income decile and by age group, and the share of people better or worse off.
-- **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.
+- **By council**: computed for each of Scotland's 32 councils from the bundle's local-area file, but not shown on the page or written to `results.json` (`hidden_sections` in `dashboard/src/lib/publishedViews.json`): the local-area file is not calibrated to property income by council.
 - **Before the measures**: median income, income growth, the Gini coefficient (each for Scotland, beside the UK's where there is one) and poverty under current law, absolute before housing costs first.
 - **Social security**: Scottish Child Payment (including the under-one premium), carer payments and other Scottish payments the model covers.
-- **Council tax**: any payment keyed on council tax band, and a freeze or cap on bills. Bands I and J (from April 2028) are listed as not computable, with the reason.
-- **Household calculator**: net income for a set of example households in 2027-28, or for your own: what changes in each tax and benefit, by policy, across earnings and beside the rest-of-UK equivalent.
+- **Council tax**: any payment keyed on council tax band, and a freeze or cap on bills. Bands I and J (from April 2028) are not modelled.
 - **Method and data**: what is modelled, what is not, and why.
 
 ## Method in brief
 
-The figures will come from PolicyEngine UK, a static microsimulation model of the UK tax and benefit system, run on Microcosm, PolicyEngine's calibrated survey-based dataset. Each measure is a change to model parameters (or, where needed, a change to a formula) compared against current law. Results are static: they do not include changes in behaviour unless a section says so. Costs are on a fiscal-year basis (April to March). A measure that acts only through something the data do not hold is reported as not computable, with the reason, and never as £0.
+The household calculator and the example households run PolicyEngine UK, a static microsimulation model of the UK tax and benefit system, on invented households: they use no survey data. The population figures come from the same model run on Microcosm, PolicyEngine's calibrated survey-based dataset. Each measure is a change to model parameters (or, where needed, a change to a formula) compared against current law. Results are static: they do not include changes in behaviour unless a section says so. Costs are on a fiscal-year basis (April to March). A measure that acts only through something the data do not hold is reported as not computable, with the reason, and never as £0.
 
 ## Data and model versions
 
 | Component | Version |
 |---|---|
-| policyengine.py | 6.20.3 (`uv.lock`): the certified bundle, through `pe.uk.managed_microsimulation` |
+| policyengine.py | 6.22.0 (`uv.lock`): the certified bundle, through `pe.uk.managed_microsimulation` |
 | policyengine-uk | 2.179.2 (pinned by policyengine.py; the version the build below was made on) |
 | policyengine-core | 3.34.10 (likewise) |
-| Microcosm | build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69` (SHA-256 `ae116bc3cff7…`), certified in policyengine 6.20.3 |
+| Microcosm | build `uk-frs-calibration-attempt-20261203T195135Z-6608c43f` (SHA-256 `96b1c9551057…`), certified in policyengine 6.22.0 |
 | Microcosm local-area file | build `uk-local-candidate-f100-s42-20261123T075147Z-7081d968` (SHA-256 `cf1c98acd764…`), certified in the same release; council results only |
 | Forecast | OBR October 2026, applied to every simulation |
 
-Every figure is labelled "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3".
+Every figure is labelled "build 6608c43f, policyengine-uk 2.179.2, certified in policyengine 6.22.0".
 
 `docs/METHOD.md` explains the pin and what it lacks; a run records what it actually loaded in `receipt.json`.
 
@@ -67,13 +66,16 @@ HOUSEHOLD_WORKERS=4 PORT=8010 uv run --extra model --extra api scottish-budget-a
 
 and run the page with `NEXT_PUBLIC_HOUSEHOLD_API_URL=http://localhost:8010/api/household-impact`. Without it the form is a disabled preview.
 
+A file for phase 1 needs the model extra and no data: `uv run --extra model scottish-budget combine` computes the example households and reads no partial ([`docs/RUNBOOK.md`](docs/RUNBOOK.md), Phase 1).
+
 Every page shows a pre-release banner and is marked noindex until a build sets `NEXT_PUBLIC_RELEASE=1` on the day (`dashboard/src/lib/release.mjs`). The page is to be deployed on Vercel (`docs/RUNBOOK.md`, Production setup); the household calculator's service deploys to Cloud Run through the "Deploy the household API" workflow (`.github/workflows/deploy-api.yml`, `cloudbuild.yaml`), from main only, as the UK Autumn Budget 2026 dashboard's does.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/scottish_budget/reforms.py` | Measure registry: every candidate measure, its route and limits (all placeholders) |
+| `dashboard/src/lib/publishedViews.json`, `publishedViews.mjs`, `src/scottish_budget/published_views.py` | What the public page shows: the one setting, as the page and the pipeline read it |
+| `src/scottish_budget/reforms.py` | Measure registry: every policy in the Budget that bears on households or business, its route, its limits and why one is not modelled; and the decisions already in the baseline |
 | `src/scottish_budget/data_limits.py`, `model_limits.py` | What the data and the model cannot show yet |
 | `src/scottish_budget/household.py`, `household_examples.py`, `sweep.py` | Any household's result, its rest-of-UK twin and its sweep across earnings; the example households; the income tax curves |
 | `src/scottish_budget/calculator.py`, `api.py`, `deploy_smoke.py` | The household calculator's service: the registry's measures for one household's answers, its web routes, and the deploy's smoke test |
