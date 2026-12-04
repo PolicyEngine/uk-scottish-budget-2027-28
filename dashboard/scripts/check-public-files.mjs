@@ -570,7 +570,8 @@ export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_R
   const scored = (data.measures ?? []).some((m) => Array.isArray(m.budgetary_impact) && m.status === "published");
   if (!scored) problems.push(`${file}: no published measure in a released build`);
   else {
-    for (const table of ["winners_losers", "poverty", "council_tax_bands", "scotland_vs_rest_of_uk"]) {
+    // The Scotland and rest-of-UK tables come from the package run's store: a package made before it has none
+    for (const table of ["winners_losers", "poverty", "council_tax_bands", "scotland_vs_rest_of_uk", "ruk_better_off", "ruk_income_histogram"]) {
       if (!(data[table] ?? []).length) problems.push(`${file}: ${table} is empty: run the package before the final combine`);
     }
     for (const table of ["households", "income_tax_curve"]) {
