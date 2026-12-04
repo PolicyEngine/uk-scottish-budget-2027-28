@@ -134,7 +134,7 @@ describe("household types by income", () => {
     expect(curveCsv(data, "2027-28").trim().split(/\r\n/).at(-1)).toBe("1000,-20,-30,30,31,28");
     // A file made before the rerun has income tax alone: no net income to compare
     expect(hasNet(rows)).toBe(true);
-    expect(hasNet(rows.map(({ rest_of_uk_net, ...r }) => r))).toBe(false);
+    expect(hasNet(rows.map(({ rest_of_uk_net: _left, ...r }) => r))).toBe(false);
   });
 
   it("draws the band's year", () => {

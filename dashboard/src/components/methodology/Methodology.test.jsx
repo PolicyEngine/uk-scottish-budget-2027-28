@@ -111,7 +111,7 @@ describe("Methodology view", () => {
     expect(text).toContain("with Decision X and Decision Y.");
     expect(text).not.toContain("with A Budget measure");
     expect(text).toContain("Current law not modelled");
-    expect(text).toContain("Only the income tax schedule changes");
+    expect(text).toContain("a twin under the rest of the UK's rules");
     // Neither Bands I and J nor the £100 is a Budget measure here, so both are current law not modelled
     expect(text).toContain("council tax Bands I and J (from 2028) and the £100 Household Energy Payment (a council tax rebate, paid in 2026-27)");
   });

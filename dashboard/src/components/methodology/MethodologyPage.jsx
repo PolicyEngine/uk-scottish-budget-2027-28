@@ -609,8 +609,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           title="Household calculator"
           summary={
             liveCalculator
-              ? `Example households in Scotland, computed with every calculator measure in the Budget year, and your own household, computed when you ask${meta.placeholder ? ", under current law until the measures are set on the day" : " with the same measures"}.`
-              : "Example households in Scotland, computed with every calculator measure in the Budget year. Entering your own household is not available for this analysis yet."
+              ? `Example households in Scotland, computed with every calculator measure in each year, and your own household, computed when you ask${meta.placeholder ? ", under current law until the measures are set on the day" : " with the same measures"}.`
+              : "Example households in Scotland, computed with every calculator measure in each year. Entering your own household is not available for this analysis yet."
           }
         >
           <Topic
@@ -751,7 +751,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
             <div data-testid="disclosure-rules">
               <p className="method-rule">
                 Decile cells resting on fewer than {`${meta.disclosure_floor} survey households`} are withheld, and so are
-                Scotland-wide figures (a measure&apos;s cost, winners and losers, and taxpayers compared with the rest of
+                Scotland-wide figures (a measure&apos;s cost, winners and losers, and people compared with the rest of
                 the UK) resting on fewer than {meta.headline_floor}.
               </p>
               <p className="method-rule">
