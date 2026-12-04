@@ -72,14 +72,15 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="thin_scottish_property_income",
         inputs=("property_income",),
         reason=(
-            "Our data hold more Scottish property income than the Scottish "
-            "Fiscal Commission's forecast (December 2026, paragraph A.5), "
-            "and more taxpayers with some than HMRC's outturn. The data "
-            "match property income to UK totals by income band, not to a "
-            "Scottish total. An estimate of the property income rates on "
-            "these data is likely to be too high, so its population results "
-            "are held. The household calculator does not use the survey, so "
-            "it has the policy."
+            "Our data match the Scottish Government's figures for the "
+            "number of Scottish taxpayers with property income and for the "
+            "total they have. In 2027-28 that total is £1.62 billion, "
+            "against £1.66 billion in the Scottish Fiscal Commission's "
+            "forecast (December 2026, paragraph A.5). More of it is above "
+            "tax-free allowances than in the Commission's costing (about "
+            "93% against 83%), so our estimate is higher. No official table "
+            "gives Scottish property income by income band, so its spread "
+            "over incomes follows the UK's."
         ),
         issue=2,
         blocks=False,
@@ -88,9 +89,14 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="main_homes_only",
         inputs=("council_tax_band", "council_tax"),
         reason=(
-            "The data hold main homes only (1.83m Scottish households in "
-            "Bands A to D against about 1.9m dwellings), so payments keyed "
-            "on dwellings are slightly understated."
+            # Build 6608c43f, 2026-27: 1.85m households in Bands A to D and
+            # 1.86m paid with the homes on Council Tax Reduction in Bands E to
+            # H (the run's £186.0m); "more than 1.9 million" is the Scottish
+            # Government's (Scottish Budget 2027-28, chapter 1)
+            "The data hold main homes only: 1.86m Scottish households get "
+            "the payment in them (1.85m in Bands A to D), against the more "
+            "than 1.9 million the Scottish Government expects, so payments "
+            "keyed on dwellings are slightly understated."
         ),
         issue=3,
         blocks=False,

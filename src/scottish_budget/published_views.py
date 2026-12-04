@@ -27,3 +27,25 @@ def published_views() -> dict[str, list[str]]:
 def population_published() -> bool:
     """Whether the page shows results for Scotland's population."""
     return POPULATION_VIEW in published_views()
+
+
+# The section of All households (``all``) with the council map.
+COUNCIL_SECTION = "by-area"
+
+
+def hidden_sections() -> list[str]:
+    """Sections a published view leaves out (``hidden_sections``), by their
+    anchor; their data is not written to results.json either."""
+    return list(SETTING.get("hidden_sections", []))
+
+
+def councils_published() -> bool:
+    """Whether the page shows council results: All households, with its By
+    area section. Only then does ``combine`` write the council table; the
+    council runs are made either way (hidden from 4 December 2026, María
+    Juaristi)."""
+    views = published_views()
+    return (
+        "all" in views.get(POPULATION_VIEW, [])
+        and COUNCIL_SECTION not in hidden_sections()
+    )

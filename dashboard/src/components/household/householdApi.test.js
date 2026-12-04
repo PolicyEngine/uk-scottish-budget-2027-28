@@ -11,7 +11,7 @@ import {
   postHouseholdImpactRetrying,
   requestKey,
 } from "./householdApi";
-import { COUNCIL_OPTIONS, DEFAULT_INPUTS, inputProblems, parseAmount, withChildren } from "./householdInputs";
+import { COUNCIL_OPTIONS, DEFAULT_INPUTS, inputProblems, inputWarnings, parseAmount, withChildren } from "./householdInputs";
 import councils from "./scottishCouncils.json";
 
 const URL = "http://api.test/api/household-impact";
@@ -88,11 +88,38 @@ describe("the request", () => {
     expect(buildHouseholdRequest(inputs, { year: 2027, measures: ["alpha"] }).measures).toEqual(["alpha"]);
   });
 
-  it("sends that Council Tax Reduction is not claimed, and nothing when it is", () => {
-    expect(DEFAULT_INPUTS.claims_council_tax_reduction).toBe(true);
-    expect(buildHouseholdRequest(DEFAULT_INPUTS, { year: 2027 }).household).not.toHaveProperty("claims_council_tax_reduction");
-    const { household } = buildHouseholdRequest({ ...DEFAULT_INPUTS, claims_council_tax_reduction: false }, { year: 2027 });
-    expect(household.claims_council_tax_reduction).toBe(false);
+  it("sends no Council Tax Reduction where none is awarded, and an award, with its amount only where one is given", () => {
+    // Not awarded until the household says so
+    expect(DEFAULT_INPUTS.claims_council_tax_reduction).toBe(false);
+    const none = buildHouseholdRequest(DEFAULT_INPUTS, { year: 2027 }).household;
+    expect(none.claims_council_tax_reduction).toBe(false);
+    expect(none).not.toHaveProperty("council_tax_reduction_awarded");
+    expect(none).not.toHaveProperty("council_tax_reduction_award");
+    // Awarded, the amount left blank: the award alone, never an average
+    const awarded = { ...DEFAULT_INPUTS, claims_council_tax_reduction: true };
+    const blank = buildHouseholdRequest(awarded, { year: 2026 }).household;
+    expect(blank.council_tax_reduction_awarded).toBe(true);
+    expect(blank).not.toHaveProperty("council_tax_reduction_award");
+    expect(blank).not.toHaveProperty("claims_council_tax_reduction");
+    // Awarded, with the amount from the bill
+    const own = buildHouseholdRequest({ ...awarded, council_tax_reduction_award: "£1,250.50" }, { year: 2027 }).household;
+    expect(own).toMatchObject({ council_tax_reduction_awarded: true, council_tax_reduction_award: 1250.5 });
+    // An amount left from a Yes is not sent after a No
+    expect(buildHouseholdRequest({ ...DEFAULT_INPUTS, council_tax_reduction_award: "700" }, { year: 2027 }).household).not.toHaveProperty("council_tax_reduction_award");
+  });
+
+  it("warns, without refusing, of an award above the bill entered, a zero bill included", () => {
+    const awarded = { ...DEFAULT_INPUTS, claims_council_tax_reduction: true, council_tax_reduction_award: "900" };
+    const warning = "This is more than the council tax bill you entered (£0), and an award cannot be more than the bill. Enter your bill before any reduction, and the award for the year.";
+    expect(inputWarnings({ ...awarded, council_tax: "0" })).toEqual({ council_tax_reduction_award: warning });
+    expect(inputWarnings({ ...awarded, council_tax: "£400" }).council_tax_reduction_award).toContain("the council tax bill you entered (£400)");
+    // Not refused: Calculate still goes
+    expect(inputProblems({ ...awarded, council_tax: "0" })).toEqual({});
+    // Within the bill, no bill entered (the service estimates it), no amount, or no award: nothing to say
+    expect(inputWarnings({ ...awarded, council_tax: "1727.31" })).toEqual({});
+    expect(inputWarnings({ ...awarded, council_tax: "" })).toEqual({});
+    expect(inputWarnings({ ...awarded, council_tax_reduction_award: "", council_tax: "0" })).toEqual({});
+    expect(inputWarnings({ ...DEFAULT_INPUTS, council_tax_reduction_award: "900", council_tax: "0" })).toEqual({});
   });
 
   it("sends this year's council tax bill only when it is entered", () => {
@@ -300,5 +327,14 @@ describe("checking an answer against the page", () => {
     expect(error.kind).toBe("engine");
     expect(error.message).toMatch(/being updated/);
     expect(error.differences).toEqual(["policyengine-uk 9.9.9, not 2.0.0"]);
+    // policyengine-core computes a household too
+    const core = { meta: { ...meta, policyengine_core: "3.0.0" }, expected: ["alpha"] };
+    expect(() => checkAnswer({ ...ANSWER, engine: { ...ANSWER.engine, policyengine_core: "9.9.9" } }, core)).toThrow(/being updated/);
+  });
+
+  it("takes an answer from another policyengine.py on the same engine: the data bundle is not the calculator's", () => {
+    const engine = { ...ANSWER.engine, policyengine: "9.9.9" };
+    const page = { meta: { ...meta, policyengine_core: "3.0.0" }, expected: ["alpha"] };
+    expect(checkAnswer({ ...ANSWER, engine }, page).engine).toBe(engine);
   });
 });

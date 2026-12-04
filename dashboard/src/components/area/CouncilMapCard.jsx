@@ -14,6 +14,7 @@ import {
   SCALE_GRADIENT,
   WITHHELD,
   councilCsv,
+  councilNotes,
   councilSentence,
   councilValues,
   leftOutNote,
@@ -147,6 +148,8 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
   const values = useMemo(() => councilValues(rows, selectedIds, year.year, metric), [rows, selectedIds, year.year, metric]);
   // Selected policies with no council figures add nothing: say which
   const leftOut = leftOutNote(withoutCouncilFigures(rows, selected, year.year), year.label);
+  // What a selected policy's council figures need said beside them
+  const notes = useMemo(() => councilNotes(selectedIds), [selectedIds]);
   const byCode = useMemo(() => new Map(values.map((v) => [v.code, v])), [values]);
   // Each policy's own figure in a council, for the hover and the card: its name, its colour, and "withheld" where
   // its figure there is withheld and left out of the council's figure
@@ -332,7 +335,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
       title={title}
       description={
         published
-          ? [councilSentence(values, metric, year.label), partialNote, leftOut].filter(Boolean).join(" ")
+          ? [councilSentence(values, metric, year.label), partialNote, leftOut, ...notes].filter(Boolean).join(" ")
           : "Average change in household income in each council area of Scotland."
       }
       controls={controls}
@@ -342,7 +345,7 @@ export default function CouncilMapCard({ rows = [], selected, year, placeholder 
       className="council-map-card"
       testId="council-map"
       legend={published && onMap ? <CouncilKey metric={metric} values={values} /> : null}
-      info={published ? { info: COUNCIL_INFO, year: year.year } : null}
+      info={published ? { info: { ...COUNCIL_INFO, caveats: [...COUNCIL_INFO.caveats, ...notes] }, year: year.year } : null}
     >
       {!published ? (
         <NotAvailable kind="pending" height={360} />

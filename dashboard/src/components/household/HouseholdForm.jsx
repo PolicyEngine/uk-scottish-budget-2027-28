@@ -78,7 +78,7 @@ function ChoiceField({ label, options, value, onChange, disabled, layout = "segm
 }
 
 /** A number as AB's NumberField: − and + for counts and ages, £ and its unit for amounts. */
-function NumberField({ label, value, onChange, disabled, money, suffix, min, max, hint, problem, name }) {
+function NumberField({ label, value, onChange, disabled, money, suffix, min, max, hint, problem, warning, name }) {
   const uid = useId();
   const fieldId = `household-${name}-${uid}`;
   const stepper = !money;
@@ -87,7 +87,7 @@ function NumberField({ label, value, onChange, disabled, money, suffix, min, max
     const next = Math.min(max, Math.max(min, (Number.isFinite(now) ? now : min) + by));
     onChange(String(next));
   };
-  const described = [hint && `${fieldId}-hint`, problem && `${fieldId}-error`].filter(Boolean).join(" ") || undefined;
+  const described = [hint && `${fieldId}-hint`, problem && `${fieldId}-error`, warning && `${fieldId}-warning`].filter(Boolean).join(" ") || undefined;
   return (
     <div className={`number-field ${money ? "is-money" : ""}`.trim()} data-field={name}>
       <label className="field-label" htmlFor={fieldId}>
@@ -134,6 +134,11 @@ function NumberField({ label, value, onChange, disabled, money, suffix, min, max
           {problem}
         </p>
       )}
+      {warning && !problem && (
+        <p className="field-warning" id={`${fieldId}-warning`} role="status">
+          {warning}
+        </p>
+      )}
     </div>
   );
 }
@@ -176,7 +181,7 @@ function SelectField({ label, options, value, onChange, disabled, empty, name })
 }
 
 /** One field of a step, bound to the answers. */
-function Field({ field, inputs, update, disabled, problems }) {
+function Field({ field, inputs, update, disabled, problems, warnings = {} }) {
   const set = (value) => update(field.alsoSets ? { [field.key]: value, [field.alsoSets]: value } : { [field.key]: value });
   let control;
   if (field.kind === "choice") {
@@ -230,6 +235,7 @@ function Field({ field, inputs, update, disabled, problems }) {
         max={field.max}
         hint={field.hint}
         problem={problems[field.key]}
+        warning={warnings[field.key]}
       />
     );
   }
@@ -360,7 +366,7 @@ function StepGroup({ group, number, last, open, onToggle, children }) {
  * @param {boolean} [props.running] - A calculation is in flight
  * @param {Object} [props.problems] - inputProblems(inputs)
  */
-export default function HouseholdForm({ id, open, yearLabel, live = false, inputs = DEFAULT_INPUTS, onChange = () => {}, onSubmit = () => {}, onReset = () => {}, running = false, problems = {} }) {
+export default function HouseholdForm({ id, open, yearLabel, live = false, inputs = DEFAULT_INPUTS, onChange = () => {}, onSubmit = () => {}, onReset = () => {}, running = false, problems = {}, warnings = {} }) {
   const collapse = useCollapse(open);
   const [stepOpen, setStepOpen] = useState(() => Object.fromEntries(FORM_GROUPS.map((group) => [group.key, Boolean(group.open)])));
   if (!collapse.mounted) return null;
@@ -447,7 +453,7 @@ export default function HouseholdForm({ id, open, yearLabel, live = false, input
                 {group.fields
                   .filter((field) => !field.shown || field.shown(inputs))
                   .flatMap((field) => {
-                    const own = <Field key={field.key} field={field} inputs={inputs} update={onChange} disabled={disabled} problems={problems} />;
+                    const own = <Field key={field.key} field={field} inputs={inputs} update={onChange} disabled={disabled} problems={problems} warnings={warnings} />;
                     return field.kind === "children"
                       ? [own, <ChildFields key="child-fields" inputs={inputs} update={onChange} disabled={disabled} problems={problems} />]
                       : [own];

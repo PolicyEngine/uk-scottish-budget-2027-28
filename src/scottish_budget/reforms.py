@@ -291,12 +291,6 @@ MEASURES: tuple[Measure, ...] = (
         ),
         issues=(2,),
         data_limits=("thin_scottish_property_income",),
-        population_held=(
-            "We are reviewing our data on Scottish property income, which "
-            "hold more of it than official figures do. The household "
-            "calculator has the policy. The Scottish Fiscal Commission's "
-            "costing is shown."
-        ),
         placeholder_sign=1,
         placeholder=False,
     ),
@@ -890,7 +884,11 @@ MEASURES: tuple[Measure, ...] = (
         basis_note=(
             "Paid once, in 2026-27, so nothing in the later years. The "
             "Government's analysis shows it in 2026-27 too, against no "
-            "policy change."
+            "policy change. There is no official costing: the Scottish "
+            "Government expects more than 1.9 million households to get it, "
+            "and the Scottish Fiscal Commission says the UK Government's "
+            "rebate in England brought about £200 million of funding for a "
+            "similar policy in Scotland."
         ),
         internal_note=(
             "One Budget measure, Bands A to D and Council Tax Reduction "

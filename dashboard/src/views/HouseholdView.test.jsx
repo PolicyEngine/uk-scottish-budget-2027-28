@@ -355,21 +355,52 @@ describe("Household calculator, with the calculator's service", () => {
     expect(bodies[1].household.council_tax).toBe(1600);
   });
 
-  it("asks whether Council Tax Reduction is claimed, and sends a No", async () => {
+  it("asks whether Council Tax Reduction is awarded, and on Yes for the annual award, which may be left blank", async () => {
     const { bodies } = stubService(() => reply(200, answer()));
     const form = openForm();
     fireEvent.click(form.querySelector('[data-step="home"] .household-step-toggle'));
     const field = form.querySelector('[data-field="claims_council_tax_reduction"]');
-    expect(field.textContent).toContain("Yes counts what your answers entitle you to.");
-    expect(within(field).getByLabelText("Yes").checked).toBe(true);
+    expect(field.textContent).toContain("Has your council awarded your household Council Tax Reduction?");
+    // Not awarded until the household says so, and no amount to give
+    expect(within(field).getByLabelText("No").checked).toBe(true);
+    expect(within(form).queryByLabelText("Your Council Tax Reduction")).toBeNull();
     calculate(form);
-    expect(bodies[0].household).not.toHaveProperty("claims_council_tax_reduction");
+    expect(bodies[0].household.claims_council_tax_reduction).toBe(false);
     await waitFor(() => expect(screen.getByTestId("your-result").textContent).toContain("Your result, 2027-28"));
-    fireEvent.click(within(field).getByLabelText("No"));
+    // Yes: an optional award field that starts blank; the award alone is sent
+    fireEvent.click(within(field).getByLabelText("Yes"));
     expect(screen.getByText(STALE_TEXT)).toBeTruthy();
+    const award = within(form).getByLabelText("Your Council Tax Reduction");
+    expect(award.value).toBe("");
+    expect(form.querySelector('[data-field="council_tax_reduction_award"]').textContent).toContain("Optional: the annual award on your council tax bill.");
     calculate(form);
     await waitFor(() => expect(bodies).toHaveLength(2));
-    expect(bodies[1].household.claims_council_tax_reduction).toBe(false);
+    expect(bodies[1].household.council_tax_reduction_awarded).toBe(true);
+    expect(bodies[1].household).not.toHaveProperty("council_tax_reduction_award");
+    // The award from the bill, sent as given
+    fireEvent.change(award, { target: { value: "1250" } });
+    calculate(form);
+    await waitFor(() => expect(bodies).toHaveLength(3));
+    expect(bodies[2].household).toMatchObject({ council_tax_reduction_awarded: true, council_tax_reduction_award: 1250 });
+  });
+
+  it("warns under the award, without stopping Calculate, when it is more than the bill entered", async () => {
+    const { bodies } = stubService(() => reply(200, answer()));
+    const form = openForm();
+    fireEvent.click(form.querySelector('[data-step="home"] .household-step-toggle'));
+    fireEvent.change(within(form).getByLabelText("Council tax this year"), { target: { value: "0" } });
+    fireEvent.click(within(form.querySelector('[data-field="claims_council_tax_reduction"]')).getByLabelText("Yes"));
+    const award = within(form).getByLabelText("Your Council Tax Reduction");
+    fireEvent.change(award, { target: { value: "900" } });
+    const field = form.querySelector('[data-field="council_tax_reduction_award"]');
+    expect(field.querySelector(".field-warning").textContent).toContain("This is more than the council tax bill you entered (£0)");
+    expect(award.getAttribute("aria-describedby")).toContain("-warning");
+    calculate(form);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].household).toMatchObject({ council_tax: 0, council_tax_reduction_award: 900 });
+    // Within the bill: no warning
+    fireEvent.change(within(form).getByLabelText("Council tax this year"), { target: { value: "1727.31" } });
+    expect(field.querySelector(".field-warning")).toBeNull();
   });
 
   it("asks about a partner, each child and rent only when the answers call for them", () => {

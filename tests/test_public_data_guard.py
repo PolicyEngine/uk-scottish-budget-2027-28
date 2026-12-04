@@ -203,3 +203,49 @@ def test_local_path_pattern():
         assert check_public_data.LOCAL_PATH.search(text), text
     for text in NOT_LOCAL:
         assert not check_public_data.LOCAL_PATH.search(text), text
+
+
+def test_guard_refuses_council_results_while_the_page_hides_them(tmp_path):
+    """While By area is hidden (publishedViews.json hidden_sections),
+    results.json has no council table and names no local-area file. The
+    JavaScript twin has the same cases (src/councilsHidden.test.jsx)."""
+    path = tmp_path / "results.json"
+    content = {
+        "meta": {"placeholder": False, "local_area_dataset": "build"},
+        "council_impact": [{"measure_id": "a", "council_code": "S12000033"}],
+    }
+    path.write_text(json.dumps(content))
+    problems = check_public_data.hidden_council_problems(path, False)
+    assert len(problems) == 2
+    assert all(
+        "while the page hides the council results" in p for p in problems
+    )
+    # Shown: they belong there; the pre-release file's are illustrations,
+    # and the rule is on results.json alone
+    assert check_public_data.hidden_council_problems(path, True) == []
+    content["meta"]["placeholder"] = True
+    path.write_text(json.dumps(content))
+    assert check_public_data.hidden_council_problems(path, False) == []
+    other = tmp_path / "outlook.json"
+    other.write_text(json.dumps(content))
+    assert check_public_data.hidden_council_problems(other, False) == []
+
+
+def test_the_guard_reads_whether_councils_are_shown_from_the_setting(
+    monkeypatch, tmp_path
+):
+    setting = {
+        "published": "everything",
+        "hidden_sections": ["by-area"],
+        "phases": {"everything": {"dashboard": ["all"]}, "phase-1": {}},
+    }
+    views = tmp_path / "publishedViews.json"
+    views.write_text(json.dumps(setting))
+    monkeypatch.setattr(check_public_data, "VIEWS_FILE", views)
+    assert check_public_data.councils_published() is False
+    views.write_text(json.dumps({**setting, "hidden_sections": []}))
+    assert check_public_data.councils_published() is True
+    views.write_text(
+        json.dumps({**setting, "hidden_sections": [], "published": "phase-1"})
+    )
+    assert check_public_data.councils_published() is False

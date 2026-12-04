@@ -7,6 +7,7 @@
 import { isRenting, parseAmount } from "./householdApi";
 import councils from "./scottishCouncils.json";
 import { money } from "./singleYear";
+import { awardGiven, isAwarded } from "./ctrAward";
 
 const COUNCIL_NAMES = new Map(councils.map(({ id, name }) => [id, name]));
 const LANDLORDS = { RENT_PRIVATELY: "a private landlord", RENT_FROM_COUNCIL: "the council", RENT_FROM_HA: "a housing association" };
@@ -82,23 +83,46 @@ function exampleReduction(answer) {
   };
 }
 
-const UPPER_BANDS = new Set(["E", "F", "G", "H"]);
-
 /**
- * Your household's Council Tax Reduction: what the answers entitle it to,
- * or none, so it is clear whether what goes with it (the £100 in Bands E to
- * H) can be counted.
+ * Your household's Council Tax Reduction: the award it gave, or, awarded
+ * with no amount, left out of its figures (with what goes with it, the £100
+ * in Bands E to H, counted), or none where it has no award.
  */
 export function yourReduction(answer, inputs) {
   const item = { id: "council-tax-reduction", label: `Council Tax Reduction in ${answer.yearLabel}` };
-  if (inputs.claims_council_tax_reduction === false) return { ...item, value: "Not claimed", detail: "Nor what goes with it." };
+  if (!isAwarded(inputs)) return { ...item, value: "None", detail: "Not awarded, so nor what goes with it." };
+  if (!awardGiven(inputs)) return { ...item, value: "Left out", detail: "Awarded, with no amount given: your figures leave it out, and what goes with it is counted." };
   const amount = reductionOf(answer);
   if (amount === null) return null;
-  if (Math.round(amount) > 0) return { ...item, value: money(amount), detail: "What your answers entitle you to, under current law." };
-  // Bands E to H have a relief of their own, which policyengine-uk does not have
-  const relief = UPPER_BANDS.has(inputs.council_tax_band) ? " Our model leaves out the extra relief for lower incomes in Bands E to H." : "";
-  return { ...item, value: "None", detail: `Your answers do not entitle you to it.${relief}` };
+  return { ...item, value: money(amount), detail: "Your award, as you gave it." };
 }
+
+/** What the result says beside its totals where the household is awarded the reduction and gives no amount (María's review of #65). */
+export const AWARD_LEFT_OUT = "Your council tax and net income figures exclude your Council Tax Reduction. Enter the annual award from your bill to include it.";
+
+/**
+ * An award given above the household's council tax bill for the year asked
+ * about: {award, bill, estimated}, or null (María's review of #65). The bill
+ * is before any reduction, so an award is at most the bill: above it, the
+ * figures count more reduction than the household can get. The year's bill
+ * is the answer's council tax row, which the service leaves out when it is
+ * nothing; `estimated` where the bill is the service's estimate, not the one
+ * entered. The award is the one entered.
+ */
+export function awardConflict(answer, inputs) {
+  if (!awardGiven(inputs) || !answer?.programmes) return null;
+  const award = parseAmount(inputs.council_tax_reduction_award);
+  if (!Number.isFinite(award)) return null;
+  const bill = answer.programmes.find(({ id }) => id === "council_tax")?.before ?? 0;
+  if (award <= bill + 0.005) return null;
+  return { award, bill, estimated: answer.councilTax?.basis !== "entered" };
+}
+
+/** What the result says where awardConflict holds: how much too much it counts, and what to enter. */
+export const awardConflictText = ({ award, bill, estimated }, yearLabel) =>
+  estimated
+    ? `Your Council Tax Reduction of ${money(award)} a year is more than our estimate of your council tax bill for ${yearLabel}, ${money(bill)}, so these figures may count up to ${money(award - bill)} more reduction than you can get. Enter your bill before any reduction in the form, so the award can be checked against it.`
+    : `Your Council Tax Reduction of ${money(award)} a year is more than your council tax bill for ${yearLabel}, ${money(bill)}, so these figures count ${money(award - bill)} more reduction than you can get. Check that the bill is before any reduction, and the award is the one for the year.`;
 
 /** An example's facts: what its row of results.json says. */
 export function exampleBasis(answer) {

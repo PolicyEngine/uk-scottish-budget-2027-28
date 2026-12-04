@@ -56,7 +56,7 @@ People in Scotland, each household counted once per member, as HBAI does. Income
 |---|---|---|---|
 | `median_income` | `year`, `basis` (`bhc`, `ahc`) | Median income, £ a year in 2027-28 prices (deflated by the forecast's CPI, or CPI after housing costs) | 3 survey households |
 | `median_income_uk` | as `median_income` | The same for everyone in the UK, for comparison | 3 survey households |
-| `income_growth_by_decile` | `year`, `basis`, `decile` (1–10) | Real change in each decile's median on the year before (Scottish deciles, re-ranked each year; 0.012 = 1.2%) | 3 in the decile, both years |
+| `income_growth_by_decile` | `year`, `basis`, `decile` (1–10) | Real change in each decile's mean income on the year before (Scottish deciles, re-ranked each year; 0.012 = 1.2%). The mean, not the median: the median is one point of the distribution, and in Scotland's small sample it moves with the few survey households near it | 3 in the decile, both years |
 | `income_growth_by_quintile` | `year`, `basis`, `quintile` (1–5) | The same for each fifth (two deciles). A tenth of Scotland's sample is small, so the page shows fifths first | 3 in the fifth, both years |
 | `inequality` | `year`, `basis`, `measure` (`gini`) | Gini coefficient | 3 |
 | `inequality_uk` | as `inequality` | The same for everyone in the UK | 3 |

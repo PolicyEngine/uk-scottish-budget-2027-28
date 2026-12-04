@@ -161,18 +161,19 @@ describe("growth across the distribution, the data", () => {
   it("applies the effect to growth under current law, and withholds the result where either is withheld", () => {
     const points = growthPoints(only(GROWTH, "package"), 2028, "ahc", currentLawGrowth(OUTLOOK, 2028, "ahc"));
     expect(points).toHaveLength(10);
-    // (1 + 0.02) * (1 + 0.01) - 1
-    expect(points[0]).toMatchObject({ group: 1, missing: false, effect: 0.01, baseline: 0.02, reformWithheld: false });
+    // (1 + 0.02) * (1 + 0.01) - 1; the effect is its difference from current law, in points
+    expect(points[0]).toMatchObject({ group: 1, missing: false, effectIsRatio: false, baseline: 0.02, reformWithheld: false });
     expect(points[0].reform).toBeCloseTo(0.0302, 10);
+    expect(points[0].effect).toBeCloseTo(0.0102, 10);
     // The effect is withheld: current law is still known, growth with the policies is withheld
     expect(points[2]).toMatchObject({ effect: null, effectWithheld: true, baseline: 0.02, reform: null, reformWithheld: true });
-    // Current law is withheld: the effect is still shown, growth with the policies is not
-    expect(points[6]).toMatchObject({ effect: -0.002, baseline: null, baselineWithheld: true, reform: null, reformWithheld: true });
+    // Current law is withheld: the effect is still shown, the file's ratio standing in, growth with the policies is not
+    expect(points[6]).toMatchObject({ effect: -0.002, effectIsRatio: true, baseline: null, baselineWithheld: true, reform: null, reformWithheld: true });
   });
 
   it("gives the effect alone without the outlook, and no point for a year with no rows", () => {
     const points = growthPoints(only(GROWTH, "a"), 2027, "bhc", null);
-    expect(points[0]).toMatchObject({ effect: 0.004, baseline: null, reform: null, baselineWithheld: false, reformWithheld: false });
+    expect(points[0]).toMatchObject({ effect: 0.004, effectIsRatio: true, baseline: null, reform: null, baselineWithheld: false, reformWithheld: false });
     expect(growthPoints(only(GROWTH, "a"), 2031, "ahc", null).every((p) => p.missing)).toBe(true);
   });
 
@@ -182,13 +183,33 @@ describe("growth across the distribution, the data", () => {
     expect(groupingsIn(FIFTH_ROWS)).toEqual(["fifths"]);
     expect(groupingsIn(undefined)).toEqual([]);
     const fifths = growthPoints(only(BOTH, "package"), 2027, "ahc", currentLawGrowth(OUTLOOK_BOTH, 2027, "ahc", FIFTHS), FIFTHS);
-    expect(fifths.map((p) => p.effect)).toEqual([0.006, 0.006, 0.006, -0.001, -0.001]);
-    // (1 - 0.01) * (1 + 0.006) - 1
+    // Each effect is growth with the policies less growth under current law
+    for (const p of fifths) expect(p.effect).toBeCloseTo(p.reform - p.baseline, 12);
+    // (1 - 0.01) * (1 + 0.006) - 1, so 0.006 of the growth factor is 0.594 points
     expect(fifths[0].reform).toBeCloseTo(-0.00406, 10);
+    expect(fifths[0].effect).toBeCloseTo(0.00594, 10);
     // The tenths of a file with both are the tenths of a file with tenths only
     expect(growthPoints(only(BOTH, "package"), 2027, "ahc")).toEqual(growthPoints(only(GROWTH, "package"), 2027, "ahc"));
     // A file without fifth rows has no fifth points
     expect(growthPoints(only(GROWTH, "package"), 2027, "ahc", null, FIFTHS).every((p) => p.missing)).toBe(true);
+  });
+
+  it("gives the effect in percentage points, growth with the policies less growth under current law, in the chart and the CSV", () => {
+    // María's case (#65): the lowest tenth in 2027-28, after housing costs
+    const baseline = -0.0191;
+    const withPolicies = -0.02822237;
+    const ratio = (1 + withPolicies) / (1 + baseline) - 1;
+    const rows = [{ measure_id: "package", year: 2027, basis: "ahc", decile: 1, value: ratio, survey_households: "30+" }];
+    const currentLaw = new Map([[1, { value: baseline, withheld: false }]]);
+    const [point] = growthPoints(rows, 2027, "ahc", currentLaw);
+    expect(point.reform).toBeCloseTo(withPolicies, 10);
+    // -0.91 points, not the ratio's -0.93
+    expect(point.effect).toBeCloseTo(-0.00912237, 8);
+    expect((100 * point.effect).toFixed(2)).toBe("-0.91");
+    expect((100 * ratio).toFixed(2)).toBe("-0.93");
+    const csv = growthCsv([{ year: 2027, label: "2027-28", hasBaseline: true, points: [point] }], { title: "t", withBaseline: true, withLabel: "With the policies" });
+    expect(csv.trim().split(/\r?\n/).find((line) => line.startsWith("2027-28,1,"))).toBe("2027-28,1,-0.0191,-0.02822,-0.00912");
+    expect(csv).not.toContain("change in the growth factor");
   });
 
   it("puts every policy year side by side: the effect for each, growth with the policies where current law is known", () => {
@@ -198,9 +219,14 @@ describe("growth across the distribution, the data", () => {
       ["2028-29", true],
     ]);
     const effects = chartRows(byYear, "effect", FIFTHS);
-    // The bars are in percentage points; the points keep the fractions
-    expect(effects[0]).toMatchObject({ label: "2027-28", g1: 0.6, g5: -0.1, withheld: [] });
-    expect(effects[0].points[0]).toEqual({ group: 1, value: 0.006, withheld: false });
+    // The bars are in percentage points, growth with the policies less growth
+    // under current law; the points keep the fractions. Fifth 1: 0.006 of the
+    // growth factor on current law's -1% is 0.594 points
+    const base5 = byYear[0].points[4].baseline;
+    expect(effects[0]).toMatchObject({ label: "2027-28", withheld: [] });
+    expect(effects[0].g1).toBeCloseTo(0.594, 10);
+    expect(effects[0].g5).toBeCloseTo(-0.1 * (1 + base5), 10);
+    expect(effects[0].points[0]).toEqual({ group: 1, value: expect.closeTo(0.00594, 12), withheld: false });
     expect(effects[1]).toMatchObject({ g2: null, withheld: [2] });
     // Growth with the policies is withheld where the effect (fifth 2) or current law (fifth 5) is
     const growth = chartRows(byYear, "growth", FIFTHS);
@@ -269,7 +295,8 @@ describe("growth across the distribution, the data", () => {
     expect(rows[2]).toBe("Financial year,Income decile,Current law,With the policies,Effect on growth");
     // The outlook has no growth by tenths for 2027-28: said in words, with the effect beside it
     expect(rows[3]).toBe("2027-28,1,not available,not available,0.01");
-    expect(rows[13]).toBe("2028-29,1,0.02,0.0302,0.01");
+    // The effect is growth with the policies less current law: 0.0302 - 0.02
+    expect(rows[13]).toBe("2028-29,1,0.02,0.0302,0.0102");
     expect(rows[15]).toBe("2028-29,3,0.02,withheld,withheld");
     expect(rows[19]).toBe("2028-29,7,withheld,withheld,-0.002");
     expect(rows.filter((line) => /^20\d\d-\d\d,/.test(line))).toHaveLength(20);
@@ -279,7 +306,7 @@ describe("growth across the distribution, the data", () => {
     // Fifths: a column of quintiles, five rows a year
     const fifths = lines(growthCsv(growthByYear(only(BOTH, "package"), YEARS, "ahc", OUTLOOK_BOTH, FIFTHS), { title: "Growth", withBaseline: true, withLabel: "With the policies", groups: FIFTHS }));
     expect(fifths[2]).toBe("Financial year,Income quintile,Current law,With the policies,Effect on growth");
-    expect(fifths[3]).toBe("2027-28,1,-0.01,-0.00406,0.006");
+    expect(fifths[3]).toBe("2027-28,1,-0.01,-0.00406,0.00594");
     expect(fifths[9]).toBe("2028-29,2,0.02,withheld,withheld");
     expect(fifths[12]).toBe("2028-29,5,withheld,withheld,-0.001");
     expect(fifths.filter((line) => /^20\d\d-\d\d,/.test(line))).toHaveLength(10);
@@ -450,9 +477,10 @@ describe("Growth across the distribution, with the policies", () => {
     const effectTip = card().querySelector(".recharts-wrapper .chart-tooltip");
     expect(effectTip.querySelector(".chart-tooltip-label").textContent).toBe("2028-29, effect on real income growth, in percentage points");
     expect([...effectTip.querySelectorAll(".chart-tooltip-row")].map((row) => row.textContent)).toEqual([
-      "1st fifth (lowest)+0.60",
+      // In percentage points: the file's 0.006 of the growth factor on each fifth's own current law
+      "1st fifth (lowest)+0.59",
       "2nd fifthwithheld",
-      "3rd fifth+0.60",
+      "3rd fifth+0.61",
       "4th fifth−0.10",
       "5th fifth (highest)−0.10",
     ]);
@@ -469,7 +497,7 @@ describe("Growth across the distribution, with the policies", () => {
     ]);
     expect(card().textContent).toContain("Effect on real income growth, in percentage points, by income fifth: 1 is the lowest fifth, 5 the highest.");
     const second = within(table).getByRole("rowheader", { name: "2028-29" }).closest("tr");
-    expect([...second.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["+0.60", "withheld", "+0.60", "−0.10", "−0.10"]);
+    expect([...second.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["+0.59", "withheld", "+0.61", "−0.10", "−0.10"]);
     // No bars, so no key of their colours; the withheld cell is still named
     expect(within(card()).queryByTestId("growth-ramp-key")).toBeNull();
     expect(within(card()).getByTestId("growth-withheld-note")).toBeTruthy();

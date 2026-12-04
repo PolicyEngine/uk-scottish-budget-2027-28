@@ -20,6 +20,7 @@ import {
 import SectionHeading from "../SectionHeading";
 import { REPO } from "../ReplicationLine";
 import { basePath as BASE_PATH } from "../../lib/basePath.json";
+import { COUNCILS_PUBLISHED } from "../../lib/publishedViews.mjs";
 import FactList from "./FactList";
 import MethodGlossary from "./MethodGlossary";
 import MethodContents, { revealAnchor } from "./MethodContents";
@@ -308,6 +309,11 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
   // Council results come with the local-area file's build in meta; until
   // results.json carries them, the By area lines say they are not available
   const localArea = meta.local_area_dataset ?? null;
+  // While the setting hides By area, results.json has no council table and
+  // the lines say why they are not shown (publishedViews.json hidden_sections)
+  const councilsHidden = !COUNCILS_PUBLISHED;
+  const COUNCILS_NOT_SHOWN =
+    "Council results are not shown in this analysis. They would come from the local-area file, which is not calibrated to property income by council, so its differences between councils for the property income rates would not be reliable.";
   const ageFloor = `An age group's figure resting on fewer than ${meta.disclosure_floor} survey households whose income changes is withheld, as is a second group's, so the figure for all ages cannot give it back.`;
   const councilFloor = `A council figure resting on fewer than ${meta.disclosure_floor} survey households is withheld, as is one that would give a withheld figure back.`;
 
@@ -382,9 +388,11 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Geography",
-                  localArea
-                    ? `Scotland as a whole for most figures, from the national file. Council results come from the local-area file in the same release (${localArea}), which reweights the Scottish sample to each council's population, households, tenure, council tax bands, HMRC income and Universal Credit households. Differences between councils come out narrower than in official figures, notably for income tax per taxpayer, and council tax follows each survey household's reported bill rather than its council's charge. ${councilFloor}`
-                    : "Scotland as a whole. The national file has no geography below region, and council results are not shown until the local data's fit is checked.",
+                  councilsHidden
+                    ? `Scotland as a whole. The national file has no geography below region. ${COUNCILS_NOT_SHOWN}`
+                    : localArea
+                      ? `Scotland as a whole for most figures, from the national file. Council results come from the local-area file in the same release (${localArea}), which reweights the Scottish sample to each council's population, households, tenure, council tax bands, HMRC income and Universal Credit households. Differences between councils come out narrower than in official figures, notably for income tax per taxpayer, and council tax follows each survey household's reported bill rather than its council's charge. ${councilFloor}`
+                      : "Scotland as a whole. The national file has no geography below region, and council results are not shown until the local data's fit is checked.",
                 ],
                 [
                   "Small groups",
@@ -401,7 +409,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Checks",
-                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the shared cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor. On a released build the JavaScript check also refuses results, forecasts or an outlook that are not final.",
+                  "The page reads files of aggregates only: the results, the Commission's forecasts and the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the shared cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor. On a released build the JavaScript check also refuses results, forecasts or an outlook that are not final.",
                 ],
               ]}
             />
@@ -497,9 +505,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 [
                   "Official costings",
                   <>
-                    The <SourceLink id="sfc_costings">Scottish Fiscal Commission</SourceLink>&apos;s costings beside ours,
-                    once they are published: its static costing where it gives one, compared with ours, and its figure
-                    after behaviour beside it.
+                    The <SourceLink id="sfc_costings">Scottish Fiscal Commission</SourceLink>&apos;s costings beside ours:
+                    its static costing where it gives one, compared with ours, and its figure after behaviour beside it.
                   </>,
                 ],
               ]}
@@ -556,15 +563,23 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.area}
             title="By area, by age and living standards"
-            preview={localArea ? "Council areas on the map · Age groups · Household groups · Inequality and growth" : "Age groups · Household groups · Inequality and growth · Council results not available yet"}
+            preview={
+              councilsHidden
+                ? "Age groups · Household groups · Inequality and growth"
+                : localArea
+                  ? "Council areas on the map · Age groups · Household groups · Inequality and growth"
+                  : "Age groups · Household groups · Inequality and growth · Council results not available yet"
+            }
           >
             <FactList
               items={[
                 [
                   "By area",
-                  localArea
-                    ? `The average change in household income in each of Scotland's 32 council areas is on the map. ${councilFloor}`
-                    : "Not available for this analysis yet. Council results wait for a check of the local data's fit to income tax by council.",
+                  councilsHidden
+                    ? COUNCILS_NOT_SHOWN
+                    : localArea
+                      ? `The average change in household income in each of Scotland's 32 council areas is on the map. ${councilFloor}`
+                      : "Not available for this analysis yet. Council results wait for a check of the local data's fit to income tax by council.",
                   MapIcon,
                 ],
                 [
@@ -727,7 +742,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           note={
             <div data-testid="disclosure-rules">
               <p className="method-rule">
-                Decile cells resting on fewer than {meta.disclosure_floor} survey households are withheld, and so are
+                Decile cells resting on fewer than {`${meta.disclosure_floor} survey households`} are withheld, and so are
                 Scotland-wide figures (a measure&apos;s cost, winners and losers, and taxpayers compared with the rest of
                 the UK) resting on fewer than {meta.headline_floor}.
               </p>

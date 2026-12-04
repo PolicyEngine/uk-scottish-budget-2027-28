@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import HouseholdScatterCard, { scatterInfo } from "./HouseholdScatterCard";
+import HouseholdScatterCard, { SHARES_POINTER, scatterInfo } from "./HouseholdScatterCard";
 import { LEFT_OUT_NOTE, dotsSentence, readBins } from "./scatterData";
 import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
 import { CHART_COLOURS } from "../../utils/chartTheme";
@@ -131,7 +131,8 @@ describe("Household income impacts: the chart", () => {
       "Each dot is about 10 households: right of the line they gain, left they lose.",
     );
     expect(within(card).getByTestId("scatter-dots-line").textContent).toBe(dotsSentence(5800 / 500));
-    expect(card.textContent).toContain("Of the households shown, 21% gain, 10% lose and 69% see no change.");
+    expect(card.textContent).toContain(SHARES_POINTER);
+    expect(card.textContent).not.toMatch(/Of the households shown|% gain/);
     expect(card.textContent).toContain("See example households");
     expect(downloadButton(card).disabled).toBe(false);
   });
@@ -140,7 +141,8 @@ describe("Household income impacts: the chart", () => {
     const card = renderCard({ selected: [A, B, C] });
     expect(dots(card)).toHaveLength(500);
     expect(dotsByCell(card)).toEqual({ "2027:0:3": 358, "2027:10000:4": 142 });
-    expect(card.textContent).toContain("Of the households shown, 28% gain and 72% see no change.");
+    expect(card.textContent).toContain(SHARES_POINTER);
+    expect(card.textContent).not.toMatch(/Of the households shown|% gain/);
   });
 
   it("never draws a dot for a group the table leaves out, and says so beside the chart and in its caveats", () => {
@@ -212,7 +214,8 @@ describe("Household income impacts: the chart", () => {
     expect(card.querySelector("svg.scatter-svg")).toBeNull();
     // No dots, so no line about them; the sentence stays
     expect(within(card).queryByTestId("scatter-dots-line")).toBeNull();
-    expect(card.textContent).toContain("Of the households shown, 21% gain, 10% lose and 69% see no change.");
+    expect(card.textContent).toContain(SHARES_POINTER);
+    expect(card.textContent).not.toMatch(/Of the households shown|% gain/);
     expect(within(card).getByTestId("scatter-left-out-note").textContent).toContain("so the table does not list every household");
   });
 

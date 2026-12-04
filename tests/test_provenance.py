@@ -52,10 +52,10 @@ def test_docs_state_the_pinned_pair():
 
 def test_label_and_pinned_dataset():
     assert LABEL == (
-        "build b891aa69, policyengine-uk 2.179.2, "
-        "certified in policyengine 6.20.3"
+        "build 6608c43f, policyengine-uk 2.179.2, "
+        "certified in policyengine 6.22.0"
     )
-    assert DATA_BUILD.short_id == "b891aa69"
+    assert DATA_BUILD.short_id == "6608c43f"
     pinned = pinned_dataset()
     assert pinned["repo_id"] == "policyengine/populace-uk-private"
     assert pinned["repo_type"] == "dataset"

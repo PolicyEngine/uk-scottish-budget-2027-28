@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import HouseholdResults from "./HouseholdResults";
 import { ProcessingPanel, SplitWaiting } from "./WaitingPanel";
 import { serviceToAnswer } from "./answer";
-import { yourBasis } from "./basedOn";
+import { AWARD_LEFT_OUT, awardConflict, awardConflictText, yourBasis } from "./basedOn";
+import { isAwarded, awardGiven } from "./ctrAward";
+import Note from "../Note";
 import { ABSENT, PENDING, READY } from "./exampleDetail";
 import { isBusy, isStartingUp } from "./householdApi";
 import { PLACEHOLDER } from "./householdFigures";
@@ -84,6 +86,11 @@ function Results({ headline, detail, inputs, data, placeholder, retry, onOpenTab
   // gives current law alone: every figure that needs the measures waits for
   // them, as the example cards' do
   const waiting = placeholder && headline.measures.length === 0;
+  // Council Tax Reduction awarded: with no amount, the figures leave it out
+  // and say so; with one above the year's bill (a zero bill included), the
+  // result says how much too much it counts, beside the totals
+  const leftOut = !waiting && isAwarded(inputs) && !awardGiven(inputs);
+  const conflict = waiting ? null : awardConflict(answer, inputs);
   const part = (value) => (waiting ? PENDING : value ? READY : ABSENT);
   const byPolicy = waiting ? PENDING : answer.byPolicy ? READY : { error: "error", done: ABSENT }[detail.status] ?? "loading";
   return (
@@ -104,6 +111,16 @@ function Results({ headline, detail, inputs, data, placeholder, retry, onOpenTab
             <p className="household-pending-note" role="note">
               {PENDING_MEASURES_TEXT} In {answer.yearLabel} it is <strong>{money(answer.net.before)}</strong> a year.
             </p>
+          )}
+          {leftOut && (
+            <div data-testid="award-left-out" role="note">
+              <Note>{AWARD_LEFT_OUT}</Note>
+            </div>
+          )}
+          {conflict && (
+            <div data-testid="award-conflict" className="household-caveat" role="note">
+              <Note>{awardConflictText(conflict, answer.yearLabel)}</Note>
+            </div>
           )}
         </>
       }

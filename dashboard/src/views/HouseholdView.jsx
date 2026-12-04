@@ -4,7 +4,7 @@ import HouseholdForm from "../components/household/HouseholdForm";
 import HouseholdResult from "../components/household/HouseholdResult";
 import YourHouseholdResult from "../components/household/YourHouseholdResult";
 import { expectedMeasureIds, householdApiUrl } from "../components/household/householdApi";
-import { DEFAULT_INPUTS, inputProblems } from "../components/household/householdInputs";
+import { DEFAULT_INPUTS, inputProblems, inputWarnings } from "../components/household/householdInputs";
 import { land } from "../components/household/householdScroll";
 import useHouseholdImpact from "../components/household/useHouseholdImpact";
 import { cardRows, exampleYears } from "../components/household/YearChoice";
@@ -58,6 +58,8 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
   const [formOpen, setFormOpen] = useState(false);
   const [inputs, setInputs] = useState(DEFAULT_INPUTS);
   const problems = useMemo(() => inputProblems(inputs), [inputs]);
+  // Conflicting answers: warned of, not refused (householdInputs.inputWarnings)
+  const warnings = useMemo(() => inputWarnings(inputs), [inputs]);
   const result = useHouseholdImpact({ year, meta: data.meta, measures: data.measures });
   const asked = result.submitted !== null;
   const sameAnswers = asked && JSON.stringify(result.submitted.inputs) === JSON.stringify(inputs);
@@ -160,6 +162,7 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
           onReset={() => setInputs(DEFAULT_INPUTS)}
           running={result.headline.status === "loading"}
           problems={problems}
+          warnings={warnings}
         />
         {live && !example && (
           <YourHouseholdResult result={result} placeholder={placeholder} changed={changed} yearLabel={yearLabel} data={data} />

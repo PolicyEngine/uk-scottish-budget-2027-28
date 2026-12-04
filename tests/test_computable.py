@@ -81,7 +81,7 @@ def _partial(measure_id, fingerprint):
         "winners_losers": [],
         "poverty": [],
         "versions": {
-            "policyengine": "6.20.3",
+            "policyengine": "6.22.0",
             "policyengine-uk": "2.179.2",
             "policyengine-core": "3.34.10",
         },

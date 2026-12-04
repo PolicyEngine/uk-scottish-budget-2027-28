@@ -1,15 +1,13 @@
-/* "What changes" on the cards of the Budget measures we do not model
-   (UnmodelledVisual.jsx): one small picture a card, every one the same
-   height on a wide screen so the two cards in a row stay level, as on the
-   Autumn Budget 2026 dashboard. Greys only, from the tokens: the cards stay
-   grey (no gain or loss of ours is behind them). No motion. */
+/* "What changes" on the cards of the Budget measures we do not model, and of
+   the decisions in our baseline (UnmodelledVisual.jsx): one small picture a
+   card, every one the same height on a wide screen so the two cards in a row
+   stay level, as on the Autumn Budget 2026 dashboard. Colours are tokens
+   only, as there: grey (--c-before) for what stays as it was, teal (--c-gain)
+   for a gain to households, amber (--c-loss) for paying more. No motion. */
 .umv {
-  --umv-before: var(--pe-gray-300);
-  --umv-change: var(--pe-gray-500);
-  --umv-deep: var(--pe-gray-600);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   min-height: 112px;
   margin: 8px 0 0;
   font-size: var(--fs-micro);
@@ -17,10 +15,31 @@
   color: var(--pe-gray-800);
 }
 
+/* A part's tone: its colour (--umv-tone) and the colour of its words (--umv-ink) */
+.umv .is-before { --umv-tone: var(--pe-gray-300); --umv-ink: var(--pe-gray-600); }
+.umv .is-gain { --umv-tone: var(--c-gain); --umv-ink: var(--c-gain-text); }
+.umv .is-loss { --umv-tone: var(--c-loss); --umv-ink: var(--c-loss-text); }
+.umv .is-off { --umv-tone: var(--pe-gray-300); --umv-ink: var(--pe-gray-400); }
+
 .umv-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--fs-micro);
   font-weight: 600;
   color: var(--pe-gray-600);
+}
+
+.umv-caption-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  color: var(--c-gain-text);
+  background: color-mix(in srgb, var(--c-gain) 14%, transparent);
+  border-radius: 50%;
 }
 
 .umv-picture {
@@ -53,21 +72,16 @@
 .umv-track {
   position: relative;
   height: 14px;
+  background: var(--pe-gray-50);
+  border-radius: 3px;
 }
 
 .umv-fill {
   position: absolute;
   top: 0;
   bottom: 0;
+  background: var(--umv-tone);
   border-radius: 0 3px 3px 0;
-}
-
-.umv-fill.is-before {
-  background: var(--umv-before);
-}
-
-.umv-fill.is-change {
-  background: var(--umv-change);
 }
 
 .umv-fill:first-child {
@@ -82,14 +96,10 @@
   font-weight: 600;
   text-align: right;
   white-space: nowrap;
-  color: var(--pe-gray-600);
+  color: var(--umv-ink);
 }
 
-.umv-value.is-change {
-  color: var(--pe-gray-800);
-}
-
-/* Before and after, in words */
+/* Before and after, as two chips */
 .umv-pairs {
   display: flex;
   flex-direction: column;
@@ -101,9 +111,18 @@
   grid-template-columns: minmax(7em, 44%) minmax(0, 1fr);
   align-items: center;
   gap: 10px;
-  padding: 6px 10px;
-  background: var(--pe-gray-50);
-  border-radius: 6px;
+}
+
+.umv-pair-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.umv-row-icon {
+  flex: none;
+  color: var(--pe-gray-500);
 }
 
 .umv-pair-values {
@@ -113,13 +132,29 @@
   gap: 6px;
 }
 
-.umv-pair-values svg {
+.umv-pair-values > svg {
   flex: none;
   color: var(--pe-gray-400);
 }
 
-.umv-was {
-  color: var(--pe-gray-500);
+.umv-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--umv-ink);
+  background: color-mix(in srgb, var(--umv-tone) 16%, transparent);
+  border: 1px solid var(--umv-tone);
+  border-radius: 6px;
+}
+
+.umv-chip.is-was {
+  font-weight: 500;
+  text-decoration: line-through;
+  text-decoration-color: var(--pe-gray-400);
+  background: var(--pe-gray-50);
 }
 
 /* Dated steps along a line */
@@ -147,7 +182,7 @@
   right: 0;
   left: 0;
   height: 2px;
-  background: var(--umv-before);
+  background: var(--pe-gray-300);
 }
 
 .umv-steps > li:last-child::before {
@@ -161,19 +196,23 @@
   left: 0;
   width: 12px;
   height: 12px;
-  background: var(--pe-surface);
-  border: 2px solid var(--umv-change);
+  background: var(--c-surface);
+  border: 2px solid var(--pe-gray-400);
   border-radius: 50%;
 }
 
 .umv-steps > li.is-end .umv-step-dot {
-  background: var(--umv-deep);
-  border-color: var(--umv-deep);
+  background: var(--umv-tone);
+  border-color: var(--umv-tone);
 }
 
 .umv-step-when {
   font-weight: 600;
   color: var(--pe-gray-800);
+}
+
+.umv-steps > li.is-end .umv-step-when {
+  color: var(--umv-ink);
 }
 
 /* Bands side by side */
@@ -192,7 +231,9 @@
   padding: 4px 6px;
   line-height: 1.3;
   text-align: center;
-  background: var(--umv-before);
+  color: var(--umv-ink);
+  background: color-mix(in srgb, var(--umv-tone) 22%, transparent);
+  border-top: 2px solid var(--umv-tone);
 }
 
 .umv-band:first-child {
@@ -203,26 +244,198 @@
   border-radius: 0 6px 6px 0;
 }
 
-.umv-band.is-change {
-  color: var(--pe-surface);
-  background: var(--umv-deep);
+.umv-band strong {
+  color: var(--pe-gray-800);
 }
 
-.umv-band.is-deep {
-  color: var(--pe-surface);
-  background: var(--pe-gray-800);
-}
-
-/* One figure */
+/* One figure, beside its icon */
 .umv-figure {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.umv-figure-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  color: var(--umv-ink);
+  background: color-mix(in srgb, var(--umv-tone) 18%, transparent);
+  border-radius: 50%;
+}
+
+.umv-figure-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .umv-figure strong {
   font-size: var(--fs-xl);
-  color: var(--pe-gray-800);
+  line-height: 1.15;
+  color: var(--umv-ink);
+}
+
+/* Tiles: an icon, a label and a value each, as the Autumn Budget's parental pay weeks */
+.umv-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--umv-tiles), minmax(0, 1fr));
+  gap: 6px;
+}
+
+.umv-tile-cell {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+
+.umv-tile-arrow {
+  flex: none;
+  align-self: center;
+  color: var(--pe-gray-400);
+}
+
+.umv-tile {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px;
+  color: var(--umv-ink);
+  background: color-mix(in srgb, var(--umv-tone) 14%, transparent);
+  border-top: 3px solid var(--umv-tone);
+  border-radius: 4px;
+}
+
+.umv-tile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.umv-tile-head > svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.umv-tile-label {
+  line-height: 1.3;
+  color: var(--pe-gray-600);
+}
+
+.umv-tile-value {
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  color: var(--umv-ink);
+}
+
+/* People: a row of figures, one icon each */
+.umv-people {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.umv-people-row {
+  display: grid;
+  grid-template-columns: minmax(6.5em, 30%) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.umv-people-label {
+  font-weight: 600;
+  color: var(--pe-gray-600);
+}
+
+.umv-people-icons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 10px;
+}
+
+/* A tag sits beside its figure, so the figures stay in line from row to row */
+.umv-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 26px;
+}
+
+.umv-person-glyph {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--umv-ink);
+  background: color-mix(in srgb, var(--umv-tone) 18%, transparent);
+  border: 1.5px solid var(--umv-tone);
+  border-radius: 50%;
+}
+
+.umv-person.is-off .umv-person-glyph {
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+.umv-person-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  padding: 1px;
+  color: var(--c-surface);
+  background: var(--c-gain);
+  border-radius: 50%;
+}
+
+.umv-person-tag {
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--umv-ink);
+}
+
+.umv-people-note {
+  font-style: italic;
+}
+
+/* Chips in a row, as council tax bands, with what applies under each run */
+.umv-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.umv-chip-row,
+.umv-chip-marks {
+  display: grid;
+  grid-template-columns: repeat(var(--umv-chips), minmax(0, 1fr));
+  gap: 3px;
+}
+
+.umv-chip.is-square {
+  padding: 5px 0;
+  border-radius: 4px;
+}
+
+.umv-chip-mark {
+  padding-top: 4px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--umv-ink);
+  border-top: 2px solid var(--umv-tone);
 }
 
 @media (max-width: 768px) {
@@ -240,5 +453,19 @@
   .umv-bar-row .umv-track {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  .umv-pair,
+  .umv-people-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .umv-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .umv-tile-arrow {
+    display: none;
   }
 }

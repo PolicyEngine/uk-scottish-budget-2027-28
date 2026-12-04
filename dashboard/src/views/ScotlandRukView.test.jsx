@@ -53,7 +53,11 @@ describe("Scotland and the rest of the UK", () => {
     expect(names).toEqual(["Current lawScotland's rules before the Budget", "With the measuresScotland's rules with every measure"]);
     // What is compared with what is said above the bars, and in the card's sentence
     const card = screen.getByTestId("ruk-card");
-    expect([...card.querySelectorAll(".ruk-compare dt")].map((dt) => dt.textContent)).toEqual(["Who", "What we compare", "The two rows"]);
+    const terms = [...card.querySelectorAll(".ruk-compare dt")].map((dt) => dt.textContent);
+    expect(terms.slice(0, 3)).toEqual(["Who", "What we compare", "The two rows"]);
+    // The Scottish Government's own share sits beside ours in 2027-28, and only then
+    expect(terms.includes("The Scottish Government")).toBe(years[0].year === 2027);
+    if (years[0].year === 2027) expect(screen.getByTestId("ruk-official").textContent).toContain("Over 52% of Scottish taxpayers pay less");
     expect(card.textContent).toContain(
       "With the measures, 50.0% of Scottish income taxpayers pay less income tax than they would on the same income in the rest of the UK (50.0% under current law), and 50.0% pay more (25.0% under current law).",
     );

@@ -1005,7 +1005,7 @@ def combine(
     curve=None,
     official=None,
     parameters=None,
-    with_councils: bool = True,
+    with_councils: bool | None = None,
     calculator_only: bool | None = None,
 ) -> tuple[dict, dict]:
     """results.json and its receipt from the partials and the registry.
@@ -1021,7 +1021,10 @@ def combine(
 
     ``with_councils=False`` (``combine --no-councils``) leaves the council
     partials unread: a national-only file, for when council runs are missing
-    and the rest must go out.
+    and the rest must go out. Left out, it follows the published views
+    (``published_views.councils_published``): while the page hides its By
+    area section, the file has no council table, as hiding a section does
+    not hide its data.
 
     ``official`` is the official costings file (default
     ``OFFICIAL_COSTINGS``, absent until G3). After a correction, pass the
@@ -1036,6 +1039,8 @@ def combine(
             raise CombineError(f"No costings file at {official}.")
     if calculator_only is None:
         calculator_only = not published_views.population_published()
+    if with_councils is None:
+        with_councils = published_views.councils_published()
     partials = {}
     if not calculator_only:
         with partials_lock(out_dir, shared=True):

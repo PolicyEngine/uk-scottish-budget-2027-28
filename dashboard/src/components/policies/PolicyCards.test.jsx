@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../../test/templateResults.json";
+import published from "../../../public/data/results.json";
 import PoliciesView from "../../views/PoliciesView";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
 import { yearLabel } from "../../utils/displayYears";
@@ -352,5 +353,38 @@ describe("Policies view", () => {
     const table = within(cardOf(m.id)).getByTestId("official-costing");
     expect(within(table).getByRole("rowheader", { name: "Static" }).closest("tr").textContent).toContain("+£1.2bn");
     expect(within(table).getByRole("rowheader", { name: "After behaviour" }).closest("tr").textContent).toContain("+£1.1bn");
+  });
+});
+
+describe("Pictures on the published file", () => {
+  const publishedCatalogue = buildMeasureCatalogue(published.measures);
+  const renderPublished = () => renderView({ data: published, catalogue: publishedCatalogue, years: published.meta.years });
+
+  it("draws one What changes on every card: the run's chart for a modelled measure, a picture for every other, the baseline's included", () => {
+    renderPublished();
+    for (const m of publishedCatalogue.measures) {
+      const card = cardOf(m.id);
+      expect(card, m.id).toBeTruthy();
+      // Closed cards are drawn too, in the hidden section, so count in the DOM
+      expect(card.querySelectorAll("section.pchg").length, m.id).toBe(1);
+      const picture = card.querySelector("figure.umv");
+      if (isModelled(m)) expect(picture, m.id).toBeNull();
+      else expect(picture?.getAttribute("aria-label"), m.id).toBeTruthy();
+    }
+  });
+
+  it("says how a baseline decision sits in the figures under In our baseline, and why a Budget measure is left out under its own label", () => {
+    renderPublished();
+    const labelsOf = (id) => [...cardOf(id).querySelectorAll(".policy-card-point-label")].map((node) => node.textContent);
+    for (const m of publishedCatalogue.measures.filter((x) => !isModelled(x))) {
+      const labels = labelsOf(m.id);
+      if (m.in_baseline) {
+        expect(labels, m.id).toContain(IN_BASELINE);
+        expect(labels, m.id).not.toContain("Why we leave it out");
+      } else {
+        expect(labels, m.id).toContain("Why we leave it out");
+        expect(labels, m.id).not.toContain(IN_BASELINE);
+      }
+    }
   });
 });

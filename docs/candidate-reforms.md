@@ -2,7 +2,7 @@
 
 Only what the 3 December statement announces is a policy in the dashboard's dropdown; everything decided before it, Scottish or UK, is baseline (María Juaristi, 1 December 2026). So there are two tables: the statement's candidates, and the decisions already in the baseline.
 
-Routes were written for policyengine-uk 2.151.0 (the bundle then; the repo now runs 2.179.2 with Microcosm build b891aa69, certified in policyengine 6.20.3) unless stated; every modifier named here also runs on 2.175.4, 2.177.7 and 2.179.2 (`pytest -m engine`).
+Routes were written for policyengine-uk 2.151.0 (the bundle then; the repo now runs 2.179.2 with Microcosm build 6608c43f, certified in policyengine 6.22.0) unless stated; every modifier named here also runs on 2.175.4, 2.177.7 and 2.179.2 (`pytest -m engine`).
 
 ## Candidates for the statement: dropdown policies only if announced
 

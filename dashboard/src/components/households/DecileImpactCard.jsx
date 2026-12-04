@@ -14,6 +14,8 @@ import {
   decileSentence,
   leftOutBlocks,
   metricFor,
+  thinNote,
+  officialFindings,
 } from "./decileData";
 import { shortNameOf } from "../../utils/policyDetails";
 import { useMeasureCatalogue } from "../../utils/measureCatalogue";
@@ -98,6 +100,10 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
   const narrow = useNarrowViewport();
   const title = `Impact by income decile, ${year.label}`;
   const lead = published ? decileSentence(points, kind) : null;
+  // Deciles whose figures rest on fewer than 30 survey households
+  const thin = published ? thinNote(points) : null;
+  // The Scottish Government's own finding for a selected measure, beside ours
+  const findings = published ? officialFindings(selected, year.year) : [];
   const sentence = lead && blocks.length > 0 ? `${lead} This leaves out withheld figures.` : lead;
   const controls = (
     <ControlBar
@@ -130,6 +136,8 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
           notes: [
             anyWithheld && `Withheld: income decile ${withheldDeciles.join(", ")}, so no bar and no net change.`,
             blocks.length > 0 && `Withheld, so left out of the bar and the net change (marked *): ${leftOutText}.`,
+            thin,
+            ...findings.map((finding) => `${finding.text} Source: ${finding.source.label}.`),
           ].filter(Boolean),
         },
         csv: () => decileCsv(points, selected, { metric, year: year.year }),
@@ -162,6 +170,24 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
       ) : (
         <DecileChart points={points} metric={metric} activeCount={activeCount} highlight={key.highlight} yearLabel={year.label} />
       )}
+      {thin && (
+        <div data-testid="thin-note">
+          <Note>
+            {thin} (<MethodLink anchor="disclosure">survey households</MethodLink>)
+          </Note>
+        </div>
+      )}
+      {findings.map((finding) => (
+        <div data-testid="official-finding" key={finding.source.href}>
+          <Note>
+            {finding.text} (
+            <a href={finding.source.href} target="_blank" rel="noopener noreferrer">
+              {finding.source.label}
+            </a>
+            )
+          </Note>
+        </div>
+      ))}
       {published && blocks.length > 0 && (
         <div data-testid="left-out-note">
           <Note>

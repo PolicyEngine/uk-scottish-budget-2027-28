@@ -58,8 +58,8 @@ function growthInfo({ mode, withBaseline, subject, groups }) {
   return {
     shows:
       mode === "growth"
-        ? `For each policy year, the real change on the year before in the median household income of each ${groups.share} of people in Scotland, with the selected policies in place.`
-        : `For each policy year, the difference the selected policies make to the real change on the year before in the median household income of each ${groups.share} of people in Scotland, in percentage points.`,
+        ? `For each policy year, the real change on the year before in the average (mean) household income of each ${groups.share} of people in Scotland, with the selected policies in place.`
+        : `For each policy year, the difference the selected policies make to the real change on the year before in the average (mean) household income of each ${groups.share} of people in Scotland, in percentage points.`,
     how: [
       "The effect comes from one run of the model: one policy on its own against current law, or every policy together.",
       withBaseline && "Growth with the policies is the Pre-measures forecast's growth under current law with the effect applied to it.",
