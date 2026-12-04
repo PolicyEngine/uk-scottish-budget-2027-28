@@ -459,7 +459,7 @@ export default function Dashboard({ data, forecasts = null }) {
                           {populationPanel}
                         </PopulationImpactView>
                       )}
-                      {value === "household" && <HouseholdView {...viewProps} />}
+                      {value === "household" && <HouseholdView {...viewProps} active={activeTab === value && !landing} />}
                       {value === "outlook" && <OutlookView {...viewProps} active={activeTab === value && !landing} />}
                       {value === "policies" && <PoliciesView {...viewProps} />}
                       {value === "methodology" && <MethodologyView {...viewProps} />}

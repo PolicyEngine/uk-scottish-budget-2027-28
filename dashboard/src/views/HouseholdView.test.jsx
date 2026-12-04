@@ -246,6 +246,26 @@ describe("Household calculator, with the calculator's service", () => {
     expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("asks again for the band's year only while the calculator is shown", async () => {
+    const { bodies } = stubService(() => reply(200, answer()));
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", API);
+    setHouseholdRetryPolicy({ delayMs: 1, minAttemptMs: 0 });
+    const years = results.meta.years;
+    const at = (year, active) => <HouseholdView {...props(results)} year={years.find((y) => y.year === year)} active={active} />;
+    const { rerender } = render(at(2027, true));
+    fireEvent.click(screen.getByTestId("household-yours"));
+    calculate(screen.getByTestId("household-form"));
+    await waitFor(() => expect(screen.getByTestId("your-result").textContent).toContain("Your result, 2027-28"));
+    expect(bodies).toHaveLength(1);
+    // Play on another tab: the band moves through the years, the calculator hidden
+    for (const year of [2028, 2027, 2028]) rerender(at(year, false));
+    expect(bodies).toHaveLength(1);
+    // Back on the calculator: one request, for the year shown
+    rerender(at(2028, true));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].year).toBe(2028);
+  });
+
   it("refuses an answer computed with other measures than the page's", async () => {
     stubService(() => reply(200, answer({ ...MEASURED, measures: [MEASURED.measures[0]] })));
     calculate(openForm(MEASURES_FILE));

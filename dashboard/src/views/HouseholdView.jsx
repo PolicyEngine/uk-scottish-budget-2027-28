@@ -39,7 +39,16 @@ const FORM_PANEL_ID = "household-form-panel";
  * in that year (cardRows), its bars and chips the other years. The policies
  * pill does not change this view.
  */
-export default function HouseholdView({ data, catalogue, placeholder, years, year: bandYear = null, onYearChange = () => {}, onOpenTab }) {
+export default function HouseholdView({
+  data,
+  catalogue,
+  placeholder,
+  years,
+  year: bandYear = null,
+  onYearChange = () => {},
+  onOpenTab,
+  active = true,
+}) {
   const rows = data.households ?? [];
   const budgetYear = budgetYearOf(data.meta) ?? years[0];
   const choices = exampleYears(rows, years);
@@ -104,12 +113,15 @@ export default function HouseholdView({ data, catalogue, placeholder, years, yea
     setLanding(formOpen ? null : { on: "form" });
   };
   // Another year in the band: the examples' rows are in the file, and your
-  // household's result is asked for again, while its answers stand
+  // household's result is asked for again, while its answers stand. Only
+  // while this tab is shown: Play on another tab moves the year five times,
+  // and the result is asked for once, in the year shown, on coming back
+  // (review of #74)
   const standing = sameAnswers ? result.submitted : null;
   const recalculate = result.calculate;
   useEffect(() => {
-    if (standing && standing.year !== year) recalculate(standing.inputs, year);
-  }, [year, standing, recalculate]);
+    if (active && standing && standing.year !== year) recalculate(standing.inputs, year);
+  }, [active, year, standing, recalculate]);
   // The form stays open, as AB's does: its result starts under it
   const calculate = () => {
     result.calculate(inputs);
