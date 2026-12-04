@@ -313,13 +313,15 @@ export const UNMODELLED_DETAILS = {
 const MODELLED_SOURCES = {
   // Table 2.01
   scottish_property_income_rates: [budget(2)],
-  // Its name and January 2027 are in Part Two of the distributional analysis
+  // Its name and January 2027 are in Part Two of the distributional analysis;
+  // the funding it draws on is in the Commission's paragraph 2.17
   council_tax_energy_credit: [
     budget(1),
     {
       label: "Scottish Government's distributional analysis, Part Two",
       href: "https://www.gov.scot/publications/scottish-budget-2027-2028-distributional-analysis/pages/4/",
     },
+    commission("2.17"),
   ],
 };
 
