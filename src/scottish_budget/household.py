@@ -998,6 +998,12 @@ def figures(base: float, new: float, twin_new: float) -> dict[str, float]:
 
 CURVE_MAX = 150_000
 CURVE_STEP = 1_000
+# Left out of every comparison with the rest of the UK, on both sides: the
+# model works out Council Tax Reduction for Scotland's and Wales's schemes
+# and English pensioners', but for working-age households in most of England
+# it has no scheme, so a rest-of-UK household's would be guessed. A
+# household's own result keeps it (María Juaristi, 4 December 2026).
+RUK_LEFT_OUT = "council_tax_benefit"
 # The curve of ``income_tax_curve``, among the ``curve_types``
 SINGLE_EARNER = "single_earner"
 
@@ -1096,11 +1102,18 @@ def _curve_situation(year: int, types: list[dict], schedules) -> dict:
 
 
 def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
-    """Total income tax by income for each household type
-    (``curve_types``), in £1,000 steps: Scotland under current law and with
-    the measures, and the rest-of-UK schedule under current law (needs the
-    model extra). One simulation for the two schedules under current law
-    and one with the measures."""
+    """Total income tax, and household net income, by income for each
+    household type (``curve_types``), in £1,000 steps: Scotland under
+    current law and with the measures, and the rest-of-UK schedule under
+    current law (needs the model extra). One simulation for the two
+    schedules under current law and one with the measures.
+
+    Net income (``*_net``) is what a marginal rate is worked out on: every
+    tax and benefit the household has, as the household calculator counts
+    it, but Council Tax Reduction, which is left out on both sides. The
+    model has no rest-of-UK scheme for it (most English councils set their
+    own), so it is not part of any comparison with the rest of the UK
+    (María Juaristi, 4 December 2026)."""
     from policyengine_uk import Simulation
 
     from scottish_budget.engine import deepen_recursion_limit
@@ -1109,19 +1122,28 @@ def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
     deepen_recursion_limit()
     types = curve_types(year)
 
-    def tax(schedules, scenario):
+    def run(schedules, scenario):
         sim = Simulation(
             situation=_curve_situation(year, types, schedules),
             scenario=with_forecast(scenario),
         )
         households = len(types) * len(schedules)
-        taxes = household_sums(sim, "income_tax", year)
-        return taxes.reshape(-1, households).T
 
-    now = tax((True, False), None)
-    scotland, rest_of_uk = now[: len(types)], now[len(types) :]
+        def per_type(name):
+            return household_sums(sim, name, year).reshape(-1, households).T
+
+        net = per_type("household_net_income") - per_type(RUK_LEFT_OUT)
+        return per_type("income_tax"), net
+
+    taxes, nets = run((True, False), None)
+    scotland, rest_of_uk = taxes[: len(types)], taxes[len(types) :]
+    scotland_net, rest_of_uk_net = nets[: len(types)], nets[len(types) :]
     scenario = combined_scenario(reforms)
-    after = tax((True,), scenario) if scenario is not None else scotland
+    after, after_net = (
+        run((True,), scenario)
+        if scenario is not None
+        else (scotland, scotland_net)
+    )
     return [
         {
             **{
@@ -1134,6 +1156,13 @@ def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
                     "scotland_current_law": round(float(scotland[k][i]), 2),
                     "scotland_with_measures": round(float(after[k][i]), 2),
                     "rest_of_uk": round(float(rest_of_uk[k][i]), 2),
+                    "scotland_current_law_net": round(
+                        float(scotland_net[k][i]), 2
+                    ),
+                    "scotland_with_measures_net": round(
+                        float(after_net[k][i]), 2
+                    ),
+                    "rest_of_uk_net": round(float(rest_of_uk_net[k][i]), 2),
                 }
                 for i in range(scotland.shape[1])
             ],

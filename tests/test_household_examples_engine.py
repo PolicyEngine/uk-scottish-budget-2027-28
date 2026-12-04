@@ -456,10 +456,13 @@ def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):
                 }
             },
         }
-        return (
-            calculate(situation, year, reforms)["income_tax"],
-            calculate(rest_of_uk_twin(situation, year), year)["income_tax"],
+        ours = calculate(situation, year, reforms)
+        twin = calculate(rest_of_uk_twin(situation, year), year)
+        alone.net = (
+            ours["household_net_income"],
+            twin["household_net_income"],
         )
+        return ours["income_tax"], twin["income_tax"]
 
     couple = {
         name: {"age": {y: 40}, "employment_income": {y: 30_000}}
@@ -469,6 +472,16 @@ def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):
     at = curves["couple_two_earners"][60]
     assert at["scotland_with_measures"] == pytest.approx(scotland, abs=0.01)
     assert at["rest_of_uk"] == pytest.approx(rest_of_uk, abs=0.01)
+    # Net income, as the household's own runs give it (no council tax bill,
+    # so no Council Tax Reduction to leave out)
+    assert at["scotland_with_measures_net"] == pytest.approx(
+        alone.net[0], abs=0.01
+    )
+    assert at["rest_of_uk_net"] == pytest.approx(alone.net[1], abs=0.01)
+    # The rest of the UK differs by income tax alone
+    assert at["scotland_with_measures_net"] - at["rest_of_uk_net"] == (
+        pytest.approx(rest_of_uk - scotland, abs=0.02)
+    )
     pensioner = {
         "p": {
             "age": {y: 70},
@@ -490,4 +503,7 @@ def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):
         "scotland_current_law",
         "scotland_with_measures",
         "rest_of_uk",
+        "scotland_current_law_net",
+        "scotland_with_measures_net",
+        "rest_of_uk_net",
     ]
