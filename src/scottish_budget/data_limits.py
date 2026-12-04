@@ -72,14 +72,17 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="thin_scottish_property_income",
         inputs=("property_income",),
         reason=(
-            "Our data hold more Scottish property income than the Scottish "
-            "Fiscal Commission's forecast (December 2026, paragraph A.5), "
-            "and more taxpayers with some than HMRC's outturn. The data "
-            "match property income to UK totals by income band, not to a "
-            "Scottish total. An estimate of the property income rates on "
-            "these data is likely to be too high, so its population results "
-            "are held. The household calculator does not use the survey, so "
-            "it has the policy."
+            "Our data match the Scottish Government's figures for the "
+            "number of Scottish taxpayers with property income and for the "
+            "total they have. In 2027-28 that total is £1.62 billion, "
+            "against £1.66 billion in the Scottish Fiscal Commission's "
+            "forecast (December 2026, paragraph A.5). More of it is above "
+            "tax-free allowances than in the Commission's costing (about "
+            "93% against 83%), so our estimate is higher. No official table "
+            "gives Scottish property income by income band, so its spread "
+            "over incomes follows the UK's. Council results come from a "
+            "separate local-area file without the Scottish total, which "
+            "holds about £1.35 billion, so they come out lower."
         ),
         issue=2,
         blocks=False,

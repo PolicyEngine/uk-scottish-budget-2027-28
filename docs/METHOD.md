@@ -53,7 +53,11 @@ A measure that acts only through an input the data lack is published as not comp
 
 ### Property income
 
-The Scottish rates on property income are 6p above the rate on earnings, self-employment and pensions in each band from 2027-28: 25%, 26%, 27%, 48%, 51% and 54% (`measures/scottish_property_rates.py`). The example households and the calculator have the policy, and its card shows the Commission's costing. No population result is published for it (`population_held` in `reforms.py`).
+The Scottish rates on property income are 6p above the rate on earnings, self-employment and pensions in each band from 2027-28: 25%, 26%, 27%, 48%, 51% and 54% (`measures/scottish_property_rates.py`).
+
+The data's Scottish property income is calibrated to two figures of the Scottish Government's technical factsheet (3 December 2026, HMRC outturn for 2023-24): the number of Scottish taxpayers with some (about 4.5% of them) and the total they have (about 1.2% of their income), uprated (PolicyEngine/microcosm#1868). In 2024-25 about 4.6% of Scottish taxpayers have some in the data, and in 2027-28 they have £1.62 billion of net property income, against £1,664 million in the Scottish Fiscal Commission's forecast (December 2026, paragraph A.5). No official table gives Scottish property income on its own by income band, so its spread over incomes follows the UK's (HMRC's Survey of Personal Incomes). About 93% of it is above tax-free allowances, against about 83% implied by the Commission's static costing, so our estimate is above the Commission's.
+
+Council results come from the local-area file, a separate calibration without the two Scottish figures. It holds about £1.35 billion of Scottish taxpayers' property income in 2027-28, so the councils' average changes for these rates are lower than the Scotland-wide figures imply.
 
 ### Household Energy Payment
 
