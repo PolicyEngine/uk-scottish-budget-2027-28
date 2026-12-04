@@ -6,7 +6,7 @@
 // neither holds is left out.
 import { isRenting, parseAmount } from "./householdApi";
 import councils from "./scottishCouncils.json";
-import { money } from "./singleYear";
+import { money, outOfForceReason } from "./singleYear";
 
 const COUNCIL_NAMES = new Map(councils.map(({ id, name }) => [id, name]));
 const LANDLORDS = { RENT_PRIVATELY: "a private landlord", RENT_FROM_COUNCIL: "the council", RENT_FROM_HA: "a housing association" };
@@ -99,6 +99,34 @@ export function yourReduction(answer, inputs) {
   const relief = UPPER_BANDS.has(inputs.council_tax_band) ? " Our model leaves out the extra relief for lower incomes in Bands E to H." : "";
   return { ...item, value: "None", detail: `Your answers do not entitle you to it.${relief}` };
 }
+
+/** The measure paid with Council Tax Reduction in Bands E to H (reforms.py: council_tax_energy_credit, its ctr_bands). */
+export const CTR_PAYMENT_ID = "council_tax_energy_credit";
+
+/**
+ * Whether the calculator cannot assess the £100 Household Energy Payment for
+ * your household in the answer's year: the payment is in force then, the
+ * home is in Bands E to H and claims Council Tax Reduction, and the model
+ * gives it none. In those bands the payment goes with the reduction, and the
+ * model leaves out the reduction for lower incomes there, so a household on
+ * that alone would show no payment (María's review of #65).
+ *
+ * @param {Object} answer - serviceToAnswer's: its year and programmes
+ * @param {Object} inputs - The form's answers
+ * @param {Array<Object>} measures - results.json measures (first_year, last_year)
+ * @param {number|null} [budgetYear] - meta.budget_year
+ */
+export function paymentNotAssessed(answer, inputs, measures = [], budgetYear = null) {
+  if (!UPPER_BANDS.has(inputs.council_tax_band) || inputs.claims_council_tax_reduction === false) return false;
+  const payment = measures.find((measure) => measure.id === CTR_PAYMENT_ID);
+  if (!payment || outOfForceReason(payment, answer.year, budgetYear) !== null) return false;
+  const amount = reductionOf(answer);
+  return amount !== null && Math.round(amount) === 0;
+}
+
+/** What the result says where paymentNotAssessed holds. */
+export const paymentNotAssessedText = (yearLabel) =>
+  `The £100 Household Energy Payment is not assessed for your household in ${yearLabel}. In Bands E to H it goes to households that get Council Tax Reduction, and our model leaves out the reduction for lower incomes in those bands, so it cannot tell whether you would get it. If your council has awarded you Council Tax Reduction, you get the £100 as well.`;
 
 /** An example's facts: what its row of results.json says. */
 export function exampleBasis(answer) {

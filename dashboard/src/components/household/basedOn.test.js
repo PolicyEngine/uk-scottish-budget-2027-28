@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { ANSWER, EXAMPLE, INPUTS, MEASURES } from "../../test/householdResultFixture";
 import { exampleToAnswer, serviceToAnswer } from "./answer";
-import { exampleBasis, exampleCouncilTax, mostlyFromEstimatedCouncilTax, yourBasis, yourCouncilTax, yourReduction } from "./basedOn";
+import {
+  CTR_PAYMENT_ID,
+  exampleBasis,
+  exampleCouncilTax,
+  mostlyFromEstimatedCouncilTax,
+  paymentNotAssessed,
+  paymentNotAssessedText,
+  yourBasis,
+  yourCouncilTax,
+  yourReduction,
+} from "./basedOn";
 
 const GROWN = "grown to 2027-28 under current law and with the policies.";
 const byId = (items) => Object.fromEntries(items.map(({ id, ...item }) => [id, item]));
@@ -150,3 +160,31 @@ describe("the caveat on an estimated council tax bill", () => {
     expect(caveat({ by_measure: beta("council_tax") })).toBe(true);
   });
 });
+
+describe("the £100 in Bands E to H, where the model can miss the reduction it goes with", () => {
+  const payment = { id: CTR_PAYMENT_ID, first_year: 2026, last_year: 2026 };
+  const answer = (reduction, year = 2026) => ({ year, programmes: [{ id: "council_tax_benefit", before: reduction }] });
+  const inputs = (band, claims = true) => ({ council_tax_band: band, claims_council_tax_reduction: claims });
+
+  it("is not assessed for a home in Bands E to H that claims the reduction and gets none in the model, in the year it is paid", () => {
+    expect(paymentNotAssessed(answer(0), inputs("E"), [payment], 2027)).toBe(true);
+    expect(paymentNotAssessed(answer(0.4), inputs("H"), [payment], 2027)).toBe(true);
+  });
+
+  it("is assessed with a modelled reduction, below Band E, after a No, or in a year without the payment", () => {
+    expect(paymentNotAssessed(answer(250), inputs("E"), [payment], 2027)).toBe(false);
+    expect(paymentNotAssessed(answer(0), inputs("D"), [payment], 2027)).toBe(false);
+    expect(paymentNotAssessed(answer(0), inputs("F", false), [payment], 2027)).toBe(false);
+    expect(paymentNotAssessed(answer(0, 2027), inputs("F"), [payment], 2027)).toBe(false);
+    expect(paymentNotAssessed(answer(0), inputs("F"), [], 2027)).toBe(false);
+    // An answer without its programmes says nothing either way
+    expect(paymentNotAssessed({ year: 2026, programmes: null }, inputs("F"), [payment], 2027)).toBe(false);
+  });
+
+  it("says what a household awarded the reduction gets", () => {
+    expect(paymentNotAssessedText("2026-27")).toBe(
+      "The £100 Household Energy Payment is not assessed for your household in 2026-27. In Bands E to H it goes to households that get Council Tax Reduction, and our model leaves out the reduction for lower incomes in those bands, so it cannot tell whether you would get it. If your council has awarded you Council Tax Reduction, you get the £100 as well.",
+    );
+  });
+});
+
