@@ -339,11 +339,12 @@ def with_income(situation, year, private_pension):
     return out
 
 
-def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
+def test_the_examples_are_worked_out_in_every_policy_year(
     monkeypatch, tmp_path
 ):
-    """The two measures the calculator has: the payment moves net income in
-    2026-27 alone, and the property rates from 2027-28."""
+    """Every policy year, as the page's year pill offers them. The two
+    measures the calculator has: the payment moves net income in 2026-27
+    alone, and the property rates from 2027-28."""
     monkeypatch.setattr(
         household_examples, "CACHE_PATH", tmp_path / "kept.json"
     )
@@ -356,14 +357,14 @@ def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
         (row["id"], row["year"]): row
         for row in pipeline.household_rows(applied)
     }
-    assert {year for _, year in rows} == {2026, 2027}
+    assert {year for _, year in rows} == set(POLICY_YEARS)
     for (key, year), row in rows.items():
-        # The same measures in both years, in force or not
+        # The same measures in every year, in force or not
         assert [m["id"] for m in row["measures"]] == [m.id for m in applied]
         assert [y["year"] for y in row["by_year"]] == list(POLICY_YEARS)
         assert row["by_year"] == rows[key, 2027]["by_year"]
         part = {p["id"]: p["change"] for p in row["by_measure"]}
-        if year == 2027:
+        if year >= 2027:
             assert part["council_tax_energy_credit"] == 0, key
         else:
             assert part["scottish_property_income_rates"] == 0, key
@@ -387,7 +388,13 @@ def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
     paid = {
         key for (key, year), r in rows.items() if year == 2026 and r["change"]
     }
-    assert paid == set(presets()) - {"single_60k", "single_100k"}
+    # Bands A to D, and Band F on Council Tax Reduction; the larger
+    # landlord's Band F home pays its bill in full
+    assert paid == set(presets()) - {
+        "single_60k",
+        "single_100k",
+        "landlord_60k",
+    }
     assert rows["pensioner_band_f", 2026]["change"] == 100
     assert rows["pensioner_band_f", 2027]["change"] == 0
     # 6p on £5,000 of rental profit, from 2027-28
@@ -400,6 +407,9 @@ def test_the_examples_are_worked_out_in_2026_27_and_the_budget_year(
         -300,
         -300,
     ]
+    # 6p on £30,000 of rental profit, in the higher and advanced bands
+    assert rows["landlord_60k", 2027]["change"] == -1_800
+    assert rows["landlord_60k", 2031]["change"] == -1_800
 
 
 def test_a_capped_family_keeps_its_mitigation_row_beside_the_payment():
