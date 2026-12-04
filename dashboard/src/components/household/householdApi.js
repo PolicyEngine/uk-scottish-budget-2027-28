@@ -426,12 +426,16 @@ export async function postHouseholdImpactRetrying(body, { retry = {}, onRetry = 
 
 /**
  * The engine an answer was computed on, against the published figures':
- * results.json's meta names policyengine and policyengine-uk. Returns the
- * differences, empty when they agree (or the file names none).
+ * policyengine-uk and policyengine-core, which compute a household, as
+ * results.json's meta names them. Not policyengine.py: it certifies the
+ * population data, and the calculator builds each household from the
+ * answers alone (docs/HOUSEHOLD_API.md), so figures moved to a new data
+ * bundle on the same engine take the service's answers before it moves.
+ * Returns the differences, empty when they agree (or the file names none).
  */
 export function engineDifferences(meta, engine) {
   const differences = [];
-  for (const key of ["policyengine", "policyengine_uk"]) {
+  for (const key of ["policyengine_uk", "policyengine_core"]) {
     if (meta?.[key] && engine?.[key] !== meta[key]) {
       differences.push(`${key.replace("_", "-")} ${engine?.[key] ?? "unknown"}, not ${meta[key]}`);
     }

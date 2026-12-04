@@ -300,5 +300,14 @@ describe("checking an answer against the page", () => {
     expect(error.kind).toBe("engine");
     expect(error.message).toMatch(/being updated/);
     expect(error.differences).toEqual(["policyengine-uk 9.9.9, not 2.0.0"]);
+    // policyengine-core computes a household too
+    const core = { meta: { ...meta, policyengine_core: "3.0.0" }, expected: ["alpha"] };
+    expect(() => checkAnswer({ ...ANSWER, engine: { ...ANSWER.engine, policyengine_core: "9.9.9" } }, core)).toThrow(/being updated/);
+  });
+
+  it("takes an answer from another policyengine.py on the same engine: the data bundle is not the calculator's", () => {
+    const engine = { ...ANSWER.engine, policyengine: "9.9.9" };
+    const page = { meta: { ...meta, policyengine_core: "3.0.0" }, expected: ["alpha"] };
+    expect(checkAnswer({ ...ANSWER, engine }, page).engine).toBe(engine);
   });
 });
