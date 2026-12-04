@@ -21,33 +21,27 @@ export const PLAY_STEP_MS = 2250;
  */
 function YearSlider({ selectedYear, onYearChange, inactiveReason, years: YEARS }) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const intervalRef = useRef(null);
+  // The year shown, for Play's timer: it steps from it, and stops at the
+  // last year outside any state update (stopping inside the band's year
+  // updater updated this pill while React rendered the band)
+  const yearRef = useRef(selectedYear);
+  useEffect(() => {
+    yearRef.current = selectedYear;
+  }, [selectedYear]);
 
   useEffect(() => {
-    if (isPlaying) {
-      intervalRef.current = setInterval(() => {
-        onYearChange((prevYear) => {
-          const currentIndex = YEARS.indexOf(prevYear);
-          if (currentIndex >= YEARS.length - 1) {
-            // Stop playing when reaching the end
-            setIsPlaying(false);
-            return prevYear;
-          }
-          return YEARS[currentIndex + 1];
-        });
-      }, PLAY_STEP_MS);
-    } else {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
+    if (!isPlaying) return undefined;
+    const timer = setInterval(() => {
+      const at = YEARS.indexOf(yearRef.current);
+      if (at >= YEARS.length - 1) {
+        // Stop playing when reaching the end
+        setIsPlaying(false);
+        return;
       }
-    }
-
-    return () => {
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-      }
-    };
+      yearRef.current = YEARS[at + 1];
+      onYearChange(YEARS[at + 1]);
+    }, PLAY_STEP_MS);
+    return () => clearInterval(timer);
   }, [isPlaying, onYearChange, YEARS]);
 
   const currentIndex = YEARS.indexOf(selectedYear);
