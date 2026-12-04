@@ -11,6 +11,10 @@ with council_tax_reduction > 0. It is the rule of the dashboard's measure
 Every figure is the change in household net income between the two
 simulations.
 
+Both simulations are built on the dashboard's baseline
+(``scottish_budget.forecast.with_forecast``), and income deciles are tenths
+of people in Scotland, so the figures are the dashboard's for the measure.
+
 The dataset holds each survey household as several weighted records (2 to 139
 each), so sample sizes count distinct survey households (source_household_id),
 never records.
@@ -21,6 +25,7 @@ uv run --no-project --with "policyengine[uk]==6.22.0" python -I analysis/energy-
 
 import hashlib
 import json
+import sys
 from importlib.metadata import version
 from pathlib import Path
 
@@ -92,8 +97,13 @@ def scenario():
     return Scenario(simulation_modifier=scottish_payment)
 
 
-sim = pe.uk.managed_microsimulation()
-reform = pe.uk.managed_microsimulation(scenario=scenario())
+# Both simulations are built on the dashboard's baseline: the OBR forecast
+# and the current policy the release lacks (``scottish_budget.forecast``).
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from scottish_budget.forecast import with_forecast  # noqa: E402
+
+sim = pe.uk.managed_microsimulation(scenario=with_forecast(None))
+reform = pe.uk.managed_microsimulation(scenario=with_forecast(scenario()))
 tbs = sim.tax_benefit_system
 VARIABLES = (
     "council_tax_band",
@@ -102,6 +112,7 @@ VARIABLES = (
     "household_net_income",
     "equiv_household_net_income",
     "household_weight",
+    "household_count_people",
     "household_energy_payment",
     "household_id",
 )
@@ -137,6 +148,7 @@ df = pd.DataFrame(
         "net": arr("household_net_income"),
         "equiv": arr("equiv_household_net_income"),
         "w": arr("household_weight"),
+        "people": arr("household_count_people"),
         "uk_payment": arr("household_energy_payment"),
         "net_reform": np.asarray(
             reform.calculate("household_net_income", YEAR, map_to="household")
@@ -168,9 +180,12 @@ assert np.allclose(df.pay[df.country != "SCOTLAND"], 0, atol=0.01)
 assert np.allclose(df.ctr_reform, df.ctr, atol=0.01)
 
 # Deciles of equivalised household net income, ranked within Scotland,
-# each holding a tenth of weighted households.
-s = s.sort_values("equiv")
-cum = (s.w.cumsum() - s.w / 2) / s.w.sum()
+# each holding a tenth of people (household weight times household size),
+# as the dashboard ranks them (``scottish_budget.national.scottish_deciles``).
+# Averages within a decile are per household.
+s = s.sort_values("equiv", kind="stable")
+pw = s.w * s.people
+cum = (pw.cumsum() - pw / 2) / pw.sum()
 s["decile"] = np.minimum((cum * 10).astype(int) + 1, 10)
 
 

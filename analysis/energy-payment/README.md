@@ -35,7 +35,8 @@ uv run --no-project --with "policyengine[uk]==6.22.0" python -I analysis/energy-
 - Period 2026 (2026-27): the First Minister expects payment in early 2027.
 - Households with `country == "SCOTLAND"`: 7,198 records, weighted with `household_weight`. The dataset holds each survey household as several weighted records, so the 7,198 records come from 1,684 distinct survey households (`source_household_id`). Every sample size below counts distinct survey households.
 - Static: no behavioural response, and no change in CTR take-up.
-- Deciles are tenths of weighted households in Scotland ranked by `equiv_household_net_income`. The share of income uses `household_net_income`.
+- Both simulations are built on the dashboard's baseline, `scottish_budget.forecast.with_forecast`: the OBR's October 2026 forecast and the current policy the release lacks.
+- Deciles are tenths of people in Scotland (`household_weight` times `household_count_people`) ranked by `equiv_household_net_income`, as the dashboard ranks them. Averages within a decile are per household. The share of income uses `household_net_income`.
 - No population figure is published on fewer than 3 distinct survey households, the dashboard's floor. Where an estimate rests on few, the table gives the count.
 
 ## Results
@@ -43,41 +44,41 @@ uv run --no-project --with "policyengine[uk]==6.22.0" python -I analysis/energy-
 | | PolicyEngine estimate | Survey households | Published |
 | - | -: | -: | -: |
 | Households in Scotland | 2.58 million | 1,684 | |
-| Households receiving £100 | 1.86 million (72%) | 1,382 | more than 1.9 million (Scottish Budget) |
+| Households receiving £100 | 1.86 million (72%) | 1,383 | more than 1.9 million (Scottish Budget) |
 | Cost at £100 each | £186 million | | £190 million (1.9 million × £100) |
 | Bands A to D | 1.85 million | 1,371 | |
-| Bands E to H on CTR | about 12,100 (£1.2 million) | 21 | 23,330 with a recorded band E to H, £2.3 million ([CTR statistics, March 2026, supplementary Table 4.2](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/documents/)) |
-| Households with a CTR award | about 148,000 | 176 | 458,950 (March 2026) |
+| Bands E to H on CTR | about 12,600 (£1.3 million) | 23 | 23,330 with a recorded band E to H, £2.3 million ([CTR statistics, March 2026, supplementary Table 4.2](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/documents/)) |
+| Households with a CTR award | about 150,000 | 179 | 458,950 (March 2026) |
 
-The model gives a CTR award to about a third of the administrative caseload, and its estimate of the extension, about 12,100 households, is about half the 23,330 the statistics record. It rests on 21 survey households, so it is imprecise. The post sizes the extension from the Scottish Government's statistics and gives the model's figure beside it.
+The model gives a CTR award to about a third of the administrative caseload, and its estimate of the extension, about 12,600 households, is about half the 23,330 the statistics record. It rests on 23 survey households, so it is imprecise. The post sizes the extension from the Scottish Government's statistics and gives the model's figure beside it.
 
 ### The extension by band
 
 | | PolicyEngine estimate | Survey households |
 | - | -: | -: |
-| Band E on CTR | about 6,700 | 14 |
-| Bands F to H on CTR | about 5,400 | 7 |
+| Band E on CTR | about 7,000 | 15 |
+| Bands F to H on CTR | about 5,500 | 8 |
 
 Bands F, G and H are shown together: at least one of them rests on fewer than 3 survey households, and a band shown alone could be found by subtraction.
 
-There is no split of the extension by income decile: several decile cells hold fewer than 3 survey households. `results.json` records the survey households behind the extension in each decile only where there are at least 3, and `null` otherwise, which also hides whether a cell is empty. A survey household's records can fall in more than one decile, so the cells shown do not add up to the 21 behind the extension, and a suppressed cell cannot be found by subtraction. No weighted figure rests on fewer than 3 survey households.
+There is no split of the extension by income decile: several decile cells hold fewer than 3 survey households. `results.json` records the survey households behind the extension in each decile only where there are at least 3, and `null` otherwise, which also hides whether a cell is empty. A survey household's records can fall in more than one decile, so the cells shown do not add up to the 23 behind the extension, and a suppressed cell cannot be found by subtraction. No weighted figure rests on fewer than 3 survey households.
 
 ### Income deciles (the whole rule)
 
 | Decile | Average gain (£) | Share receiving | Gain (% of net income: total payments over total net income in the decile) | Survey households |
 | -: | -: | -: | -: | -: |
-| 1 | 89 | 89% | 0.54 | 392 |
-| 2 | 83 | 83% | 0.30 | 345 |
-| 3 | 80 | 80% | 0.23 | 360 |
-| 4 | 82 | 82% | 0.20 | 396 |
-| 5 | 73 | 73% | 0.15 | 347 |
-| 6 | 78 | 78% | 0.15 | 372 |
-| 7 | 75 | 75% | 0.13 | 329 |
-| 8 | 61 | 61% | 0.09 | 278 |
-| 9 | 59 | 59% | 0.08 | 298 |
-| 10 | 41 | 41% | 0.03 | 324 |
+| 1 | 87 | 87% | 0.46 | 464 |
+| 2 | 82 | 82% | 0.27 | 387 |
+| 3 | 80 | 80% | 0.21 | 401 |
+| 4 | 77 | 77% | 0.17 | 334 |
+| 5 | 77 | 77% | 0.16 | 357 |
+| 6 | 75 | 75% | 0.14 | 349 |
+| 7 | 76 | 76% | 0.13 | 302 |
+| 8 | 58 | 58% | 0.08 | 221 |
+| 9 | 54 | 54% | 0.07 | 268 |
+| 10 | 42 | 42% | 0.03 | 315 |
 
-The dashboard's measure `council_tax_energy_credit` pays the same rule in the same year and gives the same cost on this bundle, £186.0 million, with average gains by decile of £87, £82, £80, £77, £77, £75, £76, £58, £54 and £42 (PR #65, 4 December). Two things differ. Its deciles are tenths of people in Scotland (household weight times household size); the deciles here are tenths of households, as the post describes them. And it builds its simulations on the repository's forecast overlay, which this script does not apply. Neither has been tested as the cause: ranking by `household_weight * household_count_people` in `run.py` would show how much of the gap the ranking explains.
+These are the dashboard's figures for its measure `council_tax_energy_credit` on this bundle: the same rule, year, baseline and deciles, the same cost (£186.0 million) and the same ten decile averages and shares of income (`dashboard/public/data/results.json` on main, 4 December). Ranking households rather than people, with no forecast baseline, gave £89, £83, £80, £82, £73, £78, £75, £61, £59 and £41. Ranking people accounts for most of the difference; the baseline moves the first three deciles by up to £2.
 
 ### England check
 
