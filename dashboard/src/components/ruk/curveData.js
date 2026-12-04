@@ -75,11 +75,12 @@ export const POPULATION_OF = {
   landlord: "landlords",
 };
 
+// Who each histogram counts, by what, and its axis' one word
 export const POPULATIONS = {
-  earners: { who: "Adults with earnings", by: "their own gross earnings", unit: "adults" },
-  couples: { who: "Couples with earnings", by: "their joint gross earnings", unit: "couples" },
-  pensioners: { who: "Pensioners", by: "their own private pension", unit: "pensioners" },
-  landlords: { who: "Adults with rental profit", by: "their rental profit", unit: "adults" },
+  earners: { who: "Adults with earnings", by: "their own gross earnings", unit: "adults", axis: "Adults" },
+  couples: { who: "Couples with earnings", by: "their joint gross earnings", unit: "couples", axis: "Couples" },
+  pensioners: { who: "Pensioners with a private pension", by: "their own private pension", unit: "pensioners", axis: "Pensioners" },
+  landlords: { who: "Adults with rental profit", by: "their rental profit", unit: "adults", axis: "Adults" },
 };
 
 /**

@@ -101,7 +101,7 @@ HISTOGRAM_FIELDS = (
 POPULATIONS = {
     "earners": "Adults with earnings, by their own gross earnings",
     "couples": "Couples with earnings, by their joint gross earnings",
-    "pensioners": "Pensioners, by their own private pension",
+    "pensioners": "Pensioners with a private pension, by it",
     "landlords": "Adults with rental profit, by their rental profit",
 }
 
@@ -281,11 +281,15 @@ def populations(arrays, year) -> dict:
         weight[head][earning],
         source[head][earning],
     )
-    pensioner = person(arrays, year, "hbai_person_type").astype(str) == (
-        "PENSIONER"
-    )
+    # Pensioners with a private pension: those with none would fill the
+    # first band, and the curve is of a private pension on top of the State
+    # Pension (as the other populations hold those with the income only)
+    pension = person(arrays, year, "private_pension_income")
+    pensioner = (
+        person(arrays, year, "hbai_person_type").astype(str) == "PENSIONER"
+    ) & (pension > 0)
     out["pensioners"] = (
-        person(arrays, year, "private_pension_income")[pensioner],
+        pension[pensioner],
         weight[pensioner],
         source[pensioner],
     )

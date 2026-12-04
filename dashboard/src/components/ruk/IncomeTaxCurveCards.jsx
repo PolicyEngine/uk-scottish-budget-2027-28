@@ -22,6 +22,7 @@ import {
 import { chartMotion } from "../../utils/chartMotion";
 import { CHART_LOGO } from "../../utils/chartLogo";
 import { curveCsv, curveOf, curveRows, hasNet, histogramOf, rowsInYear } from "./curveData";
+import "./IncomeTaxCurveCards.css";
 
 const pounds = (value) => `£${Math.round(Math.abs(value)).toLocaleString("en-GB")}`;
 const earnings = (value) => (value >= 1000 ? `£${Math.round(value / 1000)}k` : `£${value}`);
@@ -71,7 +72,7 @@ const lowerFirst = (text) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 const LEFT_OUT =
   "Council tax and Council Tax Reduction are left out of both sides: the model has no Council Tax Reduction scheme for working-age households in most of England. So are England's funded childcare, student support and Healthy Start vouchers, whose Scottish counterparts it does not model.";
 const BELOW =
-  "Under the chart, how many people in Scotland have each income, in £5,000 bands: adults by their own earnings, couples by their joint earnings, pensioners by their private pension, or adults by their rental profit, as the household chosen has its income.";
+  "Under the chart, How many people have each income: from the survey data, how many in Scotland have each income in £5,000 bands, on the same axis, so you can see how many sit where the household is better or worse off. Who is counted follows the household chosen: adults with earnings by their own earnings, couples with earnings by their joint earnings, pensioners with a private pension by it, or adults with rental profit by it.";
 
 /** The difference card's "About this chart", for the household drawn. */
 const gapInfo = (who) => ({
@@ -124,8 +125,8 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLa
           tick={TICK_STYLE}
           axisLine={AXIS_LINE}
           tickLine={false}
-          height={44}
-          label={{ value: xLabel, position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
+          height={xLabel ? 44 : 24}
+          label={xLabel ? { value: xLabel, position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE } : undefined}
         />
         <YAxis
           tickFormatter={yTicksFormat}
@@ -197,13 +198,27 @@ function HistogramTip({ active, payload, histogram, tipLabel }) {
   );
 }
 
-/** How many people have each income, on the curve's axis, under it: a step for each £5,000 band. */
-function HistogramChart({ histogram, ticks, yWidth, tipLabel, syncId }) {
+/** The histogram's line under its title: who, by what, what a bar is, and what is left out. */
+export function histogramLine(histogram) {
+  const above = histogram.above;
+  const more =
+    above && above.people !== null && !above.withheld ? ` Another ${count(above.people)} have £${Math.round(above.from / 1000)},000 or more.` : "";
+  const withheld =
+    histogram.withheld > 0
+      ? ` ${histogram.withheld === 1 ? "One band is" : `${histogram.withheld} bands are`} withheld: too few survey households.`
+      : "";
+  return `${histogram.who} in Scotland, by ${histogram.by}. Each bar counts those in a £5,000 band, to the nearest 100.${more}${withheld}`;
+}
+
+/** How many people have each income, on the curve's axis, under it: a bar for each £5,000 band, with its own title. */
+function HistogramChart({ histogram, ticks, yWidth, tipLabel, xLabel, syncId }) {
   const narrow = useNarrowViewport();
   const data = histogramSteps(histogram, ticks[ticks.length - 1] ?? 150000);
   return (
     <div className="curve-histogram" data-testid="curve-histogram">
-      <ResponsiveContainer width="100%" height={130} initialDimension={{ width: 600, height: 130 }}>
+      <p className="curve-histogram-title">How many people have each income</p>
+      <p className="curve-histogram-line">{histogramLine(histogram)}</p>
+      <ResponsiveContainer width="100%" height={170} initialDimension={{ width: 600, height: 170 }}>
         <AreaChart data={data} margin={chartMargin(narrow, { top: 8 })} syncId={syncId} syncMethod="value">
           <CartesianGrid {...GRID_PROPS} />
           <XAxis
@@ -215,7 +230,8 @@ function HistogramChart({ histogram, ticks, yWidth, tipLabel, syncId }) {
             tick={TICK_STYLE}
             axisLine={AXIS_LINE}
             tickLine={false}
-            height={24}
+            height={44}
+            label={{ value: xLabel, position: "insideBottom", offset: 2, style: AXIS_TITLE_STYLE }}
           />
           <YAxis tickFormatter={thousands} tick={TICK_STYLE} width={yWidth} axisLine={false} tickLine={false} tickCount={3} />
           <Tooltip {...TOOLTIP_PROPS} cursor={{ stroke: CHART_COLOURS.axis }} content={<HistogramTip histogram={histogram} tipLabel={tipLabel} />} />
@@ -224,38 +240,16 @@ function HistogramChart({ histogram, ticks, yWidth, tipLabel, syncId }) {
             dataKey="people"
             name={histogram.who}
             stroke={CHART_COLOURS.reference}
-            fill={CHART_COLOURS.mutedFill}
-            fillOpacity={1}
+            fill={CHART_COLOURS.noChange}
+            fillOpacity={0.45}
             strokeWidth={1}
             connectNulls={false}
             {...chartMotion()}
           />
-          <UnitLabel text={`${histogram.who}`} />
+          <UnitLabel text={histogram.axis} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
-  );
-}
-
-/** The histogram's notes: who it counts, the withheld bands, the people above the axis. */
-function histogramNotes(histogram) {
-  if (!histogram) return null;
-  const above = histogram.above;
-  return (
-    <>
-      <Note>
-        Under the chart: {lowerFirst(histogram.who)} in Scotland by {histogram.by}, in £5,000 bands, rounded to the nearest 100.
-        {above && above.people !== null && !above.withheld
-          ? ` Another ${count(above.people)} have £${(above.from / 1000).toFixed(0)},000 or more.`
-          : ""}
-      </Note>
-      {histogram.withheld > 0 && (
-        <Note>
-          {histogram.withheld === 1 ? "One band is" : `${histogram.withheld} bands are`} withheld: fewer than 3 survey households, or one that
-          would give such a band back.
-        </Note>
-      )}
-    </>
   );
 }
 
@@ -303,17 +297,13 @@ export function CurveCard({
     axisWidth([0, Math.max(0, ...peopleTicks)], thousands),
   );
   const over = cap !== null ? offScale(data, series.filter((s) => shown.includes(s.key))) : [];
+  // The rates past the axis, in a note under the key; the histogram says what it is above itself
   const notes =
-    ready && (over.length > 0 || histogram) ? (
-      <>
-        {over.length > 0 && (
-          <Note>
-            Off the scale, where the household keeps less than nothing of the extra income:{" "}
-            {over.map((point, i) => `${i ? "; " : ""}${point.label}, ${point.value}% at ${pounds(point.gross)}`).join("")}.
-          </Note>
-        )}
-        {histogramNotes(histogram)}
-      </>
+    ready && over.length > 0 ? (
+      <Note>
+        Off the scale, where the household keeps less than nothing of the extra income:{" "}
+        {over.map((point, i) => `${i ? "; " : ""}${point.label}, ${point.value}% at ${pounds(point.gross)}`).join("")}.
+      </Note>
     ) : null;
   return (
     <ChartCard
@@ -343,7 +333,7 @@ export function CurveCard({
             hovered={hovered}
             yFormat={yFormat}
             unit={unit}
-            xLabel={xLabel}
+            xLabel={histogram ? null : xLabel}
             tipLabel={tipLabel}
             ticks={ticks}
             yWidth={yWidth}
@@ -353,13 +343,13 @@ export function CurveCard({
             syncId={syncId}
           />
           {histogram ? (
-            <HistogramChart histogram={histogram} ticks={ticks} yWidth={yWidth} tipLabel={tipLabel} syncId={syncId} />
+            <HistogramChart histogram={histogram} ticks={ticks} yWidth={yWidth} tipLabel={tipLabel} xLabel={xLabel} syncId={syncId} />
           ) : (
-            <NotAvailable kind="pending" height={130} />
+            <NotAvailable kind="pending" height={170} />
           )}
         </>
       ) : (
-        <NotAvailable kind="pending" height={470} />
+        <NotAvailable kind="pending" height={540} />
       )}
     </ChartCard>
   );

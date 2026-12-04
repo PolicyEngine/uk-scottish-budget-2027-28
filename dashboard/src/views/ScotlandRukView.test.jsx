@@ -185,10 +185,18 @@ describe("household types by income", () => {
     render(<IncomeTaxCurveCards rows={rows} histogram={histogram} year={Y2027} />);
     for (const id of ["curve-gap-card", "curve-rates-card"]) {
       const card = screen.getByTestId(id);
-      expect(card.querySelector("[data-testid=curve-histogram] .recharts-area")).toBeTruthy();
-      expect(card.textContent).toContain("Under the chart: adults with earnings in Scotland by their own gross earnings, in £5,000 bands");
-      expect(card.textContent).toContain("Another 4,000 have £150,000 or more.");
-      expect(card.textContent).toContain("One band is withheld");
+      const below = card.querySelector("[data-testid=curve-histogram]");
+      expect(below.querySelector(".recharts-area")).toBeTruthy();
+      // Its own title, and a line on what it counts, above it
+      expect(below.querySelector(".curve-histogram-title").textContent).toBe("How many people have each income");
+      expect(below.querySelector(".curve-histogram-line").textContent).toBe(
+        "Adults with earnings in Scotland, by their own gross earnings. Each bar counts those in a £5,000 band, to the nearest 100. Another 4,000 have £150,000 or more. One band is withheld: too few survey households.",
+      );
+      // The income's axis title is under the histogram, not between the two
+      expect(below.textContent).toContain("Gross earnings (£ a year)");
+      expect(card.querySelector(".recharts-wrapper").textContent).not.toContain("Gross earnings (£ a year)");
+      // No note under the key for the histogram
+      expect(card.querySelector(".chart-notes")).toBeNull();
     }
   });
 
