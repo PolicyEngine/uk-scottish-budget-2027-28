@@ -8,10 +8,10 @@
       "policies": []
     },
     "everything": {
+      "policies": [],
       "dashboard": ["finances", "all", "ruk", "age", "living"],
       "household": [],
       "outlook": ["living", "poverty", "forecast"],
-      "policies": [],
       "methodology": []
     }
   }

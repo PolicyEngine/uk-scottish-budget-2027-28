@@ -5,8 +5,8 @@
 // this one shape, which is the Autumn Budget 2026 dashboard's
 // `normaliseHouseholdImpact` (utils/householdImpactApi.js there) with what
 // is Scottish added: the people (for the modified OECD scale), the council
-// tax the result started from, and the same household on the rest-of-UK
-// income tax schedule.
+// tax the result started from, and the same household under the rest of
+// the UK's rules.
 //
 // A part the file or service does not hold (an older one), holds as null
 // (not run yet) or holds in a form this page cannot read is null here, so
@@ -144,8 +144,9 @@ function figuresOf(figures) {
       after: numOrNull(figures?.reform_net_income),
       change: numOrNull(figures?.change),
     },
-    // The same household on the rest-of-UK income tax schedule, with the
-    // measures in force, and net income in Scotland less its
+    // The same household under the rest of the UK's rules, with its own
+    // council tax and Council Tax Reduction, and net income in Scotland,
+    // with the measures in force, less its
     restOfUk: { net: numOrNull(figures?.rest_of_uk_net_income), gap: numOrNull(figures?.scotland_minus_rest_of_uk) },
   };
 }

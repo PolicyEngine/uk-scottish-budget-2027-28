@@ -34,18 +34,16 @@ const FORM_PANEL_ID = "household-form-panel";
  * (householdApi.checkAnswer). A build without the service shows the form
  * as a preview.
  *
- * The year is this view's own (YearChoice.jsx), for the examples and for
- * your household alike; it opens on the Budget year. A card shows the year
- * its household changes in (cardRows), and choosing it opens its result in
- * that year. Neither band pill changes this view (Dashboard.jsx VIEWS).
+ * The year is the band's (Dashboard.jsx VIEWS), chosen once for every tab,
+ * for the examples and for your household alike. A card shows the year its
+ * household changes in (cardRows), and choosing it moves the band to that
+ * year. The policies pill does not change this view.
  */
-export default function HouseholdView({ data, catalogue, placeholder, years, onOpenTab }) {
+export default function HouseholdView({ data, catalogue, placeholder, years, year: bandYear = null, onYearChange = () => {}, onOpenTab }) {
   const rows = data.households ?? [];
   const budgetYear = budgetYearOf(data.meta) ?? years[0];
   const choices = exampleYears(rows, years);
-  const [year, setYear] = useState(() =>
-    choices.some((choice) => choice.year === budgetYear.year) ? budgetYear.year : (choices[0]?.year ?? budgetYear.year),
-  );
+  const year = bandYear?.year ?? budgetYear.year;
   const yearLabel = years.find((y) => y.year === year)?.label ?? budgetYear.label;
   // What the calculator applies, in every year
   const applied = useMemo(() => {
@@ -89,7 +87,7 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
   // card shows; chosen already, its result comes back into view
   const chooseExample = (id, inYear = year) => {
     setExampleId(id);
-    setYear(inYear);
+    if (inYear !== year) onYearChange(inYear);
     setFormOpen(false);
     setLanding({ on: "result", focus: true });
   };
@@ -105,13 +103,13 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
     setFormOpen(!formOpen);
     setLanding(formOpen ? null : { on: "form" });
   };
-  // Another year: the examples' rows are in the file, and your household's
-  // result is asked for again, while its answers stand
-  const chooseYear = (next) => {
-    if (next === year) return;
-    setYear(next);
-    if (sameAnswers) result.calculate(result.submitted.inputs, next);
-  };
+  // Another year in the band: the examples' rows are in the file, and your
+  // household's result is asked for again, while its answers stand
+  const standing = sameAnswers ? result.submitted : null;
+  const recalculate = result.calculate;
+  useEffect(() => {
+    if (standing && standing.year !== year) recalculate(standing.inputs, year);
+  }, [year, standing, recalculate]);
   // The form stays open, as AB's does: its result starts under it
   const calculate = () => {
     result.calculate(inputs);
@@ -145,7 +143,6 @@ export default function HouseholdView({ data, catalogue, placeholder, years, onO
         yearLabel={yearLabel}
         years={choices}
         year={year}
-        onYear={chooseYear}
         applied={applied}
         budgetYear={budgetYear.year}
         live={live}

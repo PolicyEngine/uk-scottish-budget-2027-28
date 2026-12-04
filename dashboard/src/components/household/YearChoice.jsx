@@ -1,9 +1,7 @@
-import { Fragment, useId } from "react";
-import useSegmentThumb from "../../hooks/useSegmentThumb";
+import { Fragment } from "react";
 import { onlyYear, yearLabel } from "../../utils/displayYears";
 import { PolicyLink } from "../../utils/methodLink";
 import { shortNameOf } from "../../utils/policyDetails";
-import "../ControlBar.css";
 import { outOfForceReason } from "./singleYear";
 
 /**
@@ -78,71 +76,26 @@ function PolicyNames({ measures }) {
 }
 
 /**
- * The Household calculator's year, for the examples and for the reader's
- * own household alike: a radio group, and the policies in force in the year
- * chosen. Nothing for a file with one year.
+ * The policies in force in the year the band shows, for the examples and
+ * for the reader's own household alike: the calculator's year is the
+ * band's (Dashboard.jsx VIEWS), chosen once for every tab. Nothing in a
+ * year with none in force.
  *
  * @param {Object} props
- * @param {Array<{year: number, label: string}>} props.years - exampleYears(...)
- * @param {number} props.value
- * @param {(year: number) => void} props.onChange
+ * @param {Array<{year: number, label: string}>} props.years - meta.years
+ * @param {number} props.value - The band's year
  * @param {Array<Object>} props.measures - The measures the calculator applies
  * @param {number|null} props.budgetYear
  */
-export default function YearChoice({ years, value, onChange, measures, budgetYear }) {
-  const id = useId();
-  const { containerRef, itemRef, ready, thumbStyle } = useSegmentThumb(value);
-  if (years.length < 2) return null;
+export default function YearInForce({ years, value, measures, budgetYear }) {
   const label = years.find(({ year }) => year === value)?.label;
   const inForce = measuresInForce(measures, value, budgetYear);
-  const move = (event) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    const at = years.findIndex(({ year }) => year === value);
-    const next = years[(at + step + years.length) % years.length].year;
-    // Read the group now: React clears currentTarget before the frame runs
-    const group = event.currentTarget;
-    onChange(next);
-    requestAnimationFrame(() => group?.querySelector(`[data-year="${next}"]`)?.focus());
-  };
+  if (!label || inForce.length === 0) return null;
   return (
     <div className="household-year" data-testid="household-year">
-      <span className="household-year-label" id={`${id}-label`}>
-        Year
-      </span>
-      <div
-        ref={containerRef}
-        className={`control-bar-segments household-year-choice${ready ? " has-thumb" : ""}`}
-        role="radiogroup"
-        aria-labelledby={`${id}-label`}
-        onKeyDown={move}
-      >
-        <span className={`segment-thumb${ready ? " is-ready" : ""}`} style={thumbStyle} aria-hidden="true" />
-        {years.map((entry) => {
-          const checked = entry.year === value;
-          return (
-            <button
-              key={entry.year}
-              ref={itemRef(entry.year)}
-              type="button"
-              role="radio"
-              data-year={entry.year}
-              aria-checked={checked}
-              tabIndex={checked ? 0 : -1}
-              className={`control-bar-segment${checked ? " is-checked" : ""}`}
-              onClick={() => onChange(entry.year)}
-            >
-              {entry.label}
-            </button>
-          );
-        })}
-      </div>
-      {inForce.length > 0 && (
-        <p className="household-year-note" aria-live="polite">
-          In force in {label}: <PolicyNames measures={inForce} />.
-        </p>
-      )}
+      <p className="household-year-note" aria-live="polite">
+        In force in {label}: <PolicyNames measures={inForce} />.
+      </p>
     </div>
   );
 }

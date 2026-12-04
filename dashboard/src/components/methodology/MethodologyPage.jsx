@@ -541,21 +541,26 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.restOfUk}
             title="Scotland and the rest of the UK"
-            preview="Taxpayers · Example households · Income tax curve"
+            preview="Better or worse off · Left out of both sides · Example households · Household types by income"
           >
             <FactList
               items={[
                 [
-                  "Taxpayers",
-                  "Every Scottish income taxpayer's income tax for the year is worked out twice on the same income: on Scotland's rates and bands, and on those of England, Wales and Northern Ireland. The shares who pay less and more on Scotland's are counted, under current law and with every measure. A difference of £1 a year or less is about the same.",
+                  "Better or worse off",
+                  "Every Scottish household's net income for the year is worked out twice for the same people and incomes: under Scotland's taxes and benefits, and under England's, which most of the rest of the UK lives under. The model sets each devolved policy by a household's country, so the second has the rest-of-UK income tax schedule, no Scottish Child Payment, Carer's Allowance in place of Carer Support Payment and the Winter Fuel Payment in place of the Pension Age Winter Heating Payment, and the means-tested benefits that follow. The people in households better and worse off by more than £1 a year are counted, under current law and with every measure, for Scotland and each tenth of income.",
+                  Scale,
+                ],
+                [
+                  "Left out of both sides",
+                  "Council tax and Council Tax Reduction: the model has the household's Scottish bill, not what its home would pay elsewhere, and no Council Tax Reduction scheme for working-age households in most of England. England's funded childcare, student support and Healthy Start vouchers, whose Scottish counterparts the model does not have, are left out too. Results for Scotland alone keep Council Tax Reduction.",
                 ],
                 [
                   "Rest of UK",
-                  "Each example household has a twin on the rest-of-UK income tax schedule. Only the income tax schedule changes: the twin keeps the Scottish Child Payment and every other Scottish payment. The difference is in net income, so a benefit that tapers with net earnings can offset part of the tax gap.",
+                  "Each example household, and your own, has a twin under the rest of the UK's rules on the same incomes, with its own council tax and Council Tax Reduction. The difference is in net income.",
                 ],
                 [
                   "Income tax curve",
-                  "Income tax at each £1,000 of income in the Budget year: in Scotland under current law and with the measures, and in the rest of the UK. The difference is shown for several types of household, each one's income tax added up over its adults. The marginal rates are a single adult's on earnings.",
+                  "Net income at each £1,000 of income in each year, in Scotland under current law and with the measures and under the rest of the UK's rules, for several types of household, with the marginal effective tax rate: the share of each extra pound lost to taxes and withdrawn benefits. Under each chart, how many people in Scotland have each income, from the survey data, in £5,000 bands rounded to the nearest 100; a band on fewer than 3 survey households is withheld.",
                 ],
               ]}
             />
@@ -651,7 +656,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "The household run again with the first adult's pay from nothing to £150,000 (or twice their pay, if more), everything else as it is. The marginal rate is the share of each extra pound that tax takes and withdrawn benefits remove; the household's own is over its next £200.",
                   TrendingUp,
                 ],
-                ["Rest of UK", "Each household has a twin on the rest-of-UK income tax schedule; only the income tax schedule changes, and it keeps every Scottish payment."],
+                [
+                  "Rest of UK",
+                  "Each household has a twin under the rest of the UK's rules (England's) on the same incomes, with its own council tax and Council Tax Reduction, which the model cannot work out there for most working-age households.",
+                ],
                 [
                   "Take-up",
                   "Example households claim every benefit they are eligible for, unless marked as not claiming. Population figures use the take-up in the survey data instead.",
@@ -671,7 +679,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   ? [
                       [
                         "Computed when you ask",
-                        "PolicyEngine UK computes your answers with the same code as the examples: under current law, with the measures, and on the rest-of-UK income tax schedule. It uses your answers only, no survey data.",
+                        "PolicyEngine UK computes your answers with the same code as the examples: under current law, with the measures, and under the rest of the UK's rules. It uses your answers only, no survey data.",
                         Calculator,
                       ],
                       [

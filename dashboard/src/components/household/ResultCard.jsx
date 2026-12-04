@@ -14,13 +14,14 @@ import { A_YEAR } from "./YearChoice";
 import { MINUS, money, signedMoney } from "./singleYear";
 import useCountUp from "./useCountUp";
 
-// The twin changes only the income tax schedule: it keeps every Scottish
-// payment and runs with the measures (household.rest_of_uk_twin), so the
-// tile says so until a fuller comparison exists
-const TWIN_NOTE = "Only the income tax schedule changes: every Scottish payment stays, and the policies are in force.";
+// The twin is the household under England's rules, the rest of the UK's
+// (household.rest_of_uk_twin), with its own council tax and Council Tax
+// Reduction, which the model cannot work out there: the tile says so
+const TWIN_NOTE =
+  "Under England's rules, which most of the rest of the UK lives under: its income tax and benefits in place of Scotland's. Your council tax and Council Tax Reduction stay as they are.";
 // A difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500
 const TWIN_TIP =
-  "Your net income less the same household's on the rest-of-UK income tax schedule, both with the policies in force. It is a difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500.";
+  "Your net income with the policies in force, less the same household's under the rest of the UK's rules on the same incomes. Council tax and Council Tax Reduction are yours on both sides: the model has no Council Tax Reduction scheme for most of England. It is a difference in net income: a household that pays £500 more income tax in Scotland, and gets no more in benefits, reads −£500.";
 
 /** The change tile's line: the year and how many policies are in force in it, a link to the waterfall's split of them. */
 function ChangeNote({ answer, inForce, period = A_YEAR, waterfallId }) {
@@ -121,7 +122,7 @@ function percentileTile(place, answer) {
 /** The rest-of-UK tile's figure and caption, from the twin's gap in net income. */
 function twinTile(gap) {
   const pounds = Math.round(gap);
-  const than = "the same household on the rest-of-UK income tax schedule";
+  const than = "the same household under the rest of the UK's rules";
   return {
     value: <span className={`result-gap-value ${toneOf(gap)}`}>{signedMoney(gap)}</span>,
     caption: pounds === 0 ? `a year: the same net income as ${than}` : `a year: ${pounds > 0 ? "more" : "less"} net income than ${than}`,
@@ -133,7 +134,7 @@ function twinTile(gap) {
  * line, a divider, a footnote. The Autumn Budget's three (your change, its
  * share of net income with your tenth's average, and your income
  * percentile, in Scotland) and one that is Scottish: against the same
- * household on the rest-of-UK income tax schedule. With no figures, each
+ * household under the rest of the UK's rules. With no figures, each
  * says the `word` that stands for them, never 0 or a blank. Without the
  * population results (lib/publishedViews.json) there is no percentile, and
  * the share stands beside your net income, not your tenth's average.

@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import YearChoice, { A_YEAR, cardRows, changePeriod, exampleYears, measuresInForce } from "./YearChoice";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import YearInForce, { A_YEAR, cardRows, changePeriod, exampleYears, measuresInForce } from "./YearChoice";
 
 afterEach(cleanup);
 
@@ -69,37 +69,17 @@ describe("the policies in force in a year", () => {
   });
 });
 
-describe("the year's control", () => {
-  const draw = (value, onChange = vi.fn(), years = YEARS.slice(0, 2)) => {
-    render(<YearChoice years={years} value={value} onChange={onChange} measures={[RATES, ONCE]} budgetYear={2027} />);
-    return onChange;
-  };
+describe("the policies in force in the band's year", () => {
+  const draw = (value) => render(<YearInForce years={YEARS} value={value} measures={[RATES, ONCE]} budgetYear={2027} />);
 
-  it("is a radio group, with the policies in force in the year chosen", () => {
+  it("names the policies in force, with no choice of year of its own", () => {
     draw(2026);
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((r) => r.textContent)).toEqual(["2026-27", "2027-28"]);
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false"]);
-    // One tab stop, the checked one
-    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1]);
     expect(screen.getByTestId("household-year").textContent).toContain("In force in 2026-27: Paid once.");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
-  it("chooses by click and by arrow key, round the ends", () => {
-    const onChange = draw(2027);
-    fireEvent.click(screen.getByRole("radio", { name: "2026-27" }));
-    expect(onChange).toHaveBeenLastCalledWith(2026);
-    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowRight" });
-    expect(onChange).toHaveBeenLastCalledWith(2026);
-    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowLeft" });
-    expect(onChange).toHaveBeenLastCalledWith(2026);
-    onChange.mockClear();
-    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "Enter" });
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it("is not there with one year to choose", () => {
-    draw(2027, vi.fn(), YEARS.slice(1, 2));
+  it("is not there in a year with none in force", () => {
+    render(<YearInForce years={YEARS} value={2026} measures={[RATES]} budgetYear={2027} />);
     expect(screen.queryByTestId("household-year")).toBeNull();
   });
 });

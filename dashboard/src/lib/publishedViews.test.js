@@ -42,8 +42,8 @@ describe("the published views", () => {
 
   it("phase 1 is the calculator, Forecast changes and Policies, with no population result", async () => {
     const views = await withPhase("phase-1");
-    expect(views.PUBLISHED_TABS).toEqual(["household", "outlook", "policies"]);
-    expect(views.DEFAULT_TAB).toBe("household");
+    expect(views.PUBLISHED_TABS).toEqual(["policies", "household", "outlook"]);
+    expect(views.DEFAULT_TAB).toBe("policies");
     expect(views.publishedSubs("outlook")).toEqual(["forecast"]);
     expect(views.isPublished("outlook", "living")).toBe(false);
     expect(views.isPublished("dashboard")).toBe(false);
@@ -55,7 +55,9 @@ describe("the published views", () => {
 
   it("one word brings the rest back", async () => {
     const views = await withPhase("everything");
-    expect(views.DEFAULT_TAB).toBe("dashboard");
+    // Policies first, and so the tab the page opens on
+    expect(views.PUBLISHED_TABS[0]).toBe("policies");
+    expect(views.DEFAULT_TAB).toBe("policies");
     expect(views.POPULATION_PUBLISHED).toBe(true);
     expect(views.EVERYTHING_PUBLISHED).toBe(true);
     expect(views.publishedSubs("outlook")).toEqual(["living", "poverty", "forecast"]);
