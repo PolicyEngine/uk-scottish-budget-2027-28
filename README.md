@@ -29,14 +29,14 @@ The household calculator and the example households run PolicyEngine UK, a stati
 
 | Component | Version |
 |---|---|
-| policyengine.py | 6.20.3 (`uv.lock`): the certified bundle, through `pe.uk.managed_microsimulation` |
+| policyengine.py | 6.22.0 (`uv.lock`): the certified bundle, through `pe.uk.managed_microsimulation` |
 | policyengine-uk | 2.179.2 (pinned by policyengine.py; the version the build below was made on) |
 | policyengine-core | 3.34.10 (likewise) |
-| Microcosm | build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69` (SHA-256 `ae116bc3cff7…`), certified in policyengine 6.20.3 |
+| Microcosm | build `uk-frs-calibration-attempt-20261203T195135Z-6608c43f` (SHA-256 `96b1c9551057…`), certified in policyengine 6.22.0 |
 | Microcosm local-area file | build `uk-local-candidate-f100-s42-20261123T075147Z-7081d968` (SHA-256 `cf1c98acd764…`), certified in the same release; council results only |
 | Forecast | OBR October 2026, applied to every simulation |
 
-Every figure is labelled "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3".
+Every figure is labelled "build 6608c43f, policyengine-uk 2.179.2, certified in policyengine 6.22.0".
 
 `docs/METHOD.md` explains the pin and what it lacks; a run records what it actually loaded in `receipt.json`.
 

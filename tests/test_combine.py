@@ -9,11 +9,11 @@ from scottish_budget import partials, pipeline, sign_off
 from scottish_budget.publication import validate_results
 from scottish_budget.years import POLICY_YEARS
 
-SHA = "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
-BUILD = "uk-frs-calibration-attempt-20261122T100732Z-b891aa69"
-REVISION = "a80a4bf70ab4ffeac77357fe0633d3cee4ce7401"
+SHA = "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7"
+BUILD = "uk-frs-calibration-attempt-20261203T195135Z-6608c43f"
+REVISION = "80834866d45da9965518c4dc5561a0dd523549d3"
 LABEL = (
-    "build b891aa69, policyengine-uk 2.179.2, certified in policyengine 6.20.3"
+    "build 6608c43f, policyengine-uk 2.179.2, certified in policyengine 6.22.0"
 )
 
 
@@ -63,7 +63,7 @@ def _partial(measure_id):
         ],
         "poverty": [],
         "versions": {
-            "policyengine": "6.20.3",
+            "policyengine": "6.22.0",
             "policyengine-uk": "2.179.2",
             "policyengine-core": "3.34.10",
         },
@@ -303,12 +303,12 @@ def test_partials_from_another_engine_and_data_pair_are_refused(day):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"sha": SHA, "build": BUILD, "pe": "6.20.3"},  # right file, old engine
-        {"pe": "6.20.3", "uk": "2.179.2"},  # right engine, old file
+        {"sha": SHA, "build": BUILD, "pe": "6.22.0"},  # right file, old engine
+        {"pe": "6.22.0", "uk": "2.179.2"},  # right engine, old file
         {
             "sha": SHA,
             "build": BUILD,
-            "pe": "6.20.3",
+            "pe": "6.22.0",
             "uk": "2.179.2",
             "core": "3.34.0",
         },
@@ -329,7 +329,7 @@ def test_partials_on_the_pinned_pair_are_accepted(day):
     )
     assert results["meta"]["dataset_sha256"] == SHA
     assert results["meta"]["dataset"] == BUILD
-    assert results["meta"]["policyengine"] == "6.20.3"
+    assert results["meta"]["policyengine"] == "6.22.0"
     assert results["meta"]["policyengine_uk"] == "2.179.2"
     assert results["meta"]["policyengine_core"] == "3.34.10"
     assert results["meta"]["engine_label"] == LABEL

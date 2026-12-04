@@ -13,8 +13,8 @@ matter (issue #1):
   6.17.2 pins 2.174.1 with Microcosm eeb6093e (this repo's pair until 13
   November 2026); from 13 to 26 November the repo ran 2.177.7 with build
   6f918b81, outside any policyengine.py release. It now runs the bundle in
-  policyengine.py 6.20.3: policyengine-uk 2.179.2 with Microcosm build
-  uk-frs-calibration-attempt-20261122T100732Z-b891aa69
+  policyengine.py 6.22.0: policyengine-uk 2.179.2 with Microcosm build
+  uk-frs-calibration-attempt-20261203T195135Z-6608c43f
   (``data_build.DATA_BUILD``). Releases up to 2.180.2 (checked 26 November
   2026) lift none of the limits below that 2.177.7 had.
 
