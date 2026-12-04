@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildChartSvg } from "./exportChartAsSvg";
 import {
   DownloadContext,
   PACKAGE_POLICIES,
@@ -108,5 +109,32 @@ describe("an image's notes", () => {
     const without = await frameSvg(built, downloadFrame({ title: "A chart" }));
     expect(withNotes.svg).toContain("Withheld: Measure B, 2027-28.");
     expect(withNotes.height).toBeGreaterThan(without.height);
+  });
+});
+
+describe("an image of a chart caught in motion", () => {
+  it("is drawn as the motion ends: the chart's running transitions jump to their end first", async () => {
+    const container = document.createElement("div");
+    container.innerHTML = '<svg class="scatter-svg" width="200" height="100"><circle data-dot="gain:0:0" cx="50" cy="40" r="4"></circle></svg>';
+    document.body.appendChild(container);
+    const svg = container.querySelector("svg");
+    // A dot gliding to its new place, and an endless animation, which has no end
+    const glide = { finish: vi.fn() };
+    const endless = {
+      finish: vi.fn(() => {
+        throw new Error("InvalidStateError");
+      }),
+    };
+    svg.getAnimations = vi.fn(() => [glide, endless]);
+    try {
+      const result = await buildChartSvg({ current: container }, { svgSelector: "svg.scatter-svg", reservedLegendHeight: 0 });
+      expect(svg.getAnimations).toHaveBeenCalledWith({ subtree: true });
+      expect(glide.finish).toHaveBeenCalledTimes(1);
+      expect(endless.finish).toHaveBeenCalledTimes(1);
+      // The dot at its place: the file draws the plot as it ends
+      expect(result.svg).toContain('cx="50"');
+    } finally {
+      container.remove();
+    }
   });
 });
