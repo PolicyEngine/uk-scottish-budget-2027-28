@@ -198,14 +198,15 @@ def test_placeholder_signs_follow_the_measure():
 def test_placeholder_households_say_who_they_are_and_no_result():
     from scottish_budget.household import FIGURES
     from scottish_budget.household_examples import DETAIL_FIELDS
+    from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
 
     results = placeholder_results()
     # A row an example in each year the reader can choose, the Budget
     # year's first
     years = [h["year"] for h in results["households"]]
-    assert years == sorted(years, reverse=True) and set(years) == {2026, 2027}
+    assert years[0] == BUDGET_YEAR and set(years) == set(POLICY_YEARS)
     ids = [h["id"] for h in results["households"]]
-    assert len(set(ids)) * 2 == len(ids)
+    assert len(set(ids)) * len(POLICY_YEARS) == len(ids)
     for h in results["households"]:
         assert h["short"] and h["description"] and h["icon"]
         assert h["people"]["adults"] >= 1

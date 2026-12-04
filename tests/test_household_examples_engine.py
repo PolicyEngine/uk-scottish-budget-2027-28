@@ -130,15 +130,14 @@ def test_an_example_run_with_the_others_is_as_if_run_alone(
 
 
 # Between them: benefits, a rent and a child; a pensioner's Council Tax
-# Reduction; rental profit, and the Carer Support Payment, each of which
-# only one example is given
+# Reduction; a small and a large rental profit
 @pytest.mark.parametrize(
     "example",
     [
         "lone_parent_under_one",
         "pensioner_band_f",
         "landlord_45k",
-        "carer_part_time",
+        "landlord_60k",
     ],
 )
 def test_its_twin_its_sweep_and_its_later_years_are_too(
@@ -283,7 +282,7 @@ def test_the_payment_goes_by_band_and_by_the_reduction():
     payment = reforms.measure("council_tax_energy_credit").reform
     cases = [
         (example, band)
-        for example in ("single_25k", "carer_part_time", "pensioner_band_f")
+        for example in ("single_25k", "lone_parent_under_one", "pensioner_band_f")
         for band in "ABCDEFGH"
     ]
     homes = [
@@ -436,9 +435,11 @@ def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):
         "single_earner",
         "couple_one_earner",
         "couple_two_earners",
+        "lone_parent",
         "pensioner",
         "landlord",
     ]
+    assert {row["year"] for rows in curves.values() for row in rows} == {year}
     for key, rows in curves.items():
         assert [row["gross"] for row in rows] == list(
             range(0, 150_001, 1_000)
@@ -507,3 +508,58 @@ def test_a_curves_household_run_with_the_others_is_as_if_run_alone(measures):
         "scotland_with_measures_net",
         "rest_of_uk_net",
     ]
+
+
+def test_the_lone_parents_curve_shows_the_scottish_child_payment_cliff():
+    """Net income with benefits: in Scotland the Scottish Child Payment
+    stops when Universal Credit does, a cliff the rest of the UK's rules do
+    not have; England's funded childcare is left out of both sides."""
+    year = next(iter(presets().values()))["year"]
+    curves = {c["id"]: c["rows"] for c in income_tax_curves(year)}
+    rows = curves["lone_parent"]
+    ours = [r["scotland_current_law_net"] for r in rows]
+    theirs = [r["rest_of_uk_net"] for r in rows]
+    drops = [i for i in range(1, len(rows)) if ours[i] < ours[i - 1] - 1_000]
+    assert drops, "no cliff where the Scottish Child Payment stops"
+    assert all(theirs[i] >= theirs[i - 1] - 1_000 for i in range(1, len(rows)))
+    # On Universal Credit, the Scottish Child Payment for two children
+    on_uc = rows[10]
+    assert on_uc["scotland_current_law_net"] - on_uc["rest_of_uk_net"] > 2_000
+
+
+def test_the_twin_keeps_the_households_own_council_tax_reduction():
+    """A working-age household on Council Tax Reduction: under England's
+    rules the model has no scheme for it, so the twin is given the
+    household's own, and differs by nothing else here."""
+    year = next(iter(presets().values()))["year"]
+    y = str(year)
+    situation = {
+        "people": {"adult": {"age": {y: 35}, "employment_income": {y: 8_000}}},
+        "benunits": {"benunit": {"members": ["adult"]}},
+        "households": {
+            "household": {
+                "members": ["adult"],
+                "region": {y: "SCOTLAND"},
+                "council_tax_band": {y: "B"},
+            }
+        },
+    }
+    bill = 1_400.0
+    own = calculate(situation, year, council_tax_bill=bill)
+    raw = calculate(rest_of_uk_twin(situation, year), year, council_tax_bill=bill)
+    # Under England's rules the model has no Council Tax Reduction for it
+    assert raw["ruk_left_out"] < own["ruk_left_out"] - 100
+    (result,) = calculate_together(
+        [{"situation": situation, "council_tax_bill": bill, "twin": True}],
+        year,
+    )
+    assert result["household_net_income"] == pytest.approx(
+        own["household_net_income"], abs=0.01
+    )
+    assert result["twin_net_income"] == pytest.approx(
+        raw["household_net_income"] - raw["ruk_left_out"] + own["ruk_left_out"],
+        abs=0.01,
+    )
+    assert result["twin_net_income"] == pytest.approx(
+        result["household_net_income"], abs=1
+    )

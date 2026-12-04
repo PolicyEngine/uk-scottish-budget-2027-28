@@ -210,6 +210,7 @@ def test_the_sweep_passes_through_the_households_own_result(monkeypatch):
         "single_45k",
         "lone_parent_under_one",
         "landlord_45k",
+        "landlord_60k",
     ],
 )
 def test_the_calculator_agrees_with_the_example_households(
@@ -217,8 +218,7 @@ def test_the_calculator_agrees_with_the_example_households(
 ):
     # The same answers give the example's result, to the penny. No bill and
     # no council: the calculator estimates council tax from Scotland's
-    # average Band D, as the examples pay it. (The part-time carer is the
-    # exception: the form cannot fix its Carer Support Payment.)
+    # average Band D, as the examples pay it.
     measure = scp_measure(45.00)
     install(monkeypatch, measure)
     preset = presets(YEAR)[example]

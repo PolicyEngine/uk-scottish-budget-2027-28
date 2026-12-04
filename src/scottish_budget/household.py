@@ -8,9 +8,7 @@ answers are computed by the calculator's web service
 measures together, each measure alone), and share the arithmetic
 (``figures``, ``calculator``, ``sweep``), with the registry's measures. So
 an example and the same household entered in the calculator get the same
-answer, where the calculator's questions can describe the example: every
-example but the part-time carer, whose Carer Support Payment the example
-fixes while the calculator works it out from the hours of care.
+answer: the calculator's questions describe every example.
 
 Building a simulation takes several seconds and its arithmetic a fraction
 of one, however many households it holds, so everything that shares a
@@ -19,10 +17,18 @@ across earnings, its rest-of-UK twin, and for the examples all eight of
 them in all six policy years.
 
 Each preset is a PolicyEngine UK situation for one year. Its rest-of-UK
-twin is the same household with ``pays_scottish_income_tax`` set to False
-for every person, so only the income tax schedule changes and Scottish
-benefits stay. The input variable names are checked against the pinned
-release by tests/test_engine_households.py (run with the model extra).
+twin is the same household under England's rules (``rest_of_uk_twin``), as
+the package run's twin is: its country is England, so the income tax
+schedule and every devolved benefit follow (no Scottish Child Payment, the
+Winter Fuel Payment for the Pension Age Winter Heating Payment, Carer's
+Allowance for Carer Support Payment), while its people, incomes, home and
+council tax bill stay its own. A comparison leaves out, on both sides, what
+the model cannot work out for both (``RUK_LEFT_OUT_TAXES``,
+``RUK_LEFT_OUT_BENEFITS``): the twin's net income is given with the
+household's own council tax, Council Tax Reduction and the rest of them
+(``ruk_left_out``). The input variable names are checked against the
+pinned release by tests/test_engine_households.py (run with the model
+extra).
 
 Every calculation runs on the forecast overlay, as the population runs do,
 except that benefit cap mitigation is paid in full (``household_scenario``).
@@ -43,7 +49,7 @@ import copy
 import functools
 
 from scottish_budget.sweep import LEVEL_VARIABLES, OWN_RATE_STEP, sweep_grid
-from scottish_budget.years import BUDGET_YEAR
+from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
 
 SCOTTISH_TAX_INPUT = "pays_scottish_income_tax"
 # Take-up inputs; both default to true in policyengine-uk. In 2.179.2
@@ -192,25 +198,23 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
                 band="D",
             ),
         ),
-        "carer_part_time": (
-            "Carer on Carer Support Payment, earning £8,000",
-            "Part-time carer",
-            "Aged 45, works part time, renting, also on Universal Credit",
-            "hand_heart",
+        # Rental profit on top of higher-rate earnings, where the property
+        # income rates bite (María Juaristi, 4 December 2026)
+        "landlord_60k": (
+            "Single adult earning £60,000, with £30,000 of rental profit",
+            "Larger landlord",
+            "Aged 50, working, lets three flats, home in council tax band F",
+            "house",
             _situation(
                 {
-                    "carer": _adult(
-                        45,
-                        y,
-                        employment_income=8_000,
-                        carer_support_payment=4_200,
+                    "adult": _adult(
+                        50, y, employment_income=60_000, property_income=30_000
                     )
                 },
-                ["carer"],
+                ["adult"],
                 [],
                 y,
-                rent=5_400,
-                band="B",
+                band="F",
             ),
         ),
     }
@@ -356,11 +360,35 @@ def state_pension_amount(year: int = BUDGET_YEAR) -> float:
 
 
 def rest_of_uk_twin(situation: dict, year: int = BUDGET_YEAR) -> dict:
-    """The same household taxed on the rest-of-UK income tax schedule."""
+    """The same household under England's rules, the rest of the UK's: its
+    country is England in every year it has, so the income tax schedule and
+    every devolved benefit follow, and each person is taxed on the
+    rest-of-UK schedule. Its people, incomes, home and bill stay its own."""
     twin = copy.deepcopy(situation)
+    years = {str(year), *(str(y) for y in POLICY_YEARS)} | {
+        str(y)
+        for household in twin["households"].values()
+        for value in household.values()
+        if isinstance(value, dict)
+        for y in value
+    }
+    for household in twin["households"].values():
+        household["country"] = {y: RUK_COUNTRY for y in sorted(years)}
     for person in twin["people"].values():
         person[SCOTTISH_TAX_INPUT] = {str(year): False}
     return twin
+
+
+def ruk_left_out(sim, year: int):
+    """What the items a comparison with the rest of the UK leaves out add
+    to each household's net income: its ``RUK_LEFT_OUT_BENEFITS`` less its
+    ``RUK_LEFT_OUT_TAXES`` (one value a household)."""
+    total = 0.0
+    for name in RUK_LEFT_OUT_BENEFITS:
+        total = total + household_sums(sim, name, year)
+    for name in RUK_LEFT_OUT_TAXES:
+        total = total - household_sums(sim, name, year)
+    return total
 
 
 def combined_scenario(reforms=()):
@@ -748,6 +776,7 @@ def calculate(
             sim.calculate("household_net_income", year).sum()
         ),
         "income_tax": float(sim.calculate("income_tax", year).sum()),
+        "ruk_left_out": float(ruk_left_out(sim, year).sum()),
     }
     if programmes:
         (out["programmes"],) = programme_rows(sim, year)
@@ -874,8 +903,10 @@ def calculate_together(
     ``calculate`` takes it, or None) and gets, for ``year``:
 
     - ``household_net_income`` and ``programmes`` (``programme_rows``);
-    - with ``"twin": True``, ``twin_net_income``: the same household on the
-      rest-of-UK income tax schedule (``rest_of_uk_twin``);
+    - with ``"twin": True``, ``twin_net_income``: the same household under
+      the rest of the UK's rules (``rest_of_uk_twin``), with the household's
+      own council tax, Council Tax Reduction and the rest of what a
+      comparison leaves out (``ruk_left_out``) in place of the twin's;
     - with ``"sweep": True``, ``sweep``: net income and ``LEVEL_VARIABLES``
       as the first adult's employment income runs over
       ``sweep.sweep_grid``, at the household's own earnings and at
@@ -922,6 +953,11 @@ def calculate_together(
         if any("points" in place for place in places)
         else {}
     )
+    left_out = (
+        ruk_left_out(sim, year)
+        if any("twin" in place for place in places)
+        else None
+    )
 
     def at(index) -> dict:
         return {
@@ -944,7 +980,10 @@ def calculate_together(
             "programmes": programmes,
         }
         if "twin" in place:
-            result["twin_net_income"] = float(net[year][place["twin"].start])
+            twin = place["twin"].start
+            result["twin_net_income"] = float(
+                net[year][twin] - left_out[twin] + left_out[own]
+            )
         if "points" in place:
             earnings = first_earnings(household["situation"], year)
             result["sweep"] = {
@@ -985,8 +1024,9 @@ def pounds_change(base: float, new: float) -> float:
 
 def figures(base: float, new: float, twin_new: float) -> dict[str, float]:
     """The five figures from net income under current law, with the
-    measures, and with the measures on the rest-of-UK income tax schedule,
-    in £ a year to the penny."""
+    measures, and under the rest of the UK's rules (``twin_new``:
+    ``calculate_together``'s ``twin_net_income``, with the household's own
+    council tax and Council Tax Reduction), in £ a year to the penny."""
     return {
         "baseline_net_income": round(base, 2),
         "reform_net_income": round(new, 2),
@@ -998,12 +1038,39 @@ def figures(base: float, new: float, twin_new: float) -> dict[str, float]:
 
 CURVE_MAX = 150_000
 CURVE_STEP = 1_000
-# Left out of every comparison with the rest of the UK, on both sides: the
-# model works out Council Tax Reduction for Scotland's and Wales's schemes
-# and English pensioners', but for working-age households in most of England
-# it has no scheme, so a rest-of-UK household's would be guessed. A
-# household's own result keeps it (María Juaristi, 4 December 2026).
-RUK_LEFT_OUT = "council_tax_benefit"
+# The rest of the UK's rules for a hand-built household: England's, as the
+# package run's twin (``national._rest_of_uk_rules``).
+RUK_COUNTRY = "ENGLAND"
+# Left out of every comparison with the rest of the UK, on both sides, as
+# the population's comparison leaves them out (``scottish_budget.ruk``).
+# Council tax and Council Tax Reduction: the model has the household's bill,
+# not what its home would pay elsewhere, and works out Council Tax Reduction
+# for Scotland's and Wales's schemes and English pensioners', but has no
+# scheme for working-age households in most of England. And what the model
+# gives one side only (``national.ONE_SIDE_ONLY``): England's funded
+# childcare and student support, Wales's childcare offer and Healthy Start
+# vouchers, whose Scottish counterparts it does not model. A household's own
+# result keeps them all (María Juaristi, 4 December 2026).
+RUK_LEFT_OUT_TAXES = (
+    "council_tax",
+    "high_value_council_tax_surcharge",
+    "domestic_rates",
+)
+RUK_LEFT_OUT_BENEFITS = (
+    "council_tax_benefit",
+    "extended_childcare_entitlement",
+    "universal_childcare_entitlement",
+    "targeted_childcare_entitlement",
+    "wales_childcare_offer",
+    "care_to_learn",
+    "childcare_grant",
+    "parents_learning_allowance",
+    "adult_dependants_grant",
+    "travel_grant",
+    "disabled_students_allowance",
+    "bursary_fund_16_to_19",
+    "healthy_start_vouchers",
+)
 # The curve of ``income_tax_curve``, among the ``curve_types``
 SINGLE_EARNER = "single_earner"
 
@@ -1046,6 +1113,21 @@ def curve_types(year: int) -> list[dict]:
             },
         },
         {
+            "id": "lone_parent",
+            "label": "Lone parent, two children",
+            "description": (
+                "One adult aged 30 with two children aged 4 and 7, no "
+                "housing costs, on Universal Credit while entitled."
+            ),
+            "income_label": "Gross earnings",
+            "people": {
+                "parent": _adult(30, y),
+                "child_1": _child(4, y),
+                "child_2": _child(7, y),
+            },
+            "varies": {"parent": {"employment_income": 1}},
+        },
+        {
             "id": "pensioner",
             "label": "Single pensioner",
             "description": (
@@ -1068,8 +1150,9 @@ def curve_types(year: int) -> list[dict]:
 
 
 def _curve_situation(year: int, types: list[dict], schedules) -> dict:
-    """Every type on each of ``schedules`` (True: Scotland's income tax),
-    as one household each, repeated over the incomes of the axis."""
+    """Every type on each of ``schedules`` (True: Scotland's rules; False:
+    the rest of the UK's, England's), as one household each, repeated over
+    the incomes of the axis."""
     y = str(year)
     situation = {kind: {} for kind in ENTITIES}
     axes = []
@@ -1096,6 +1179,12 @@ def _curve_situation(year: int, types: list[dict], schedules) -> dict:
                 }
                 members.append(member)
             one = _situation({}, members, [], y, band="C")
+            # Every copy's country, not the rest of the UK's alone: given
+            # for some households, the engine gives the others its default
+            # (England), not their region's country
+            one["households"]["household"]["country"] = {
+                y: "SCOTLAND" if scottish else RUK_COUNTRY
+            }
             situation["benunits"][name] = one["benunits"]["benunit"]
             situation["households"][name] = one["households"]["household"]
     return {**situation, "axes": [axes]}
@@ -1103,16 +1192,18 @@ def _curve_situation(year: int, types: list[dict], schedules) -> dict:
 
 def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
     """Total income tax, and household net income, by income for each
-    household type (``curve_types``), in £1,000 steps: Scotland under
-    current law and with the measures, and the rest-of-UK schedule under
-    current law (needs the model extra). One simulation for the two
-    schedules under current law and one with the measures.
+    household type (``curve_types``) in ``year``, in £1,000 steps: Scotland
+    under current law and with the measures, and the rest of the UK's rules
+    (England's) under current law (needs the model extra). One simulation
+    for the two sides under current law and one with the measures.
 
-    Net income (``*_net``) is what a marginal rate is worked out on: every
-    tax and benefit the household has, as the household calculator counts
-    it, but Council Tax Reduction, which is left out on both sides. The
-    model has no rest-of-UK scheme for it (most English councils set their
-    own), so it is not part of any comparison with the rest of the UK
+    Net income (``*_net``) is what the difference between Scotland and the
+    rest of the UK and a marginal rate are worked out on: every tax and
+    benefit the household has, as the household calculator counts it, but
+    what a comparison leaves out on both sides (``ruk_left_out``: council
+    tax, Council Tax Reduction, and what the model gives one side only).
+    The model has no rest-of-UK Council Tax Reduction scheme for most of
+    England, so it is not part of any comparison with the rest of the UK
     (María Juaristi, 4 December 2026)."""
     from policyengine_uk import Simulation
 
@@ -1132,7 +1223,9 @@ def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
         def per_type(name):
             return household_sums(sim, name, year).reshape(-1, households).T
 
-        net = per_type("household_net_income") - per_type(RUK_LEFT_OUT)
+        net = per_type("household_net_income") - ruk_left_out(
+            sim, year
+        ).reshape(-1, households).T
         return per_type("income_tax"), net
 
     taxes, nets = run((True, False), None)
@@ -1152,6 +1245,7 @@ def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
             },
             "rows": [
                 {
+                    "year": year,
                     "gross": i * CURVE_STEP,
                     "scotland_current_law": round(float(scotland[k][i]), 2),
                     "scotland_with_measures": round(float(after[k][i]), 2),
@@ -1178,6 +1272,7 @@ def single_earner_rows(curves: list[dict], year: int) -> list[dict]:
         for curve in curves
         if curve["id"] == SINGLE_EARNER
         for row in curve["rows"]
+        if row.get("year", year) == year
     ]
 
 

@@ -130,7 +130,7 @@ EXAMPLES = (
     "pensioner_band_f",
     "lone_parent_under_one",
     "landlord_45k",
-    "carer_part_time",
+    "landlord_60k",
 )
 
 
