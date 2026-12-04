@@ -991,6 +991,34 @@ def test_council_cells_join_the_file(day):
     assert receipt["council_runs"]["without_council_results"] == []
 
 
+def test_hidden_council_results_stay_out_of_the_file(day, monkeypatch):
+    # While the page hides By area, combine leaves the council partials
+    # unread: the runs stay, the file has no council table.
+    from conftest import set_phase
+
+    from scottish_budget import published_views
+
+    for measure_id in ("starter_basic_thresholds", "scp_increase"):
+        _write_council(day, _council_partial(measure_id))
+    set_phase(monkeypatch, "everything", hidden_sections=["by-area"])
+    assert published_views.councils_published() is False
+    results, receipt = pipeline.combine(
+        provisional=True, out_dir=day, with_households=False
+    )
+    validate_results(results)
+    assert results["council_impact"] == []
+    assert results["meta"]["local_area_dataset"] is None
+    assert receipt["council_runs"]["measures"] == []
+    # Asked for, they are read all the same (the map's own branch)
+    results, _ = pipeline.combine(
+        provisional=True,
+        out_dir=day,
+        with_households=False,
+        with_councils=True,
+    )
+    assert len(results["council_impact"]) == 2 * 32 * len(POLICY_YEARS)
+
+
 def test_council_results_need_every_scored_measure(day):
     # The map adds up the selected measures' cells: a measure with none
     # would add up as nothing.

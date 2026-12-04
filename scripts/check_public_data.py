@@ -373,6 +373,7 @@ def check_folder(folder: Path, floors=None, published=None) -> list[str]:
             problems.extend(withheld_value_problems(path))
             problems.extend(identifier_key_problems(path))
             problems.extend(hidden_population_problems(path, published))
+            problems.extend(hidden_council_problems(path))
     return problems
 
 
@@ -401,6 +402,37 @@ def population_published() -> bool:
     """Whether the committed setting publishes the population results."""
     setting = json.loads(VIEWS_FILE.read_text(encoding="utf-8"))
     return "dashboard" in setting["phases"][setting["published"]]
+
+
+def councils_published() -> bool:
+    """Whether the committed setting shows the council results: All
+    households, without its By area section in ``hidden_sections``."""
+    setting = json.loads(VIEWS_FILE.read_text(encoding="utf-8"))
+    views = setting["phases"][setting["published"]]
+    return "all" in views.get("dashboard", []) and "by-area" not in (
+        setting.get("hidden_sections", [])
+    )
+
+
+def hidden_council_problems(path: Path, published=None) -> list[str]:
+    """Council results in a results.json while the page hides them
+    (``published`` False; the committed setting's when left out): a
+    council_impact row, or the local-area file named in its meta. The
+    JavaScript twin (check-public-files.mjs) has the same rule."""
+    if path.name != "results.json":
+        return []
+    if councils_published() if published is None else published:
+        return []
+    data = _read_json(path)
+    if not isinstance(data, dict) or data.get("meta", {}).get("placeholder"):
+        return []
+    hidden = "while the page hides the council results"
+    problems = []
+    if data.get("council_impact"):
+        problems.append(f"{path}: council_impact has rows {hidden}")
+    if data.get("meta", {}).get("local_area_dataset"):
+        problems.append(f"{path}: meta names the local-area file {hidden}")
+    return problems
 
 
 def hidden_population_problems(path: Path, published=None) -> list[str]:

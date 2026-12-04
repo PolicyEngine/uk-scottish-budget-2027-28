@@ -3,7 +3,7 @@ import TitleIcon from "../TitleIcon";
 import { TAB_ICONS } from "../ViewTabs";
 import { BOOT_SUBS, BOOT_TABS } from "../../utils/bootView";
 import { POPULATION_SUB_TABS } from "../PopulationImpactView";
-import { isPublished } from "../../lib/publishedViews.mjs";
+import { COUNCILS_PUBLISHED, isPublished } from "../../lib/publishedViews.mjs";
 import "./publication.css";
 
 /**
@@ -40,7 +40,7 @@ const LAYOUTS = {
     { icon: "banknote", title: "Public finances", subtitle: "Net effect of the selected policies on the Scottish Government's revenue, by year.", cards: [["text", "wide"], ["bars", "wide"], ["bars", "wide"]] },
   ],
   "dashboard:all": [
-    { icon: "compass", title: "By area", subtitle: "Average change in household income in each council area of Scotland.", cards: [["map", "wide"]] },
+    ...(COUNCILS_PUBLISHED ? [{ icon: "compass", title: "By area", subtitle: "Average change in household income in each council area of Scotland.", cards: [["map", "wide"]] }] : []),
     { icon: "wallet", title: "By income", subtitle: "How the change differs between lower- and higher-income households.", cards: [["bars"], ["bars"]] },
   ],
   "dashboard:ruk": [

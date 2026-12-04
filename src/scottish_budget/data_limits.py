@@ -80,9 +80,7 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
             "tax-free allowances than in the Commission's costing (about "
             "93% against 83%), so our estimate is higher. No official table "
             "gives Scottish property income by income band, so its spread "
-            "over incomes follows the UK's. Council results come from a "
-            "separate local-area file without the Scottish total, which "
-            "holds about £1.35 billion, so they come out lower."
+            "over incomes follows the UK's."
         ),
         issue=2,
         blocks=False,

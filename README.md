@@ -9,7 +9,7 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, published on 3 December 
 - **Cost or yield** of each personal tax and benefit measure in each year from 2026-27 (the year the £100 Household Energy Payment is paid in) to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
 - **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
 - **Who gains and who loses**: average change in net income by income decile and by age group, and the share of people better or worse off.
-- **By council**: the average change in household net income in each of Scotland's 32 councils, from the bundle's local-area file.
+- **By council**: computed for each of Scotland's 32 councils from the bundle's local-area file, but not shown on the page or written to `results.json` (`hidden_sections` in `dashboard/src/lib/publishedViews.json`): the local-area file is not calibrated to property income by council.
 - **Before the measures**: median income, income growth, the Gini coefficient (each for Scotland, beside the UK's where there is one) and poverty under current law, absolute before housing costs first.
 - **Social security**: Scottish Child Payment (including the under-one premium), carer payments and other Scottish payments the model covers.
 - **Council tax**: any payment keyed on council tax band, and a freeze or cap on bills. Bands I and J (from April 2028) are not modelled.

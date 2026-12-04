@@ -37,6 +37,24 @@ export const DEFAULT_TAB = PUBLISHED_TABS[0];
 export const POPULATION_PUBLISHED = isPublished("dashboard");
 
 /**
+ * Sections a published view leaves out, by their anchor (publishedViews.json
+ * `hidden_sections`, any phase). Like a hidden tab, a hidden section's data is
+ * not in results.json: `scottish-budget combine` leaves it out, and both
+ * public-data guards refuse it.
+ */
+export const HIDDEN_SECTIONS = Object.freeze([...(SETTING.hidden_sections ?? [])]);
+
+/** The section of All households with the council map (`by-area`). */
+export const COUNCIL_SECTION = "by-area";
+
+/**
+ * Whether council results are published: All households is, and it shows its
+ * By area section. Hidden since 4 December 2026 (María Juaristi): the council
+ * runs stay, and results.json has no council table.
+ */
+export const COUNCILS_PUBLISHED = isPublished("dashboard", "all") && !HIDDEN_SECTIONS.includes(COUNCIL_SECTION);
+
+/**
  * The phase a build is in, for the page's own words: "everything", or a part
  * of it without the population results.
  */

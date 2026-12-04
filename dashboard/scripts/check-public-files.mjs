@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
 import nextEnv from "@next/env";
 import COUNCIL_LIST from "../src/lib/scottishCouncils.json" with { type: "json" };
-import { POPULATION_PUBLISHED } from "../src/lib/publishedViews.mjs";
+import { COUNCILS_PUBLISHED, POPULATION_PUBLISHED } from "../src/lib/publishedViews.mjs";
 
 // The floors, from the one file the pipeline and scripts/check_public_data.py
 // read: disclosure_floor for decile and council tax band cells, headline_floor
@@ -363,6 +363,7 @@ export function checkFolder(root, floors = FLOORS) {
       ...withheldValueProblems(p),
       ...identifierKeyProblems(p),
       ...hiddenPopulationProblems(p),
+      ...hiddenCouncilProblems(p),
       ...releaseResultsProblems(p),
       ...releaseForecastProblems(p),
       ...releaseOutlookProblems(p),
@@ -463,6 +464,23 @@ export function hiddenPopulationProblems(file, published = POPULATION_PUBLISHED)
     if (m.budgetary_impact !== null && m.budgetary_impact !== undefined) problems.push(`${file}: measure ${m.id} has figures ${hidden}`);
     if ((m.caveats ?? []).length) problems.push(`${file}: measure ${m.id} has caveats on the survey data ${hidden}`);
   }
+  return problems;
+}
+
+/**
+ * While the page hides its council results (By area, publishedViews.json
+ * hidden_sections), results.json holds none: no council_impact row and no
+ * local-area file in its meta. The Python twin (scripts/check_public_data.py)
+ * has the same rule.
+ */
+export function hiddenCouncilProblems(file, published = COUNCILS_PUBLISHED) {
+  if (published || !file.endsWith("results.json")) return [];
+  const data = readJson(file);
+  if (!data || data.meta?.placeholder) return [];
+  const hidden = "while the page hides the council results";
+  const problems = [];
+  if ((data.council_impact ?? []).length) problems.push(`${file}: council_impact has rows ${hidden}`);
+  if (data.meta?.local_area_dataset) problems.push(`${file}: meta names the local-area file ${hidden}`);
   return problems;
 }
 

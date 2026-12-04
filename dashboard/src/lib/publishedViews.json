@@ -1,5 +1,6 @@
 {
   "published": "everything",
+  "hidden_sections": ["by-area"],
   "phases": {
     "phase-1": {
       "household": [],

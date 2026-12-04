@@ -50,22 +50,28 @@ def example_details_kept_apart(monkeypatch, tmp_path):
     )
 
 
-def set_phase(monkeypatch, phase):
-    """Publish the views of ``phase``, whatever the committed setting
+def set_phase(monkeypatch, phase, hidden_sections=()):
+    """Publish the views of ``phase``, with only ``hidden_sections`` left
+    out, whatever the committed setting
     (dashboard/src/lib/publishedViews.json) names."""
     from scottish_budget import published_views
 
     monkeypatch.setattr(
         published_views,
         "SETTING",
-        {**published_views.SETTING, "published": phase},
+        {
+            **published_views.SETTING,
+            "published": phase,
+            "hidden_sections": list(hidden_sections),
+        },
     )
 
 
 @pytest.fixture(autouse=True)
 def every_view_published(monkeypatch):
-    """Every test runs with every view published, so the population
-    results' machinery keeps its tests whichever phase is committed."""
+    """Every test runs with every view and section published, so the
+    population and council results' machinery keeps its tests whichever
+    phase is committed."""
     set_phase(monkeypatch, "everything")
 
 
