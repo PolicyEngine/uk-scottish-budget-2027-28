@@ -885,3 +885,118 @@ def test_comparable_income_leaves_out_what_a_calculator_household_never_has():
         assert duty in NOT_IN_CALCULATOR_TAXES
     # The page adds back only what the pipeline takes out
     assert set(ADDED_BACK_BY_THE_PAGE) <= set(NOT_IN_CALCULATOR_TAXES)
+
+
+# --- The package run's store, and the rest of the UK's rules ---------------
+
+
+class _FakeSim:
+    """Answers ``calculate(name, year, map_to=...)`` as a Microsimulation
+    does (``.values``) from fixed arrays, and keeps what is set as input.
+    A household's array is ``households[name]``, else its row number plus
+    one; a person's ``people[name]``, else their row number."""
+
+    def __init__(self, n, households=None, people=None):
+        self.n = n
+        self.households = households or {}
+        self.people = people or {}
+        self.inputs = {}
+
+    def calculate(self, name, year, map_to=None):
+        import types
+
+        if (name, year) in self.inputs:
+            values = self.inputs[(name, year)]
+        elif map_to == "person":
+            values = self.people.get(name, np.arange(2 * self.n, dtype=float))
+        else:
+            values = self.households.get(name, np.arange(self.n) + 1.0)
+        return types.SimpleNamespace(values=np.asarray(values))
+
+    def set_input(self, name, year, values):
+        self.inputs[(name, year)] = np.asarray(values)
+
+
+def test_the_rest_of_the_uk_is_each_scottish_home_under_englands_rules():
+    from scottish_budget.national import _rest_of_uk_rules
+
+    countries = np.array(["SCOTLAND", "WALES", "ENGLAND", "SCOTLAND"], object)
+    sim = _FakeSim(4, households={"country": countries})
+    assert _rest_of_uk_rules(sim) is sim
+    for year in POLICY_YEARS:
+        assert sim.inputs[("country", year)].tolist() == [
+            "ENGLAND",
+            "WALES",
+            "ENGLAND",
+            "ENGLAND",
+        ]
+
+
+def test_the_store_keeps_the_scottish_rows_of_every_side_and_reads_back_without_pickle():
+    import base64
+    import io
+
+    from scottish_budget.national import (
+        ONE_SIDE_ONLY,
+        STORE_FORMAT,
+        STORE_HOUSEHOLD,
+        STORE_PERSON,
+        STORE_PERSON_FIXED,
+        STORE_PERSON_FLAGS,
+        _store_fixed,
+        _store_side,
+        encode_store,
+    )
+
+    n = 4  # Households 0 and 2 are in Scotland (``_frame``), two people each
+    base = {y: _frame(n) for y in POLICY_YEARS}
+    for frame in base.values():
+        frame["council_tax_band"] = np.array(["A", "B", "C", "D"])
+        frame["survey_household"] = np.array([7, 7, 9, 9], dtype=object)
+    people = {
+        "person_household_id": np.repeat([10, 11, 12, 13], 2),
+        "person_benunit_id": np.repeat([20, 21, 22, 23], 2),
+        "family_type": np.repeat(["SINGLE", "LONE_PARENT"] * 2, 2),
+        "in_relative_poverty_bhc": np.tile([1.0, 0.0], n),
+    }
+    households = {
+        "household_id": np.array([10, 11, 12, 13]),
+        "tenure_type": np.array(["RENT_PRIVATELY", "OWNED_OUTRIGHT"] * 2),
+        "household_equivalisation_bhc": np.full(n, 1.5),
+        "household_net_income": np.array([100.004, 1.0, 300.0, 1.0]),
+    }
+    sim = _FakeSim(n, households, people)
+    arrays = _store_fixed(sim, base)
+    for side in ("current_law", "rest_of_uk"):
+        arrays.update(_store_side(sim, base, side))
+    year = POLICY_YEARS[0]
+    h, p = f"{year}.household.", f"{year}.person."
+    # The Scottish rows only, in order, each person placed in their household
+    assert arrays[h + "survey_household"].tolist() == [7, 9]
+    assert arrays[h + "tenure_type"].tolist() == ["RENT_PRIVATELY"] * 2
+    assert arrays[p + "household"].tolist() == [0, 0, 1, 1]
+    assert arrays[p + "benunit"].tolist() == [0, 0, 1, 1]
+    assert arrays[p + "family_type"].tolist() == ["SINGLE"] * 2 + ["SINGLE"] * 2
+    for name in STORE_PERSON_FIXED:
+        assert arrays[p + name].shape == (4,)
+    for side in ("current_law", "rest_of_uk"):
+        for name in (*STORE_HOUSEHOLD, "comparable_net_income", "one_side_only"):
+            assert arrays[f"{h}{side}.{name}"].shape == (2,)
+        assert arrays[f"{h}{side}.household_net_income"].tolist() == [100.0, 300.0]
+        # Each of ONE_SIDE_ONLY is its row number plus one here: one sum
+        assert arrays[f"{h}{side}.one_side_only"].tolist() == [
+            len(ONE_SIDE_ONLY) * 1.0,
+            len(ONE_SIDE_ONLY) * 3.0,
+        ]
+        for name in STORE_PERSON:
+            assert arrays[f"{p}{side}.{name}"].shape == (4,)
+        for name in STORE_PERSON_FLAGS:
+            assert arrays[f"{p}{side}.{name}"].dtype == bool
+        assert arrays[f"{p}{side}.in_relative_poverty_bhc"].tolist() == [True, False] * 2
+    store = encode_store(arrays)
+    assert store["format"] == STORE_FORMAT
+    assert store["years"] == list(POLICY_YEARS)
+    read = np.load(io.BytesIO(base64.b64decode(store["data"])), allow_pickle=False)
+    assert sorted(read.files) == sorted(arrays)
+    for key, values in arrays.items():
+        assert read[key].tolist() == values.tolist()
