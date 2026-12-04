@@ -25,13 +25,13 @@ PolicyEngine UK models the UK payment for England only (`household_energy_paymen
 From the repository root, with `HUGGING_FACE_TOKEN` set for the certified dataset:
 
 ```bash
-uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-payment/run.py
-uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-payment/households.py
+uv run --no-project --with "policyengine[uk]==6.22.0" python -I analysis/energy-payment/run.py
+uv run --no-project --with "policyengine[uk]==6.22.0" python -I analysis/energy-payment/households.py
 ```
 
 ## Method
 
-- `pe.uk.managed_microsimulation()` on policyengine 6.20.3, policyengine-uk 2.179.2, certified dataset `microcosm_uk_2024_25` (build `uk-frs-calibration-attempt-20261122T100732Z-b891aa69`, SHA-256 `ae116bc3…165a`). `run.py` stops unless the file it loaded has the SHA-256 the release certifies, and records both in `results.json`.
+- `pe.uk.managed_microsimulation()` on policyengine 6.22.0, policyengine-uk 2.179.2, certified dataset `microcosm_uk_2024_25` (build `uk-frs-calibration-attempt-20261203T195135Z-6608c43f`, SHA-256 `96b1c955…81a7`). `run.py` stops unless the file it loaded has the SHA-256 the release certifies, and records both in `results.json`.
 - Period 2026 (2026-27): the First Minister expects payment in early 2027.
 - Households with `country == "SCOTLAND"`: 7,198 records, weighted with `household_weight`. The dataset holds each survey household as several weighted records, so the 7,198 records come from 1,684 distinct survey households (`source_household_id`). Every sample size below counts distinct survey households.
 - Static: no behavioural response, and no change in CTR take-up.
@@ -46,17 +46,17 @@ uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-
 | Households receiving £100 | 1.86 million (72%) | 1,382 | more than 1.9 million (Scottish Budget) |
 | Cost at £100 each | £186 million | | £190 million (1.9 million × £100) |
 | Bands A to D | 1.85 million | 1,371 | |
-| Bands E to H on CTR | about 11,700 (£1.2 million) | 21 | 23,330 with a recorded band E to H, £2.3 million ([CTR statistics, March 2026, supplementary Table 4.2](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/documents/)) |
-| Households with a CTR award | about 150,000 | 176 | 458,950 (March 2026) |
+| Bands E to H on CTR | about 12,100 (£1.2 million) | 21 | 23,330 with a recorded band E to H, £2.3 million ([CTR statistics, March 2026, supplementary Table 4.2](https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/documents/)) |
+| Households with a CTR award | about 148,000 | 176 | 458,950 (March 2026) |
 
-The model gives a CTR award to about a third of the administrative caseload, and its estimate of the extension, about 11,700 households, is half the 23,330 the statistics record. It rests on 21 survey households, so it is imprecise. The post sizes the extension from the Scottish Government's statistics and gives the model's figure beside it.
+The model gives a CTR award to about a third of the administrative caseload, and its estimate of the extension, about 12,100 households, is about half the 23,330 the statistics record. It rests on 21 survey households, so it is imprecise. The post sizes the extension from the Scottish Government's statistics and gives the model's figure beside it.
 
 ### The extension by band
 
 | | PolicyEngine estimate | Survey households |
 | - | -: | -: |
-| Band E on CTR | about 6,500 | 14 |
-| Bands F to H on CTR | about 5,200 | 7 |
+| Band E on CTR | about 6,700 | 14 |
+| Bands F to H on CTR | about 5,400 | 7 |
 
 Bands F, G and H are shown together: at least one of them rests on fewer than 3 survey households, and a band shown alone could be found by subtraction.
 
@@ -66,20 +66,22 @@ There is no split of the extension by income decile: several decile cells hold f
 
 | Decile | Average gain (£) | Share receiving | Gain (% of net income: total payments over total net income in the decile) | Survey households |
 | -: | -: | -: | -: | -: |
-| 1 | 88 | 88% | 0.53 | 386 |
-| 2 | 83 | 83% | 0.30 | 346 |
-| 3 | 81 | 81% | 0.24 | 366 |
-| 4 | 81 | 81% | 0.20 | 396 |
-| 5 | 73 | 73% | 0.15 | 352 |
-| 6 | 78 | 78% | 0.16 | 357 |
-| 7 | 75 | 75% | 0.13 | 345 |
-| 8 | 59 | 59% | 0.08 | 278 |
-| 9 | 58 | 58% | 0.07 | 303 |
-| 10 | 44 | 44% | 0.04 | 310 |
+| 1 | 89 | 89% | 0.54 | 392 |
+| 2 | 83 | 83% | 0.30 | 345 |
+| 3 | 80 | 80% | 0.23 | 360 |
+| 4 | 82 | 82% | 0.20 | 396 |
+| 5 | 73 | 73% | 0.15 | 347 |
+| 6 | 78 | 78% | 0.15 | 372 |
+| 7 | 75 | 75% | 0.13 | 329 |
+| 8 | 61 | 61% | 0.09 | 278 |
+| 9 | 59 | 59% | 0.08 | 298 |
+| 10 | 41 | 41% | 0.03 | 324 |
+
+The dashboard's measure `council_tax_energy_credit` gives the same cost on this bundle, £186.0 million, and average gains by decile of £87, £82, £80, £77, £77, £75, £76, £58, £54 and £42. Its deciles are tenths of people in Scotland; the deciles here are tenths of households, as the post describes them. Larger households count for more in the dashboard's ranking, so the boundaries fall in different places and each decile's average differs by up to £5.
 
 ### England check
 
-On the same run the model's own `household_energy_payment` reaches 19.66 million households in England, £1.97 billion.
+On the same run the model's own `household_energy_payment` reaches 19.65 million households in England, £1.96 billion.
 
 ### Example households
 

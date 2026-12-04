@@ -1,6 +1,6 @@
 """The £100 energy payment in Scotland, 2026-27: PolicyEngine population estimate.
 
-policyengine 6.20.3 (policyengine-uk 2.179.2), certified dataset, through
+policyengine 6.22.0 (policyengine-uk 2.179.2), certified dataset, through
 pe.uk.managed_microsimulation(). The model pays the UK Household Energy
 Payment in England only, so Scotland's payment runs as a PolicyEngine
 scenario: a second simulation whose ``ebr_council_tax_rebate`` (the council
@@ -16,7 +16,7 @@ each), so sample sizes count distinct survey households (source_household_id),
 never records.
 
 Run from the repository root (needs HUGGING_FACE_TOKEN):
-uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-payment/run.py
+uv run --no-project --with "policyengine[uk]==6.22.0" python -I analysis/energy-payment/run.py
 """
 
 import hashlib

@@ -6,7 +6,7 @@ so the Scottish payment is the announced rule applied to model outputs:
 £100 if the home is in Bands A to D, or in Bands E to H with a Council Tax
 Reduction award (council_tax_reduction > 0).
 
-Run: uv run --no-project --with "policyengine[uk]==6.20.3" python -I analysis/energy-payment/households.py
+Run: uv run --no-project --with "policyengine[uk]==6.22.0" python -I analysis/energy-payment/households.py
 """
 
 import json
