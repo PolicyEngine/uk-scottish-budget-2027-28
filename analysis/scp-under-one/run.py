@@ -1,15 +1,21 @@
 """Scottish Child Payment of £40 a week for children under one: population
 estimates for Scotland, 2027-28.
 
-Run from the repository root, in the repo's model environment:
+Run from the repository root, in an environment with policyengine 6.22.0
+(needs HUGGING_FACE_TOKEN, or ``--dataset`` with a local copy of the
+certified file):
 
-    HUGGING_FACE_TOKEN=... uv run --extra model python \
-        analysis/scp-under-one/run.py [--dataset PATH_TO_CERTIFIED_FILE]
+    uv run --no-project --with 'policyengine[uk]==6.22.0' --with h5py \
+        python -I analysis/scp-under-one/run.py [--dataset PATH]
 
-It builds two simulations of 2027-28 on the certified bundle (policyengine
-6.20.3, policyengine-uk 2.179.2, Microcosm build b891aa69) and the
-repository's forecast overlay, through ``engine.build_microsimulation``
-(``pe.uk.managed_microsimulation``):
+It builds two simulations of 2027-28 on the bundle policyengine 6.22.0
+certifies (policyengine-uk 2.179.2, Microcosm build
+uk-frs-calibration-attempt-20261203T195135Z-6608c43f) and the repository's
+forecast overlay, through ``engine.build_microsimulation``
+(``pe.uk.managed_microsimulation``). The dashboard's own pin is an earlier
+release, so ``bundle.use_bundle`` points the engine's checks at 6.22.0 for
+this process; the installed policyengine must certify the build and file
+named below, or the run stops.
 
 - ``standard``: a child under one is paid the standard rate, £29.20 a week;
 - ``full_year``: a child under one is paid £40 a week for all 52 weeks.
@@ -26,10 +32,20 @@ breakdown is published only if every decile with a recipient passes.
 
 import argparse
 import json
+import sys
 from importlib import metadata
 from pathlib import Path
 
 import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parents[1] / "src"), str(HERE)]
+
+# The bundle this analysis runs on: policyengine 6.22.0's UK build and the
+# SHA-256 of its file, from that release's bundle manifest.
+BUNDLE = "6.22.0"
+BUILD = "uk-frs-calibration-attempt-20261203T195135Z-6608c43f"
+SHA256 = "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7"
 
 YEAR = 2027
 STANDARD_WEEKLY = 29.20  # SFC December 2026, Figure S5.3
@@ -39,7 +55,6 @@ WEEKS_IN_2027_28 = 26  # October 2027 to March 2028
 MIN_SURVEY_HOUSEHOLDS = 3  # the dashboard's floor
 SCP = "gov.social_security_scotland.scottish_child_payment"
 CONTRIB = "gov.contrib.scotland.scottish_child_payment"
-HERE = Path(__file__).resolve().parent
 
 # Scottish Government and Scottish Fiscal Commission figures to compare with.
 OFFICIAL = {
@@ -263,6 +278,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", default=None)
     args = parser.parse_args()
+    from bundle import use_bundle
+
+    build = use_bundle(BUNDLE, BUILD, SHA256)
+    print("bundle", build.label, "sha256", build.sha256, flush=True)
     out, sim = population(args.dataset)
     bundle = dict(getattr(sim, "policyengine_bundle", {}) or {})
     provenance = dict(getattr(sim, "scottish_budget_provenance", {}) or {})

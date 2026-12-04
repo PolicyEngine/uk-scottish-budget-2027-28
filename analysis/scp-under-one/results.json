@@ -43,7 +43,7 @@
   },
   "households": {
     "versions": {
-      "policyengine": "6.20.3",
+      "policyengine": "6.22.0",
       "policyengine_uk": "2.179.2"
     },
     "part_year_average_weekly": 34.6,

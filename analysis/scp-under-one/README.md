@@ -74,6 +74,6 @@ Constructed households in Scotland that rent privately (£550 and £650 a month,
 From the repository root (the population run needs the certified dataset: `HUGGING_FACE_TOKEN`, or `--dataset` with a local copy of the certified file):
 
 ```bash
-uv run --extra model python analysis/scp-under-one/run.py
-uv run --extra model python analysis/scp-under-one/households.py
+uv run --no-project --with 'policyengine[uk]==6.22.0' --with h5py python -I analysis/scp-under-one/run.py
+uv run --no-project --with 'policyengine[uk]==6.22.0' --with h5py python -I analysis/scp-under-one/households.py
 ```

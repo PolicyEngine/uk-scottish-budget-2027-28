@@ -3,7 +3,8 @@ families in Scotland, 2027-28.
 
 Run from the repository root:
 
-    uv run --extra model python analysis/scp-under-one/households.py
+    uv run --no-project --with 'policyengine[uk]==6.22.0' --with h5py \
+        python -I analysis/scp-under-one/households.py
 
 Household simulations with the repository's household code
 (``scottish_budget.household``: policyengine-uk 2.179.2 on the forecast
@@ -19,8 +20,11 @@ The model treats the baby as under one for the whole year. Writes the
 """
 
 import json
+import sys
 from importlib import metadata
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from scottish_budget.household import _adult, _child, _simulation, _situation
 from scottish_budget.measure_templates import switch_change, threshold_change
