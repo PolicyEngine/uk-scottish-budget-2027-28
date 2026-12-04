@@ -101,21 +101,28 @@ export function yourReduction(answer, inputs) {
 export const AWARD_LEFT_OUT = "Your council tax and net income figures exclude your Council Tax Reduction. Enter the annual award from your bill to include it.";
 
 /**
- * An award given above the household's council tax bill for the same year
- * (the answer's council tax row): {award, bill}, or null. Flagged, not
- * refused: the bill may be the service's estimate.
+ * An award given above the household's council tax bill for the year asked
+ * about: {award, bill, estimated}, or null (María's review of #65). The bill
+ * is before any reduction, so an award is at most the bill: above it, the
+ * figures count more reduction than the household can get. The year's bill
+ * is the answer's council tax row, which the service leaves out when it is
+ * nothing; `estimated` where the bill is the service's estimate, not the one
+ * entered. The award is the one entered.
  */
-export function awardAboveBill(answer, inputs) {
+export function awardConflict(answer, inputs) {
   if (!awardGiven(inputs) || !answer?.programmes) return null;
-  const bill = answer.programmes.find(({ id }) => id === "council_tax")?.before;
-  const award = reductionOf(answer);
-  if (typeof bill !== "number" || award === null || award <= bill + 0.005) return null;
-  return { award, bill };
+  const award = parseAmount(inputs.council_tax_reduction_award);
+  if (!Number.isFinite(award)) return null;
+  const bill = answer.programmes.find(({ id }) => id === "council_tax")?.before ?? 0;
+  if (award <= bill + 0.005) return null;
+  return { award, bill, estimated: answer.councilTax?.basis !== "entered" };
 }
 
-/** What the result says where awardAboveBill holds. */
-export const awardAboveBillText = ({ award, bill }, yearLabel) =>
-  `The Council Tax Reduction you entered, ${money(award)} a year, is more than your council tax bill for ${yearLabel}, ${money(bill)}. Check the annual award on your bill.`;
+/** What the result says where awardConflict holds: how much too much it counts, and what to enter. */
+export const awardConflictText = ({ award, bill, estimated }, yearLabel) =>
+  estimated
+    ? `Your Council Tax Reduction of ${money(award)} a year is more than our estimate of your council tax bill for ${yearLabel}, ${money(bill)}, so these figures may count up to ${money(award - bill)} more reduction than you can get. Enter your bill before any reduction in the form, so the award can be checked against it.`
+    : `Your Council Tax Reduction of ${money(award)} a year is more than your council tax bill for ${yearLabel}, ${money(bill)}, so these figures count ${money(award - bill)} more reduction than you can get. Check that the bill is before any reduction, and the award is the one for the year.`;
 
 /** An example's facts: what its row of results.json says. */
 export function exampleBasis(answer) {

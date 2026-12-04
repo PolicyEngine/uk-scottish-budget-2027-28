@@ -4,6 +4,8 @@
 // the same checks and names any field it refuses (householdApi.js).
 import councils from "./scottishCouncils.json";
 import { OLDEST_CHILD_AGE, asksEducation, isRenting, parseAmount } from "./householdApi";
+import { awardGiven } from "./ctrAward";
+import { money as pounds } from "./singleYear";
 
 export { parseAmount };
 
@@ -272,6 +274,25 @@ export function inputProblems(inputs) {
     if (problem) problems[`children.${index}`] = problem;
   });
   return problems;
+}
+
+/**
+ * Answers that conflict, by field key: a warning under the field that does
+ * not stop Calculate (María's review of #65). The result says so too where
+ * it is calculated with them (basedOn.js awardConflict). Today: a Council
+ * Tax Reduction award above the bill entered, a zero bill included (the bill
+ * is before any reduction, so an award is at most the bill).
+ */
+export function inputWarnings(inputs) {
+  const warnings = {};
+  if (awardGiven(inputs) && String(inputs.council_tax ?? "").trim() !== "") {
+    const award = parseAmount(inputs.council_tax_reduction_award);
+    const bill = parseAmount(inputs.council_tax);
+    if (Number.isFinite(award) && Number.isFinite(bill) && award > bill + 0.005) {
+      warnings.council_tax_reduction_award = `This is more than the council tax bill you entered (${pounds(bill)}), and an award cannot be more than the bill. Enter your bill before any reduction, and the award for the year.`;
+    }
+  }
+  return warnings;
 }
 
 /** Whether a child of this (typed) age is asked about education. */

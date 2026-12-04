@@ -11,7 +11,7 @@ import {
   postHouseholdImpactRetrying,
   requestKey,
 } from "./householdApi";
-import { COUNCIL_OPTIONS, DEFAULT_INPUTS, inputProblems, parseAmount, withChildren } from "./householdInputs";
+import { COUNCIL_OPTIONS, DEFAULT_INPUTS, inputProblems, inputWarnings, parseAmount, withChildren } from "./householdInputs";
 import councils from "./scottishCouncils.json";
 
 const URL = "http://api.test/api/household-impact";
@@ -106,6 +106,20 @@ describe("the request", () => {
     expect(own).toMatchObject({ council_tax_reduction_awarded: true, council_tax_reduction_award: 1250.5 });
     // An amount left from a Yes is not sent after a No
     expect(buildHouseholdRequest({ ...DEFAULT_INPUTS, council_tax_reduction_award: "700" }, { year: 2027 }).household).not.toHaveProperty("council_tax_reduction_award");
+  });
+
+  it("warns, without refusing, of an award above the bill entered, a zero bill included", () => {
+    const awarded = { ...DEFAULT_INPUTS, claims_council_tax_reduction: true, council_tax_reduction_award: "900" };
+    const warning = "This is more than the council tax bill you entered (£0), and an award cannot be more than the bill. Enter your bill before any reduction, and the award for the year.";
+    expect(inputWarnings({ ...awarded, council_tax: "0" })).toEqual({ council_tax_reduction_award: warning });
+    expect(inputWarnings({ ...awarded, council_tax: "£400" }).council_tax_reduction_award).toContain("the council tax bill you entered (£400)");
+    // Not refused: Calculate still goes
+    expect(inputProblems({ ...awarded, council_tax: "0" })).toEqual({});
+    // Within the bill, no bill entered (the service estimates it), no amount, or no award: nothing to say
+    expect(inputWarnings({ ...awarded, council_tax: "1727.31" })).toEqual({});
+    expect(inputWarnings({ ...awarded, council_tax: "" })).toEqual({});
+    expect(inputWarnings({ ...awarded, council_tax_reduction_award: "", council_tax: "0" })).toEqual({});
+    expect(inputWarnings({ ...DEFAULT_INPUTS, council_tax_reduction_award: "900", council_tax: "0" })).toEqual({});
   });
 
   it("sends this year's council tax bill only when it is entered", () => {

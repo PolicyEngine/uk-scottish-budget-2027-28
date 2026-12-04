@@ -266,6 +266,19 @@
   color: var(--c-loss-text);
 }
 
+/* A conflict the form warns of without refusing (inputWarnings): amber on a
+   pale band, so it reads as a check to make, not an error */
+.field-warning {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  font-size: var(--fs-caption);
+  line-height: 1.45;
+  color: var(--c-loss-text);
+  background: color-mix(in srgb, var(--c-loss) 10%, transparent);
+  border-left: 3px solid var(--c-loss);
+  border-radius: 0 4px 4px 0;
+}
+
 /* ---------- The form: one card, a header, then sections of boxes ---------- */
 /* Laid out as the student loan calculator's controls panel
    (PolicyEngine/student-loan-calculator): a light header bar, groups under
@@ -2536,3 +2549,14 @@
   line-height: 1.45;
   color: var(--pe-gray-600);
 }
+
+/* A caveat on a result calculated with conflicting answers (basedOn.js
+   awardConflict): the note on an amber band, beside the totals */
+.household-caveat .note {
+  padding: 8px 10px;
+  color: var(--c-loss-text);
+  background: color-mix(in srgb, var(--c-loss) 10%, transparent);
+  border-left: 3px solid var(--c-loss);
+  border-radius: 0 4px 4px 0;
+}
+

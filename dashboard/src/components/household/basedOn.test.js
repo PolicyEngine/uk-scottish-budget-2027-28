@@ -7,8 +7,8 @@ import {
   mostlyFromEstimatedCouncilTax,
   yourBasis,
   yourCouncilTax,
-  awardAboveBill,
-  awardAboveBillText,
+  awardConflict,
+  awardConflictText,
   yourReduction,
 } from "./basedOn";
 
@@ -99,28 +99,37 @@ describe("Council Tax Reduction", () => {
     expect(yourReduction(answer(0), { ...INPUTS, claims_council_tax_reduction: false })).toMatchObject({ value: "None", detail: "Not awarded, so nor what goes with it." });
   });
 
-  it("flags an award above the year's council tax bill, and nothing else", () => {
-    const withBill = (award, bill) =>
+  it("finds an award above the year's bill, a zero bill included, and whether the bill was an estimate", () => {
+    const withBill = (award, bill, basis = "entered") =>
       serviceToAnswer(
         {
           ...ANSWER,
+          council_tax: { year_label: "2026-27", bill: bill ?? 0, basis, single_person_discount: 0, exempt: false },
           programmes: [
             ...ANSWER.programmes.filter(({ id }) => id !== "council_tax"),
             ...reduction(award),
-            { id: "council_tax", label: "Council tax", group: "tax", kind: "tax", baseline: bill, reform: bill, change: 0, children: [] },
+            // The service leaves out a council tax row of nothing
+            ...(bill ? [{ id: "council_tax", label: "Council tax", group: "tax", kind: "tax", baseline: bill, reform: bill, change: 0, children: [] }] : []),
           ],
         },
         INPUTS,
       );
     const given = (amount) => ({ ...INPUTS, claims_council_tax_reduction: true, council_tax_reduction_award: String(amount) });
-    expect(awardAboveBill(withBill(1900, 1727.31), given(1900))).toEqual({ award: 1900, bill: 1727.31 });
-    expect(awardAboveBillText({ award: 1900, bill: 1727.31 }, "2026-27")).toBe(
-      "The Council Tax Reduction you entered, £1,900 a year, is more than your council tax bill for 2026-27, £1,727. Check the annual award on your bill.",
+    // María's cases: a zero bill and £900, and £400 and £900
+    expect(awardConflict(withBill(900, 0), given(900))).toEqual({ award: 900, bill: 0, estimated: false });
+    expect(awardConflict(withBill(900, 400), given(900))).toEqual({ award: 900, bill: 400, estimated: false });
+    expect(awardConflictText({ award: 900, bill: 400, estimated: false }, "2026-27")).toBe(
+      "Your Council Tax Reduction of £900 a year is more than your council tax bill for 2026-27, £400, so these figures count £500 more reduction than you can get. Check that the bill is before any reduction, and the award is the one for the year.",
     );
-    expect(awardAboveBill(withBill(700, 1727.31), given(700))).toBeNull();
-    // No amount given, or none awarded: nothing to flag
-    expect(awardAboveBill(withBill(0.01, 1727.31), { ...INPUTS, claims_council_tax_reduction: true })).toBeNull();
-    expect(awardAboveBill(withBill(0, 1727.31), INPUTS)).toBeNull();
+    // The bill the service estimated: ask for the real one
+    expect(awardConflict(withBill(900, 780, "council"), given(900))).toEqual({ award: 900, bill: 780, estimated: true });
+    expect(awardConflictText({ award: 900, bill: 780, estimated: true }, "2026-27")).toBe(
+      "Your Council Tax Reduction of £900 a year is more than our estimate of your council tax bill for 2026-27, £780, so these figures may count up to £120 more reduction than you can get. Enter your bill before any reduction in the form, so the award can be checked against it.",
+    );
+    // Within the bill, no amount, or no award: nothing
+    expect(awardConflict(withBill(700, 1727.31), given(700))).toBeNull();
+    expect(awardConflict(withBill(0.01, 0), { ...INPUTS, claims_council_tax_reduction: true })).toBeNull();
+    expect(awardConflict(withBill(0, 0), INPUTS)).toBeNull();
   });
 
   it("is an example's where it gets one, and not said where it does not", () => {

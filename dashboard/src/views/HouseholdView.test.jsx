@@ -384,6 +384,25 @@ describe("Household calculator, with the calculator's service", () => {
     expect(bodies[2].household).toMatchObject({ council_tax_reduction_awarded: true, council_tax_reduction_award: 1250 });
   });
 
+  it("warns under the award, without stopping Calculate, when it is more than the bill entered", async () => {
+    const { bodies } = stubService(() => reply(200, answer()));
+    const form = openForm();
+    fireEvent.click(form.querySelector('[data-step="home"] .household-step-toggle'));
+    fireEvent.change(within(form).getByLabelText("Council tax this year"), { target: { value: "0" } });
+    fireEvent.click(within(form.querySelector('[data-field="claims_council_tax_reduction"]')).getByLabelText("Yes"));
+    const award = within(form).getByLabelText("Your Council Tax Reduction");
+    fireEvent.change(award, { target: { value: "900" } });
+    const field = form.querySelector('[data-field="council_tax_reduction_award"]');
+    expect(field.querySelector(".field-warning").textContent).toContain("This is more than the council tax bill you entered (£0)");
+    expect(award.getAttribute("aria-describedby")).toContain("-warning");
+    calculate(form);
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0].household).toMatchObject({ council_tax: 0, council_tax_reduction_award: 900 });
+    // Within the bill: no warning
+    fireEvent.change(within(form).getByLabelText("Council tax this year"), { target: { value: "1727.31" } });
+    expect(field.querySelector(".field-warning")).toBeNull();
+  });
+
   it("asks about a partner, each child and rent only when the answers call for them", () => {
     stubService(() => reply(200, answer()));
     const form = openForm();

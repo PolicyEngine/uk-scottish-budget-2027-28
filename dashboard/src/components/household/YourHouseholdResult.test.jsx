@@ -151,7 +151,7 @@ describe("Your household's result", () => {
     expect(screen.queryByTestId("award-left-out")).toBeNull();
   });
 
-  it("flags an award above the year's council tax bill", async () => {
+  it("says beside the totals how much too much reduction an award above the year's bill counts", async () => {
     const programmes = [
       ...ANSWER.programmes.filter(({ id }) => id !== "council_tax" && id !== "council_tax_benefit"),
       { id: "council_tax", label: "Council tax", group: "tax", kind: "tax", baseline: 1100, reform: 1100, change: 0, children: [] },
@@ -159,9 +159,23 @@ describe("Your household's result", () => {
     ];
     stubService(answers({ programmes }));
     calculate({ inputs: { ...INPUTS, claims_council_tax_reduction: true, council_tax_reduction_award: "1900" } });
-    const flag = await screen.findByTestId("award-above-bill");
-    expect(flag.textContent).toBe("The Council Tax Reduction you entered, £1,900 a year, is more than your council tax bill for 2027-28, £1,100. Check the annual award on your bill.");
+    const caveat = await screen.findByTestId("award-conflict");
+    expect(caveat.textContent).toContain("Your Council Tax Reduction of £1,900 a year is more than");
+    expect(caveat.textContent).toContain("£800 more reduction than you can get");
     expect(screen.queryByTestId("award-left-out")).toBeNull();
+  });
+
+  it("says so for a zero bill too, which the service leaves out of the rows", async () => {
+    const programmes = [
+      ...ANSWER.programmes.filter(({ id }) => id !== "council_tax" && id !== "council_tax_benefit"),
+      { id: "council_tax_benefit", label: "Council Tax Reduction", group: "benefit", kind: "benefit", baseline: 900, reform: 900, change: 0, children: [] },
+    ];
+    stubService(answers({ programmes, council_tax: { year_label: "2026-27", bill: 0, basis: "entered", single_person_discount: 0, exempt: false } }));
+    calculate({ inputs: { ...INPUTS, council_tax: "0", claims_council_tax_reduction: true, council_tax_reduction_award: "900" } });
+    const caveat = await screen.findByTestId("award-conflict");
+    expect(caveat.textContent).toBe(
+      "Your Council Tax Reduction of £900 a year is more than your council tax bill for 2027-28, £0, so these figures count £900 more reduction than you can get. Check that the bill is before any reduction, and the award is the one for the year.",
+    );
   });
 
   it("places the people the form describes", async () => {
