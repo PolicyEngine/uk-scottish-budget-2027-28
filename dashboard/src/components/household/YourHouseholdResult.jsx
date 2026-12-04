@@ -46,7 +46,7 @@ function useDelayed(active, key, delay = 300) {
 /** What went wrong, in words, with the answers to check when it names them, and Try again when asking again may help. */
 export function HouseholdError({ error, onRetry, title = ERROR_TITLE }) {
   const fields = error?.fields ?? [];
-  const canRetry = ["timeout", "network", "offline", "server", "measures", "engine"].includes(error?.kind);
+  const canRetry = ["timeout", "network", "offline", "server", "measures", "engine", "basis"].includes(error?.kind);
   const starting = isStartingUp(error);
   const busy = isBusy(error);
   const ownTitle = title === ERROR_TITLE;

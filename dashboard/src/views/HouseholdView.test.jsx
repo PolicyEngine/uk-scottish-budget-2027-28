@@ -4,6 +4,7 @@ import results from "../test/templateResults.json";
 import { FORM_GROUPS, NOT_AVAILABLE_NOTICE } from "../components/household/HouseholdForm";
 import { clearHouseholdImpactCache, setHouseholdRetryPolicy } from "../components/household/useHouseholdImpact";
 import { STALE_TEXT } from "../components/household/YourHouseholdResult";
+import { REST_OF_UK_BASIS } from "../components/household/householdApi";
 import HouseholdView from "./HouseholdView";
 
 afterEach(() => {
@@ -138,6 +139,7 @@ const answer = (overrides = {}) => ({
   ],
   by_measure: null,
   interaction: null,
+  rest_of_uk_basis: REST_OF_UK_BASIS,
   engine: ENGINE,
   git_sha: null,
   ...overrides,

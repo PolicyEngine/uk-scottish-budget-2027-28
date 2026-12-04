@@ -98,12 +98,15 @@ def identity(mode: str) -> dict:
         forecast_fingerprint,
         measure_fingerprint,
     )
+    from scottish_budget.household import RUK_BASIS
 
     return {
         "service": "scottish-budget-household-api",
         "git_sha": os.environ.get("GIT_SHA") or None,
         "engine": engine_versions(),
         "mode": mode,
+        # What its rest-of-UK figures are: the page checks each answer's
+        "rest_of_uk_basis": RUK_BASIS,
         "years": [
             {"year": y, "label": fiscal_year_label(y)} for y in POLICY_YEARS
         ],

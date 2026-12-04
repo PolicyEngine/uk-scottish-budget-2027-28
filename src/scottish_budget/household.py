@@ -1041,6 +1041,11 @@ CURVE_STEP = 1_000
 # The rest of the UK's rules for a hand-built household: England's, as the
 # package run's twin (``national._rest_of_uk_rules``).
 RUK_COUNTRY = "ENGLAND"
+# What the twin's figures are, named in every calculator answer and in its
+# /api/version, so a page checks it before it labels them (review of #74: a
+# page of England's rules must never show an older service's schedule-only
+# twin under those words). Change it whenever the twin changes.
+RUK_BASIS = "england_rules_own_council_tax"
 # Left out of every comparison with the rest of the UK, on both sides, as
 # the population's comparison leaves them out (``scottish_budget.ruk``).
 # Council tax and Council Tax Reduction: the model has the household's bill,
