@@ -30,10 +30,25 @@ const GAP_SERIES = [
   { key: "gap_after", label: "With the measures", colour: CHART_COLOURS.after },
 ];
 
+const RATE_NOW = { key: "rate_scotland_now", label: "Scotland, current law", colour: CHART_COLOURS.before, dash: BEFORE_DASH };
 const RATE_SERIES = [
   { key: "rate_scotland", label: "Scotland, with the measures", colour: CHART_COLOURS.after },
   { key: "rate_ruk", label: "Rest of UK", colour: CHART_COLOURS.reference, dash: REFERENCE_DASH },
 ];
+
+/**
+ * The marginal rate's lines for a household type: Scotland with the
+ * measures and the rest of the UK, and Scotland under current law first
+ * where the measures change the rate on this income (the landlord's
+ * property income), so a line the same as another is not drawn twice.
+ */
+export function rateSeries(rows) {
+  const differs = rows.some((row) => row.rate_scotland_now !== row.rate_scotland);
+  return differs ? [RATE_NOW, ...RATE_SERIES] : RATE_SERIES;
+}
+
+/** Hover in one card shows the same income in the other (Recharts syncId, by income). */
+const CURVE_SYNC = "income-tax-curves";
 
 /** The gap card's "About this chart", for the household drawn. */
 const gapInfo = (who) => ({
@@ -44,10 +59,16 @@ const gapInfo = (who) => ({
   ],
 });
 
-const RATE_INFO = {
-  shows: "The income tax rate on each extra pound of earnings for a single adult, in Scotland with the measures and on the rest-of-UK schedule.",
-  how: ["The change in income tax over each £1,000 step of earnings."],
-};
+/** The rate card's "About this chart", for the household drawn and what its income is. */
+const rateInfo = (who, income) => ({
+  shows: `For the household chosen (${lowerFirst(who)}), the income tax rate on each extra pound of ${lowerFirst(income)}, in Scotland with the measures and on the rest-of-UK schedule, and in Scotland under current law where the measures change it.`,
+  how: [
+    `The change in the household's income tax over each £1,000 step of ${lowerFirst(income)}.`,
+    "The household is the one chosen in the card beside it, Income tax in Scotland minus the rest of the UK: the two cards show the same household and, on hover, the same income.",
+  ],
+});
+
+const lowerFirst = (text) => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
 
 /** Ticks every £25,000 to the curve's end. */
 // A row's marginal rate is the rate on the £1,000 that ends at it (curveData.js curveRows), so its step is drawn back
@@ -62,14 +83,14 @@ function earningsTicks(rows) {
 }
 
 /** One line chart of the curve: lines toggled by SeriesToggle, zero line, earnings axis. */
-function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLabel, step = false, signed = false }) {
+function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLabel, step = false, signed = false, syncId }) {
   const narrow = useNarrowViewport();
   const values = data.flatMap((row) => series.filter((s) => shown.includes(s.key)).map((s) => row[s.key])).filter(Number.isFinite);
   const yTicksFormat = (value) => (signed && value < 0 ? `−${yFormat(value)}` : yFormat(value));
   const ticks = earningsTicks(data);
   return (
     <ResponsiveContainer width="100%" height={340} initialDimension={{ width: 600, height: 340 }}>
-      <LineChart data={data} margin={chartMargin(narrow)}>
+      <LineChart data={data} margin={chartMargin(narrow)} syncId={syncId} syncMethod="value">
         <CartesianGrid {...GRID_PROPS} />
         <XAxis
           dataKey="gross"
@@ -145,9 +166,13 @@ export function CurveCard({
   name,
   controls = null,
   testId,
+  syncId,
 }) {
   const chartRef = useRef(null);
-  const [shown, setShown] = useState(series.map((s) => s.key));
+  // The lines hidden: a line the series gains later (another household's) shows
+  const [hiddenKeys, setHiddenKeys] = useState([]);
+  const shown = series.map((s) => s.key).filter((key) => !hiddenKeys.includes(key));
+  const setShown = (keys) => setHiddenKeys(series.map((s) => s.key).filter((key) => !keys.includes(key)));
   const [hovered, setHovered] = useState(null);
   return (
     <ChartCard
@@ -168,7 +193,19 @@ export function CurveCard({
       info={data.length ? { info } : null}
     >
       {data.length ? (
-        <CurveChart data={data} series={series} shown={shown} hovered={hovered} yFormat={yFormat} unit={unit} xLabel={xLabel} tipLabel={tipLabel} step={step} signed={signed} />
+        <CurveChart
+          data={data}
+          series={series}
+          shown={shown}
+          hovered={hovered}
+          yFormat={yFormat}
+          unit={unit}
+          xLabel={xLabel}
+          tipLabel={tipLabel}
+          step={step}
+          signed={signed}
+          syncId={syncId}
+        />
       ) : (
         <NotAvailable kind="pending" height={340} />
       )}
@@ -180,8 +217,9 @@ export function CurveCard({
  * The Scottish template's income tax curve as two Autumn Budget dashboard
  * line cards, side by side in a charts grid: Scotland minus the rest of the
  * UK by income (current law and with the measures), for the household type
- * chosen in its Options, and a single adult's marginal rates by earnings.
- * The Budget year; shown once the model has run.
+ * chosen in its Options, and that household's marginal rates by the same
+ * income; hover in one shows the same income in the other. The Budget
+ * year; shown once the model has run.
  *
  * @param {Object} props
  * @param {Array<Object>} props.rows - results.json income_tax_curve: a single adult's
@@ -190,13 +228,14 @@ export function CurveCard({
  */
 export default function IncomeTaxCurveCards({ rows = [], curves = [], yearLabel }) {
   const [chosen, setChosen] = useState(null);
-  const data = curveRows(rows);
   const types = curves.length ? curves : [curveOf(rows)];
   const curve = types.find((type) => type.id === chosen) ?? types[0];
   const who = curve.description.replace(/\.$/, "");
   const gap = curveRows(curve.rows);
-  const csv = () => curveCsv(data, yearLabel);
+  const csv = () => curveCsv(gap, yearLabel, curve);
   const gapTitle = `Income tax in Scotland minus the rest of the UK, ${yearLabel}`;
+  const rateTitle = `Marginal income tax rate, ${yearLabel}`;
+  const rates = gap.slice(1);
   return (
     <div className="charts-grid" data-testid="income-tax-curve">
       <CurveCard
@@ -213,7 +252,8 @@ export default function IncomeTaxCurveCards({ rows = [], curves = [], yearLabel 
         tipLabel={curve.income_label}
         info={gapInfo(who)}
         signed
-        csv={() => curveCsv(gap, yearLabel, curve)}
+        csv={csv}
+        syncId={CURVE_SYNC}
         name={`income-tax-gap-${curve.id.replace(/_/g, "-")}-${yearLabel}`}
         controls={
           types.length > 1 ? (
@@ -236,16 +276,20 @@ export default function IncomeTaxCurveCards({ rows = [], curves = [], yearLabel 
       <CurveCard
         id="curve-rates"
         icon="percent"
-        title={`Marginal income tax rate by earnings, ${yearLabel}`}
-        description="The income tax rate on each extra pound of earnings for a single adult."
-        data={data.slice(1)}
-        series={RATE_SERIES}
+        title={rateTitle}
+        imageTitle={types.length > 1 ? `${rateTitle}: ${curve.label}` : rateTitle}
+        description={`${who}: the income tax rate on each extra pound of ${lowerFirst(curve.income_label)}.`}
+        data={rates}
+        series={rateSeries(rates)}
         yFormat={(value) => `${Math.abs(value)}%`}
         unit="Marginal rate (%)"
-        info={RATE_INFO}
+        xLabel={`${curve.income_label} (£ a year)`}
+        tipLabel={curve.income_label}
+        info={rateInfo(who, curve.income_label)}
         step
         csv={csv}
-        name={`marginal-rates-${yearLabel}`}
+        syncId={CURVE_SYNC}
+        name={`marginal-rates-${curve.id.replace(/_/g, "-")}-${yearLabel}`}
         testId="curve-rates-card"
       />
     </div>

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import ScotlandRukView from "./ScotlandRukView";
 import RukSharesCard, { rukCsv, rukRows, rukSentence } from "../components/ruk/RukSharesCard";
-import IncomeTaxCurveCards from "../components/ruk/IncomeTaxCurveCards";
+import IncomeTaxCurveCards, { rateSeries } from "../components/ruk/IncomeTaxCurveCards";
 import { curveCsv, curveRows } from "../components/ruk/curveData";
 import { PENDING } from "../components/NotAvailable";
 
@@ -79,18 +79,45 @@ describe("income tax curve", () => {
     expect(data[1].gap_after).toBe(20);
     expect(data[1].rate_scotland).toBe(22);
     expect(data[1].rate_ruk).toBe(20);
+    expect(data[1].rate_scotland_now).toBe(21);
     expect(data[0].rate_scotland).toBeNull();
-    expect(curveCsv(data, "2027-28").trim().split(/\r\n/).at(-1)).toBe("1000,10,20,22,20");
+    expect(curveCsv(data, "2027-28").trim().split(/\r\n/).at(-1)).toBe("1000,10,20,21,22,20");
   });
 
   it("draws both cards, each with its line toggles as the key", () => {
     render(<IncomeTaxCurveCards rows={rows} yearLabel="2027-28" />);
-    for (const id of ["curve-gap-card", "curve-rates-card"]) {
+    // These rows' measures change the rate, so the rates card has current law's line too
+    for (const [id, lines] of [
+      ["curve-gap-card", 2],
+      ["curve-rates-card", 3],
+    ]) {
       const card = screen.getByTestId(id);
       expect(within(card).queryByText(PENDING)).toBeNull();
       expect(card.querySelector(".series-toggle")).toBeTruthy();
-      expect(card.querySelectorAll(".recharts-line").length).toBe(2);
+      expect(card.querySelectorAll(".recharts-line").length).toBe(lines);
     }
+  });
+
+  it("draws Scotland's rate under current law too, for a household whose rate the measures change", () => {
+    // A landlord: 6p more on each pound of rental profit with the measures
+    const landlord = rows.map((r) => ({ ...r, scotland_with_measures: r.scotland_current_law + 0.06 * r.gross }));
+    const curves = [
+      { id: "single_earner", label: "Single adult, earnings", description: "A single adult with earnings only", income_label: "Gross earnings", rows },
+      { id: "landlord", label: "Single landlord", description: "A single adult with rental profit only.", income_label: "Rental profit", rows: landlord },
+    ];
+    // An earner whose rates the measures leave alone: two lines, not the same one twice
+    const earner = rows.map((r) => ({ ...r, scotland_with_measures: r.scotland_current_law }));
+    curves[0].rows = earner;
+    expect(rateSeries(curveRows(earner).slice(1)).map((s) => s.key)).toEqual(["rate_scotland", "rate_ruk"]);
+    expect(rateSeries(curveRows(landlord).slice(1)).map((s) => s.key)).toEqual(["rate_scotland_now", "rate_scotland", "rate_ruk"]);
+    render(<IncomeTaxCurveCards rows={earner} curves={curves} yearLabel="2027-28" />);
+    const rates = screen.getByTestId("curve-rates-card");
+    expect(rates.querySelectorAll(".recharts-line").length).toBe(2);
+    fireEvent.click(within(screen.getByTestId("curve-gap-card")).getByRole("button", { name: /^Options:/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Single landlord" }));
+    expect(rates.querySelectorAll(".recharts-line").length).toBe(3);
+    expect(within(rates).getByRole("button", { name: /Scotland, current law/ })).toBeTruthy();
+    expect(rates.textContent).toContain("Rental profit (£ a year)");
   });
 
   it("offers the household types the file has on the gap card, with their own axis, and none from a file with the single adult alone", () => {
@@ -114,6 +141,9 @@ describe("income tax curve", () => {
     expect(gap.textContent).toContain("A single pensioner with the full new State Pension and a private pension: above zero");
     expect(gap.textContent).toContain("Private pension (£ a year)");
     expect(curveCsv(curveRows(curves[1].rows), "2027-28", curves[1])).toContain("single pensioner, 2027-28");
+    // The marginal rates follow: the same household, by the same income
+    expect(rates.textContent).toContain("A single pensioner with the full new State Pension and a private pension: the income tax rate on each extra pound of private pension.");
+    expect(rates.textContent).toContain("Private pension (£ a year)");
     cleanup();
     render(<IncomeTaxCurveCards rows={rows} yearLabel="2027-28" />);
     expect(within(screen.getByTestId("curve-gap-card")).queryByRole("button", { name: /^Options:/ })).toBeNull();

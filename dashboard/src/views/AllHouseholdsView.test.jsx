@@ -145,6 +145,19 @@ describe("All households", () => {
     expect(within(card).queryByTestId("withheld-note")).toBeNull();
   });
 
+  it("puts its notes under the policies' key, not between the plot and the key", () => {
+    renderView();
+    const card = screen.getByTestId("decile-card");
+    const row = card.querySelector(".chart-legend");
+    const key = row.querySelector(".measure-key");
+    const notes = row.querySelector(".chart-notes");
+    expect(key).toBeTruthy();
+    expect(within(notes).getByTestId("left-out-note")).toBeTruthy();
+    // The key first, then the notes, and none left in the plot
+    expect(key.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.querySelector(".chart-plot .note")).toBeNull();
+  });
+
   it("withholds the decile itself when the only selected policy is withheld there", () => {
     const cell = results.decile_impact.find((c) => c.withheld && c.year === years[0].year);
     renderView(catalogue.displayable.filter((m) => m.id === cell.measure_id));

@@ -19,6 +19,7 @@ export function curveRows(rows) {
       gross: r.gross,
       gap_now: r.scotland_current_law - r.rest_of_uk,
       gap_after: r.scotland_with_measures - r.rest_of_uk,
+      rate_scotland_now: rate("scotland_current_law"),
       rate_scotland: rate("scotland_with_measures"),
       rate_ruk: rate("rest_of_uk"),
     };
@@ -43,6 +44,7 @@ export function curveCsv(rows, yearLabel, curve = curveOf(rows)) {
       { key: "gross", label: `${curve.income_label} (£ a year)`, decimals: 0 },
       { key: "gap_now", label: "Scotland minus rest of UK, current law", decimals: 2 },
       { key: "gap_after", label: "Scotland minus rest of UK, with the measures", decimals: 2 },
+      { key: "rate_scotland_now", label: "Marginal rate, Scotland under current law (%)", decimals: 1 },
       { key: "rate_scotland", label: "Marginal rate, Scotland with the measures (%)", decimals: 1 },
       { key: "rate_ruk", label: "Marginal rate, rest of UK (%)", decimals: 1 },
     ],

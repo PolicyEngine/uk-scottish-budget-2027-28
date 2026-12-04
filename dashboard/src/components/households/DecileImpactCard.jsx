@@ -160,6 +160,47 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
         ) : null
       }
       info={published ? { info: DECILE_INFO, members, year: year.year } : null}
+      notes={
+        thin || findings.length > 0 || (published && (blocks.length > 0 || anyWithheld)) ? (
+          <>
+            {thin && (
+              <div data-testid="thin-note">
+                <Note>
+                  {thin} (<MethodLink anchor="disclosure">survey households</MethodLink>)
+                </Note>
+              </div>
+            )}
+            {findings.map((finding) => (
+              <div data-testid="official-finding" key={finding.source.href}>
+                <Note>
+                  {finding.text} (
+                  <a href={finding.source.href} target="_blank" rel="noopener noreferrer">
+                    {finding.source.label}
+                  </a>
+                  )
+                </Note>
+              </div>
+            ))}
+            {published && blocks.length > 0 && (
+              <div data-testid="left-out-note">
+                <Note>
+                  Withheld, so left out of the bar and the net change (marked *): {leftOutText}. Each rests on too few survey
+                  households (<MethodLink anchor="disclosure">disclosure</MethodLink>).
+                </Note>
+              </div>
+            )}
+            {published && anyWithheld && (
+              <div data-testid="withheld-note">
+                <Note>
+                  Withheld{narrow ? " (marked –)" : ""}: income decile {withheldDeciles.join(", ")}. No selected policy has a
+                  figure there that rests on enough survey households, so it has no bar and no net change (
+                  <MethodLink anchor="disclosure">disclosure</MethodLink>).
+                </Note>
+              </div>
+            )}
+          </>
+        ) : null
+      }
     >
       {!published ? (
         <NotAvailable kind="pending" height={400} />
@@ -169,41 +210,6 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
         </div>
       ) : (
         <DecileChart points={points} metric={metric} activeCount={activeCount} highlight={key.highlight} yearLabel={year.label} />
-      )}
-      {thin && (
-        <div data-testid="thin-note">
-          <Note>
-            {thin} (<MethodLink anchor="disclosure">survey households</MethodLink>)
-          </Note>
-        </div>
-      )}
-      {findings.map((finding) => (
-        <div data-testid="official-finding" key={finding.source.href}>
-          <Note>
-            {finding.text} (
-            <a href={finding.source.href} target="_blank" rel="noopener noreferrer">
-              {finding.source.label}
-            </a>
-            )
-          </Note>
-        </div>
-      ))}
-      {published && blocks.length > 0 && (
-        <div data-testid="left-out-note">
-          <Note>
-            Withheld, so left out of the bar and the net change (marked *): {leftOutText}. Each rests on too few survey
-            households (<MethodLink anchor="disclosure">disclosure</MethodLink>).
-          </Note>
-        </div>
-      )}
-      {published && anyWithheld && (
-        <div data-testid="withheld-note">
-          <Note>
-            Withheld{narrow ? " (marked –)" : ""}: income decile {withheldDeciles.join(", ")}. No selected policy has a
-            figure there that rests on enough survey households, so it has no bar and no net change (
-            <MethodLink anchor="disclosure">disclosure</MethodLink>).
-          </Note>
-        </div>
       )}
     </ChartCard>
   );
