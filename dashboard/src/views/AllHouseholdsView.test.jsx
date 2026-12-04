@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { cloneElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
@@ -130,11 +130,18 @@ describe("All households", () => {
     expect(screen.queryByTestId("bands-card")).toBeNull();
   });
 
+  // The decile card, with its About this chart open: its reading notes are there
+  const decileCard = () => {
+    const card = screen.getByTestId("decile-card");
+    fireEvent.click(within(card).getByRole("button", { name: "About this chart" }));
+    return card;
+  };
+
   it("leaves a withheld block out of its decile and names it, while the other policies' bars stay", () => {
     const cell = results.decile_impact.find((c) => c.withheld && c.year === years[0].year);
     expect(cell).toBeTruthy();
     renderView();
-    const card = screen.getByTestId("decile-card");
+    const card = decileCard();
     // The note names the policy and its deciles; the decile's tick takes the asterisk, not the word
     const note = within(card).getByTestId("left-out-note").textContent;
     expect(note).toMatch(/^Withheld, so left out of the bar and the net change \(marked \*\): /);
@@ -145,23 +152,28 @@ describe("All households", () => {
     expect(within(card).queryByTestId("withheld-note")).toBeNull();
   });
 
-  it("puts its notes under the policies' key, not between the plot and the key", () => {
+  it("puts its notes in About this chart, first among its caveats, and none outside it", () => {
     renderView();
     const card = screen.getByTestId("decile-card");
-    const row = card.querySelector(".chart-legend");
-    const key = row.querySelector(".measure-key");
-    const notes = row.querySelector(".chart-notes");
-    expect(key).toBeTruthy();
-    expect(within(notes).getByTestId("left-out-note")).toBeTruthy();
-    // The key first, then the notes, and none left in the plot
-    expect(key.compareDocumentPosition(notes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Closed, none is in the card: not under the key, not in the plot
+    expect(card.querySelector(".chart-notes")).toBeNull();
     expect(card.querySelector(".chart-plot .note")).toBeNull();
+    expect(within(card).queryByTestId("left-out-note")).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "About this chart" }));
+    const note = within(card).getByTestId("left-out-note");
+    expect(note.closest(".chart-more-info")).toBeTruthy();
+    // The card's own notes first, then the general caveat on withheld figures
+    const caveats = [...note.closest("ul").querySelectorAll(":scope > li")].map((li) => li.textContent);
+    const at = caveats.findIndex((text) => /^Withheld, so left out of the bar/.test(text));
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(at).toBeLessThan(caveats.length - 1);
+    expect(caveats.at(-1)).toMatch(/^Where a policy's figure for a decile rests on too few survey households/);
   });
 
   it("withholds the decile itself when the only selected policy is withheld there", () => {
     const cell = results.decile_impact.find((c) => c.withheld && c.year === years[0].year);
     renderView(catalogue.displayable.filter((m) => m.id === cell.measure_id));
-    const card = screen.getByTestId("decile-card");
+    const card = decileCard();
     expect(within(card).getByTestId("withheld-note").textContent).toMatch(new RegExp(`^Withheld: income decile [0-9, ]*\\b${cell.decile}\\b`));
     expect(card.querySelector(".decile-tick.is-withheld")?.textContent).toContain(`${cell.decile}withheld`);
     expect(within(card).queryByTestId("left-out-note")).toBeNull();
@@ -174,7 +186,7 @@ describe("All households", () => {
     try {
       // The withheld policy alone, so its decile has no figure at all
       renderView(catalogue.displayable.filter((m) => m.id === cell.measure_id));
-      const card = screen.getByTestId("decile-card");
+      const card = decileCard();
       // The tick's title says why; under the number, the short mark
       expect(card.querySelector(".decile-tick.is-withheld")?.textContent.endsWith(`${cell.decile}–`)).toBe(true);
       expect(within(card).getByTestId("withheld-note").textContent).toMatch(/^Withheld \(marked –\): income decile/);
@@ -188,7 +200,7 @@ describe("All households", () => {
       (m) => !results.decile_impact.some((c) => c.measure_id === m.id && c.year === years[0].year && c.withheld),
     );
     renderView(clean);
-    expect(within(screen.getByTestId("decile-card")).queryByTestId("withheld-note")).toBeNull();
+    expect(within(decileCard()).queryByTestId("withheld-note")).toBeNull();
   });
 });
 

@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import ChartCard from "../ChartCard";
 import NotAvailable from "../NotAvailable";
-import Note from "../Note";
 import { MeasureKey, useMeasureKey } from "../MeasureKey";
 import ControlBar from "../ControlBar";
 import DecileChart from "./DecileChart";
@@ -39,7 +38,7 @@ export const DECILE_INFO = {
   ],
   definitions: [{ ref: "incomeGroups" }, { ref: "netIncome" }, { ref: "ownRuns" }, { ref: "withheld" }],
   caveats: [
-    "Where a policy's figure for a decile rests on too few survey households it is withheld: that policy's block is left out of the decile's bar and of its net change, and the note under the chart names it. A decile where no selected policy has a figure has no bar at all.",
+    "Where a policy's figure for a decile rests on too few survey households it is withheld: that policy's block is left out of the decile's bar and of its net change, and a caveat above names it. A decile where no selected policy has a figure has no bar at all.",
   ],
 };
 
@@ -105,6 +104,37 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
   // The Scottish Government's own finding for a selected measure, beside ours
   const findings = published ? officialFindings(selected, year.year) : [];
   const sentence = lead && blocks.length > 0 ? `${lead} This leaves out withheld figures.` : lead;
+  // The reading notes are in About this chart, first among its caveats, not
+  // under the key (María Juaristi, 4 December 2026)
+  const caveats = [
+    thin && (
+      <span data-testid="thin-note" key="thin">
+        {thin} (<MethodLink anchor="disclosure">survey households</MethodLink>)
+      </span>
+    ),
+    ...findings.map((finding) => (
+      <span data-testid="official-finding" key={finding.source.href}>
+        {finding.text} (
+        <a href={finding.source.href} target="_blank" rel="noopener noreferrer">
+          {finding.source.label}
+        </a>
+        )
+      </span>
+    )),
+    published && blocks.length > 0 && (
+      <span data-testid="left-out-note" key="left-out">
+        Withheld, so left out of the bar and the net change (marked *): {leftOutText}. Each rests on too few survey households (
+        <MethodLink anchor="disclosure">disclosure</MethodLink>).
+      </span>
+    ),
+    published && anyWithheld && (
+      <span data-testid="withheld-note" key="withheld">
+        Withheld{narrow ? " (marked –)" : ""}: income decile {withheldDeciles.join(", ")}. No selected policy has a figure there that
+        rests on enough survey households, so it has no bar and no net change (<MethodLink anchor="disclosure">disclosure</MethodLink>).
+      </span>
+    ),
+    ...DECILE_INFO.caveats,
+  ].filter(Boolean);
   const controls = (
     <ControlBar
       name="Impact by income decile"
@@ -159,48 +189,7 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
           <MeasureKey members={members} netLabel={netLabel} highlight={key.highlight} onHighlight={key.setHighlight} />
         ) : null
       }
-      info={published ? { info: DECILE_INFO, members, year: year.year } : null}
-      notes={
-        thin || findings.length > 0 || (published && (blocks.length > 0 || anyWithheld)) ? (
-          <>
-            {thin && (
-              <div data-testid="thin-note">
-                <Note>
-                  {thin} (<MethodLink anchor="disclosure">survey households</MethodLink>)
-                </Note>
-              </div>
-            )}
-            {findings.map((finding) => (
-              <div data-testid="official-finding" key={finding.source.href}>
-                <Note>
-                  {finding.text} (
-                  <a href={finding.source.href} target="_blank" rel="noopener noreferrer">
-                    {finding.source.label}
-                  </a>
-                  )
-                </Note>
-              </div>
-            ))}
-            {published && blocks.length > 0 && (
-              <div data-testid="left-out-note">
-                <Note>
-                  Withheld, so left out of the bar and the net change (marked *): {leftOutText}. Each rests on too few survey
-                  households (<MethodLink anchor="disclosure">disclosure</MethodLink>).
-                </Note>
-              </div>
-            )}
-            {published && anyWithheld && (
-              <div data-testid="withheld-note">
-                <Note>
-                  Withheld{narrow ? " (marked –)" : ""}: income decile {withheldDeciles.join(", ")}. No selected policy has a
-                  figure there that rests on enough survey households, so it has no bar and no net change (
-                  <MethodLink anchor="disclosure">disclosure</MethodLink>).
-                </Note>
-              </div>
-            )}
-          </>
-        ) : null
-      }
+      info={published ? { info: { ...DECILE_INFO, caveats }, members, year: year.year } : null}
     >
       {!published ? (
         <NotAvailable kind="pending" height={400} />
