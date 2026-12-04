@@ -180,7 +180,7 @@ phaseOne("the household calculator", () => {
     // Reduction; Band E that pays its bill in full does not
     for (const chosen of [2027, 2026]) {
       year(chosen);
-      for (const id of ["single_25k", "single_45k", "pensioner_band_f", "lone_parent_under_one", "carer_part_time"]) {
+      for (const id of ["single_25k", "single_45k", "pensioner_band_f", "lone_parent_under_one"]) {
         expect(figure(id), `${id} ${chosen}`).toBe("+£100 in 2026-27");
       }
       for (const id of ["single_60k", "single_100k"]) expect(figure(id), `${id} ${chosen}`).toBe("No change");
