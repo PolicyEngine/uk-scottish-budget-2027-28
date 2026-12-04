@@ -976,13 +976,22 @@ def test_the_store_keeps_the_scottish_rows_of_every_side_and_reads_back_without_
     assert arrays[h + "tenure_type"].tolist() == ["RENT_PRIVATELY"] * 2
     assert arrays[p + "household"].tolist() == [0, 0, 1, 1]
     assert arrays[p + "benunit"].tolist() == [0, 0, 1, 1]
-    assert arrays[p + "family_type"].tolist() == ["SINGLE"] * 2 + ["SINGLE"] * 2
+    assert (
+        arrays[p + "family_type"].tolist() == ["SINGLE"] * 2 + ["SINGLE"] * 2
+    )
     for name in STORE_PERSON_FIXED:
         assert arrays[p + name].shape == (4,)
     for side in ("current_law", "rest_of_uk"):
-        for name in (*STORE_HOUSEHOLD, "comparable_net_income", "one_side_only"):
+        for name in (
+            *STORE_HOUSEHOLD,
+            "comparable_net_income",
+            "one_side_only",
+        ):
             assert arrays[f"{h}{side}.{name}"].shape == (2,)
-        assert arrays[f"{h}{side}.household_net_income"].tolist() == [100.0, 300.0]
+        assert arrays[f"{h}{side}.household_net_income"].tolist() == [
+            100.0,
+            300.0,
+        ]
         # Each of ONE_SIDE_ONLY is its row number plus one here: one sum
         assert arrays[f"{h}{side}.one_side_only"].tolist() == [
             len(ONE_SIDE_ONLY) * 1.0,
@@ -992,11 +1001,16 @@ def test_the_store_keeps_the_scottish_rows_of_every_side_and_reads_back_without_
             assert arrays[f"{p}{side}.{name}"].shape == (4,)
         for name in STORE_PERSON_FLAGS:
             assert arrays[f"{p}{side}.{name}"].dtype == bool
-        assert arrays[f"{p}{side}.in_relative_poverty_bhc"].tolist() == [True, False] * 2
+        assert (
+            arrays[f"{p}{side}.in_relative_poverty_bhc"].tolist()
+            == [True, False] * 2
+        )
     store = encode_store(arrays)
     assert store["format"] == STORE_FORMAT
     assert store["years"] == list(POLICY_YEARS)
-    read = np.load(io.BytesIO(base64.b64decode(store["data"])), allow_pickle=False)
+    read = np.load(
+        io.BytesIO(base64.b64decode(store["data"])), allow_pickle=False
+    )
     assert sorted(read.files) == sorted(arrays)
     for key, values in arrays.items():
         assert read[key].tolist() == values.tolist()

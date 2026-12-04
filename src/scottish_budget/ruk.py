@@ -153,7 +153,9 @@ def comparison_income(arrays, year, side) -> np.ndarray:
     return income
 
 
-def _better_off_row(year, scenario, group, difference, ruk, weight, people, source):
+def _better_off_row(
+    year, scenario, group, difference, ruk, weight, people, source
+):
     better = difference > CHANGE_THRESHOLD_GBP
     worse = difference < -CHANGE_THRESHOLD_GBP
     total_people = float(people.sum())
@@ -163,7 +165,9 @@ def _better_off_row(year, scenario, group, difference, ruk, weight, people, sour
         "year": year,
         "scenario": scenario,
         "group": group,
-        "better_off_share": round(float(people[better].sum()) / total_people, 4)
+        "better_off_share": round(
+            float(people[better].sum()) / total_people, 4
+        )
         if total_people
         else None,
         "worse_off_share": round(float(people[worse].sum()) / total_people, 4)
@@ -207,7 +211,9 @@ def better_off(arrays) -> list[dict]:
         source = household(arrays, year, "survey_household")
         equivalised = household(
             arrays, year, "household_net_income", "current_law"
-        ) / np.maximum(household(arrays, year, "household_equivalisation_bhc"), 1e-9)
+        ) / np.maximum(
+            household(arrays, year, "household_equivalisation_bhc"), 1e-9
+        )
         tenth = scottish_deciles(equivalised, people)
         ruk = comparison_income(arrays, year, RUK)
         for scenario in COMPARED:
@@ -293,7 +299,9 @@ def bands() -> list[tuple[int, int | None]]:
     """The histogram's bands: £5,000 wide up to the curves' top, then one
     open band."""
     edges = list(range(0, HISTOGRAM_TOP, HISTOGRAM_WIDTH))
-    return [(lo, lo + HISTOGRAM_WIDTH) for lo in edges] + [(HISTOGRAM_TOP, None)]
+    return [(lo, lo + HISTOGRAM_WIDTH) for lo in edges] + [
+        (HISTOGRAM_TOP, None)
+    ]
 
 
 def income_histogram(arrays) -> list[dict]:
@@ -303,7 +311,9 @@ def income_histogram(arrays) -> list[dict]:
     partner where the others and a total could give it back."""
     rows = []
     for year in years_of(arrays):
-        for name, (income, weight, source) in populations(arrays, year).items():
+        for name, (income, weight, source) in populations(
+            arrays, year
+        ).items():
             cells, movers = [], []
             for lo, hi in bands():
                 inside = (income >= lo) & ((income < hi) if hi else True)
@@ -315,7 +325,9 @@ def income_histogram(arrays) -> list[dict]:
                         "band_from": lo,
                         "band_to": hi,
                         "people_in_band": int(
-                            round(float(weight[inside].sum()) / HISTOGRAM_ROUND)
+                            round(
+                                float(weight[inside].sum()) / HISTOGRAM_ROUND
+                            )
                             * HISTOGRAM_ROUND
                         ),
                         "n_survey_households": int(

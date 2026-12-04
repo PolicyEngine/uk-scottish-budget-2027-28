@@ -871,7 +871,7 @@ def test_the_form_describes_every_example():
 
     from scottish_budget.household import presets
 
-    for preset in presets().values():
+    for key, preset in presets().items():
         answers = HouseholdAnswers(**same_household(preset))
         built = household_situation(answers, preset["year"])
         example = preset["situation"]

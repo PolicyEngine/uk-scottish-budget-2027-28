@@ -156,9 +156,7 @@ def test_its_twin_its_sweep_and_its_later_years_are_too(
     own = alone(example, measures, situation, year)
     raw = alone(example, measures, rest_of_uk_twin(situation, year), year)
     twin = (
-        raw["household_net_income"]
-        - raw["ruk_left_out"]
-        + own["ruk_left_out"]
+        raw["household_net_income"] - raw["ruk_left_out"] + own["ruk_left_out"]
     )
     assert run["twin_net_income"] == pytest.approx(twin, abs=0.005)
     at = run["sweep"]["grid"].index(50_000)
@@ -290,7 +288,11 @@ def test_the_payment_goes_by_band_and_by_the_reduction():
     payment = reforms.measure("council_tax_energy_credit").reform
     cases = [
         (example, band)
-        for example in ("single_25k", "lone_parent_under_one", "pensioner_band_f")
+        for example in (
+            "single_25k",
+            "lone_parent_under_one",
+            "pensioner_band_f",
+        )
         for band in "ABCDEFGH"
     ]
     homes = [
@@ -554,7 +556,9 @@ def test_the_twin_keeps_the_households_own_council_tax_reduction():
     }
     bill = 1_400.0
     own = calculate(situation, year, council_tax_bill=bill)
-    raw = calculate(rest_of_uk_twin(situation, year), year, council_tax_bill=bill)
+    raw = calculate(
+        rest_of_uk_twin(situation, year), year, council_tax_bill=bill
+    )
     # Under England's rules the model has no Council Tax Reduction for it
     assert raw["ruk_left_out"] < own["ruk_left_out"] - 100
     (result,) = calculate_together(
@@ -565,7 +569,9 @@ def test_the_twin_keeps_the_households_own_council_tax_reduction():
         own["household_net_income"], abs=0.01
     )
     assert result["twin_net_income"] == pytest.approx(
-        raw["household_net_income"] - raw["ruk_left_out"] + own["ruk_left_out"],
+        raw["household_net_income"]
+        - raw["ruk_left_out"]
+        + own["ruk_left_out"],
         abs=0.01,
     )
     assert result["twin_net_income"] == pytest.approx(

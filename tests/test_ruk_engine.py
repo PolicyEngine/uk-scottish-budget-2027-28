@@ -45,10 +45,17 @@ def _situation():
         }
 
     def place(i):
-        return {"person_household_id": _every_year(i), "person_benunit_id": _every_year(i)}
+        return {
+            "person_household_id": _every_year(i),
+            "person_benunit_id": _every_year(i),
+        }
 
     people = {
-        "parent": {"age": _every_year(30), "employment_income": {Y: 15_000}, **place(1)},
+        "parent": {
+            "age": _every_year(30),
+            "employment_income": {Y: 15_000},
+            **place(1),
+        },
         "child_1": {"age": _every_year(4), **place(1)},
         "child_2": {"age": _every_year(7), **place(1)},
         "pensioner": pensioner(2),
@@ -103,7 +110,9 @@ def sides():
 
 
 def _household(sim, name, year=Y):
-    return np.asarray(sim.calculate(name, year, map_to="household"), dtype=float)
+    return np.asarray(
+        sim.calculate(name, year, map_to="household"), dtype=float
+    )
 
 
 def test_a_scottish_home_under_englands_rules_and_a_welsh_one_as_it_is(sides):
@@ -115,15 +124,24 @@ def test_a_scottish_home_under_englands_rules_and_a_welsh_one_as_it_is(sides):
             "WALES",
         ]
     # Income tax on the rest-of-UK schedule
-    assert not np.asarray(twin.calculate("pays_scottish_income_tax", Y))[:4].any()
+    assert not np.asarray(twin.calculate("pays_scottish_income_tax", Y))[
+        :4
+    ].any()
     # No Scottish Child Payment; England's winter payment for Scotland's
-    scp = _household(ours, "scottish_child_payment"), _household(twin, "scottish_child_payment")
+    scp = (
+        _household(ours, "scottish_child_payment"),
+        _household(twin, "scottish_child_payment"),
+    )
     assert scp[0][0] > 0 and scp[1][0] == 0
-    assert _household(ours, "pawhp")[1] > 0 and _household(twin, "pawhp")[1] == 0
+    assert (
+        _household(ours, "pawhp")[1] > 0 and _household(twin, "pawhp")[1] == 0
+    )
     assert _household(twin, "winter_fuel_allowance")[1] > 0
     # The household's own incomes stay its own; the Welsh one is untouched
     for name in ("household_market_income",):
-        assert _household(ours, name).tolist() == _household(twin, name).tolist()
+        assert (
+            _household(ours, name).tolist() == _household(twin, name).tolist()
+        )
     assert _household(ours, "household_net_income")[2] == pytest.approx(
         _household(twin, "household_net_income")[2]
     )
@@ -142,8 +160,18 @@ def test_the_store_reads_each_side_for_the_scottish_rows(sides):
             "survey_household": np.array([101, 102, 103]),
             "household_count_people": np.array([3.0, 1.0, 1.0]),
             "council_tax_band": np.array(["C"] * 3),
-            "is_hbai_dependent_child": np.array([False, True, True, False, False]),
-            "hbai_person_type": np.array(["WORKING_AGE_ADULT", "CHILD", "CHILD", "PENSIONER", "PENSIONER"]),
+            "is_hbai_dependent_child": np.array(
+                [False, True, True, False, False]
+            ),
+            "hbai_person_type": np.array(
+                [
+                    "WORKING_AGE_ADULT",
+                    "CHILD",
+                    "CHILD",
+                    "PENSIONER",
+                    "PENSIONER",
+                ]
+            ),
         }
         for year in POLICY_YEARS
     }
@@ -159,7 +187,9 @@ def test_the_store_reads_each_side_for_the_scottish_rows(sides):
                 np.round(_household(sim, name)[scot], 2)
             ), name
         one_side = sum(_household(sim, n) for n in ONE_SIDE_ONLY)[scot]
-        assert arrays[f"{h}{side}.one_side_only"] == pytest.approx(np.round(one_side, 2))
+        assert arrays[f"{h}{side}.one_side_only"] == pytest.approx(
+            np.round(one_side, 2)
+        )
     # The lone parent's Scottish Child Payment is the difference the twin
     # takes away: in Scotland and not in the rest of the UK
     assert arrays[f"{h}current_law.scottish_child_payment"][0] > 0

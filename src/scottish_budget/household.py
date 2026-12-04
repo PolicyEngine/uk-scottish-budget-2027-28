@@ -1223,9 +1223,10 @@ def income_tax_curves(year: int = BUDGET_YEAR, reforms=()) -> list[dict]:
         def per_type(name):
             return household_sums(sim, name, year).reshape(-1, households).T
 
-        net = per_type("household_net_income") - ruk_left_out(
-            sim, year
-        ).reshape(-1, households).T
+        net = (
+            per_type("household_net_income")
+            - ruk_left_out(sim, year).reshape(-1, households).T
+        )
         return per_type("income_tax"), net
 
     taxes, nets = run((True, False), None)

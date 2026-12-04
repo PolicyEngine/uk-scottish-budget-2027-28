@@ -7,7 +7,6 @@ import pytest
 
 from scottish_budget import ruk
 from scottish_budget.national import (
-    ONE_SIDE_ONLY,
     STORE_HOUSEHOLD,
     STORE_PERSON,
     STORE_PERSON_FIXED,
@@ -39,7 +38,9 @@ def _arrays(difference=100.0, ruk_extra=None, earnings=None):
         arrays[p + "household"] = np.repeat(np.arange(N), 2).astype(np.int32)
         arrays[p + "benunit"] = np.repeat(np.arange(N), 2).astype(np.int32)
         arrays[p + "is_hbai_dependent_child"] = np.zeros(2 * N, bool)
-        arrays[p + "hbai_person_type"] = np.array(["WORKING_AGE_ADULT"] * 2 * N)
+        arrays[p + "hbai_person_type"] = np.array(
+            ["WORKING_AGE_ADULT"] * 2 * N
+        )
         arrays[p + "family_type"] = np.array(["COUPLE_NO_CHILDREN"] * 2 * N)
         for name in STORE_PERSON_FIXED:
             arrays[p + name] = np.zeros(2 * N)
@@ -77,7 +78,10 @@ def test_the_store_reads_back_and_another_format_is_refused():
     assert set(ruk.read_store(encode_store(arrays))) == set(arrays)
     with pytest.raises(ruk.StoreError):
         ruk.read_store({"format": "json/0", "data": ""})
-    assert ruk.tables(None) == {ruk.BETTER_OFF_TABLE: [], ruk.HISTOGRAM_TABLE: []}
+    assert ruk.tables(None) == {
+        ruk.BETTER_OFF_TABLE: [],
+        ruk.HISTOGRAM_TABLE: [],
+    }
 
 
 def test_what_one_side_alone_has_is_left_out_of_both():
@@ -93,22 +97,28 @@ def test_what_one_side_alone_has_is_left_out_of_both():
     )
     rows = ruk.better_off(arrays)
     scotland = _rows(rows, year=year, scenario="current_law", group="all")[0]
-    assert scotland["better_off_share"] == 0 and scotland["worse_off_share"] == 0
+    assert (
+        scotland["better_off_share"] == 0 and scotland["worse_off_share"] == 0
+    )
     # Council tax, on both sides, is left out too: the same bill changes nothing
     arrays = _arrays()
     for side in STORE_SIDES:
         arrays[f"{year}.household.{side}.council_tax"] += 1_500.0
         arrays[f"{year}.household.{side}.comparable_net_income"] -= 1_500.0
-    assert ruk.comparison_income(arrays, year, "current_law") - ruk.comparison_income(
-        arrays, year, "rest_of_uk"
-    ) == pytest.approx(np.full(N, 100.0))
+    assert ruk.comparison_income(
+        arrays, year, "current_law"
+    ) - ruk.comparison_income(arrays, year, "rest_of_uk") == pytest.approx(
+        np.full(N, 100.0)
+    )
 
 
 def test_better_off_shares_and_the_average_difference_for_scotland_and_each_tenth():
     rows = ruk.better_off(_arrays(difference=100.0))
     # Two years, two of Scotland's sides, Scotland and ten tenths
     assert len(rows) == len(YEARS) * 2 * 11
-    scotland = _rows(rows, year=YEARS[0], scenario="with_measures", group="all")[0]
+    scotland = _rows(
+        rows, year=YEARS[0], scenario="with_measures", group="all"
+    )[0]
     assert scotland["better_off_share"] == 1.0
     assert scotland["worse_off_share"] == 0.0
     assert scotland["avg_difference_gbp"] == 100.0
@@ -125,11 +135,17 @@ def test_a_side_on_two_survey_households_withholds_the_row_and_never_shows_it():
     difference = np.full(N, 100.0)
     difference[[0, 1]] = -500.0  # two households worse off
     rows = ruk.better_off(_arrays(difference=difference))
-    scotland = _rows(rows, year=YEARS[0], scenario="current_law", group="all")[0]
+    scotland = _rows(rows, year=YEARS[0], scenario="current_law", group="all")[
+        0
+    ]
     assert scotland["withheld"] == "fewer than 3 survey households"
     assert all(scotland[k] is None for k in ruk.BETTER_OFF_KEYS)
     # The lowest tenth holds them: withheld, with a partner
-    withheld = [r for r in _rows(rows, year=YEARS[0], scenario="current_law") if "withheld" in r]
+    withheld = [
+        r
+        for r in _rows(rows, year=YEARS[0], scenario="current_law")
+        if "withheld" in r
+    ]
     assert len(withheld) >= 2
     assert ruk.floor_problems({ruk.BETTER_OFF_TABLE: rows}) == []
 
@@ -142,7 +158,9 @@ def test_the_histogram_bands_people_by_income_and_withholds_thin_bands():
     assert earners[-1]["band_to"] is None
     # £5,000 to £10,000: five households, ten adults of weight 100
     five = _rows(earners, band_from=5_000)[0]
-    assert five["people_in_band"] == 1_000 and five["survey_households"] == "<10"
+    assert (
+        five["people_in_band"] == 1_000 and five["survey_households"] == "<10"
+    )
     # Nobody earns over £60,000: those bands are withheld, never 0
     assert _rows(earners, band_from=100_000)[0]["people_in_band"] is None
     # Couples count once, by joint earnings
@@ -157,7 +175,9 @@ def test_a_band_on_two_survey_households_is_withheld_with_a_partner():
     rows = ruk.income_histogram(_arrays(earnings=earnings))
     earners = _rows(rows, year=YEARS[0], population="earners")
     alone = _rows(earners, band_from=40_000)[0]
-    assert alone["people_in_band"] is None and alone["survey_households"] is None
+    assert (
+        alone["people_in_band"] is None and alone["survey_households"] is None
+    )
     shown = [r for r in earners if r["people_in_band"] is not None]
     # The other bands with people would give it back from a total: one goes too
     assert len(shown) == 1

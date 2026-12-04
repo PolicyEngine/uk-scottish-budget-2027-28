@@ -384,7 +384,8 @@ def test_the_sweep_varies_the_first_adults_pay_and_nothing_else(couple):
                 for key, house in households.items()
             }
             assert {
-                v for house in run["situation"]["households"].values()
+                v
+                for house in run["situation"]["households"].values()
                 for v in house["country"].values()
             } == {"ENGLAND"}
         assert households == given["households"]
