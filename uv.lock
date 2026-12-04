@@ -1068,7 +1068,7 @@ wheels = [
 
 [[package]]
 name = "policyengine"
-version = "6.20.3"
+version = "6.22.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h5py" },
@@ -1080,9 +1080,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a6/ce/236552a3a1538a278d244c57ec2fc3b4a70234c9f87da8429ca9a8a30348/policyengine-6.20.3.tar.gz", hash = "sha256:9d043b91cfd9c9b8032306f2ee37581871645688f0df71945f5b8ea7651bbeb5", size = 1865999, upload-time = "2026-11-24T13:14:43.661Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/34/18/a18df5d42a5b55e6b80d8f86a604eb6d710b5ea13972c2b4a1bca60bcf48/policyengine-6.22.0.tar.gz", hash = "sha256:40cce0993e9199eadaf04893048ead6952c6d8ea50d6589625fe82e7a29fcd4d", size = 2047919, upload-time = "2026-12-04T03:24:59.959Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e9/9b/b4eb919c30fabfd4a93792f8da6e6f68fc375e3c6f068de5de565f3b7e7c/policyengine-6.20.3-py3-none-any.whl", hash = "sha256:6eb4baae3a965c04e12af315f352a06c8712416cd0823adf9d47a8508902805f", size = 774871, upload-time = "2026-11-24T13:14:41.634Z" },
+    { url = "https://files.pythonhosted.org/packages/66/11/50bb90fbcf2a41f586a2b68ad24cfe83037eb606a3fd162dc466ce757b4f/policyengine-6.22.0-py3-none-any.whl", hash = "sha256:ce4f9f1cf66ac34b0cd6c87023a1d287804de9f5c9454e9bf929b107bc6798df", size = 802008, upload-time = "2026-12-04T03:24:58.189Z" },
 ]
 
 [package.optional-dependencies]
@@ -1565,7 +1565,7 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'dev'", specifier = ">=1.24.0" },
     { name = "numpy", marker = "extra == 'model'", specifier = ">=1.24.0" },
     { name = "pandas", marker = "extra == 'model'", specifier = ">=2.2.0" },
-    { name = "policyengine", extras = ["uk"], marker = "extra == 'model'", specifier = "==6.20.3" },
+    { name = "policyengine", extras = ["uk"], marker = "extra == 'model'", specifier = "==6.22.0" },
     { name = "pydantic", specifier = ">=2.0.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
     { name = "pyyaml", marker = "extra == 'dev'", specifier = ">=6.0" },

@@ -70,12 +70,20 @@ from scottish_budget.sweep import (
     sweep_answer,
     sweep_grid,
 )
-from scottish_budget.years import POLICY_YEARS, YEARS_FILE
+from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS, YEARS_FILE
 
 ROOT = Path(__file__).resolve().parents[2]
 # Where the runs are kept. Read when ``example_rows`` is called, so a test
 # can point it elsewhere.
 CACHE_PATH = ROOT / "data_outputs" / "household_examples.json"
+
+# The years an example's whole result is worked out in, and a reader can
+# choose: the Budget year, which the page opens on, then the years before it
+# that a measure is paid in (2026-27, the £100 Household Energy Payment's).
+EXAMPLE_YEARS = (
+    BUDGET_YEAR,
+    *(y for y in POLICY_YEARS if y < BUDGET_YEAR),
+)
 
 # What a households[] row says of its household, model or no model
 FIXED_FIELDS = ("short", "description", "icon", "people", "earnings")
@@ -122,15 +130,15 @@ def pending_detail() -> dict:
     return dict.fromkeys(DETAIL_FIELDS)
 
 
-def pending_rows(presets: dict) -> list[dict]:
+def pending_rows(presets: dict, year: Optional[int] = None) -> list[dict]:
     """The rows before the model runs: who each household is, and every
-    result null."""
+    result null. ``year`` as in ``example_rows``."""
     return [
         {
             "id": key,
             "label": preset["label"],
             **fixed_fields(preset),
-            "year": preset["year"],
+            "year": preset["year"] if year is None else year,
             **dict.fromkeys(FIGURES),
             **pending_detail(),
         }
@@ -331,15 +339,16 @@ def by_year(applied, before: dict, after: dict, alone) -> list[dict]:
 def example_row(
     key: str,
     preset: dict,
+    year: int,
     applied,
     before: dict,
     after: dict,
     alone: Optional[list[dict]],
 ) -> dict:
-    """An example's households[] row, from its runs under current law, with
-    the measures, and with each measure alone (None where there is one
-    measure or none: its own effect is the change itself)."""
-    situation, year = preset["situation"], preset["year"]
+    """An example's households[] row for ``year``, from its runs under
+    current law, with the measures, and with each measure alone (None where
+    there is one measure or none: its own effect is the change itself)."""
+    situation, own = preset["situation"], preset["year"]
     bill = preset.get("council_tax")
     council_tax = None
     if bill is not None:
@@ -348,9 +357,9 @@ def example_row(
             # Scotland's average Band D, as every example pays it
             # (``household.presets``)
             **council_tax_answer(
-                bill, "scotland", resident_adults(situation, year)
+                bill, "scotland", resident_adults(situation, own)
             ),
-            "band": household["council_tax_band"][str(year)],
+            "band": household["council_tax_band"][str(own)],
         }
     split, interaction = measure_split(applied, before, after, alone)
     return {
@@ -378,10 +387,13 @@ def example_rows(
     measures,
     calculate: Optional[Callable] = None,
     cache_path=None,
+    year: Optional[int] = None,
 ) -> list[dict]:
     """The households[] rows for ``presets`` (``household.presets``, all for
     one year) and the scored measures: those the calculator shows
-    (``calculator=True``) are applied, in the order given. Beside its card
+    (``calculator=True``) are applied, in the order given. The results are
+    for ``year``, the presets' own when left out; in another year each
+    household is the same one (``household.in_years``). Beside its card
     text (``fixed_fields``) and five figures, a row holds (``DETAIL_FIELDS``,
     docs/RESULTS_SCHEMA.md):
 
@@ -414,8 +426,9 @@ def example_rows(
     calculator = "stand-in" if stand_in else "engine"
     if cache_path is None and not stand_in:
         cache_path = CACHE_PATH
-    (year,) = {preset["year"] for preset in presets.values()}
-    # A stand-in has no engine to read later years' State Pension from
+    (own,) = {preset["year"] for preset in presets.values()}
+    year = own if year is None else year
+    # A stand-in has no engine to read another year's State Pension from
     pension = (lambda _: FULL_NEW_STATE_PENSION_2027) if stand_in else None
 
     def side(in_force, **wanted):
@@ -439,6 +452,7 @@ def example_rows(
         example_row(
             key,
             preset,
+            year,
             applied,
             before[i],
             after[i],

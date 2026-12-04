@@ -62,7 +62,7 @@ const mainRow = (group, change) => {
  * alone: "Taxes fall by £9 a year, mostly income tax; market income and
  * benefits are unchanged." The net change is the result card's.
  */
-export function breakdownSentence(groups) {
+export function breakdownSentence(groups, period = "a year") {
   const byId = new Map(groups.map((group) => [group.id, group]));
   const moved = [];
   const still = [];
@@ -73,7 +73,7 @@ export function breakdownSentence(groups) {
     if (change === 0) {
       if (words.always) still.push(words.noun);
     } else {
-      moved.push(`${words.noun} ${change > 0 ? words.up : words.down} by ${money(Math.abs(change))} a year${mainRow(group, change)}`);
+      moved.push(`${words.noun} ${change > 0 ? words.up : words.down} by ${money(Math.abs(change))} ${period}${mainRow(group, change)}`);
     }
   }
   if (!moved.length) return "No change to your taxes or benefits.";
@@ -107,6 +107,7 @@ export function breakdownSentence(groups) {
  * @param {Object|null} [props.rows] - policyRows(...), once the split by policy is in
  * @param {"ready"|"loading"|"error"} [props.splitStatus]
  * @param {string} props.yearLabel - "2027-28"
+ * @param {string} [props.period] - "a year", or the year of a payment made once
  * @param {{id: string, label: string}|null} [props.example] - A chosen example; null for the visitor's own
  */
 export default function ProgrammeTable(props) {
@@ -126,7 +127,7 @@ export default function ProgrammeTable(props) {
 
 const titleFor = (yearLabel) => `Your income, taxes and benefits, ${yearLabel}`;
 
-function Breakdown({ answer, measures, totals, rows: split = null, splitStatus = "ready", yearLabel, example = null }) {
+function Breakdown({ answer, measures, totals, rows: split = null, splitStatus = "ready", yearLabel, period = "a year", example = null }) {
   const narrow = useNarrowViewport();
   const groups = groupTotals(roundProgrammeGroups(programmeGroups(inOrder(answer.programmes)), totals, split?.all));
   // One tab per policy that changes this household, from the split by
@@ -169,7 +170,7 @@ function Breakdown({ answer, measures, totals, rows: split = null, splitStatus =
   // The files name an example too
   const fileNames = [example?.label, tabName].filter(Boolean).join(", ");
   const fileTitle = fileNames ? `${title}: ${fileNames}` : title;
-  const sentence = breakdownSentence(groups);
+  const sentence = breakdownSentence(groups, period);
 
   // Two results (an example's and the visitor's own) can be on one page:
   // each table's tabs and panel have their own ids

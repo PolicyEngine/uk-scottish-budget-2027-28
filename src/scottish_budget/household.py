@@ -16,7 +16,7 @@ Building a simulation takes several seconds and its arithmetic a fraction
 of one, however many households it holds, so everything that shares a
 policy side runs in one simulation: the household, the same household
 across earnings, its rest-of-UK twin, and for the examples all eight of
-them in all five policy years.
+them in all six policy years.
 
 Each preset is a PolicyEngine UK situation for one year. Its rest-of-UK
 twin is the same household with ``pays_scottish_income_tax`` set to False
@@ -52,6 +52,11 @@ UC_CLAIM_INPUT = "would_claim_uc"
 SCP_CLAIM_INPUT = "would_claim_scp"
 # The benefits a household can be marked as not claiming, in that order.
 CLAIMABLE = ("uc", "scp")
+# Council Tax Reduction's, a benefit-unit input too: a hand-built household
+# claims it if entitled, unless this is false (policyengine-uk
+# claims_all_entitled_benefits). Asked apart from Universal Credit: a home in
+# Bands E to H is paid the £100 Household Energy Payment while it gets it.
+CTR_CLAIM_INPUT = "would_claim_council_tax_reduction"
 
 # The full new State Pension in 2027-28: £250.70 a week (2.174.1, 2.177.7,
 # 2.179.2 and 2.175.4; £250.71 on 2.151.0) times 52. G0 re-checks it against the pinned release
@@ -122,24 +127,30 @@ def presets(year: int = BUDGET_YEAR) -> dict[str, dict]:
         for k, band in ((25, "C"), (45, "C"), (60, "E"), (100, "E"))
     }
     others = {
-        "couple_two_children_uc": (
-            "Couple with two children on Universal Credit, one earner on "
-            "£18,000",
-            "Couple, two children",
-            "Aged 34 and 32, one working, children aged 4 and 7, renting",
-            "users",
+        # In one of Bands E to H with Council Tax Reduction, where the £100
+        # Household Energy Payment goes to those on it only (María Juaristi,
+        # 3 December 2026): the pensioner of PolicyEngine's analysis of the
+        # payment (#66), so the two give one household one result. The full
+        # new State Pension is each year's own (``in_years``).
+        "pensioner_band_f": (
+            "Pensioner on a low income in a Band F home, on Council Tax "
+            "Reduction",
+            "Pensioner, Band F",
+            "Aged 72, living alone, home in band F, on Council Tax Reduction",
+            "armchair",
             _situation(
                 {
-                    "adult_1": _adult(34, y, employment_income=18_000),
-                    "adult_2": _adult(32, y),
-                    "child_1": _child(4, y),
-                    "child_2": _child(7, y),
+                    "pensioner": _adult(
+                        72,
+                        y,
+                        state_pension=FULL_NEW_STATE_PENSION_2027,
+                        private_pension_income=2_000,
+                    )
                 },
-                ["adult_1", "adult_2"],
-                ["child_1", "child_2"],
+                ["pensioner"],
+                [],
                 y,
-                rent=7_800,
-                band="B",
+                band="F",
             ),
         ),
         "lone_parent_under_one": (
@@ -300,6 +311,17 @@ def not_claiming(
         if "scp" in benefits:
             for member in units[name].get("members", []):
                 out["people"][member][SCP_CLAIM_INPUT] = {str(year): False}
+    return out
+
+
+def not_claiming_council_tax_reduction(
+    situation: dict, year: int = BUDGET_YEAR
+) -> dict:
+    """The same household with no benefit unit claiming Council Tax
+    Reduction, so without what goes with it."""
+    out = copy.deepcopy(situation)
+    for unit in (out.get("benunits") or {}).values():
+        unit[CTR_CLAIM_INPUT] = {str(year): False}
     return out
 
 
@@ -504,10 +526,10 @@ def council_tax_growth(parameters, year: int) -> float:
 # Programmes shown under another name than the engine's. The baseline pays
 # benefit cap mitigation through the engine's Energy Bills Rebate variable
 # (measures/benefit_cap_mitigation.py), which pays nothing of its own after
-# 2022-23, so a capped family's row is named for what it holds. A measure
-# that pays through the same variable (the £100 energy payment) would
-# share the row: name both here if one is added. The others are named as
-# the Autumn Budget 2026 dashboard names them.
+# 2022-23, so a capped family's row is named for what it holds. The £100
+# Household Energy Payment is paid through the same variable: it is taken
+# out into a row of its own (calculator.programme_changes). The others are
+# named as the Autumn Budget 2026 dashboard names them.
 PROGRAMME_LABELS = {
     "energy_bills_rebate": (
         "Benefit cap mitigation, if the council awards a Discretionary "

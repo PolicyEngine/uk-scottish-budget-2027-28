@@ -120,7 +120,7 @@ describe("Methodology view", () => {
     // Both are made Budget measures here, whether or not the file carries them (the baseline plan takes them out)
     const made = [
       { id: "council_tax_bands_i_j", name: "Council tax Bands I and J", status: "not-computable" },
-      { id: "energy_payment_bands_a_d", name: "Household Energy Payment", status: "not-computable" },
+      { id: "council_tax_energy_credit", name: "Household Energy Payment", status: "not-computable" },
     ];
     const measures = [...results.measures.filter((m) => !made.some((x) => x.id === m.id)), ...made];
     render(<MethodologyPage meta={results.meta} measures={buildMeasureCatalogue(measures).measures} />);
@@ -143,6 +143,22 @@ describe("Methodology view", () => {
     // No fixed line in their place: the page says what the file carries
     render(<MethodologyPage meta={results.meta} measures={plain} />);
     expect(document.body.textContent).not.toMatch(/Data limit|Payments not calibrated/);
+  });
+
+  it("says which measures are under review and why, and no line when there are none", () => {
+    const held = catalogue.measures.find((m) => m.displayable);
+    const measures = catalogue.measures.map((m) =>
+      m.id === held.id ? { ...m, status: "held", reason: "We are reviewing the data.", budgetary_impact: null, displayable: false } : m,
+    );
+    render(<MethodologyPage meta={results.meta} measures={measures} />);
+    const line = screen.getByTestId("held-measure");
+    expect(line.textContent).toContain(held.name);
+    expect(line.textContent).toContain("We are reviewing the data.");
+    // It is modelled: not among the measures that are not
+    expect(document.getElementById("method-not-modelled").textContent).not.toContain(held.name);
+    cleanup();
+    render(<MethodologyPage meta={results.meta} measures={catalogue.measures} />);
+    expect(screen.queryByTestId("held-measure")).toBeNull();
   });
 
   it("states the committed file's caveats (#36's MethodologyTab test, moved here)", () => {

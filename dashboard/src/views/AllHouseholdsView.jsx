@@ -5,6 +5,7 @@ import WinnersLosersCard from "../components/households/WinnersLosersCard";
 import { PackageDownloads } from "../utils/downloadContext";
 import CouncilMapCard from "../components/area/CouncilMapCard";
 import HouseholdScatterCard from "../components/scatter/HouseholdScatterCard";
+import { COUNCILS_PUBLISHED } from "../lib/publishedViews.mjs";
 
 /**
  * All households, as on the Autumn Budget 2026 dashboard (App.jsx's "all"
@@ -16,30 +17,36 @@ import HouseholdScatterCard from "../components/scatter/HouseholdScatterCard";
  * results.json carries council_impact; until then the card says it is not
  * available for this analysis yet. The household scatter
  * (components/scatter) is drawn from household_scatter for one policy or
- * for all of them, and says the same of a file without that table.
+ * for all of them, and says the same of a file without that table. By area
+ * is left out while publishedViews.json hides it (COUNCILS_PUBLISHED), and
+ * results.json then has no council table.
  */
 export default function AllHouseholdsView({ data, selected, year, years, onOpenTab }) {
   return (
     <div className="results-container" data-testid="all-households-view">
-      <SectionHeading
-        id="by-area"
-        icon="compass"
-        title="By area"
-        subtitle="Average change in household income in each council area of Scotland."
-      />
-      <section id="areas" className="report-section charts-stack">
-        {Array.isArray(data.council_impact) ? (
-          <CouncilMapCard rows={data.council_impact} selected={selected} year={year} placeholder={Boolean(data.meta?.placeholder)} />
-        ) : (
-          <PlaceholderCard
-            icon="map"
-            title={`Impact by council area, ${year.label}`}
-            description="A map of Scotland's council areas, each shaded by the average change in household income, with a search and a table of every area."
-            height={360}
-            testId="area-map-placeholder"
+      {COUNCILS_PUBLISHED && (
+        <>
+          <SectionHeading
+            id="by-area"
+            icon="compass"
+            title="By area"
+            subtitle="Average change in household income in each council area of Scotland."
           />
-        )}
-      </section>
+          <section id="areas" className="report-section charts-stack">
+            {Array.isArray(data.council_impact) ? (
+              <CouncilMapCard rows={data.council_impact} selected={selected} year={year} placeholder={Boolean(data.meta?.placeholder)} />
+            ) : (
+              <PlaceholderCard
+                icon="map"
+                title={`Impact by council area, ${year.label}`}
+                description="A map of Scotland's council areas, each shaded by the average change in household income, with a search and a table of every area."
+                height={360}
+                testId="area-map-placeholder"
+              />
+            )}
+          </section>
+        </>
+      )}
       <SectionHeading
         id="by-income"
         icon="wallet"

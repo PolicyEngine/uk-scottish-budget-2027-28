@@ -31,7 +31,7 @@ export function offsetReason(measure) {
  * dashboard's (personal/SingleYearResults.jsx), in the charts' "About this
  * chart" style (InfoSections): two columns with matching headings, "Based
  * on" (each fact with its tip) and "No effect on you" (a chip each, with
- * why in its tip where there is a reason); then Notes (where the bars
+ * why in its tip where there is a reason, else what the policy does); then Notes (where the bars
  * start, a policy under £1 a year, any measure's own note); then Caveats,
  * on an estimated council tax bill when most of the change comes from it
  * (the Autumn Budget's is on assumed fuel and electricity spending). Each
@@ -101,10 +101,14 @@ export default function AboutResult({ items, caution = false, bars = null, byPol
               </h4>
               <ul className="result-no-effect-chips">
                 {noEffect.map((item) => (
-                  // The why tip is the chip's one tip: the native title only without it
-                  <li key={item.id} className="result-no-effect-chip" title={item.reason ? undefined : item.name}>
+                  // The why tip, or what the policy does, is the chip's one tip: the native title only without either
+                  <li key={item.id} className="result-no-effect-chip" title={item.reason || item.about ? undefined : item.name}>
                     {item.label ?? item.name}
-                    {item.reason && <InfoTip content={shortReason(item.reason)} label={`Why ${item.name} has no effect`} />}
+                    {item.reason ? (
+                      <InfoTip content={shortReason(item.reason)} label={`Why ${item.name} has no effect`} />
+                    ) : (
+                      item.about && <InfoTip content={item.about} label={`What ${item.name} does`} />
+                    )}
                   </li>
                 ))}
               </ul>

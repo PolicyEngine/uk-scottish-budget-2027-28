@@ -48,6 +48,13 @@
   text-underline-offset: 3px;
 }
 
+/* The new tab's icon, on the link's own line */
+.policy-card-example-source svg {
+  display: inline;
+  margin-left: 4px;
+  vertical-align: -1px;
+}
+
 /* The Budget's costing row and our explainer, beside the source and styled as it is */
 .policy-card-actions .policy-card-costing,
 .policy-card-actions .policy-card-explainer {
@@ -230,6 +237,15 @@
   grid-template-columns: max-content max-content;
 }
 
+/* A third fact without Affects (Status, on a baseline decision's card): its
+   own row under Starts and Ends, with no hairline before it */
+.policy-cards .policy-card-dates:not(:has(> .policy-card-affects)) > div:nth-child(3) {
+  grid-column: 1 / -1;
+  margin-top: 10px;
+  padding-left: 0;
+  border-left: 0;
+}
+
 .policy-cards .policy-card-dates dd {
   font-size: var(--fs-small);
   line-height: 1.4;
@@ -356,6 +372,7 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
+  min-width: 0;
   margin: 0;
 }
 
@@ -365,7 +382,8 @@
   font-size: var(--fs-micro);
   font-weight: 600;
   line-height: 1.6;
-  white-space: nowrap;
+  /* Wraps rather than widening a narrow card */
+  overflow-wrap: anywhere;
   color: var(--pe-gray-700);
   background: var(--pe-gray-100);
   border-radius: 999px;

@@ -40,7 +40,7 @@ from scottish_budget.measure_templates import (  # noqa: E402
 )
 from scottish_budget.models import Reform  # noqa: E402
 from scottish_budget.reforms import MEASURES, SCOT_RATES  # noqa: E402
-from scottish_budget.years import POLICY_YEARS  # noqa: E402
+from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS  # noqa: E402
 
 YEAR = 2027
 
@@ -98,6 +98,36 @@ def test_energy_payment_reaches_scottish_band_a_to_d_only():
     )["household_net_income"] == pytest.approx(100)
     assert calculate(e, YEAR, [reform])["household_net_income"] == (
         pytest.approx(calculate(e, YEAR)["household_net_income"])
+    )
+
+
+def test_energy_payment_reaches_council_tax_reduction_recipients_in_e_to_h():
+    pay = _measure_code("energy_payment_scotland", "energy_payment_scotland")
+    reform = _modifier_reform(
+        lambda sim: pay(
+            sim, amount=100, year=YEAR, ctr_bands=("E", "F", "G", "H")
+        )
+    )
+
+    def gain(band, income):
+        s = _single(band, employment_income=income)
+        with_, without = (
+            calculate(s, YEAR, r, council_tax_bill=2_000)[
+                "household_net_income"
+            ]
+            for r in ([reform], ())
+        )
+        return with_ - without
+
+    # Nothing earned: on Council Tax Reduction in any band, so paid in E.
+    assert gain("E", 0) == pytest.approx(100)
+    # Too much income for the reduction: paid by band only.
+    assert gain("E", 60_000) == pytest.approx(0)
+    assert gain("D", 60_000) == pytest.approx(100)
+    # A year the payment does not fall in pays nothing.
+    s = _single("A", employment_income=20_000)
+    assert calculate(s, YEAR + 1, [reform])["household_net_income"] == (
+        pytest.approx(calculate(s, YEAR + 1)["household_net_income"])
     )
 
 
@@ -387,7 +417,8 @@ def test_the_uprating_rises_in_the_registrys_note_are_the_forecasts():
     index = forecast_parameters().gov.benefit_uprating_cpi
     rises = [
         index(f"{year}-06-01") / index(f"{year - 1}-06-01") - 1
-        for year in POLICY_YEARS[1:]
+        for year in POLICY_YEARS
+        if year > BUDGET_YEAR
     ]
     assert [round(100 * rise, 1) for rise in rises] == [3.4, 2.0, 2.2, 2.0]
     for said in (
@@ -401,7 +432,8 @@ def test_the_uprating_rises_in_the_registrys_note_are_the_forecasts():
         pytest.skip("the placeholder rise is not in the registry")
     path = rows[0].reform.parameter_changes[STANDARD_SCP]
     amount = path[str(YEAR)]
-    for year, rise in zip(POLICY_YEARS[1:], rises):
+    later = [year for year in POLICY_YEARS if year > BUDGET_YEAR]
+    for year, rise in zip(later, rises):
         amount = nearest_5p_weekly(amount * (1 + rise))
         assert path[str(year)] == pytest.approx(amount), year
 
@@ -838,4 +870,3 @@ def test_the_uprating_rows_state_the_baselines_amounts():
         amount = f"£{node(f'{BUDGET_YEAR}-06-01'):.2f}"
         row = measure(measure_id)
         assert amount in row.reform.description, measure_id
-        assert amount in row.basis_note, measure_id

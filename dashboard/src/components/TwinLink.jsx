@@ -1,3 +1,4 @@
+import { isPublished } from "../lib/publishedViews.mjs";
 import { scrollBelowBars } from "../utils/pageScroll";
 
 /**
@@ -5,6 +6,7 @@ import { scrollBelowBars } from "../utils/pageScroll";
  * impact's Living standards (with the selected measures) and Pre-measures
  * forecast's sub-tab of the same name (without the measures). A real link,
  * so it opens in a new tab too; a plain click switches the view in place.
+ * Nothing while the twin is not published (lib/publishedViews.json).
  *
  * @param {Object} props
  * @param {string} props.tab - The view to open ("dashboard" or "outlook")
@@ -14,6 +16,7 @@ import { scrollBelowBars } from "../utils/pageScroll";
  * @param {string} [props.anchor] - An element id in the twin to bring into view (one card's twin)
  */
 export default function TwinLink({ tab, sub, onShow, label: text, anchor }) {
+  if (!isPublished(tab, sub)) return null;
   const label = text ?? (tab === "outlook" ? "See without them" : "See with the policies");
   return (
     <a

@@ -9,6 +9,7 @@
 // publication machinery (manifest, artifacts, re-checks) is not here: this
 // page reads results.json, built with the page, and the Scottish Fiscal
 // Commission's economy forecasts for Forecast changes (sfc_forecasts.json).
+// Which views are shown is one committed setting (lib/publishedViews.json).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import ViewTabs from "./ViewTabs";
@@ -21,11 +22,12 @@ import YearSlider from "./YearSlider";
 import PolicySelector from "./PolicySelector";
 import PopulationImpactView, { POPULATION_SUB_TABS } from "./PopulationImpactView";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
-import { DisplayYearsContext } from "../utils/displayYears";
-import { DownloadContext, policiesLabel } from "../utils/downloadContext";
+import { DisplayYearsContext, openingYear } from "../utils/displayYears";
+import { DownloadContext, notIncludedLabel, policiesLabel } from "../utils/downloadContext";
 import { MOCK_TEXT } from "./PreReleaseBanner";
-import { OPEN_VIEW_EVENT } from "../utils/methodLink";
+import { OPEN_VIEW_EVENT, PolicyLink } from "../utils/methodLink";
 import { opensLanding } from "../utils/landing";
+import { DEFAULT_TAB, POPULATION_PUBLISHED, isPublished, publishedSubs } from "../lib/publishedViews.mjs";
 import { useNarrowViewport } from "../utils/chartTheme";
 import { landAt, scrollBelowBars, scrollTopFor, settleHeadings } from "../utils/pageScroll";
 import useScrollReveal from "../hooks/useScrollReveal";
@@ -35,15 +37,18 @@ import HouseholdView from "../views/HouseholdView";
 import OutlookView from "../views/OutlookView";
 import PoliciesView from "../views/PoliciesView";
 import MethodologyView from "../views/MethodologyView";
+import { heldMeasures } from "./policies/policyStatus";
 
 export const REPO_URL = "https://github.com/PolicyEngine/uk-scottish-budget-2027-28";
 
 /**
- * The views, as tabs under the band. `year` and `policies` say which of the
- * band's pills apply to a view; the others stay in the band, faded and
- * inactive, their reason in their accessible names. The example households
- * are computed once with every calculator measure in the Budget year, so
- * neither pill changes them.
+ * The published views (lib/publishedViews.json), as tabs under the band.
+ * `year` and `policies` say which of the band's pills apply to a view; the
+ * others stay in the band, faded and inactive, their reason in their
+ * accessible names. A pill that applies to no published view is not in the
+ * band. The example households are computed with every calculator measure,
+ * and the calculator has a choice of year of its own, so neither pill
+ * changes them.
  */
 export const VIEWS = [
   { value: "dashboard", label: "Population impact", year: true, policies: true },
@@ -51,13 +56,15 @@ export const VIEWS = [
   { value: "outlook", label: "Pre-measures forecast", year: false, policies: false },
   { value: "policies", label: "Policies", year: false, policies: false },
   { value: "methodology", label: "Methodology", year: false, policies: false },
-];
+].filter(({ value }) => isPublished(value));
+const YEAR_PILL = VIEWS.some((view) => view.year);
+const POLICY_PILL = VIEWS.some((view) => view.policies);
 
 /** Population impact's sub-tabs (PopulationImpactView). */
 export const SUBS = POPULATION_SUB_TABS;
 
 const VIEW_BY_KEY = Object.fromEntries(VIEWS.map((view) => [view.value, view]));
-const DEFAULT_VIEW = "dashboard";
+const DEFAULT_VIEW = DEFAULT_TAB;
 
 export const YEAR_INACTIVE = "The year doesn't change this tab";
 export const POLICIES_INACTIVE = "Policy choices don't change this tab";
@@ -65,7 +72,7 @@ export const POLICIES_INACTIVE = "Policy choices don't change this tab";
 const tabId = (view) => `tab-${view}`;
 const panelId = (view) => `panel-${view}`;
 
-/** The view a page address opens: ?tab=, else the default. */
+/** The view a page address opens: ?tab= where it is published, else the default. */
 export function viewFromLocation({ search }) {
   const tab = new URLSearchParams(search).get("tab");
   return VIEW_BY_KEY[tab] ? tab : DEFAULT_VIEW;
@@ -86,11 +93,11 @@ const requestedPolicies = (requested) =>
 
 export default function Dashboard({ data, forecasts = null }) {
   const { meta } = data;
-  const catalogue = useMemo(() => buildMeasureCatalogue(data.measures), [data.measures]);
+  const catalogue = useMemo(() => buildMeasureCatalogue(data.measures, data.households), [data.measures, data.households]);
   const POLICIES = catalogue.displayable;
   const years = meta.years;
   const yearValues = useMemo(() => years.map((y) => y.year), [years]);
-  const defaultYear = yearValues[0];
+  const defaultYear = useMemo(() => openingYear(meta, POLICIES), [meta, POLICIES]);
   const allIds = useMemo(() => POLICIES.map((m) => m.id), [POLICIES]);
 
   // A link's ?policies= is a chosen selection; without one the selection
@@ -106,8 +113,8 @@ export default function Dashboard({ data, forecasts = null }) {
   const [year, setYear] = useState(defaultYear);
   const [activeTab, setActiveTab] = useState(DEFAULT_VIEW);
   const [locationReady, setLocationReady] = useState(false);
-  // The landing page, at the bare address only, over the default view
-  // (Public finances), which stays mounted behind it, faded and inert
+  // The landing page, at the bare address only, over the default view,
+  // which stays mounted behind it, faded and inert
   const [landing, setLanding] = useState(true);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const aboutTabRef = useRef(null);
@@ -126,8 +133,8 @@ export default function Dashboard({ data, forecasts = null }) {
     setActiveTab(viewFromLocation(window.location));
     const params = new URLSearchParams(window.location.search);
     const askedYear = Number(params.get("year"));
-    if (yearValues.includes(askedYear)) setYear(askedYear);
-    const linked = params.get("policies");
+    if (YEAR_PILL && yearValues.includes(askedYear)) setYear(askedYear);
+    const linked = POLICY_PILL ? params.get("policies") : null;
     if (linked !== null) {
       setChosenPolicies(requestedPolicies(linked));
       setSelectionChosen(true);
@@ -141,6 +148,8 @@ export default function Dashboard({ data, forecasts = null }) {
     const params = new URLSearchParams(window.location.search);
     if (landing) params.delete("tab");
     else params.set("tab", activeTab);
+    // A view shown without sub-tabs has none to name
+    if (landing || publishedSubs(activeTab).length < 2) params.delete("sub");
     // A chosen selection stays in the address (the default stays out)
     if (!landing && selectionChosen) params.set("policies", selectedIds.join(","));
     else params.delete("policies");
@@ -272,7 +281,7 @@ export default function Dashboard({ data, forecasts = null }) {
   const view = VIEW_BY_KEY[activeTab] ?? VIEW_BY_KEY[DEFAULT_VIEW];
   const yearShown = landing || view.year;
   const policiesShown = landing || view.policies;
-  const hasSubTabs = !landing && (activeTab === "outlook" || activeTab === "dashboard");
+  const hasSubTabs = !landing && publishedSubs(activeTab).length > 1;
   const yearObject = years.find((y) => y.year === year) ?? years[0];
   // While the figures are not final (placeholder, provisional, or a drill
   // build), every download says so
@@ -282,15 +291,33 @@ export default function Dashboard({ data, forecasts = null }) {
     : meta.placeholder || meta.status !== "published"
       ? meta.notice ?? "Not final figures"
       : null;
+  // Policies whose population results are under review: named over every
+  // Population impact sub-tab and in its downloads, as "every measure" there
+  // leaves them out. Hand-built households (the calculator's, and the income
+  // tax lines) have them
+  const held = useMemo(() => heldMeasures(catalogue.measures), [catalogue]);
+  const notIncluded = notIncludedLabel(held);
   const downloadContext = (value) =>
     VIEW_BY_KEY[value]?.policies
-      ? { policies: policiesLabel(selectedIds, POLICIES), provisional }
-      : { policies: null, provisional };
+      ? { policies: policiesLabel(selectedIds, POLICIES), provisional, notIncluded }
+      : { policies: null, provisional, notIncluded: null };
 
   // Which policies the charts show, when not all
   const showingLine = selected.length > 0 && selected.length < POLICIES.length && (
     <p className="showing-line">
       {selected.length === 1 ? `Showing: ${selected[0].name}` : `Showing ${selected.length} of ${POLICIES.length} policies`}
+    </p>
+  );
+  const heldLine = held.length > 0 && (
+    <p className="showing-line" data-testid="held-line">
+      Not in these figures while we review our data:{" "}
+      {held.map((measure, index) => (
+        <span key={measure.id}>
+          {index > 0 && ", "}
+          <PolicyLink id={measure.id}>{measure.name}</PolicyLink>
+        </span>
+      ))}
+      . The household calculator has {held.length === 1 ? "it" : "them"}, as do the income tax lines by household type.
     </p>
   );
 
@@ -304,7 +331,8 @@ export default function Dashboard({ data, forecasts = null }) {
     years,
     placeholder: Boolean(meta.placeholder),
     onOpenTab: handleTabChange,
-    onShowEffect: handleShowEffect,
+    // "See its effect" opens Population impact
+    onShowEffect: POPULATION_PUBLISHED ? handleShowEffect : undefined,
     repoUrl: REPO_URL,
   };
 
@@ -334,6 +362,8 @@ export default function Dashboard({ data, forecasts = null }) {
           className="app"
           ref={appRef}
           data-sub-band={hasSubTabs ? "" : undefined}
+          // One row at every width with no pills in the band (globals.css)
+          data-band={YEAR_PILL || POLICY_PILL ? undefined : "compact"}
           data-tabs-stuck={tabsStuck ? "" : undefined}
           data-band-hidden={bandHidden ? "" : undefined}
         >
@@ -346,23 +376,27 @@ export default function Dashboard({ data, forecasts = null }) {
                 <TitleMark />
                 <h1>Scottish Budget 2027-28</h1>
               </div>
-              <div className={`band-year${yearShown ? "" : " is-inactive"}`}>
-                <YearSlider
-                  years={yearValues}
-                  selectedYear={year}
-                  onYearChange={setYear}
-                  inactiveReason={yearShown ? undefined : YEAR_INACTIVE}
-                />
-              </div>
-              <div className={`band-policy${policiesShown ? "" : " is-inactive"}`}>
-                <PolicySelector
-                  policies={POLICIES}
-                  selectedPolicies={selectedIds}
-                  onPolicyToggle={handlePolicyToggle}
-                  onPoliciesSet={handlePoliciesSet}
-                  inactiveReason={policiesShown ? undefined : POLICIES_INACTIVE}
-                />
-              </div>
+              {YEAR_PILL && (
+                <div className={`band-year${yearShown ? "" : " is-inactive"}`}>
+                  <YearSlider
+                    years={yearValues}
+                    selectedYear={year}
+                    onYearChange={setYear}
+                    inactiveReason={yearShown ? undefined : YEAR_INACTIVE}
+                  />
+                </div>
+              )}
+              {POLICY_PILL && (
+                <div className={`band-policy${policiesShown ? "" : " is-inactive"}`}>
+                  <PolicySelector
+                    policies={POLICIES}
+                    selectedPolicies={selectedIds}
+                    onPolicyToggle={handlePolicyToggle}
+                    onPoliciesSet={handlePoliciesSet}
+                    inactiveReason={policiesShown ? undefined : POLICIES_INACTIVE}
+                  />
+                </div>
+              )}
             </div>
 
             <div ref={tabsSentinelRef} className="view-tabs-sentinel" aria-hidden="true" />
@@ -409,7 +443,15 @@ export default function Dashboard({ data, forecasts = null }) {
                   >
                     <DownloadContext.Provider value={downloadContext(value)}>
                       {value === "dashboard" && (
-                        <PopulationImpactView note={showingLine} active={activeTab === value && !landing}>
+                        <PopulationImpactView
+                          note={
+                            <>
+                              {showingLine}
+                              {heldLine}
+                            </>
+                          }
+                          active={activeTab === value && !landing}
+                        >
                           {populationPanel}
                         </PopulationImpactView>
                       )}

@@ -72,10 +72,15 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="thin_scottish_property_income",
         inputs=("property_income",),
         reason=(
-            "Scottish property income rests on 666 to 807 person rows, "
-            "depending on the build, which come from far fewer survey "
-            "households, and its total moves from £1.83bn to £2.35bn "
-            "between builds."
+            "Our data match the Scottish Government's figures for the "
+            "number of Scottish taxpayers with property income and for the "
+            "total they have. In 2027-28 that total is £1.62 billion, "
+            "against £1.66 billion in the Scottish Fiscal Commission's "
+            "forecast (December 2026, paragraph A.5). More of it is above "
+            "tax-free allowances than in the Commission's costing (about "
+            "93% against 83%), so our estimate is higher. No official table "
+            "gives Scottish property income by income band, so its spread "
+            "over incomes follows the UK's."
         ),
         issue=2,
         blocks=False,
@@ -84,9 +89,25 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="main_homes_only",
         inputs=("council_tax_band", "council_tax"),
         reason=(
-            "The data hold main homes only (1.83m Scottish households in "
-            "Bands A to D against about 1.9m dwellings), so payments keyed "
-            "on dwellings are slightly understated."
+            # Build 6608c43f, 2026-27: 1.85m households in Bands A to D and
+            # 1.86m paid with the homes on Council Tax Reduction in Bands E to
+            # H (the run's £186.0m); "more than 1.9 million" is the Scottish
+            # Government's (Scottish Budget 2027-28, chapter 1)
+            "The data hold main homes only: 1.86m Scottish households get "
+            "the payment in them (1.85m in Bands A to D), against the more "
+            "than 1.9 million the Scottish Government expects, so payments "
+            "keyed on dwellings are slightly understated."
+        ),
+        issue=3,
+        blocks=False,
+    ),
+    DataLimit(
+        id="scottish_council_tax_reduction_undercounted",
+        inputs=("council_tax_reduction",),
+        reason=(
+            "Our data hold far fewer Scottish households on Council Tax "
+            "Reduction than official figures do (over 450,000), so the "
+            "payment to homes on it in Bands E to H is understated."
         ),
         issue=3,
         blocks=False,

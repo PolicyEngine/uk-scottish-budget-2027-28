@@ -120,7 +120,7 @@ export function waterfallScaleStart(totals, steps) {
  *   panel, or why there is none
  * @param {"ready"|"pending"|"unavailable"} [props.split]
  */
-export default function NetIncomeWaterfall({ totals, steps, yearLabel, id, foot = null, split = steps ? "ready" : "unavailable" }) {
+export default function NetIncomeWaterfall({ totals, steps, yearLabel, period = "a year", id, foot = null, split = steps ? "ready" : "unavailable" }) {
   const wrapperRef = useRef(null);
   const sentenceId = useId();
   const rows = waterfallRows(totals, steps);
@@ -185,7 +185,7 @@ export default function NetIncomeWaterfall({ totals, steps, yearLabel, id, foot 
                       {
                         key: row.id,
                         name: row.total ? "Net income" : "Change in net income",
-                        text: `${value} a year`,
+                        text: `${value} ${row.total ? "a year" : period}`,
                         color: shade ?? `var(--c-${tone === "none" ? "before" : tone})`,
                       },
                     ]}

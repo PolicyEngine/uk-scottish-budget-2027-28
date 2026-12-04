@@ -125,6 +125,8 @@ describe("the guard's other checks", () => {
       { id: "held", status: "pending", route: "needs-pe-uk-first", budgetary_impact: null },
       // Computed, awaiting sign-off: listed with no figures
       { id: "unsigned", status: "provisional", route: "dashboard-param", budgetary_impact: null },
+      // Modelled and in the calculator, its population results under review
+      { id: "review", status: "held", route: "dashboard-structural", reason: "Under review.", budgetary_impact: null },
       { id: "ledger", status: "ledger", budgetary_impact: null },
       { id: "nc", status: "not-computable", budgetary_impact: null },
     ];
@@ -134,6 +136,19 @@ describe("the guard's other checks", () => {
     expect(releaseResultsProblems(noHouseholds, true)).toEqual([expect.stringContaining("households is empty")]);
     const nothing = file({ meta: { status: "published" }, measures: measures.slice(1), ...filled }, "results.json");
     expect(releaseResultsProblems(nothing, true)).toEqual([expect.stringContaining("no published measure")]);
+  });
+
+  it("refuses a held measure with figures or with no reason", () => {
+    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] };
+    const measures = [
+      { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
+      { id: "figures", status: "held", reason: "Under review.", budgetary_impact: [{ year: 2027, value_bn: 0.1 }] },
+      { id: "silent", status: "held", reason: null, budgetary_impact: null },
+    ];
+    expect(releaseResultsProblems(file({ meta: { status: "published" }, measures, ...filled }, "results.json"), true)).toEqual([
+      expect.stringContaining("measure figures is held but carries figures"),
+      expect.stringContaining("measure silent is held without a reason"),
+    ]);
   });
 
   it("refuses a pending measure that is not held for a model change, and any other status", () => {

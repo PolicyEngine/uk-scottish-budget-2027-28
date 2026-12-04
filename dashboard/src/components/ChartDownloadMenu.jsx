@@ -130,7 +130,7 @@ function ChartDownloadMenu({ formats: formatsProp, download, chartTitle, period,
         // A card's own export title wins: it can say more than the card's (relative poverty, the forecasts' source)
         title: download?.exportOptions?.title ?? chartTitle,
         period,
-        policies: context.policies,
+        policies: [context.policies, context.notIncluded].filter(Boolean).join("; ") || null,
         selection: cardSelection(rootRef.current),
         provisional: context.provisional,
         notes: download?.exportOptions?.notes ?? [],

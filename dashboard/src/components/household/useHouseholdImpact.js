@@ -64,8 +64,13 @@ function sameBuild(headline, split, forget) {
  * file the calculator must apply exactly the measures the file gives
  * figures, and every answer must come from the published figures' engine.
  *
- * @param {{ year: number, meta: Object, measures: Array<Object> }} page - results.json's
- * @returns {{ headline, detail, submitted, calculate: (inputs) => void, retry: () => void }}
+ * Each calculation is for a year: the page's when it is started, or the one
+ * given (the reader has just chosen another). `submitted` says which. The
+ * measures asked for are the same in every year: one not in force in it is
+ * applied all the same, and changes nothing.
+ *
+ * @param {{ year: number, meta: Object, measures: Array<Object> }} page - results.json's, and the year chosen
+ * @returns {{ headline, detail, submitted, calculate: (inputs, year?: number) => void, retry: () => void }}
  */
 export default function useHouseholdImpact({ year, meta, measures }) {
   const [headline, setHeadline] = useState(IDLE);
@@ -76,7 +81,7 @@ export default function useHouseholdImpact({ year, meta, measures }) {
   useEffect(() => () => controller.current?.abort(), []);
 
   const run = useCallback(
-    async (inputs) => {
+    async (inputs, forYear) => {
       controller.current?.abort();
       const own = new AbortController();
       controller.current = own;
@@ -85,8 +90,8 @@ export default function useHouseholdImpact({ year, meta, measures }) {
       // takes the calculator's measures as they are, and labels them
       const expected = meta?.placeholder ? null : expectedMeasureIds(measures);
       const page = { meta, expected };
-      const body = buildHouseholdRequest(inputs, { year, measures: expected });
-      setSubmitted({ inputs, at: Date.now() });
+      const body = buildHouseholdRequest(inputs, { year: forYear, measures: expected });
+      setSubmitted({ inputs, year: forYear, at: Date.now() });
       setDetail(IDLE);
 
       const ask = async (request, setState, { check = (answer) => answer, ...options } = {}) => {
@@ -131,11 +136,11 @@ export default function useHouseholdImpact({ year, meta, measures }) {
         });
       }
     },
-    [year, meta, measures],
+    [meta, measures],
   );
 
-  const calculate = useCallback((inputs) => run(inputs), [run]);
-  const retry = useCallback(() => submitted && run(submitted.inputs), [run, submitted]);
+  const calculate = useCallback((inputs, forYear = year) => run(inputs, forYear), [run, year]);
+  const retry = useCallback(() => submitted && run(submitted.inputs, submitted.year), [run, submitted]);
 
   return { headline, detail, submitted, calculate, retry };
 }

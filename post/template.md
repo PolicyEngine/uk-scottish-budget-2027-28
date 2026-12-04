@@ -37,7 +37,7 @@ We score these measures against current law.
 
 <!-- end -->
 <!-- if:unmodelled -->
-The Budget makes other changes. [Measures outside our estimates](#measures-outside-our-estimates) lists those we don't model.
+The Budget makes other changes. [Measures outside our estimates](#measures-outside-our-estimates) lists them and says why.
 
 <!-- end -->
 ## The combined effect
@@ -207,12 +207,12 @@ Median income is equivalised household net income, in {{price_base}} prices. {{p
 ## Measures outside our estimates
 
 <!-- if:unmodelled -->
-**Table {{tab#unmodelled}}: Measures we don't model**
+**Table {{tab#unmodelled}}: Measures outside our estimates**
 
 {{block:table_unmodelled}}
 
 <!-- end -->
-Our baseline leaves out some current Scottish payments, which the model has no variables for: Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment and Carer Additional Person Payment. It leaves out council tax Bands I and J, which apply from April 2028 to homes worth over £1 million. It also leaves out the £100 credit on council tax accounts announced on 30 November 2026, which falls in 2026-27, before the Budget's years.
+Our baseline leaves out some current Scottish payments, which the model has no variables for: Child Winter Heating Payment, Winter Heating Payment, Best Start Grant and Best Start Foods, Young Carer Grant, Job Start Payment and Carer Additional Person Payment. It leaves out council tax Bands I and J, which apply from April 2028 to homes worth over £1 million.
 
 ## Limitations
 
@@ -232,7 +232,7 @@ These results:
 Our estimates come from PolicyEngine's [Scottish Budget 2027-28 dashboard](https://www.policyengine.org/uk/budgets/scottish-2027-28): {{label}}. The data are [Microcosm UK](https://www.policyengine.org/uk/model/data), built from 2024-25 survey data and projected to each year. Prices and earnings follow the Office for Budget Responsibility's [October 2026 Economic and fiscal outlook](https://obr.uk/efo/economic-and-fiscal-outlook-october-2026/) in every simulation, with and without the measures; the Scottish Fiscal Commission's costings rest on its own December 2026 forecast.
 
 - **Static.** Each estimate holds behaviour fixed.
-- **Years.** Each figure is for a fiscal year, April to March, from {{first}} to {{last}}, in cash terms unless we say otherwise. A change that stops early returns to current law afterwards.
+- **Years.** Each figure is for a fiscal year, April to March, from {{from}} to {{last}}, in cash terms unless we say otherwise. A change that stops early returns to current law afterwards.
 <!-- if:baseline -->
 - **Baseline.** Current law and the decisions in Table {{tab:baseline}}.
 <!-- end -->

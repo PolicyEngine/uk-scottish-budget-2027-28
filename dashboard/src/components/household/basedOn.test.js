@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { ANSWER, EXAMPLE, INPUTS, MEASURES } from "../../test/householdResultFixture";
 import { exampleToAnswer, serviceToAnswer } from "./answer";
-import { exampleBasis, exampleCouncilTax, mostlyFromEstimatedCouncilTax, yourBasis, yourCouncilTax } from "./basedOn";
+import {
+  exampleBasis,
+  exampleCouncilTax,
+  mostlyFromEstimatedCouncilTax,
+  yourBasis,
+  yourCouncilTax,
+  awardConflict,
+  awardConflictText,
+  yourReduction,
+} from "./basedOn";
 
 const GROWN = "grown to 2027-28 under current law and with the policies.";
 const byId = (items) => Object.fromEntries(items.map(({ id, ...item }) => [id, item]));
@@ -18,6 +27,13 @@ describe("an example's council tax", () => {
       value: "£1,100",
       detail: `Estimated from Scotland's average Band D and the household's band, ${GROWN}`,
     });
+  });
+
+  it("is the bill itself in the bill's own year", () => {
+    expect(exampleCouncilTax(EXAMPLE.council_tax, "2026-27").detail).toBe(
+      "Estimated from Scotland's average Band D and band C, less the 25% single person discount.",
+    );
+    expect(exampleCouncilTax({ ...EXAMPLE.council_tax, basis: "entered" }, "2026-27").detail).toBe("The bill.");
   });
 
   it("is left out without a bill, and says an exempt home pays none", () => {
@@ -59,6 +75,74 @@ describe("your council tax", () => {
   });
 });
 
+describe("Council Tax Reduction", () => {
+  const reduction = (amount) => [{ id: "council_tax_benefit", label: "Council Tax Reduction", group: "benefit", kind: "benefit", baseline: amount, reform: amount, change: 0, children: [] }];
+  const answer = (amount) => serviceToAnswer({ ...ANSWER, programmes: [...ANSWER.programmes, ...reduction(amount)] }, INPUTS);
+
+  it("says the award given, or that an award with no amount is left out of the figures", () => {
+    const awarded = { ...INPUTS, claims_council_tax_reduction: true };
+    expect(yourReduction(answer(843.2), { ...awarded, council_tax_reduction_award: "843.20" })).toEqual({
+      id: "council-tax-reduction",
+      label: "Council Tax Reduction in 2027-28",
+      value: "£843",
+      detail: "Your award, as you gave it.",
+    });
+    expect(yourReduction(answer(0.01), { ...awarded, council_tax_reduction_award: "" })).toMatchObject({
+      value: "Left out",
+      detail: "Awarded, with no amount given: your figures leave it out, and what goes with it is counted.",
+    });
+    // An older service's answer does not say what makes up net income
+    expect(yourReduction({ ...answer(0), programmes: null }, { ...awarded, council_tax_reduction_award: "843" })).toBeNull();
+  });
+
+  it("says none where none is awarded, and nothing of an amount", () => {
+    expect(yourReduction(answer(0), { ...INPUTS, claims_council_tax_reduction: false })).toMatchObject({ value: "None", detail: "Not awarded, so nor what goes with it." });
+  });
+
+  it("finds an award above the year's bill, a zero bill included, and whether the bill was an estimate", () => {
+    const withBill = (award, bill, basis = "entered") =>
+      serviceToAnswer(
+        {
+          ...ANSWER,
+          council_tax: { year_label: "2026-27", bill: bill ?? 0, basis, single_person_discount: 0, exempt: false },
+          programmes: [
+            ...ANSWER.programmes.filter(({ id }) => id !== "council_tax"),
+            ...reduction(award),
+            // The service leaves out a council tax row of nothing
+            ...(bill ? [{ id: "council_tax", label: "Council tax", group: "tax", kind: "tax", baseline: bill, reform: bill, change: 0, children: [] }] : []),
+          ],
+        },
+        INPUTS,
+      );
+    const given = (amount) => ({ ...INPUTS, claims_council_tax_reduction: true, council_tax_reduction_award: String(amount) });
+    // María's cases: a zero bill and £900, and £400 and £900
+    expect(awardConflict(withBill(900, 0), given(900))).toEqual({ award: 900, bill: 0, estimated: false });
+    expect(awardConflict(withBill(900, 400), given(900))).toEqual({ award: 900, bill: 400, estimated: false });
+    expect(awardConflictText({ award: 900, bill: 400, estimated: false }, "2026-27")).toBe(
+      "Your Council Tax Reduction of £900 a year is more than your council tax bill for 2026-27, £400, so these figures count £500 more reduction than you can get. Check that the bill is before any reduction, and the award is the one for the year.",
+    );
+    // The bill the service estimated: ask for the real one
+    expect(awardConflict(withBill(900, 780, "council"), given(900))).toEqual({ award: 900, bill: 780, estimated: true });
+    expect(awardConflictText({ award: 900, bill: 780, estimated: true }, "2026-27")).toBe(
+      "Your Council Tax Reduction of £900 a year is more than our estimate of your council tax bill for 2026-27, £780, so these figures may count up to £120 more reduction than you can get. Enter your bill before any reduction in the form, so the award can be checked against it.",
+    );
+    // Within the bill, no amount, or no award: nothing
+    expect(awardConflict(withBill(700, 1727.31), given(700))).toBeNull();
+    expect(awardConflict(withBill(0.01, 0), { ...INPUTS, claims_council_tax_reduction: true })).toBeNull();
+    expect(awardConflict(withBill(0, 0), INPUTS)).toBeNull();
+  });
+
+  it("is an example's where it gets one, and not said where it does not", () => {
+    const items = (amount) => byId(exampleBasis(exampleToAnswer({ ...EXAMPLE, programmes: [...EXAMPLE.programmes, ...reduction(amount)] })));
+    expect(items(1843.16)["council-tax-reduction"]).toEqual({
+      label: "Council Tax Reduction in 2027-28",
+      value: "£1,843",
+      detail: "What its income and its bill entitle it to, under current law.",
+    });
+    expect(items(0)).not.toHaveProperty("council-tax-reduction");
+  });
+});
+
 describe("what a result is based on", () => {
   it("for an example, what its row says", () => {
     const items = byId(exampleBasis(exampleToAnswer(EXAMPLE)));
@@ -70,7 +154,7 @@ describe("what a result is based on", () => {
 
   it("for your household, the form's answers", () => {
     const items = byId(yourBasis(serviceToAnswer(ANSWER, INPUTS), INPUTS));
-    expect(Object.keys(items)).toEqual(["earnings", "council-tax", "benefits"]);
+    expect(Object.keys(items)).toEqual(["earnings", "council-tax", "council-tax-reduction", "benefits"]);
     expect(items.earnings.value).toBe("£25,000");
     expect(items.benefits).toMatchObject({ label: "Universal Credit", value: "Claimed if entitled" });
   });
@@ -98,5 +182,11 @@ describe("the caveat on an estimated council tax bill", () => {
     expect(caveat({ by_measure: mostlyBeta }, { change: 0 })).toBe(false);
     // Its part pulls the other way
     expect(caveat({ by_measure: mostlyBeta }, { change: -108 })).toBe(false);
+  });
+
+  it("is not made for a payment through the council tax account, which does not rest on the bill", () => {
+    const beta = (id) => [mostlyBeta[0], { ...mostlyBeta[1], programmes: [{ id, label: id, group: "benefit", change: 80 }] }, ...mostlyBeta.slice(2)];
+    expect(caveat({ by_measure: beta("household_energy_payment") })).toBe(false);
+    expect(caveat({ by_measure: beta("council_tax") })).toBe(true);
   });
 });

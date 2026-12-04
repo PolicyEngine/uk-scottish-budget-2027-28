@@ -204,7 +204,7 @@ describe("an example's card", () => {
     const card = cardOf("Single adult, test");
     fireEvent.click(within(card).getByRole("button"));
     expect(onChoose).toHaveBeenCalledTimes(1);
-    expect(onChoose).toHaveBeenCalledWith("single_test");
+    expect(onChoose).toHaveBeenCalledWith("single_test", 2027);
     for (const part of [".household-card-figure", ".household-card-tag", ".household-card-position", ".household-card-description"]) fireEvent.click(card.querySelector(part));
     expect(onChoose).toHaveBeenCalledTimes(5);
     for (const part of [".household-card-spark", ".household-card-spark-hit"]) fireEvent.click(card.querySelector(part));
@@ -335,13 +335,13 @@ describe("the cards folded into a strip", () => {
     fireEvent.keyDown(strip(), { key: "End" });
     expect(document.activeElement).toBe(chip(/^Carer/));
     fireEvent.keyDown(strip(), { key: "Enter" });
-    expect(onChoose).toHaveBeenLastCalledWith("carer_test");
+    expect(onChoose).toHaveBeenLastCalledWith("carer_test", 2027);
     fireEvent.keyDown(strip(), { key: "Home" });
     expect(document.activeElement).toBe(chip(/^Your household/));
     fireEvent.keyDown(strip(), { key: " " });
     expect(onYours).toHaveBeenCalledTimes(1);
     fireEvent.click(chip(/^Pensioner/));
-    expect(onChoose).toHaveBeenLastCalledWith("pensioner_test");
+    expect(onChoose).toHaveBeenLastCalledWith("pensioner_test", 2027);
   });
 
   it("opens the full grid with Show all households, and a choice there folds it again", () => {
@@ -355,7 +355,7 @@ describe("the cards folded into a strip", () => {
     expect(strip()).toBeNull();
     expect(screen.getByRole("button", { name: "Single adult, test" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Pensioner, test" }));
-    expect(onChoose).toHaveBeenCalledWith("pensioner_test");
+    expect(onChoose).toHaveBeenCalledWith("pensioner_test", 2027);
     expect(screen.getByRole("button", { name: "Show all households" })).toBeTruthy();
     expect(strip()).toBeTruthy();
   });

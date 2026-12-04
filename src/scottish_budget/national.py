@@ -152,6 +152,11 @@ SCATTER_CHANGE_EDGES = (
     1_000,
     2_000,
 )
+# Net income is float32 in the engine, so a change of exactly £100 can come
+# out a fraction of a penny short of it. The change edges are whole pounds:
+# a change this close to a whole pound beyond the band of no change is
+# banded as that pound.
+SCATTER_EDGE_TOLERANCE_GBP = 0.05
 # Weighted households in a cell, to the nearest 100.
 SCATTER_ROUND = 100
 SCATTER_BINS = {
@@ -491,15 +496,22 @@ def summarise(measure_id: str, base: dict, reform: dict) -> dict:
     }
 
 
-def wquantile(values, weights, q) -> float:
-    """Weighted quantile, as ``outlook.wquantile`` (kept here so the
-    pipeline fingerprint covers it)."""
-    values = np.asarray(values, dtype=float)
-    weights = np.asarray(weights, dtype=np.float64)
-    order = np.argsort(values, kind="stable")
-    ordered, running = values[order], np.cumsum(weights[order])
-    at = np.searchsorted(running, q * running[-1])
-    return float(ordered[min(at, len(ordered) - 1)])
+def group_means(income, weight, count) -> tuple[np.ndarray, np.ndarray]:
+    """Each income group's mean income, and each person's group (1 is the
+    lowest). ``count`` is 10 (tenths) or 5 (fifths, two tenths each), people
+    ranked by ``income`` and weighted as ``scottish_deciles`` ranks them. A
+    group's mean is the weighted mean income of the people in it; a group
+    without weight has nan."""
+    income = np.asarray(income, dtype=float)
+    weight = np.asarray(weight, dtype=np.float64)
+    decile = scottish_deciles(income, weight)
+    group = decile if count == 10 else (decile + 1) // 2
+    means = np.full(count, np.nan)
+    for g in range(1, count + 1):
+        members = (group == g) & (weight > 0)
+        if members.any():
+            means[g - 1] = np.average(income[members], weights=weight[members])
+    return means, group
 
 
 def gini(values, weights) -> float:
@@ -568,21 +580,24 @@ def inequality_and_growth(
     change the measure makes to each income group's growth on the year
     before, for tenths (``decile``) and fifths (``quintile``) of people.
 
-    A group's median is the quantile at its middle (5%, 15%, ... for a
-    tenth; 10%, 30%, ... for a fifth; of people in Scotland, ranked afresh
-    on each side). ``ratio`` is that median with the measure over the one
+    A group's figure is its mean income: the people in it, ranked by income
+    under current law each year (10 tenths, or 5 fifths of two tenths each;
+    people in Scotland, weighted), so the two sides hold the same people and
+    nobody crosses a group's edge. Ranked afresh on each side, a few heavily
+    weighted people crossing an edge moved the means even in a year with no
+    policy change (PolicyEngine/uk-scottish-budget-2027-28#65, review of 4
+    December 2026). ``ratio`` is that mean with the measure over the one
     under current law; the effect on the year's growth is this year's ratio
     over last year's, less one (``ratio_before``: all ones before the first
     policy year, when the two sides are the same). Growth with the measure
-    is then ``(1 + baseline growth) * (1 + value) - 1``. Each figure rests
-    on the survey households whose equivalised income changes: all of
-    Scotland's for the Gini, the group's (under current law) for a group.
+    is then ``(1 + baseline growth) * (1 + value) - 1``. A figure rests on
+    the group's survey households whose equivalised income changes. (The
+    Gini rests on all of Scotland's.)
 
     Where nobody in a group changes, a 0 rests on everyone in it. A figure
     that is not 0 then comes from the year before, whose ratio it undoes,
     and rests on the group's households that changed in that year
-    (``moved_before``); or from households outside the group that cross
-    its middle, and rests on none of its own, so it is withheld.
+    (``moved_before``).
 
     Returns ``(gini_rows, growth_rows, ratios, moved)``."""
     scot = b["person_in_scotland"]
@@ -604,25 +619,22 @@ def inequality_and_growth(
                 ),
             }
         )
-        decile = scottish_deciles(before, weight)
         ratios[basis], moved[basis] = {}, {}
         for grouping, count in GROWTH_GROUPINGS.items():
-            # A fifth is two tenths: 1 and 2, 3 and 4, ...
-            member = decile if count == 10 else (decile + 1) // 2
+            # A fifth is two tenths: 1 and 2, 3 and 4, ... Ranked under
+            # current law: with the measure, each group holds the same people.
+            under, member = group_means(before, weight, count)
             earlier = ratio_before[basis][grouping]
             ratio = np.ones(count)
             movers = np.zeros(count, dtype=int)
             for g in range(1, count + 1):
-                middle = (g - 0.5) / count
-                under = wquantile(before, weight, middle)
-                ratio[g - 1] = (
-                    wquantile(after, weight, middle) / under
-                    if under > 0
-                    else 1.0
-                )
-                mask = member == g
+                in_group = member == g
+                people = in_group & (weight > 0)
+                if under[g - 1] > 0 and people.any():
+                    over = np.average(after[people], weights=weight[people])
+                    ratio[g - 1] = over / under[g - 1]
                 value = round(float(ratio[g - 1] / earlier[g - 1] - 1), 5)
-                cell = source[mask], weight[mask], change[mask]
+                cell = source[in_group], weight[in_group], change[in_group]
                 movers[g - 1] = len(cell_movers(*cell))
                 rests = survey_households(*cell)
                 if value and not movers[g - 1]:
@@ -667,12 +679,22 @@ def scatter_cells(measure_id, year, b, r) -> list:
         SCATTER_INCOME_MAX,
     ).astype(int)
     edges = np.asarray(SCATTER_CHANGE_EDGES, dtype=float)
+    # A float a fraction of a penny off a whole pound is that pound
+    # (SCATTER_EDGE_TOLERANCE_GBP), so the £100 payment is never banded
+    # as £50 to £100. Not at ±£1: a loss of just over £1 stays a loss.
+    whole = np.round(change)
+    banded = np.where(
+        (np.abs(change - whole) < SCATTER_EDGE_TOLERANCE_GBP)
+        & (np.abs(whole) > CHANGE_THRESHOLD_GBP),
+        whole,
+        change,
+    )
     # The band from -1 to 1 holds a change of exactly £1 either way, as a
     # household gains or loses only by more than £1.
     step = np.where(
         np.abs(change) <= CHANGE_THRESHOLD_GBP,
         int(np.searchsorted(edges, 0.0)),
-        np.searchsorted(edges, change, side="right"),
+        np.searchsorted(edges, banded, side="right"),
     )
     rows = []
     for income_band in sorted(set(band[present].tolist())):

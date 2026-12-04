@@ -89,6 +89,15 @@ describe("policyRows", () => {
     expect(outOfForceReason({ first_year: 2028 }, 2027)).toBe("From 2028-29");
     expect(outOfForceReason({ first_year: 2028 }, 2028)).toBeNull();
     expect(outOfForceReason({ first_year: null }, 2027)).toBeNull();
+    // A measure with no first year starts in the Budget year
+    expect(outOfForceReason({ first_year: null }, 2026, 2027)).toBe("From 2027-28");
+    expect(outOfForceReason({}, 2027, 2027)).toBeNull();
+    // Paid once: not in force after its last year, nor before its first
+    const once = { first_year: 2026, last_year: 2026 };
+    expect(outOfForceReason(once, 2026, 2027)).toBeNull();
+    expect(outOfForceReason(once, 2027, 2027)).toBe("In 2026-27 only");
+    expect(outOfForceReason({ first_year: 2027, last_year: 2028 }, 2029)).toBe("To 2028-29");
+    expect(outOfForceReason({ first_year: 2027, last_year: 2028 }, 2028)).toBeNull();
     const later = CATALOGUE.map((m) => (m.id === "gamma" ? { ...m, first_year: 2028 } : m));
     const { noEffectItems } = policyRows(answer().byPolicy, 108, later, 2027);
     expect(noEffectItems).toEqual([expect.objectContaining({ id: "gamma", name: "Gamma payment", reason: "From 2028-29" })]);

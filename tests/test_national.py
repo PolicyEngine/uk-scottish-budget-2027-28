@@ -542,6 +542,51 @@ def test_the_gini_falls_and_low_deciles_grow_most_under_a_flat_gain():
     assert all(fifths[(second, q)] == 0 for q in range(1, 6))
 
 
+def test_a_groups_mean_is_the_weighted_mean_of_its_people():
+    from scottish_budget.national import group_means
+
+    means, group = group_means([10, 20, 30, 40], [1, 1, 1, 1], 5)
+    # Two people to each end fifth, one to the next; an empty fifth has nan.
+    assert group.tolist() == [1, 2, 4, 5]
+    assert means[0] == 10 and means[1] == 20 and np.isnan(means[2])
+    # A person without weight counts for nothing.
+    means, _ = group_means([10, 999, 30], [1, 0, 1], 5)
+    assert np.nanmax(means) == 30
+    # A weight moves the mean: the people ranked 1 and 2 in a fifth of 10.
+    income = np.arange(1.0, 101.0)
+    means, group = group_means(income, np.full(100, 2.0), 10)
+    assert means[0] == 5.5 and means[9] == 95.5
+    assert means.shape == (10,) and group.max() == 10
+
+
+def test_a_groups_growth_is_its_mean_not_one_percentile():
+    """The upper half of one tenth gains: its mean rises by half of that;
+    its middle does not move at all if only the far end of it does."""
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+    first = POLICY_YEARS[0]
+    # Households 270 to 299 are the upper half of tenth 5 (240 to 299).
+    reform = {
+        y: _wide(change=20.0, movers=range(270, 300))
+        if y == first
+        else _wide()
+        for y in POLICY_YEARS
+    }
+    out = distribution_tables("m", base, reform)
+    tenth = _first_tenths(out, first)[5]
+    # The tenth's mean income before is 12,000 + 150 * 269.5 over 1.5, and
+    # £20 for half of it is £10 a household: £6.67 a person in that scale.
+    before = (12_000 + 150 * 269.5) / 1.5
+    expected = (20.0 / 1.5 / 2) / before
+    assert tenth["value"] == round(expected, 5)
+    # Every household of the group's upper half changes: 30 rows, 15 survey
+    # households.
+    assert tenth["survey_households"] == "10–29"
+    # A tenth with none of the gainers does not grow differently.
+    assert _first_tenths(out, first)[2]["value"] == 0
+
+
 def _first_tenths(out, year, basis="bhc"):
     return {
         r["decile"]: r
@@ -550,10 +595,11 @@ def _first_tenths(out, year, basis="bhc"):
     }
 
 
-def test_a_growth_figure_made_outside_its_group_is_withheld():
-    """One household of tenth 1 gains enough to cross the middles of the
-    tenths above, where nobody's income changes. Their figures are not 0
-    and rest on that one household, so they are withheld; a 0 is shown."""
+def test_a_household_that_crosses_an_edge_moves_only_its_own_group():
+    """One household of tenth 1 gains enough to rank among the tenths
+    above, where nobody's income changes. Groups are ranked under current
+    law, so it stays in tenth 1: that figure rests on it alone and is
+    withheld, and every other tenth is 0 and shown."""
     from scottish_budget.national import distribution_tables
 
     base = {y: _wide() for y in POLICY_YEARS}
@@ -563,12 +609,11 @@ def test_a_growth_figure_made_outside_its_group_is_withheld():
     shown = [r for r in first if "withheld" not in r]
     assert shown and all(r["value"] == 0 for r in shown)
     tenths = _first_tenths(out, POLICY_YEARS[0])
-    # Its own tenth, and those whose middle it crosses.
-    assert [d for d, r in tenths.items() if "withheld" in r] == [1, 2, 3, 4]
+    assert [d for d, r in tenths.items() if "withheld" in r] == [1]
     held = [
         r["quintile"] for r in first if "quintile" in r and "withheld" in r
     ]
-    assert set(held) == {1, 2}
+    assert held == [1, 1]
 
 
 def test_a_growth_figure_that_undoes_the_year_before_rests_on_that_year():
@@ -678,6 +723,31 @@ def test_the_scatter_counts_households_by_income_and_change_band():
         (c["change_band"], c["change_band_upper"])
         for c in distribution_tables("m", base, pound)["household_scatter"]
     } == {(-1, 1)}
+
+
+def test_the_scatter_bands_a_float_a_penny_off_an_edge_at_the_edge():
+    from scottish_budget.national import distribution_tables
+
+    base = {y: _wide() for y in POLICY_YEARS}
+
+    def bands(change):
+        reform = {y: _wide(change=change) for y in POLICY_YEARS}
+        return {
+            (c["change_band"], c["change_band_upper"])
+            for c in distribution_tables("m", base, reform)[
+                "household_scatter"
+            ]
+            if c["year"] == POLICY_YEARS[0]
+        }
+
+    # The engine's net income is float32: a flat £100 can come out a
+    # fraction of a penny short of it, and a £50 loss a fraction over.
+    assert bands(100.0 - 0.004) == {(100, 200)}
+    assert bands(-50.0 - 0.004) == {(-50, -20)}
+    # A change that is really short of an edge keeps its band, and a loss
+    # of just over £1 is still a loss.
+    assert bands(99.5) == {(50, 100)}
+    assert bands(-1.03) == {(-20, -1)}
 
 
 def _incomes(n, change=None):

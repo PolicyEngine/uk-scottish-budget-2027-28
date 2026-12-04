@@ -27,7 +27,7 @@ from scottish_budget.measures.council_tax_freeze import (
     growth_for_cash_change,
 )
 from scottish_budget.reforms import MEASURES
-from scottish_budget.years import BASE_YEAR, POLICY_YEARS
+from scottish_budget.years import BASE_YEAR, BUDGET_YEAR
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 
@@ -100,12 +100,11 @@ def test_current_policy_is_in_the_overlay_as_the_templates_spell_it():
     as the measure templates key a year, so a Thursday measure on the same
     path replaces the same periods when the scenarios are added."""
     changes = forecast_parameter_changes()
-    # Every year from the Budget's to the last the dashboard shows: past
-    # 2028-29 the release has the premium off, and its own totals are on
-    # the SFC's inflation.
-    years = {
-        str(y) for y in range(min(POLICY_YEARS), CURRENT_POLICY_LAST_YEAR + 1)
-    }
+    # Every year from the Budget's to the last the dashboard shows: the
+    # premium starts in 2027-28, so 2026-27 has none; past 2028-29 the
+    # release has the premium off, and its own totals are on the SFC's
+    # inflation.
+    years = {str(y) for y in range(BUDGET_YEAR, CURRENT_POLICY_LAST_YEAR + 1)}
     for item, entry in CURRENT_POLICY.items():
         assert entry["decided"] and entry["sources"], item
         for path, values in entry["parameter_changes"].items():
@@ -150,9 +149,12 @@ def test_a_measure_on_the_standard_rate_sets_the_under_one_total_too():
 def test_the_premiums_public_note_states_the_overlays_totals():
     """The card for the under-one premium quotes the weekly totals: if the
     overlay's change (a new start date), the note changes with them."""
+    import re
+
     (row,) = [m for m in MEASURES if m.id == "scp_under_one_premium"]
-    for year in ("2027", "2028", "2031"):
-        assert f"£{UNDER_ONE_WEEKLY[year]:.2f}" in row.basis_note, year
+    stated = [f"£{UNDER_ONE_WEEKLY[year]:.2f}" for year in ("2027", "2028")]
+    # Those two, and no other amount to fall out of step
+    assert re.findall(r"£\d+\.\d+", row.basis_note) == stated
 
 
 def test_benefit_cap_mitigation_is_a_current_policy_modifier():
@@ -174,7 +176,7 @@ def test_benefit_cap_mitigation_is_a_current_policy_modifier():
     (row,) = [m for m in MEASURES if m.id == "benefit_cap_mitigation"]
     assert (
         f"{CAP_MITIGATION_TAKE_UP:.0%} of each family's cap reduction"
-        in row.basis_note
+        in row.population_note
     )
     assert cap.keywords["start_year"] <= BASE_YEAR
 

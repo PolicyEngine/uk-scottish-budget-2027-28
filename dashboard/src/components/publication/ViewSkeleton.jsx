@@ -3,6 +3,7 @@ import TitleIcon from "../TitleIcon";
 import { TAB_ICONS } from "../ViewTabs";
 import { BOOT_SUBS, BOOT_TABS } from "../../utils/bootView";
 import { POPULATION_SUB_TABS } from "../PopulationImpactView";
+import { COUNCILS_PUBLISHED, isPublished } from "../../lib/publishedViews.mjs";
 import "./publication.css";
 
 /**
@@ -16,15 +17,18 @@ import "./publication.css";
 
 // The views' sub-tabs as their rows draw them: Population impact's from
 // PopulationImpactView itself, the Pre-measures forecast's copied from
-// views/OutlookView.jsx (Dashboard.test.jsx keeps the two in step).
-export const SKELETON_SUB_TABS = {
-  dashboard: POPULATION_SUB_TABS,
-  outlook: [
-    { value: "living", label: "Living standards", icon: "coins" },
-    { value: "poverty", label: "Poverty", icon: "percent" },
-    { value: "forecast", label: "Forecast changes", icon: "trend" },
-  ],
-};
+// views/OutlookView.jsx (Dashboard.test.jsx keeps the two in step). The
+// published ones only, and no row for a view with one.
+const OUTLOOK_TABS = [
+  { value: "living", label: "Living standards", icon: "coins" },
+  { value: "poverty", label: "Poverty", icon: "percent" },
+  { value: "forecast", label: "Forecast changes", icon: "trend" },
+];
+export const SKELETON_SUB_TABS = Object.fromEntries(
+  Object.entries({ dashboard: POPULATION_SUB_TABS, outlook: OUTLOOK_TABS })
+    .map(([view, tabs]) => [view, tabs.filter(({ value }) => isPublished(view, value))])
+    .filter(([, tabs]) => tabs.length > 1),
+);
 const SUB_TABS = SKELETON_SUB_TABS;
 
 // Each view's first section and the shape of its cards: "bars", "lines",
@@ -36,7 +40,7 @@ const LAYOUTS = {
     { icon: "banknote", title: "Public finances", subtitle: "Net effect of the selected policies on the Scottish Government's revenue, by year.", cards: [["text", "wide"], ["bars", "wide"], ["bars", "wide"]] },
   ],
   "dashboard:all": [
-    { icon: "compass", title: "By area", subtitle: "Average change in household income in each council area of Scotland.", cards: [["map", "wide"]] },
+    ...(COUNCILS_PUBLISHED ? [{ icon: "compass", title: "By area", subtitle: "Average change in household income in each council area of Scotland.", cards: [["map", "wide"]] }] : []),
     { icon: "wallet", title: "By income", subtitle: "How the change differs between lower- and higher-income households.", cards: [["bars"], ["bars"]] },
   ],
   "dashboard:ruk": [

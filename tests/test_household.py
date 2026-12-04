@@ -199,8 +199,9 @@ def test_every_preset_pays_scotlands_average_council_tax_for_its_band():
         assert "council_tax" not in household, key
     ratios = SCOTTISH_BAND_RATIOS
     assert ratios["D"] == 1 and ratios["A"] < ratios["B"] < ratios["H"]
-    couple = presets(2027)["couple_two_children_uc"]
-    assert resident_adults(couple["situation"], 2027) == 2
+    # A couple pays for two: no example has one
+    people = {"a": {"age": {"2027": 34}}, "b": {"age": {"2027": 32}}}
+    assert resident_adults({"people": people}, 2027) == 2
 
 
 def test_household_rows_give_every_run_the_presets_bill(monkeypatch):

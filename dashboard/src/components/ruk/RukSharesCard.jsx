@@ -79,8 +79,16 @@ export function rukCsv(rows, year) {
   });
 }
 
+// The Scottish Government's own figure for 2027-28, beside ours (Vahid's review of #65)
+export const OFFICIAL_SHARE = {
+  year: 2027,
+  text: "Over 52% of Scottish taxpayers pay less than they would elsewhere in the UK, and over 54% after deductions such as pension contributions.",
+  source: "Scottish Budget 2027-28, chapter 2, and the Scottish Government's technical factsheet",
+  href: "https://www.gov.scot/publications/scottish-budget-2027-to-2028/pages/2/",
+};
+
 /** What is compared with what, above the bars: the question a share alone does not answer. */
-function Comparison({ yearLabel }) {
+function Comparison({ yearLabel, year }) {
   return (
     <dl className="ruk-compare">
       <div className="ruk-compare-item">
@@ -95,6 +103,19 @@ function Comparison({ yearLabel }) {
         <dt>The two rows</dt>
         <dd>Scotland&apos;s rules before the Budget, then with every measure. The rest-of-UK rules are the same in both.</dd>
       </div>
+      {year === OFFICIAL_SHARE.year && (
+        <div className="ruk-compare-item" data-testid="ruk-official">
+          <dt>The Scottish Government</dt>
+          <dd>
+            {OFFICIAL_SHARE.text}{" "}
+            <a href={OFFICIAL_SHARE.href} target="_blank" rel="noopener noreferrer">
+              {OFFICIAL_SHARE.source}
+              <span className="policy-sr-only"> (opens in a new tab)</span>
+            </a>
+            .
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -120,7 +141,7 @@ export default function RukSharesCard({ rows = [], year }) {
     >
       {shown.length ? (
         <>
-          <Comparison yearLabel={year.label} />
+          <Comparison yearLabel={year.label} year={year.year} />
           <ShareRows
             outcomes={RUK_OUTCOMES}
             rows={shown.map(({ side, ...row }) => ({

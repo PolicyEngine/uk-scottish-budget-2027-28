@@ -556,7 +556,7 @@ function DecileGrowthCard({ doc }) {
       legend={legend}
       info={{
         info: {
-          shows: `For each year, the real change on the year before in the median household income of each ${groups.share} of people in Scotland, ${basisWords(basis)}, under current law.`,
+          shows: `For each year, the real change on the year before in the average (mean) household income of each ${groups.share} of people in Scotland, ${basisWords(basis)}, under current law.`,
           how: [
             "Equivalised household net income, as in Households Below Average Income, deflated by the forecast's prices.",
             groups.about,
