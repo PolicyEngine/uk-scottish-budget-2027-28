@@ -1,17 +1,16 @@
 """Which certified bundle a run of this analysis uses.
 
-By default it is the dashboard's own (``scottish_budget.data_build.
-DATA_BUILD``, the pin in ``pyproject.toml`` and ``uv.lock``), and nothing
-here changes anything. To run on a later policyengine release without
-moving the dashboard's pin, ``run.py`` takes ``--bundle``, ``--build`` and
-``--sha256``, read by hand from that release's
-``src/policyengine/data/bundle/manifest.json``, and runs in an environment
-that has that release installed (see the README). ``use_bundle`` then
-checks the installed policyengine against the three and points the
-dashboard's engine guard at that bundle for this process only, so every
-check ``build_microsimulation`` makes (installed versions, policyengine's
-own pins, the SHA-256 of the file loaded) is made against the bundle asked
-for. A build is never mixed with another engine version.
+The dashboard's own bundle (``scottish_budget.data_build.DATA_BUILD``, the
+pin in ``pyproject.toml`` and ``uv.lock``) is an earlier release. ``run.py``
+names the release this analysis runs on, with its build and SHA-256 read
+from that release's ``src/policyengine/data/bundle/manifest.json``, and
+runs in an environment with that release installed (see the README).
+``use_bundle`` checks the installed policyengine against the three and
+points the dashboard's engine guard at that bundle for this process only,
+so every check ``build_microsimulation`` makes (installed versions,
+policyengine's own pins, the SHA-256 of the file loaded) is made against
+the bundle named. A build is never mixed with another engine version.
+Copied from ``analysis/income-tax-2027/bundle.py`` (#68).
 """
 
 from scottish_budget import data_build, engine
