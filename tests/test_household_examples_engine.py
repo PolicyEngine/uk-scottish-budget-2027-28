@@ -151,7 +151,15 @@ def test_its_twin_its_sweep_and_its_later_years_are_too(
             "household_net_income"
         ]
 
-    twin = net(rest_of_uk_twin(situation, year))
+    # Under England's rules, given the household's own council tax, Council
+    # Tax Reduction and the rest a comparison leaves out (ruk_left_out)
+    own = alone(example, measures, situation, year)
+    raw = alone(example, measures, rest_of_uk_twin(situation, year), year)
+    twin = (
+        raw["household_net_income"]
+        - raw["ruk_left_out"]
+        + own["ruk_left_out"]
+    )
     assert run["twin_net_income"] == pytest.approx(twin, abs=0.005)
     at = run["sweep"]["grid"].index(50_000)
     assert run["sweep"]["net"][at] == pytest.approx(
