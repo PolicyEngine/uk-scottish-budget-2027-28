@@ -503,14 +503,12 @@ COUNCIL_TAX_GROWTH = (
 )
 
 
-def council_tax_growth(
-    parameters, year: int, since: int = COUNCIL_TAX_BASE_YEAR
-) -> float:
-    """How a Scottish household's council tax grows from ``since``
-    (2026-27 unless given) to ``year`` under ``parameters`` (one side's):
-    the product of each year's (1 + g) / (1 + w), as
-    ``uprate_council_tax`` grows a survey household's bill (g, Scotland's
-    council tax receipts growth; w, household weight growth)."""
+def council_tax_growth(parameters, year: int) -> float:
+    """How a Scottish household's council tax grows from 2026-27 to
+    ``year`` under ``parameters`` (one side's): the product of each year's
+    (1 + g) / (1 + w), as ``uprate_council_tax`` grows a survey household's
+    bill (g, Scotland's council tax receipts growth; w, household weight
+    growth)."""
     from policyengine_uk.data.economic_assumptions import (
         household_weight_growth_path,
     )
@@ -518,7 +516,7 @@ def council_tax_growth(
     growth = parameters.get_child(COUNCIL_TAX_GROWTH)
     weights = parameters.get_child(household_weight_growth_path())
     factor = 1.0
-    for y in range(since + 1, year + 1):
+    for y in range(COUNCIL_TAX_BASE_YEAR + 1, year + 1):
         factor *= (1 + float(growth(f"{y}-01-01"))) / (
             1 + float(weights(f"{y}-01-01"))
         )

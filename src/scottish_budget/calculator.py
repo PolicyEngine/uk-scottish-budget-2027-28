@@ -44,7 +44,6 @@ import time
 from collections import OrderedDict
 from concurrent.futures import Future, ProcessPoolExecutor, wait
 from multiprocessing import get_context
-from pathlib import Path
 from typing import Annotated, Literal, Optional
 
 from pydantic import (
@@ -305,19 +304,26 @@ class HouseholdAnswers(BaseModel):
             "Bands E to H)."
         ),
     )
+    council_tax_reduction_awarded: bool = Field(
+        default=False,
+        description=(
+            "The household says its council has awarded it Council Tax "
+            "Reduction for this home. It is then paid what goes with the "
+            "reduction (the £100 Household Energy Payment in Bands E to H, "
+            "where the engine leaves out the reduction for lower incomes), "
+            "and its reduction is the award it gives, or, with none, left "
+            "out of its net income (the page says so)."
+        ),
+    )
     council_tax_reduction_award: Optional[float] = Field(
         default=None,
         gt=0,
         le=MAX_COUNCIL_TAX,
         description=(
-            "The Council Tax Reduction the household has been awarded for "
-            "this home, £ a year in the year asked about. Given, it is the "
-            "household's reduction in place of what its answers would "
-            "entitle it to, and with it the household is paid what goes "
-            "with the reduction (the £100 Household Energy Payment in Bands "
-            "E to H, where the engine leaves out the reduction for lower "
-            "incomes). The page sends Scotland's average award for the year "
-            "(average_ctr_award) unless the household gives its own."
+            "The award, £ a year in the year asked about, from the "
+            "household's council tax bill: its reduction, in place of what "
+            "its answers would entitle it to. Needs "
+            "council_tax_reduction_awarded."
         ),
     )
     is_carer: bool = False
@@ -351,14 +357,23 @@ class HouseholdAnswers(BaseModel):
 
     @model_validator(mode="after")
     def _award_is_claimed(self):
-        """An award with no claim says two things at once."""
+        """An award with no claim, or an amount with no award, says two
+        things at once."""
         if (
-            self.council_tax_reduction_award is not None
+            self.council_tax_reduction_awarded
             and not self.claims_council_tax_reduction
         ):
             raise ValueError(
-                "council_tax_reduction_award needs "
+                "council_tax_reduction_awarded needs "
                 "claims_council_tax_reduction true"
+            )
+        if (
+            self.council_tax_reduction_award is not None
+            and not self.council_tax_reduction_awarded
+        ):
+            raise ValueError(
+                "council_tax_reduction_award needs "
+                "council_tax_reduction_awarded true"
             )
         return self
 
@@ -516,104 +531,22 @@ def household_situation(answers: HouseholdAnswers, year: int) -> dict:
         situation = not_claiming(situation, year)
     if not answers.claims_council_tax_reduction:
         situation = not_claiming_council_tax_reduction(situation, year)
-    if answers.council_tax_reduction_award is not None:
+    if answers.council_tax_reduction_awarded:
         # The award as given, in place of what the answers entitle it to:
         # the engine's household reduction sums its benefit unit's, so it
-        # is the award too, and the £100 in Bands E to H follows from it
+        # is the award too, and the £100 in Bands E to H follows from it.
+        # Awarded with no amount: a penny, so the £100 still follows while
+        # net income leaves the reduction out (the page says so)
+        award = answers.council_tax_reduction_award
         situation["benunits"]["benunit"]["council_tax_benefit"] = {
-            y: answers.council_tax_reduction_award
+            y: AWARD_WITHOUT_AMOUNT if award is None else award
         }
     return situation
 
 
-# --- Scotland's average Council Tax Reduction ------------------------------
-
-# Council Tax Reduction in Scotland: 2025-2026 (Scottish Government, 23 June
-# 2026), page 6: "In March 2026 the average weekly award per CTR recipient
-# was £18.03 per week" (458,950 recipients).
-CTR_AVERAGE_WEEKLY_MARCH_2026 = 18.03
-CTR_AVERAGE_SOURCE = (
-    "https://www.gov.scot/publications/"
-    "council-tax-reduction-scotland-2025-2026/pages/6/"
-)
-# The year the March 2026 figure is in (2025-26)
-CTR_AVERAGE_YEAR = 2025
-# The page's default award, for each year the calculator answers for
-AVERAGE_AWARD_FILE = (
-    Path(__file__).resolve().parents[2]
-    / "dashboard"
-    / "src"
-    / "lib"
-    / "councilTaxReductionAward.json"
-)
-
-
-def average_ctr_award(parameters, year: int) -> float:
-    """Scotland's average Council Tax Reduction award in ``year``, £ a year:
-    March 2026's weekly average for 52 weeks, grown from 2025-26 to
-    ``year`` as a household's council tax grows under ``parameters``
-    (``household.council_tax_growth``). An estimate, for the household form
-    to start from where a household says it has an award."""
-    from scottish_budget.household import council_tax_growth
-
-    return (
-        CTR_AVERAGE_WEEKLY_MARCH_2026
-        * 52
-        * council_tax_growth(parameters, year, since=CTR_AVERAGE_YEAR)
-    )
-
-
-def average_ctr_awards(years=POLICY_YEARS) -> dict:
-    """``average_ctr_award`` for each of ``years`` under current law on the
-    forecast (the calculator's current-law side), to the pound (needs the
-    model extra)."""
-    from policyengine_uk import Simulation
-
-    from scottish_budget.engine import deepen_recursion_limit
-    from scottish_budget.household import household_scenario
-
-    deepen_recursion_limit()
-    y = str(BUDGET_YEAR)
-    sim = Simulation(
-        situation={
-            "people": {"head": {"age": {y: 40}}},
-            "benunits": {"benunit": {"members": ["head"]}},
-            "households": {
-                "household": {"members": ["head"], "region": {y: "SCOTLAND"}}
-            },
-        },
-        scenario=household_scenario(),
-    )
-    parameters = sim.tax_benefit_system.parameters
-    return {
-        str(year): round(average_ctr_award(parameters, year)) for year in years
-    }
-
-
-def average_award_document(years=POLICY_YEARS) -> dict:
-    """The page's default award file (``AVERAGE_AWARD_FILE``)."""
-    return {
-        "about": (
-            "Scotland's average Council Tax Reduction award, £ a year, for "
-            "each year the household calculator answers for: the form's "
-            "default where a household says it has been awarded the "
-            "reduction, which the page labels an estimate. March 2026's "
-            "average weekly award for 52 weeks, grown from 2025-26 as a "
-            "household's council tax grows under current law "
-            "(scottish_budget.calculator.average_ctr_award). Written by "
-            "average_award_document; tests/test_calculator_engine.py "
-            "checks it."
-        ),
-        "weekly_march_2026": CTR_AVERAGE_WEEKLY_MARCH_2026,
-        "source": {
-            "label": (
-                "Scottish Government, Council Tax Reduction in Scotland: "
-                "2025-2026"
-            ),
-            "href": CTR_AVERAGE_SOURCE,
-        },
-        "by_year": average_ctr_awards(years),
-    }
+# A household awarded Council Tax Reduction that gives no amount: its
+# reduction, so that what goes with it is paid, and nothing that shows
+AWARD_WITHOUT_AMOUNT = 0.01
 
 
 # --- The request --------------------------------------------------------

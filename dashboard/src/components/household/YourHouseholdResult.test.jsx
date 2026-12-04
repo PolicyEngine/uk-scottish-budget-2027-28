@@ -137,6 +137,33 @@ describe("Your household's result", () => {
     expect(within(card()).getByRole("button", { name: /Enter your bill in the form if it differs/ })).toBeTruthy();
   });
 
+  it("says beside the totals that an award with no amount is left out of the figures", async () => {
+    stubService(answers());
+    calculate({ inputs: { ...INPUTS, claims_council_tax_reduction: true, council_tax_reduction_award: "" } });
+    const note = await screen.findByTestId("award-left-out");
+    expect(note.textContent).toBe("Your council tax and net income figures exclude your Council Tax Reduction. Enter the annual award from your bill to include it.");
+    expect(screen.queryByTestId("award-above-bill")).toBeNull();
+    cleanup();
+    // Not awarded, or awarded with the amount: nothing to say
+    stubService(answers());
+    calculate();
+    await waitFor(() => expect(stepNames()).toHaveLength(3));
+    expect(screen.queryByTestId("award-left-out")).toBeNull();
+  });
+
+  it("flags an award above the year's council tax bill", async () => {
+    const programmes = [
+      ...ANSWER.programmes.filter(({ id }) => id !== "council_tax" && id !== "council_tax_benefit"),
+      { id: "council_tax", label: "Council tax", group: "tax", kind: "tax", baseline: 1100, reform: 1100, change: 0, children: [] },
+      { id: "council_tax_benefit", label: "Council Tax Reduction", group: "benefit", kind: "benefit", baseline: 1900, reform: 1900, change: 0, children: [] },
+    ];
+    stubService(answers({ programmes }));
+    calculate({ inputs: { ...INPUTS, claims_council_tax_reduction: true, council_tax_reduction_award: "1900" } });
+    const flag = await screen.findByTestId("award-above-bill");
+    expect(flag.textContent).toBe("The Council Tax Reduction you entered, £1,900 a year, is more than your council tax bill for 2027-28, £1,100. Check the annual award on your bill.");
+    expect(screen.queryByTestId("award-left-out")).toBeNull();
+  });
+
   it("places the people the form describes", async () => {
     stubService(answers());
     calculate({ inputs: { ...INPUTS, has_partner: true, children: [{ age: "4", in_education: true }] } });

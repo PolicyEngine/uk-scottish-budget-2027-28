@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import HouseholdResults from "./HouseholdResults";
 import { ProcessingPanel, SplitWaiting } from "./WaitingPanel";
 import { serviceToAnswer } from "./answer";
-import { yourBasis } from "./basedOn";
+import { AWARD_LEFT_OUT, awardAboveBill, awardAboveBillText, yourBasis } from "./basedOn";
+import { isAwarded, awardGiven } from "./ctrAward";
+import Note from "../Note";
 import { ABSENT, PENDING, READY } from "./exampleDetail";
 import { isBusy, isStartingUp } from "./householdApi";
 import { PLACEHOLDER } from "./householdFigures";
@@ -84,6 +86,10 @@ function Results({ headline, detail, inputs, data, placeholder, retry, onOpenTab
   // gives current law alone: every figure that needs the measures waits for
   // them, as the example cards' do
   const waiting = placeholder && headline.measures.length === 0;
+  // Council Tax Reduction awarded: with no amount, the figures leave it out
+  // and say so; with one above the year's bill, the result flags it
+  const leftOut = !waiting && isAwarded(inputs) && !awardGiven(inputs);
+  const aboveBill = waiting ? null : awardAboveBill(answer, inputs);
   const part = (value) => (waiting ? PENDING : value ? READY : ABSENT);
   const byPolicy = waiting ? PENDING : answer.byPolicy ? READY : { error: "error", done: ABSENT }[detail.status] ?? "loading";
   return (
@@ -104,6 +110,16 @@ function Results({ headline, detail, inputs, data, placeholder, retry, onOpenTab
             <p className="household-pending-note" role="note">
               {PENDING_MEASURES_TEXT} In {answer.yearLabel} it is <strong>{money(answer.net.before)}</strong> a year.
             </p>
+          )}
+          {leftOut && (
+            <div data-testid="award-left-out" role="note">
+              <Note>{AWARD_LEFT_OUT}</Note>
+            </div>
+          )}
+          {aboveBill && (
+            <div data-testid="award-above-bill" role="note">
+              <Note>{awardAboveBillText(aboveBill, answer.yearLabel)}</Note>
+            </div>
           )}
         </>
       }

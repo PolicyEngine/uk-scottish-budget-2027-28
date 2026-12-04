@@ -22,12 +22,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from scottish_budget import api, pipeline, reforms  # noqa: E402
 from scottish_budget.calculator import (  # noqa: E402
-    AVERAGE_AWARD_FILE,
     SCOTTISH_COUNCILS,
     HouseholdAnswers,
     HouseholdImpactRequest,
     Runner,
-    average_award_document,
     council_tax_estimate,
     household_impact,
 )
@@ -514,14 +512,26 @@ def test_the_registry_measures_run_in_the_calculator():
         ({"employment_income": 90_000, "council_tax_band": "E"}, 0),
         # María's review of #65: a single Band E homeowner in Stirling on
         # £17,500, whom the model gives no reduction (it leaves out the
-        # one for lower incomes in Bands E to H), with an award: paid
+        # one for lower incomes in Bands E to H), awarded the reduction:
+        # paid, with the amount from the bill or with none given
         (
             {
                 "employment_income": 17_500,
                 "local_authority": "STIRLING",
                 "council_tax_band": "E",
                 "council_tax": 1727.31,
-                "council_tax_reduction_award": 1004.0,
+                "council_tax_reduction_awarded": True,
+                "council_tax_reduction_award": 700.0,
+            },
+            100,
+        ),
+        (
+            {
+                "employment_income": 17_500,
+                "local_authority": "STIRLING",
+                "council_tax_band": "E",
+                "council_tax": 1727.31,
+                "council_tax_reduction_awarded": True,
             },
             100,
         ),
@@ -591,19 +601,10 @@ def test_the_service_pays_the_energy_payment(answers, paid):
     assert changes[measure] == 0
 
 
-def test_the_committed_average_award_is_the_calculators():
-    """The page's starting award (dashboard/src/lib/councilTaxReductionAward.json)
-    is March 2026's average grown as the calculator grows a bill."""
-    import json
-
-    assert (
-        json.loads(AVERAGE_AWARD_FILE.read_text()) == average_award_document()
-    )
-
-
 def test_an_award_is_the_households_reduction_in_its_net_income():
-    """An award replaces what the answers entitle the household to, so its
-    net income holds the award, on both sides."""
+    """An award given replaces what the answers entitle the household to, so
+    its net income holds it on both sides; awarded with no amount, net
+    income leaves the reduction out (a penny) and the £100 is still paid."""
     answers = {
         "employment_income": 17_500,
         "local_authority": "STIRLING",
@@ -611,27 +612,25 @@ def test_an_award_is_the_households_reduction_in_its_net_income():
         "council_tax": 1727.31,
     }
     runner = Runner()
-    awarded = household_impact(
-        HouseholdImpactRequest(
-            year=2026,
-            household=HouseholdAnswers(
-                **answers, council_tax_reduction_award=1004.0
+
+    def figures(**more):
+        return household_impact(
+            HouseholdImpactRequest(
+                year=2026, household=HouseholdAnswers(**answers, **more)
             ),
-        ),
-        runner=runner,
+            runner=runner,
+        )["figures"]
+
+    without = figures(claims_council_tax_reduction=False)
+    given = figures(
+        council_tax_reduction_awarded=True, council_tax_reduction_award=700.0
     )
-    without = household_impact(
-        HouseholdImpactRequest(
-            year=2026,
-            household=HouseholdAnswers(
-                **answers, claims_council_tax_reduction=False
-            ),
-        ),
-        runner=runner,
-    )
-    for side in ("baseline_net_income", "reform_net_income"):
-        gap = awarded["figures"][side] - without["figures"][side]
-        # The reform side also has the £100 the award brings
-        assert gap == pytest.approx(
-            1004.0 + (100 if side == "reform_net_income" else 0), abs=0.01
+    blank = figures(council_tax_reduction_awarded=True)
+    for side, payment in (
+        ("baseline_net_income", 0),
+        ("reform_net_income", 100),
+    ):
+        assert given[side] - without[side] == pytest.approx(
+            700.0 + payment, abs=0.01
         )
+        assert blank[side] - without[side] == pytest.approx(payment, abs=0.02)

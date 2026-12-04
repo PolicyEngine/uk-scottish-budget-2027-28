@@ -914,43 +914,43 @@ def test_the_form_describes_every_example_but_the_carer():
                 )
 
 
-def test_an_award_comes_with_a_claim_and_is_above_zero():
+def test_an_award_comes_with_a_claim_and_an_amount_with_an_award():
+    awarded = HouseholdAnswers(council_tax_reduction_awarded=True)
+    assert awarded.council_tax_reduction_award is None
     assert (
         HouseholdAnswers(
-            council_tax_reduction_award=900.0
+            council_tax_reduction_awarded=True,
+            council_tax_reduction_award=900.0,
         ).council_tax_reduction_award
         == 900.0
     )
-    with pytest.raises(ValidationError):
-        HouseholdAnswers(
-            council_tax_reduction_award=900.0,
-            claims_council_tax_reduction=False,
-        )
-    with pytest.raises(ValidationError):
-        HouseholdAnswers(council_tax_reduction_award=0.0)
+    for wrong in (
+        {
+            "council_tax_reduction_awarded": True,
+            "claims_council_tax_reduction": False,
+        },
+        # An amount says the household is awarded: it must say so
+        {"council_tax_reduction_award": 900.0},
+        {
+            "council_tax_reduction_awarded": True,
+            "council_tax_reduction_award": 0.0,
+        },
+    ):
+        with pytest.raises(ValidationError):
+            HouseholdAnswers(**wrong)
 
 
-def test_an_award_is_the_benefit_units_reduction_in_the_situation():
-    situation = household_situation(
-        HouseholdAnswers(council_tax_reduction_award=900.0), 2026
-    )
-    assert situation["benunits"]["benunit"]["council_tax_benefit"] == {
-        "2026": 900.0
+def test_an_award_is_the_benefit_units_reduction_and_a_penny_without_one():
+    def reduction(**answers):
+        situation = household_situation(HouseholdAnswers(**answers), 2026)
+        return situation["benunits"]["benunit"].get("council_tax_benefit")
+
+    assert reduction(
+        council_tax_reduction_awarded=True, council_tax_reduction_award=900.0
+    ) == {"2026": 900.0}
+    # Awarded, no amount given: a penny, so the £100 in Bands E to H follows
+    assert reduction(council_tax_reduction_awarded=True) == {
+        "2026": calculator.AWARD_WITHOUT_AMOUNT
     }
-    without = household_situation(HouseholdAnswers(), 2026)
-    assert "council_tax_benefit" not in without["benunits"]["benunit"]
-
-
-def test_the_page_starts_an_award_from_scotlands_average_in_each_year():
-    import json
-
-    from scottish_budget.years import POLICY_YEARS
-
-    doc = json.loads(calculator.AVERAGE_AWARD_FILE.read_text())
-    assert doc["weekly_march_2026"] == calculator.CTR_AVERAGE_WEEKLY_MARCH_2026
-    assert doc["source"]["href"] == calculator.CTR_AVERAGE_SOURCE
-    assert sorted(doc["by_year"]) == [str(y) for y in POLICY_YEARS]
-    values = [doc["by_year"][str(y)] for y in POLICY_YEARS]
-    # Grown as bills grow, from March 2026's for 52 weeks
-    assert values == sorted(values)
-    assert values[0] >= round(calculator.CTR_AVERAGE_WEEKLY_MARCH_2026 * 52)
+    assert calculator.AWARD_WITHOUT_AMOUNT == 0.01
+    assert reduction() is None

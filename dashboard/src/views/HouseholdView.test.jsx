@@ -5,7 +5,6 @@ import { FORM_GROUPS, NOT_AVAILABLE_NOTICE } from "../components/household/House
 import { clearHouseholdImpactCache, setHouseholdRetryPolicy } from "../components/household/useHouseholdImpact";
 import { STALE_TEXT } from "../components/household/YourHouseholdResult";
 import HouseholdView from "./HouseholdView";
-import { averageAward } from "../components/household/ctrAward";
 
 afterEach(() => {
   cleanup();
@@ -356,7 +355,7 @@ describe("Household calculator, with the calculator's service", () => {
     expect(bodies[1].household.council_tax).toBe(1600);
   });
 
-  it("asks whether Council Tax Reduction is awarded, and on Yes for the award, starting from Scotland's average for the year", async () => {
+  it("asks whether Council Tax Reduction is awarded, and on Yes for the annual award, which may be left blank", async () => {
     const { bodies } = stubService(() => reply(200, answer()));
     const form = openForm();
     fireEvent.click(form.querySelector('[data-step="home"] .household-step-toggle'));
@@ -367,24 +366,22 @@ describe("Household calculator, with the calculator's service", () => {
     expect(within(form).queryByLabelText("Your Council Tax Reduction")).toBeNull();
     calculate(form);
     expect(bodies[0].household.claims_council_tax_reduction).toBe(false);
-    expect(bodies[0].household).not.toHaveProperty("council_tax_reduction_award");
     await waitFor(() => expect(screen.getByTestId("your-result").textContent).toContain("Your result, 2027-28"));
-    // Yes: the award field, filled with the year's average and said to be an estimate
+    // Yes: an optional award field that starts blank; the award alone is sent
     fireEvent.click(within(field).getByLabelText("Yes"));
     expect(screen.getByText(STALE_TEXT)).toBeTruthy();
     const award = within(form).getByLabelText("Your Council Tax Reduction");
-    expect(award.value).toBe(String(averageAward(2027)));
-    expect(form.querySelector('[data-field="council_tax_reduction_award"]').textContent).toContain("An estimate: Scotland's average award in 2027-28 (Scottish Government).");
+    expect(award.value).toBe("");
+    expect(form.querySelector('[data-field="council_tax_reduction_award"]').textContent).toContain("Optional: the annual award on your council tax bill.");
     calculate(form);
     await waitFor(() => expect(bodies).toHaveLength(2));
-    expect(bodies[1].household).toMatchObject({ council_tax_reduction_award: averageAward(2027) });
-    expect(bodies[1].household).not.toHaveProperty("claims_council_tax_reduction");
-    // The household's own award, sent as given
+    expect(bodies[1].household.council_tax_reduction_awarded).toBe(true);
+    expect(bodies[1].household).not.toHaveProperty("council_tax_reduction_award");
+    // The award from the bill, sent as given
     fireEvent.change(award, { target: { value: "1250" } });
-    expect(form.querySelector('[data-field="council_tax_reduction_award"]').textContent).toContain("Your award for the year");
     calculate(form);
     await waitFor(() => expect(bodies).toHaveLength(3));
-    expect(bodies[2].household.council_tax_reduction_award).toBe(1250);
+    expect(bodies[2].household).toMatchObject({ council_tax_reduction_awarded: true, council_tax_reduction_award: 1250 });
   });
 
   it("asks about a partner, each child and rent only when the answers call for them", () => {

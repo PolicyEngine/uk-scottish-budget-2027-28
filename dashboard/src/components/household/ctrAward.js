@@ -1,18 +1,10 @@
-// Scotland's average Council Tax Reduction award, the household form's
-// starting value where a household says it has been awarded the reduction:
-// lib/councilTaxReductionAward.json, written by the calculator
-// (scottish_budget.calculator.average_award_document) from the Scottish
-// Government's March 2026 average, grown to each year as a bill grows.
-import AWARDS from "../../lib/councilTaxReductionAward.json";
+// A household's Council Tax Reduction award, as the form asks for it
+// (María's review of #65): whether its council has awarded it the reduction
+// for the home, and, optionally, the annual award from its bill. Only an
+// amount the household gives is used: an average could exceed its whole bill.
 
-/** Scotland's average award in a year (a number or "2026-27"), £ a year, or null for a year the file has none for. */
-export function averageAward(year) {
-  const key = String(Number.parseInt(String(year ?? ""), 10));
-  return AWARDS.by_year[key] ?? null;
-}
+/** Whether the household says it has been awarded Council Tax Reduction. */
+export const isAwarded = (inputs) => inputs?.claims_council_tax_reduction === true;
 
-/** Where the average comes from: {label, href}. */
-export const AWARD_SOURCE = Object.freeze({ ...AWARDS.source });
-
-/** Whether the form's award is left to the estimate (empty). */
-export const awardIsEstimate = (inputs) => String(inputs?.council_tax_reduction_award ?? "").trim() === "";
+/** Whether it gave the annual award (the field is optional). */
+export const awardGiven = (inputs) => isAwarded(inputs) && String(inputs?.council_tax_reduction_award ?? "").trim() !== "";

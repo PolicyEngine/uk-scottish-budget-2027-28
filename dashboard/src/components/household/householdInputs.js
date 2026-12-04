@@ -4,7 +4,6 @@
 // the same checks and names any field it refuses (householdApi.js).
 import councils from "./scottishCouncils.json";
 import { OLDEST_CHILD_AGE, asksEducation, isRenting, parseAmount } from "./householdApi";
-import { averageAward, awardIsEstimate } from "./ctrAward";
 
 export { parseAmount };
 
@@ -177,18 +176,15 @@ export const FORM_GROUPS = [
         kind: "choice",
         options: YES_NO,
       },
-      // Yes: the award, starting from Scotland's average for the year (an
-      // estimate, said so); empty means the estimate
+      // Yes: the annual award from the bill, if the household has it. Only
+      // an amount it gives is used; left blank, the £100 still counts and the
+      // figures leave the reduction out (the result says so)
       money("council_tax_reduction_award", "Your Council Tax Reduction", "a year", {
         min: 1,
         max: 100_000,
         optional: true,
         shown: (inputs) => inputs.claims_council_tax_reduction === true,
-        prefill: (yearLabel) => averageAward(yearLabel),
-        hint: (inputs, yearLabel) =>
-          awardIsEstimate(inputs)
-            ? `An estimate: Scotland's average award in ${yearLabel} (Scottish Government). Enter yours from your council tax bill.`
-            : "Your award for the year, from your council tax bill. Clear it to use Scotland's average.",
+        hint: "Optional: the annual award on your council tax bill. Left blank, your figures leave the reduction out.",
       }),
     ],
   },

@@ -7,7 +7,7 @@
 import { isRenting, parseAmount } from "./householdApi";
 import councils from "./scottishCouncils.json";
 import { money } from "./singleYear";
-import { awardIsEstimate } from "./ctrAward";
+import { awardGiven, isAwarded } from "./ctrAward";
 
 const COUNCIL_NAMES = new Map(councils.map(({ id, name }) => [id, name]));
 const LANDLORDS = { RENT_PRIVATELY: "a private landlord", RENT_FROM_COUNCIL: "the council", RENT_FROM_HA: "a housing association" };
@@ -84,24 +84,38 @@ function exampleReduction(answer) {
 }
 
 /**
- * Your household's Council Tax Reduction: the award it gave, or Scotland's
- * average for the year where it left the amount to the estimate, or none
- * where it has no award, so it is clear whether what goes with it (the £100
- * in Bands E to H) is counted.
+ * Your household's Council Tax Reduction: the award it gave, or, awarded
+ * with no amount, left out of its figures (with what goes with it, the £100
+ * in Bands E to H, counted), or none where it has no award.
  */
 export function yourReduction(answer, inputs) {
   const item = { id: "council-tax-reduction", label: `Council Tax Reduction in ${answer.yearLabel}` };
-  if (inputs.claims_council_tax_reduction !== true) return { ...item, value: "None", detail: "Not awarded, so nor what goes with it." };
+  if (!isAwarded(inputs)) return { ...item, value: "None", detail: "Not awarded, so nor what goes with it." };
+  if (!awardGiven(inputs)) return { ...item, value: "Left out", detail: "Awarded, with no amount given: your figures leave it out, and what goes with it is counted." };
   const amount = reductionOf(answer);
   if (amount === null) return null;
-  return {
-    ...item,
-    value: money(amount),
-    detail: awardIsEstimate(inputs)
-      ? `An estimate: Scotland's average award in ${answer.yearLabel} (Scottish Government). Enter yours in the form if it differs.`
-      : "Your award, as you gave it.",
-  };
+  return { ...item, value: money(amount), detail: "Your award, as you gave it." };
 }
+
+/** What the result says beside its totals where the household is awarded the reduction and gives no amount (María's review of #65). */
+export const AWARD_LEFT_OUT = "Your council tax and net income figures exclude your Council Tax Reduction. Enter the annual award from your bill to include it.";
+
+/**
+ * An award given above the household's council tax bill for the same year
+ * (the answer's council tax row): {award, bill}, or null. Flagged, not
+ * refused: the bill may be the service's estimate.
+ */
+export function awardAboveBill(answer, inputs) {
+  if (!awardGiven(inputs) || !answer?.programmes) return null;
+  const bill = answer.programmes.find(({ id }) => id === "council_tax")?.before;
+  const award = reductionOf(answer);
+  if (typeof bill !== "number" || award === null || award <= bill + 0.005) return null;
+  return { award, bill };
+}
+
+/** What the result says where awardAboveBill holds. */
+export const awardAboveBillText = ({ award, bill }, yearLabel) =>
+  `The Council Tax Reduction you entered, ${money(award)} a year, is more than your council tax bill for ${yearLabel}, ${money(bill)}. Check the annual award on your bill.`;
 
 /** An example's facts: what its row of results.json says. */
 export function exampleBasis(answer) {
