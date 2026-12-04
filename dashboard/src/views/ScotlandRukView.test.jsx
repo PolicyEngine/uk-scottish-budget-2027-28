@@ -195,8 +195,10 @@ describe("household types by income", () => {
       // The income's axis title is under the histogram, not between the two
       expect(below.textContent).toContain("Gross earnings (£ a year)");
       expect(card.querySelector(".recharts-wrapper").textContent).not.toContain("Gross earnings (£ a year)");
-      // No note under the key for the histogram
+      // No note under the key for the histogram; what it rests on is in About this chart
       expect(card.querySelector(".chart-notes")).toBeNull();
+      fireEvent.click(within(card).getByRole("button", { name: "About this chart" }));
+      expect(card.querySelector(".chart-more-info").textContent).toContain("each band rests on a limited number of survey households");
     }
   });
 

@@ -560,7 +560,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 ],
                 [
                   "Income tax curve",
-                  "Net income at each £1,000 of income in each year, in Scotland under current law and with the measures and under the rest of the UK's rules, for several types of household, with the marginal effective tax rate: the share of each extra pound lost to taxes and withdrawn benefits. Under each chart, how many people in Scotland have each income, from the survey data, in £5,000 bands rounded to the nearest 100; a band on fewer than 3 survey households is withheld.",
+                  "Net income at each £1,000 of income in each year, in Scotland under current law and with the measures and under the rest of the UK's rules, for several types of household, with the marginal effective tax rate: the share of each extra pound lost to taxes and withdrawn benefits. Under each chart, how many people in Scotland have each income, from the survey data, in £5,000 bands rounded to the nearest 100; a band on fewer than 3 survey households is withheld. Each band rests on the survey's Scottish sample, so the bands are lumpier than figures from all tax records, most of all at high incomes and for rental profit and private pensions: they show the broad shape.",
                 ],
               ]}
             />

@@ -74,6 +74,11 @@ const LEFT_OUT =
 const BELOW =
   "Under the chart, How many people have each income: from the survey data, how many in Scotland have each income in £5,000 bands, on the same axis, so you can see how many sit where the household is better or worse off. Who is counted follows the household chosen: adults with earnings by their own earnings, couples with earnings by their joint earnings, pensioners with a private pension by it, or adults with rental profit by it.";
 
+// What the histogram rests on (María Juaristi, 4 December 2026): the survey's
+// Scottish sample, weighted to Scotland, so bands are lumpier than tax records
+export const HISTOGRAM_CAVEAT =
+  "The histogram comes from the survey behind every figure here: the Scottish households in the Family Resources Survey, weighted to Scotland's population and projected to each year. Its totals and broad shape follow official statistics (most people at lower incomes, few at the top), but each band rests on a limited number of survey households, so neighbouring bands can jump where figures from all tax records would be smooth. This is most marked at higher incomes, for couples' joint earnings, and for rental profit and private pensions, which few households in the sample have. Read it for the broad shape, not for any one band. A band on fewer than 3 survey households is withheld.";
+
 /** The difference card's "About this chart", for the household drawn. */
 const gapInfo = (who) => ({
   shows: `For the household chosen (${lowerFirst(who)}), how much more (above zero) or less (below zero) it has to live on in Scotland than under the rest of the UK's rules, at each £1,000 of income: net income after taxes and benefits.`,
@@ -83,6 +88,7 @@ const gapInfo = (who) => ({
     BELOW,
     "Options has the household types: one adult or two, children, earnings, a pension or rent.",
   ],
+  caveats: [HISTOGRAM_CAVEAT],
 });
 
 /** The rate card's "About this chart", for the household drawn and what its income is. */
@@ -94,6 +100,7 @@ const rateInfo = (who, income) => ({
     BELOW,
     "The household is the one chosen in the card beside it, Net income in Scotland minus the rest of the UK: the two cards show the same household and, on hover, the same income.",
   ],
+  caveats: [HISTOGRAM_CAVEAT],
 });
 
 // A row's marginal rate is the rate on the £1,000 that ends at it (curveData.js curveRows), so its step is drawn back
