@@ -9,8 +9,11 @@
  * measure id. Why we leave it out is the registry's (basis_note).
  *
  * Every figure is the Scottish Budget 2027-28's, or the 2026-27 Budget's for
- * the value before, as each entry's comment says. The pictures are grey: no
- * measure here has a gain or a loss of ours to colour.
+ * the value before, as each entry's comment says. A picture's tone is the
+ * direction of the policy for households, as on the Autumn Budget 2026
+ * dashboard: grey for what stays as it was, teal ("gain") for more support
+ * or less tax, amber ("loss") for paying more. It is never an estimate of
+ * ours. Each picture has an icon (UnmodelledVisual.jsx, UNMODELLED_ICONS).
  */
 const budget = (chapter) => ({
   label: `Scottish Budget 2027-28, chapter ${chapter}`,
@@ -32,6 +35,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2028",
     visual: {
       kind: "bars",
+      icon: "store",
+      tone: "loss",
       caption: "Pence in the pound of rateable value",
       max: 72,
       rows: [
@@ -51,6 +56,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "bars",
+      icon: "store",
+      tone: "gain",
       caption: "Rateable value up to which relief is paid",
       max: 34000,
       rows: [
@@ -69,6 +76,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2029",
     visual: {
       kind: "bars",
+      icon: "beer",
+      tone: "gain",
       caption: "Relief on the bill, rateable value up to £100,000",
       max: 100,
       rows: [
@@ -86,13 +95,13 @@ export const UNMODELLED_DETAILS = {
     starts: "Apr 2027",
     ends: "Continues",
     visual: {
-      kind: "bars",
+      kind: "tiles",
+      icon: "sprout",
       caption: "Relief in each year",
-      max: 130,
-      rows: [
-        { label: "First year", value: 100, text: "100%, as now" },
-        { label: "Second year", base: 0, value: 65, text: "0% → 65%" },
-        { label: "Third year", base: 0, value: 35, text: "0% → 35%" },
+      tiles: [
+        { icon: "store", label: "First year", value: "100%, as now" },
+        { icon: "store", label: "Second year", value: "65%, from none", tone: "gain" },
+        { icon: "store", label: "Third year", value: "35%, from none", tone: "gain" },
       ],
       alt: "Relief in each year: 100% in the first, as now; 65% in the second and 35% in the third, where there is none now.",
     },
@@ -106,10 +115,11 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "pairs",
+      icon: "store",
       caption: "Relief, before and after",
       rows: [
-        { label: "Renewable district heating", before: "to Mar 2027", after: "to Mar 2035" },
-        { label: "Tobacco and vape shops", before: "Eligible", after: "Not eligible" },
+        { icon: "flame", label: "Renewable district heating", before: "to Mar 2027", after: "to Mar 2035", tone: "gain" },
+        { icon: "cigarette", label: "Tobacco and vape shops", before: "Eligible", after: "Not eligible", tone: "loss" },
       ],
       alt: "Relief for renewable district heating runs to March 2035 rather than March 2027; tobacco and vape shops go from eligible to not eligible.",
     },
@@ -123,6 +133,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "bars",
+      icon: "plane",
+      tone: "loss",
       caption: "Special rate a passenger, private jets, domestic and Band A",
       max: 960,
       rows: [
@@ -141,6 +153,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "bars",
+      icon: "bin",
+      tone: "loss",
       caption: "£ a tonne",
       max: 182,
       rows: [
@@ -159,6 +173,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "bars",
+      icon: "quarry",
+      tone: "loss",
       caption: "£ a tonne of aggregate",
       max: 2.8,
       rows: [
@@ -177,6 +193,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "steps",
+      icon: "hardhat",
+      tone: "loss",
       caption: "When it comes in",
       steps: [
         { when: "May 2026", what: "Act passed" },
@@ -195,12 +213,25 @@ export const UNMODELLED_DETAILS = {
     starts: "Apr 2028",
     ends: "Continues",
     visual: {
-      kind: "bands",
-      caption: "Open market value on 1 April 2026",
-      bands: [
-        { text: "Bands A to H", note: "As now", share: 46 },
-        { text: "Band I", note: "£1m to £2m", share: 28, tone: "change" },
-        { text: "Band J", note: "Above £2m", share: 26, tone: "deep" },
+      kind: "chips",
+      icon: "house",
+      caption: "Council tax bands from April 2028",
+      chips: [
+        { text: "A" },
+        { text: "B" },
+        { text: "C" },
+        { text: "D" },
+        { text: "E" },
+        { text: "F" },
+        { text: "G" },
+        { text: "H" },
+        { text: "I", span: 3, tone: "loss" },
+        { text: "J", span: 3, tone: "loss" },
+      ],
+      marks: [
+        { from: 0, to: 7, text: "As now" },
+        { from: 8, to: 8, text: "£1m to £2m", tone: "loss" },
+        { from: 9, to: 9, text: "Over £2m", tone: "loss" },
       ],
       alt: "Homes by open market value on 1 April 2026: Band I from £1 million to £2 million, Band J above £2 million, and Bands A to H as now for the rest.",
     },
@@ -213,12 +244,13 @@ export const UNMODELLED_DETAILS = {
     starts: "Apr 2027",
     ends: "Continues",
     visual: {
-      kind: "steps",
-      caption: "Where the cap applies",
-      steps: [
-        { when: "Now", what: "Highlands and Islands" },
-        { when: "Now", what: "Strathclyde" },
-        { when: "Apr 2027", what: "Aberdeen and Aberdeenshire", end: true },
+      kind: "tiles",
+      icon: "bus",
+      caption: "Where the £2 bus fare cap applies",
+      tiles: [
+        { icon: "bus", label: "Highlands and Islands", value: "Now" },
+        { icon: "bus", label: "Strathclyde", value: "Now" },
+        { icon: "bus", label: "Aberdeen and Aberdeenshire", value: "From Apr 2027", tone: "gain" },
       ],
       alt: "Where the £2 bus fare cap applies: the Highlands and Islands and Strathclyde now, and Aberdeen and Aberdeenshire from April 2027.",
     },
@@ -231,11 +263,14 @@ export const UNMODELLED_DETAILS = {
     starts: "Aug 2027",
     ends: "Continues",
     visual: {
-      kind: "figure",
-      caption: "Funding in 2027-28",
-      value: "Over £38 million",
-      note: "Primary and special schools",
-      alt: "Over £38 million in 2027-28, for primary and special schools.",
+      kind: "tiles",
+      icon: "school",
+      caption: "Primary and special schools",
+      tiles: [
+        { icon: "bowl", label: "Free breakfast clubs", value: "From Aug 2027", tone: "gain" },
+        { icon: "money", label: "Funding in 2027-28", value: "Over £38m" },
+      ],
+      alt: "Free breakfast clubs in primary and special schools from August 2027, with over £38 million in 2027-28.",
     },
     household: "A free breakfast at school, in kind.",
     reaches: "Children in primary and special schools.",
@@ -246,11 +281,14 @@ export const UNMODELLED_DETAILS = {
     starts: "Aug 2027",
     ends: "Continues",
     visual: {
-      kind: "figure",
-      caption: "Funding in 2027-28",
-      value: "£1.2 million",
-      note: "New in August 2027",
-      alt: "£1.2 million in 2027-28, new in August 2027.",
+      kind: "tiles",
+      icon: "backpack",
+      caption: "For children starting school",
+      tiles: [
+        { icon: "backpack", label: "A Welcome to School bag", value: "New, Aug 2027", tone: "gain" },
+        { icon: "money", label: "Funding in 2027-28", value: "£1.2m" },
+      ],
+      alt: "A Welcome to School bag for children starting school, new in August 2027, with £1.2 million in 2027-28.",
     },
     household: "A bag, in kind.",
     reaches: "Children starting school.",
@@ -261,11 +299,14 @@ export const UNMODELLED_DETAILS = {
     starts: "2027-28",
     ends: "Continues",
     visual: {
-      kind: "figure",
-      caption: "Funding in 2027-28",
-      value: "£15 million",
-      note: "Up with inflation",
-      alt: "£15 million in 2027-28, up with inflation.",
+      kind: "tiles",
+      icon: "shirt",
+      caption: "A grant for school clothes, from the council",
+      tiles: [
+        { icon: "shirt", label: "The grant", value: "Up with inflation", tone: "gain" },
+        { icon: "money", label: "Funding in 2027-28", value: "£15m" },
+      ],
+      alt: "The school clothing grant rises with inflation, with £15 million in 2027-28.",
     },
     household: "A cash grant for school clothes, from the council.",
     reaches: "Families on low incomes with children at school.",
@@ -277,6 +318,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2028",
     visual: {
       kind: "bars",
+      icon: "house",
+      tone: "gain",
       caption: "Funding, £ million",
       max: 160,
       rows: [
@@ -296,6 +339,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2028",
     visual: {
       kind: "bars",
+      icon: "hands",
+      tone: "gain",
       caption: "Funding, £ million",
       max: 46,
       rows: [
@@ -316,6 +361,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2028",
     visual: {
       kind: "pairs",
+      icon: "percent",
+      tone: "gain",
       caption: "Where each band ends, 2026-27 to 2027-28",
       rows: [
         { label: "Starter rate, 19%", before: "£16,537", after: "£16,676" },
@@ -332,13 +379,14 @@ export const UNMODELLED_DETAILS = {
     starts: "Already in force",
     ends: "Mar 2029",
     visual: {
-      kind: "pairs",
+      kind: "tiles",
       title: "What stays the same",
-      caption: "Where each rate starts, 2026-27 and 2027-28",
-      rows: [
-        { label: "Higher rate, 42%", before: "£43,662", after: "£43,662" },
-        { label: "Advanced rate, 45%", before: "£75,000", after: "£75,000" },
-        { label: "Top rate, 48%", before: "£125,140", after: "£125,140" },
+      icon: "snowflake",
+      caption: "Where each rate starts, frozen in 2026-27 and 2027-28",
+      tiles: [
+        { icon: "snowflake", label: "Higher rate, 42%", value: "£43,662" },
+        { icon: "snowflake", label: "Advanced rate, 45%", value: "£75,000" },
+        { icon: "snowflake", label: "Top rate, 48%", value: "£125,140" },
       ],
       alt: "Where each rate starts, the same in 2026-27 and 2027-28: the higher rate at £43,662, the advanced rate at £75,000 and the top rate at £125,140.",
     },
@@ -351,12 +399,12 @@ export const UNMODELLED_DETAILS = {
     starts: "Oct 2027",
     ends: "Continues",
     visual: {
-      kind: "bars",
-      caption: "Scottish Child Payment, £ a week, 2027-28",
-      max: 44,
-      rows: [
-        { label: "Each child", value: 29.2, text: "£29.20" },
-        { label: "Child under one", base: 29.2, value: 40, text: "£40.00" },
+      kind: "tiles",
+      icon: "baby",
+      caption: "Scottish Child Payment, a week, 2027-28",
+      tiles: [
+        { icon: "child", label: "Each child", value: "£29.20" },
+        { icon: "baby", label: "A child under one, from Oct 2027", value: "£40.00", tone: "gain" },
       ],
       alt: "Scottish Child Payment in 2027-28: £29.20 a week for each child, and £40 a week in total for a child under one from October 2027.",
     },
@@ -369,11 +417,15 @@ export const UNMODELLED_DETAILS = {
     starts: "Already in force",
     ends: "Continues",
     visual: {
-      kind: "figure",
+      kind: "tiles",
+      icon: "shield",
       caption: "What a capped family can get",
-      value: "Up to the full cap",
-      note: "A Discretionary Housing Payment makes up the benefit cap reduction",
-      alt: "A Discretionary Housing Payment can make up the whole benefit cap reduction.",
+      arrows: true,
+      tiles: [
+        { icon: "ban", label: "The benefit cap", value: "Cuts benefits", tone: "loss" },
+        { icon: "shield", label: "A Discretionary Housing Payment", value: "Up to the full cut", tone: "gain" },
+      ],
+      alt: "The benefit cap cuts a family's benefits, and a Discretionary Housing Payment can make up the whole reduction.",
     },
     household: "A capped family on Housing Benefit, or on Universal Credit with an amount for rent, can get the reduction back from the council.",
     reaches: "Families in Scotland whose benefits are capped.",
@@ -384,9 +436,14 @@ export const UNMODELLED_DETAILS = {
     starts: "Apr 2027",
     ends: "Mar 2028",
     visual: {
-      kind: "pairs",
+      kind: "tiles",
+      icon: "child",
       caption: "Scottish Child Payment for each child, a week",
-      rows: [{ label: "2026-27 to 2027-28", before: "£28.20", after: "£29.20" }],
+      arrows: true,
+      tiles: [
+        { icon: "child", label: "2026-27", value: "£28.20" },
+        { icon: "child", label: "2027-28", value: "£29.20", tone: "gain" },
+      ],
       alt: "Scottish Child Payment rises from £28.20 a week for each child in 2026-27 to £29.20 in 2027-28.",
     },
     household: "£1 a week more for each child on the payment.",
@@ -398,9 +455,14 @@ export const UNMODELLED_DETAILS = {
     starts: "Apr 2027",
     ends: "Mar 2028",
     visual: {
-      kind: "pairs",
+      kind: "tiles",
+      icon: "heart",
       caption: "Scottish Carer Supplement, a week",
-      rows: [{ label: "2026-27 to 2027-28", before: "£11.70", after: "£12.10" }],
+      arrows: true,
+      tiles: [
+        { icon: "heart", label: "2026-27", value: "£11.70" },
+        { icon: "heart", label: "2027-28", value: "£12.10", tone: "gain" },
+      ],
       alt: "The Scottish Carer Supplement rises from £11.70 a week in 2026-27 to £12.10 in 2027-28.",
     },
     household: "40p a week more for a carer.",
@@ -413,6 +475,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2028",
     visual: {
       kind: "figure",
+      icon: "trend",
+      tone: "gain",
       caption: "The rise in April 2027",
       value: "+3.5%",
       note: "September 2026's CPI inflation",
@@ -429,6 +493,7 @@ export const UNMODELLED_DETAILS = {
     visual: {
       kind: "bands",
       title: "What stays the same",
+      icon: "house",
       caption: "Tax on each slice of a home's price, 2026-27 and 2027-28",
       bands: [
         { text: "0%", note: "To £145,000", share: 20 },
@@ -449,6 +514,7 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2028",
     visual: {
       kind: "figure",
+      icon: "house",
       caption: "Average Band D in 2026-27",
       value: "£1,653",
       note: "Before water and sewerage; each council sets 2027-28's",
@@ -464,6 +530,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "pairs",
+      icon: "piggy",
+      tone: "loss",
       caption: "Income tax on savings income, across the UK",
       rows: [
         { label: "Basic rate", before: "20%", after: "24%" },
@@ -481,6 +549,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Mar 2030",
     visual: {
       kind: "figure",
+      icon: "wallet",
+      tone: "gain",
       caption: "Income tax off, 2027-28",
       value: "Up to £94",
       note: "For people over State Pension age on low incomes",
@@ -495,6 +565,8 @@ export const UNMODELLED_DETAILS = {
     ends: "Continues",
     visual: {
       kind: "pairs",
+      icon: "house",
+      tone: "loss",
       caption: "Income tax on property income outside Scotland",
       rows: [
         { label: "Basic rate", before: "20%", after: "24%" },
@@ -511,11 +583,14 @@ export const UNMODELLED_DETAILS = {
     starts: "Apr 2026",
     ends: "Continues",
     visual: {
-      kind: "figure",
-      caption: "Universal Credit's child element",
-      value: "Every child",
-      note: "From April 2026, not the first two only",
-      alt: "From April 2026, Universal Credit pays a child element for every child, not the first two only.",
+      kind: "people",
+      icon: "child",
+      caption: "Children who get Universal Credit's child element",
+      rows: [
+        { label: "To Mar 2026", icons: [{}, {}, { tone: "off", tag: "Not paid" }] },
+        { label: "From Apr 2026", icons: [{}, {}, { tone: "gain", tag: "Paid, and every child after" }] },
+      ],
+      alt: "Until March 2026 Universal Credit paid a child element for the first two children only; from April 2026 it pays one for every child, the third and each one after.",
     },
     household: "A family on Universal Credit gets the child element for a third child and more.",
     reaches: "Families on Universal Credit with three or more children.",
