@@ -193,6 +193,32 @@ def _better_off_row(
     return row
 
 
+def outcome_partners(counts, families, floor) -> set:
+    """The shown tenths to withhold with those under ``floor``, so that
+    subtraction gives none of them back. Scotland's row less the shown
+    tenths gives each outcome's total for the withheld tenths together: the
+    people better off, worse off and about the same, and the households'
+    difference. So for each family of sets (one set of survey households a
+    tenth for each outcome, and one for the households whose income differs)
+    the households in the withheld tenths together must be none or at least
+    ``floor``; while they are not, the shown tenth with the fewest of that
+    outcome is withheld too (``national.remainder_partners``), until every
+    family holds. A tenth withheld for one outcome counts as withheld for
+    the others (review of #74: one worse-off household in a tenth whose
+    income changes for five others was given back by the other tenths)."""
+    under = {i for i, n in enumerate(counts) if n < floor}
+    withheld = set(under)
+    while True:
+        extra = set()
+        for sets in families:
+            shown = [0 if i in withheld else n for i, n in enumerate(counts)]
+            extra |= remainder_partners(shown, sets, floor)
+        extra -= withheld
+        if not extra:
+            return withheld - under
+        withheld |= extra
+
+
 def better_off(arrays) -> list[dict]:
     """``ruk_better_off``: for each year and each of Scotland's sides
     (current law, every measure), the people in Scotland whose household is
@@ -203,7 +229,8 @@ def better_off(arrays) -> list[dict]:
     equivalised household net income under current law, as the Budget's
     tenths are). Scotland-wide rows take the headline floor, tenths the
     cell floor; a tenth that subtraction from Scotland's row and the other
-    tenths could give back is withheld with its partner."""
+    tenths could give back is withheld with its partners, outcome by outcome
+    (``outcome_partners``)."""
     rows = []
     for year in years_of(arrays):
         weight = np.asarray(household(arrays, year, "household_weight"), float)
@@ -222,7 +249,10 @@ def better_off(arrays) -> list[dict]:
             groups = [(ALL, everyone)] + [
                 (str(d), tenth == d) for d in range(1, 11)
             ]
-            cells, movers = [], []
+            better = difference > CHANGE_THRESHOLD_GBP
+            worse = difference < -CHANGE_THRESHOLD_GBP
+            present = weight > 0
+            cells, movers, outcomes = [], [], []
             for group, mask in groups:
                 cells.append(
                     _better_off_row(
@@ -239,9 +269,19 @@ def better_off(arrays) -> list[dict]:
                 movers.append(
                     cell_movers(source[mask], weight[mask], difference[mask])
                 )
+                outcomes.append(
+                    [
+                        set(source[mask & present & side].tolist())
+                        for side in (better, worse, ~(better | worse))
+                    ]
+                )
             tenths = cells[1:]
             counts = [c["n_survey_households"] for c in tenths]
-            for i in remainder_partners(counts, movers[1:], DISCLOSURE_FLOOR):
+            families = [movers[1:]] + [
+                [sides[k] for sides in outcomes[1:]] for k in range(3)
+            ]
+            partners = outcome_partners(counts, families, DISCLOSURE_FLOOR)
+            for i in partners:
                 tenths[i] = withhold(tenths[i], BETTER_OFF_KEYS, PARTNER)
             rows += apply_floor(cells[:1], HEADLINE_FLOOR, BETTER_OFF_KEYS)
             rows += apply_floor(tenths, DISCLOSURE_FLOOR, BETTER_OFF_KEYS)

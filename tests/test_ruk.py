@@ -197,3 +197,40 @@ def test_floor_problems_catch_an_exact_count_and_a_field_not_published():
     problems = ruk.floor_problems({ruk.BETTER_OFF_TABLE: [row]})
     assert any("exact survey-household count" in p for p in problems)
     assert any("fields not published" in p for p in problems)
+
+
+def test_a_tenth_withheld_for_one_outcome_takes_a_partner_for_that_outcome():
+    """The review of #74: in 60 equally weighted survey households, the
+    lowest tenth has one worse-off household and five better off. It is
+    withheld, and Scotland's row less the other nine tenths would give its
+    worse-off share back: another tenth is withheld with it, so the
+    withheld tenths' worse-off households are at least 3."""
+    difference = np.full(N, 50.0)
+    # The other tenths: three worse off and three better off each
+    worse = [0] + [6 * t + k for t in range(1, 10) for k in (0, 1, 2)]
+    difference[worse] = -50.0
+    arrays = _arrays(difference=difference)
+    for year in YEARS:
+        # Tenths by the household's place, whatever its difference
+        income = 30_000.0 + 1_000 * np.arange(N)
+        for side in ("current_law", "with_measures", "rest_of_uk"):
+            arrays[f"{year}.household.{side}.household_net_income"] = income
+    rows = ruk.better_off(arrays)
+    year_rows = _rows(rows, year=YEARS[0], scenario="with_measures")
+    scotland, tenths = year_rows[0], year_rows[1:]
+    assert scotland["worse_off_share"] is not None
+    withheld = [r for r in tenths if "withheld" in r]
+    reasons = sorted(r["withheld"] for r in withheld)
+    assert reasons == sorted(
+        [
+            "fewer than 3 survey households",
+            "withheld with another cell, so subtraction cannot recover it",
+        ]
+    )
+    assert tenths[0]["withheld"] == "fewer than 3 survey households"
+    # Together the withheld tenths hold at least 3 worse-off survey
+    # households: the lowest tenth's one and the partner's three
+    hidden = {int(r["group"]) for r in withheld}
+    worse_hidden = [h for h in worse if h // 6 + 1 in hidden]
+    assert len(worse_hidden) >= 3
+    assert ruk.floor_problems({ruk.BETTER_OFF_TABLE: rows}) == []
