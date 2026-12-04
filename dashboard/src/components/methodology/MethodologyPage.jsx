@@ -541,7 +541,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.restOfUk}
             title="Scotland and the rest of the UK"
-            preview="Better or worse off · Left out of both sides · Example households · Household types by income"
+            preview="Better or worse off · Left out of both sides · England's £100 payment · Example households · Household types by income"
           >
             <FactList
               items={[
@@ -553,6 +553,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 [
                   "Left out of both sides",
                   "Council tax and Council Tax Reduction: the model has the household's Scottish bill, not what its home would pay elsewhere, and no Council Tax Reduction scheme for working-age households in most of England. England's funded childcare, student support and Healthy Start vouchers, whose Scottish counterparts the model does not have, are left out too. Results for Scotland alone keep Council Tax Reduction.",
+                ],
+                [
+                  "England's £100 payment",
+                  "Under England's rules, a household in council tax Bands A to D is paid England's £100 Household Energy Payment in 2026-27. The comparison keeps the household's Scottish band, but Scotland's and England's bands cover different 1991 values: a home valued at £75,000 in April 1991 is in Band E in Scotland and Band D in England. So a home near a band's edge may be paid in one country and not the other, which can change whether its household is better or worse off in that year. The model also takes each household to be liable for its home's council tax, as the payment requires.",
                 ],
                 [
                   "Rest of UK",
