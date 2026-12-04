@@ -1440,7 +1440,7 @@
     }
   ],
   "provenance": {
-    "policyengine_version": "6.20.3",
+    "policyengine_version": "6.22.0",
     "model_version": "2.179.2"
   }
 }

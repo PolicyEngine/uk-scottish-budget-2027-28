@@ -3,7 +3,7 @@
   "comparison": {
     "2026_current_law": {
       "taxpayers": {
-        "people_rounded": 3320000,
+        "people_rounded": 3300000,
         "n_records": 9265,
         "n_survey_households": 1425,
         "publishable": true
@@ -13,65 +13,65 @@
         "n_records": 4485,
         "n_survey_households": 1041,
         "publishable": true,
-        "share": 0.579
+        "share": 0.582
       },
       "same": {
         "people_rounded": 70000,
         "n_records": 133,
         "n_survey_households": 37,
         "publishable": true,
-        "share": 0.02
+        "share": 0.021
       },
       "more": {
-        "people_rounded": 1330000,
+        "people_rounded": 1310000,
         "n_records": 4647,
         "n_survey_households": 827,
         "publishable": true,
-        "share": 0.4
+        "share": 0.397
       },
       "same_or_more": {
-        "people_rounded": 1400000,
+        "people_rounded": 1380000,
         "n_records": 4780,
         "n_survey_households": 847,
         "publishable": true,
-        "share": 0.421
+        "share": 0.418
       },
       "with_property_income": {
         "less": {
-          "share": 0.503,
+          "share": 0.429,
           "n_survey_households": 37
         },
         "same_or_more": {
-          "share": 0.497,
+          "share": 0.571,
           "n_survey_households": 63
         }
       },
       "without_property_income": {
         "less": {
-          "share": 0.584,
+          "share": 0.588,
           "n_survey_households": 1023
         },
         "same_or_more": {
-          "share": 0.416,
+          "share": 0.412,
           "n_survey_households": 814
         }
       },
-      "share_total_income_at_or_below_34223": 0.562,
-      "scottish_minus_rest_of_uk_gbp_m": 1614.8
+      "share_total_income_at_or_below_34223": 0.565,
+      "scottish_minus_rest_of_uk_gbp_m": 1626.6
     },
     "2027_model_baseline": {
       "taxpayers": {
-        "people_rounded": 3320000,
+        "people_rounded": 3310000,
         "n_records": 9285,
         "n_survey_households": 1426,
         "publishable": true
       },
       "less": {
-        "people_rounded": 1960000,
+        "people_rounded": 1950000,
         "n_records": 4642,
         "n_survey_households": 1058,
         "publishable": true,
-        "share": 0.591
+        "share": 0.589
       },
       "same": {
         "people_rounded": null,
@@ -92,44 +92,44 @@
         "n_records": 4643,
         "n_survey_households": 837,
         "publishable": true,
-        "share": 0.409
+        "share": 0.411
       },
       "with_property_income": {
         "less": {
-          "share": 0.659,
+          "share": 0.55,
           "n_survey_households": 50
         },
         "same_or_more": {
-          "share": 0.341,
+          "share": 0.45,
           "n_survey_households": 49
         }
       },
       "without_property_income": {
         "less": {
-          "share": 0.587,
+          "share": 0.59,
           "n_survey_households": 1035
         },
         "same_or_more": {
-          "share": 0.413,
+          "share": 0.41,
           "n_survey_households": 814
         }
       },
-      "share_total_income_at_or_below_34223": 0.555,
-      "scottish_minus_rest_of_uk_gbp_m": 1650.5
+      "share_total_income_at_or_below_34223": 0.557,
+      "scottish_minus_rest_of_uk_gbp_m": 1692.5
     },
     "2027_announced": {
       "taxpayers": {
-        "people_rounded": 3330000,
+        "people_rounded": 3310000,
         "n_records": 9294,
         "n_survey_households": 1429,
         "publishable": true
       },
       "less": {
-        "people_rounded": 1840000,
+        "people_rounded": 1880000,
         "n_records": 4385,
         "n_survey_households": 1037,
         "publishable": true,
-        "share": 0.552
+        "share": 0.568
       },
       "same": {
         "people_rounded": null,
@@ -146,48 +146,48 @@
         "share": null
       },
       "same_or_more": {
-        "people_rounded": 1490000,
+        "people_rounded": 1430000,
         "n_records": 4909,
         "n_survey_households": 868,
         "publishable": true,
-        "share": 0.448
+        "share": 0.432
       },
       "with_property_income": {
         "less": {
-          "share": 0.032,
+          "share": 0.053,
           "n_survey_households": 4
         },
         "same_or_more": {
-          "share": 0.968,
+          "share": 0.947,
           "n_survey_households": 90
         }
       },
       "without_property_income": {
         "less": {
-          "share": 0.587,
+          "share": 0.591,
           "n_survey_households": 1036
         },
         "same_or_more": {
-          "share": 0.413,
+          "share": 0.409,
           "n_survey_households": 814
         }
       },
-      "share_total_income_at_or_below_34223": 0.556,
-      "scottish_minus_rest_of_uk_gbp_m": 1792.9
+      "share_total_income_at_or_below_34223": 0.557,
+      "scottish_minus_rest_of_uk_gbp_m": 1782.0
     },
     "2027_announced_main_rates_only": {
       "taxpayers": {
-        "people_rounded": 3320000,
+        "people_rounded": 3310000,
         "n_records": 9285,
         "n_survey_households": 1426,
         "publishable": true
       },
       "less": {
-        "people_rounded": 1960000,
+        "people_rounded": 1950000,
         "n_records": 4656,
         "n_survey_households": 1059,
         "publishable": true,
-        "share": 0.592
+        "share": 0.589
       },
       "same": {
         "people_rounded": null,
@@ -208,30 +208,30 @@
         "n_records": 4629,
         "n_survey_households": 837,
         "publishable": true,
-        "share": 0.408
+        "share": 0.411
       },
       "with_property_income": {
         "less": {
-          "share": 0.659,
+          "share": 0.55,
           "n_survey_households": 50
         },
         "same_or_more": {
-          "share": 0.341,
+          "share": 0.45,
           "n_survey_households": 49
         }
       },
       "without_property_income": {
         "less": {
-          "share": 0.587,
+          "share": 0.591,
           "n_survey_households": 1036
         },
         "same_or_more": {
-          "share": 0.413,
+          "share": 0.409,
           "n_survey_households": 814
         }
       },
-      "share_total_income_at_or_below_34223": 0.555,
-      "scottish_minus_rest_of_uk_gbp_m": 1650.3
+      "share_total_income_at_or_below_34223": 0.557,
+      "scottish_minus_rest_of_uk_gbp_m": 1692.2
     }
   },
   "bands": {
@@ -255,14 +255,14 @@
         "publishable": true
       },
       "higher_and_above": {
-        "people_rounded": 820000,
+        "people_rounded": 810000,
         "n_records": 3202,
         "n_survey_households": 578,
         "publishable": true,
         "share_of_taxpayers": 0.246
       },
       "taxpayers": {
-        "people_rounded": 3320000,
+        "people_rounded": 3300000,
         "n_records": 9265,
         "n_survey_households": 1425,
         "publishable": true
@@ -277,32 +277,32 @@
     },
     "2027": {
       "higher": {
-        "people_rounded": 670000,
+        "people_rounded": 650000,
         "n_records": 1809,
         "n_survey_households": 463,
         "publishable": true
       },
       "advanced": {
-        "people_rounded": 170000,
+        "people_rounded": 160000,
         "n_records": 618,
         "n_survey_households": 147,
         "publishable": true
       },
       "top": {
-        "people_rounded": 40000,
+        "people_rounded": 50000,
         "n_records": 878,
         "n_survey_households": 126,
         "publishable": true
       },
       "higher_and_above": {
-        "people_rounded": 870000,
+        "people_rounded": 860000,
         "n_records": 3305,
         "n_survey_households": 601,
         "publishable": true,
-        "share_of_taxpayers": 0.263
+        "share_of_taxpayers": 0.26
       },
       "taxpayers": {
-        "people_rounded": 3330000,
+        "people_rounded": 3310000,
         "n_records": 9294,
         "n_survey_households": 1429,
         "publishable": true
@@ -324,7 +324,7 @@
     ],
     "brought_into_band": {
       "higher": {
-        "people_rounded": 50000,
+        "people_rounded": 40000,
         "n_records": 77,
         "n_survey_households": 35,
         "publishable": true
@@ -349,20 +349,20 @@
       "publishable": true
     },
     "static_yield": {
-      "gbp_m": 212.8,
-      "gbp_m_rounded": 215,
-      "higher_threshold_only_gbp_m": 194.2,
-      "advanced_and_top_gbp_m": 18.5,
-      "higher_threshold_per_1000_gbp_m": 179.2,
+      "gbp_m": 210.4,
+      "gbp_m_rounded": 210,
+      "higher_threshold_only_gbp_m": 191.4,
+      "advanced_and_top_gbp_m": 19.0,
+      "higher_threshold_per_1000_gbp_m": 176.5,
       "taxpayers_paying_more": {
-        "people_rounded": 880000,
+        "people_rounded": 860000,
         "n_records": 3305,
         "n_survey_households": 602,
         "publishable": true
       },
-      "mean_extra_gbp": 243,
-      "share_of_change_at_228_293_424": 0.915,
-      "with_property_rates_in_both_runs_gbp_m": 212.6
+      "mean_extra_gbp": 244,
+      "share_of_change_at_228_293_424": 0.93,
+      "with_property_rates_in_both_runs_gbp_m": 210.3
     },
     "official": {
       "ready_reckoner_per_1000_gbp_m": {
@@ -391,21 +391,21 @@
     "scottish_person_records": 14895,
     "income_tax_all_types_gbp_bn": {
       "2026_current_law": 23.77,
-      "2027_announced": 25.28
+      "2027_announced": 25.23
     }
   },
   "property_income_2027": {
     "taxpayers_with_taxable_property_income": {
-      "people_rounded": 210000,
+      "people_rounded": 140000,
       "n_records": 671,
       "n_survey_households": 92,
       "publishable": true,
-      "share_of_taxpayers": 0.064
+      "share_of_taxpayers": 0.043
     },
     "survey_households_with_any_property_income_less_taxable": 1,
-    "property_income_of_taxpayers_gbp_m": 2723,
-    "property_income_share_of_taxpayers_total_income": 0.02,
-    "property_rates_static_yield_gbp_m": 142.6,
+    "property_income_of_taxpayers_gbp_m": 1679,
+    "property_income_share_of_taxpayers_total_income": 0.012,
+    "property_rates_static_yield_gbp_m": 89.8,
     "official": {
       "scottish_government_share_of_taxpayers_2023": 0.045,
       "scottish_government_share_of_total_income_2023": 0.012,
@@ -415,9 +415,9 @@
     }
   },
   "provenance": {
-    "policyengine_version": "6.20.3",
+    "policyengine_version": "6.22.0",
     "model_version": "2.179.2",
-    "certified_data_build_id": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
-    "certified_data_artifact_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a"
+    "certified_data_build_id": "uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
+    "certified_data_artifact_sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7"
   }
 }

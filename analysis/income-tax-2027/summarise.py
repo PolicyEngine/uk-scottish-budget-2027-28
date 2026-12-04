@@ -417,7 +417,8 @@ def summarise(cache: Path, target: Path, build):
     # it are those with taxable property income after allowances, which the
     # 6p is charged on. Taxpayers with any property income (the measure
     # behind the Scottish Government's "about 4.5 per cent") are one survey
-    # household more on build b891aa69, so the second count is not written:
+    # household more on builds b891aa69 and 6608c43f, so the second count is not
+    # written:
     # the two side by side would give that household's weight. The amounts
     # are of all property income of taxpayers, the Commission's measure.
     payer = scot & (announced["income_tax_2027"] > 0)
