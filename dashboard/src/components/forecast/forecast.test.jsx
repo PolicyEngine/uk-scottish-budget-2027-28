@@ -6,6 +6,7 @@ import ForecastChangesPanel from "./ForecastChangesPanel";
 import { forecastHref } from "../ForecastLink";
 import {
   CARD_ORDER,
+  NOT_SHOWN,
   SERIES_INFO,
   forecastCsv,
   forecastPair,
@@ -61,6 +62,10 @@ describe("forecast data", () => {
 
   it("puts the cards in a fixed order, prices and pay first", () => {
     expect(orderedSeries(AFTER).map((s) => s.key)).toEqual(["gdp", "unemployment_rate"]);
+    // GDP is real GDP on the page, and employment is not drawn (María Juaristi, 4 December 2026)
+    expect(orderedSeries(AFTER).find((s) => s.key === "gdp").label).toBe("Real GDP");
+    const withJobs = { ...AFTER, series: [...AFTER.series, { key: "employment", label: "Employment", measure: "growth" }] };
+    expect(orderedSeries(withJobs).map((s) => s.key)).toEqual(["gdp", "unemployment_rate"]);
     expect(CARD_ORDER.indexOf("cpi_inflation")).toBe(0);
   });
 
@@ -164,7 +169,7 @@ describe("the Forecast changes panel", () => {
 
 describe("the published file", () => {
   it("has a card for every series and a figure or none for every year", () => {
-    for (const s of published.series) expect(SERIES_INFO[s.key], s.key).toBeTruthy();
+    for (const s of published.series.filter((s) => !NOT_SHOWN.includes(s.key))) expect(SERIES_INFO[s.key], s.key).toBeTruthy();
     for (const f of published.forecasts) {
       expect(Object.keys(f.figures).sort()).toEqual(published.series.map((s) => s.key).sort());
       for (const values of Object.values(f.figures)) {
