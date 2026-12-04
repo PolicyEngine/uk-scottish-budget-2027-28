@@ -1,6 +1,6 @@
 # Scottish income tax rates on property income: example landlords, 2027-28
 
-Analysis for the PolicyEngine post on the property income rates in the Scottish Budget 2027-28 ([policyengine-app-v2 #1653](https://github.com/PolicyEngine/policyengine-app-v2/pull/1653)). It reads no dashboard results (`public/`, `results.json`) and no survey data: it runs household simulations and writes `results.json` in this folder. It holds no population figure: the post's population figures come from the dashboard's `results.json` and from `analysis/income-tax-2027/`.
+Analysis for the PolicyEngine post on the property income rates in the Scottish Budget 2027-28 ([policyengine-app-v2 #1653](https://github.com/PolicyEngine/policyengine-app-v2/pull/1653)). It reads no dashboard results (`public/`, `results.json`) and no survey data: it runs household simulations and writes `results.json` in this folder. It holds no population figure: the post's population figures come from the dashboard's `results.json` and from [#68](https://github.com/PolicyEngine/uk-scottish-budget-2027-28/pull/68).
 
 ## The measure
 
