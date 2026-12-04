@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import AllHouseholdsView from "./AllHouseholdsView";
 import WinnersLosersCard, { winnersCsv, winnersRows } from "../components/households/WinnersLosersCard";
-import { decileCsv, decileList, decilePoints, decileRows, decileSentence, leftOutBlocks, thinNote } from "../components/households/decileData";
+import { decileCsv, decileList, decilePoints, decileRows, decileSentence, leftOutBlocks, officialFindings, thinNote } from "../components/households/decileData";
 import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
 import { COUNCIL_SHAPES } from "../components/area/councilData";
@@ -259,6 +259,18 @@ describe("decile data", () => {
     expect(decilePoints(zero, measures, 2027, "avg_change_gbp")[0].thin).toBe(false);
     const both = cells.map((c) => ({ ...c, survey_households: "<10" }));
     expect(decileSentence(decilePoints(both, measures, 2027, "avg_change_gbp"), "absolute")).toBeNull();
+  });
+
+  it("sets the Scottish Government's own finding beside the property income rates' deciles, from the year it describes", () => {
+    const rates = [{ id: "scottish_property_income_rates", seriesKey: "measure:scottish_property_income_rates" }];
+    const [finding] = officialFindings(rates, 2027);
+    expect(finding.text).toContain("higher-income households lose most, in cash and as a share of income");
+    expect(finding.source.href).toMatch(/^https:\/\/www\.gov\.scot\//);
+    expect(officialFindings(rates, 2026)).toEqual([]);
+    expect(officialFindings([{ id: "council_tax_energy_credit" }], 2027)).toEqual([]);
+    const cells = Array.from({ length: 10 }, (_, i) => ({ measure_id: rates[0].id, year: 2027, decile: i + 1, avg_change_gbp: -20, survey_households: "30+" }));
+    const points = decilePoints(cells, rates, 2027, "avg_change_gbp");
+    expect(decileCsv(points, rates, { metric: "avg_change_gbp", year: 2027 })).toContain("distributional analysis, Part Two");
   });
 });
 

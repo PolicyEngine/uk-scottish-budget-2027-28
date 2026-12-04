@@ -204,6 +204,27 @@ export function thinNote(points) {
 }
 
 /**
+ * The Scottish Government's own finding by income decile for a measure, beside
+ * ours where our lowest deciles rest on few survey households (Vahid's review
+ * of #65): by measure id, from the year it describes. Its deciles are
+ * households ranked by household income, so its figures and ours differ.
+ */
+export const OFFICIAL_DECILE_FINDINGS = {
+  scottish_property_income_rates: {
+    from: 2027,
+    text: "The Scottish Government's distributional analysis finds the property income rates progressive: higher-income households lose most, in cash and as a share of income (around £150 a year, about 0.13%, in the top tenth in 2027-28), and lower-income households' losses are negligible.",
+    source: {
+      label: "Scottish Budget 2027-28: distributional analysis, Part Two",
+      href: "https://www.gov.scot/publications/scottish-budget-2027-2028-distributional-analysis/pages/4/",
+    },
+  },
+};
+
+/** The official findings for the selected measures in `year`: [{text, source}]. */
+export const officialFindings = (measures, year) =>
+  measures.map((measure) => OFFICIAL_DECILE_FINDINGS[measure.id]).filter((finding) => finding && year >= finding.from);
+
+/**
  * The CSV of what the chart plots: the decile, each selected measure's own
  * value and the net change of the figures shown, with "withheld" written
  * in a withheld cell (never a blank or 0) and for the net of a decile with
@@ -228,6 +249,10 @@ export function decileCsv(points, measures, { metric, year }) {
       { key: "netChange", label: partial ? "Net change, figures shown" : "Net change", decimals: spec.decimals },
     ],
     rows,
-    notes: [partial && "A withheld figure is left out of its decile's net change", thinNote(points)].filter(Boolean),
+    notes: [
+      partial && "A withheld figure is left out of its decile's net change",
+      thinNote(points),
+      ...officialFindings(measures, year).map((finding) => `${finding.text} Source: ${finding.source.label}, ${finding.source.href}`),
+    ].filter(Boolean),
   });
 }
