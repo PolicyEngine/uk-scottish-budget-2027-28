@@ -33,7 +33,9 @@ FIGURES = (
 )
 PENNY = 0.011
 # A household every measure could touch: a renting couple on Universal
-# Credit with a baby and an older child, one earner
+# Credit with a baby and an older child, one earner. Only fields every
+# revision takes: a rollback runs main's copy of this file on an older image,
+# which refuses a field it does not know.
 SMOKE_HOUSEHOLD = {
     "age": 24,
     "employment_income": 18_000,
@@ -155,18 +157,21 @@ def smoke(base_url: str, git_sha: str, expected: dict) -> None:
     check(status == 200, f"/api/version answered {status}")
     check_version(found, expected, git_sha)
     ids = [m["id"] for m in expected["measures"]]
-    year = expected["years"][0]["year"]
-    body = {"year": year, "household": SMOKE_HOUSEHOLD, "measures": ids}
-    status, answer = request(base_url, "/api/household-impact", body)
-    check(status == 200, f"household-impact answered {status}: {answer}")
-    check_answer(answer, ids, by_measure=False)
-    status, answer = request(
-        base_url,
-        "/api/household-impact",
-        {**body, "include": ["by_measure"]},
-    )
-    check(status == 200, f"by_measure answered {status}: {answer}")
-    check_answer(answer, ids, by_measure=True)
+    # The two years the page asks for: 2026-27 and the Budget year. The same
+    # measures are applied in both, in force or not.
+    years = [entry["year"] for entry in expected["years"]][:2]
+    for year in years:
+        body = {"year": year, "household": SMOKE_HOUSEHOLD, "measures": ids}
+        status, answer = request(base_url, "/api/household-impact", body)
+        check(status == 200, f"{year} answered {status}: {answer}")
+        check_answer(answer, ids, by_measure=False)
+        status, answer = request(
+            base_url,
+            "/api/household-impact",
+            {**body, "include": ["by_measure"]},
+        )
+        check(status == 200, f"{year} by_measure answered {status}: {answer}")
+        check_answer(answer, ids, by_measure=True)
     status, refused = request(
         base_url,
         "/api/household-impact",

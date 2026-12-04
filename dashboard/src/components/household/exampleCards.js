@@ -29,7 +29,7 @@ export function changeSeries(household) {
  * the row does not say.
  */
 function partsIn(household, year) {
-  // The Budget year's are the result page's own rows (by_measure)
+  // The row's own year's are the result page's own rows (by_measure)
   const rows = year === household.year && Array.isArray(household.by_measure) ? household.by_measure : null;
   const byId = household.by_year?.find((point) => point.year === year)?.by_measure;
   if (!rows && !byId) return null;
@@ -37,19 +37,32 @@ function partsIn(household, year) {
   return parts.filter(({ part }) => Math.round(part) !== 0).sort((a, b) => Math.abs(b.part) - Math.abs(a.part));
 }
 
+/** The years of a row, other than its own, in which a measure moves it, nearest first: the later ones, then the earlier. */
+function otherYears(household) {
+  const points = (household.by_year ?? []).filter((point) => point.year !== household.year && partsIn(household, point.year)?.length > 0);
+  const later = points.filter((point) => point.year > household.year).sort((a, b) => a.year - b.year);
+  const earlier = points.filter((point) => point.year < household.year).sort((a, b) => b.year - a.year);
+  return [...later, ...earlier].map((point) => point.year);
+}
+
+/** When a measure moves the example, as a muted chip says it: from a later year, or in an earlier one. */
+const when = (household, year) => (year > household.year ? { from: year } : { from: null, past: year });
+
 /**
  * What a card's chips say, and its colour. The Autumn Budget's examples
  * each feature one measure, whose colour and chip the card takes; ours are
  * general households, so the rule here is by size: the chips are the (up
- * to two) measures with the largest effect on this household in the Budget
+ * to two) measures with the largest effect on this household in the row's
  * year, by absolute amount and at least £1 after rounding, each with its
- * signed part, and the card takes the largest one's colour. If none moves
- * it that year but one does later, one muted chip says when ("from
- * 2029-30"); if none ever does, one muted chip says so.
+ * signed part, and the card takes the largest one's colour. With room left,
+ * a muted chip says when another measure moves it: from a later year ("from
+ * 2029-30"), or in an earlier one ("in 2026-27", a payment made once). If
+ * none moves it that year, the first such chip stands alone; if none ever
+ * does, one muted chip says so.
  *
  * @param {Object} household - One of results.json's households[]
  * @param {Object} catalogue - The measure catalogue (names and colours)
- * @returns {{ chips: Array<{id, name, part, from, color}>, more: Array, accent: string|null }}
+ * @returns {{ chips: Array<{id, name, part, from, color, past?: number}>, more: Array, accent: string|null }}
  *   `more`: this year's other measures, for the chips' tip
  */
 export function cardMeasures(household, catalogue) {
@@ -60,16 +73,21 @@ export function cardMeasures(household, catalogue) {
   };
   const now = partsIn(household, household.year);
   if (!now) return NO_MEASURES;
+  const others = otherYears(household);
   if (now.length > 0) {
     const all = now.map(named);
-    return { chips: all.slice(0, MOST_CHIPS), more: all.slice(MOST_CHIPS), accent: all[0].color };
+    const chips = all.slice(0, MOST_CHIPS);
+    for (const year of others) {
+      const part = partsIn(household, year).find(({ id }) => !now.some((own) => own.id === id) && !chips.some((chip) => chip.id === id));
+      if (part && chips.length < MOST_CHIPS) chips.push({ ...named(part), part: null, ...when(household, year) });
+    }
+    return { chips, more: all.slice(MOST_CHIPS), accent: all[0].color };
   }
-  const later = (household.by_year ?? []).find((point) => point.year > household.year && partsIn(household, point.year)?.length > 0);
-  if (later) {
-    const first = named(partsIn(household, later.year)[0]);
-    return { chips: [{ ...first, part: null, from: later.year }], more: [], accent: first.color };
+  if (others.length > 0) {
+    const first = named(partsIn(household, others[0])[0]);
+    return { chips: [{ ...first, part: null, ...when(household, others[0]) }], more: [], accent: first.color };
   }
-  // Said only when the row gives the later years, and the change is nothing
+  // Said only when the row gives the other years, and the change is nothing
   // too: parts under £1 each can add up to one
   if (!Array.isArray(household.by_year) || Math.round(household.change) !== 0) return NO_MEASURES;
   return { ...NO_MEASURES, chips: [{ id: "none", name: NO_EFFECT, part: null, from: null, color: null }] };

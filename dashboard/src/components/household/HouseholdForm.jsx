@@ -3,6 +3,7 @@ import TitleIcon from "../TitleIcon";
 import UnavailableNotice from "../publication/UnavailableNotice";
 import useCollapse from "../../hooks/useCollapse";
 import {
+  COUNCIL_TAX_YEAR,
   DEFAULT_INPUTS,
   FORM_GROUPS,
   childAsksEducation,
@@ -350,7 +351,7 @@ function StepGroup({ group, number, last, open, onToggle, children }) {
  * @param {Object} props
  * @param {string} props.id - The panel's id (the banner's aria-controls)
  * @param {boolean} props.open - Whether the panel is open
- * @param {string} props.yearLabel - The Budget year, "2027-28"
+ * @param {string} props.yearLabel - The year chosen, "2027-28"
  * @param {boolean} [props.live] - Whether a calculator answers this build
  * @param {Object} [props.inputs] - The answers (householdInputs.js)
  * @param {(changes: Object) => void} [props.onChange]
@@ -386,7 +387,9 @@ export default function HouseholdForm({ id, open, yearLabel, live = false, input
               </h2>
               <p>
                 {live
-                  ? `Every answer starts at a typical value. Change any of them, then press Calculate. Amounts are for ${yearLabel}, except your council tax bill, which is this year's.`
+                  ? `Every answer starts at a typical value. Change any of them, then press Calculate. Amounts are for ${yearLabel}${
+                      yearLabel === COUNCIL_TAX_YEAR ? "" : ", except your council tax bill, which is this year's"
+                    }.`
                   : "The questions the calculator would ask. Nothing you could enter here is sent anywhere."}
               </p>
             </div>

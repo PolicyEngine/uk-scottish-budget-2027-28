@@ -494,10 +494,16 @@ def _energy_payment_rows(constants, years) -> list[dict]:
     bands = constants.get("bands")
     if not _is_number(amount) or not _is_number(year) or not bands:
         return []
+    also = constants.get("ctr_bands")
+    words = f"Payment to each home in council tax Bands {_bands_words(bands)}"
+    if also:
+        words += (
+            ", and to homes on Council Tax Reduction in Bands "
+            f"{_bands_words(also)}"
+        )
     return [
         _row(
-            "Payment to each home in council tax Bands "
-            f"{_bands_words(bands)}, £ paid once",
+            f"{words}, £ paid once",
             POUNDS,
             _points(
                 years,

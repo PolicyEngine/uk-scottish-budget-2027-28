@@ -2,6 +2,8 @@
 
 The order of 3 December on one page. Detail and reasons are in [`RUNBOOK.md`](RUNBOOK.md); where the two differ, the runbook wins. T+0 is the statement (time to be confirmed). Roles: the integrator generates and commits; the reconciler owns the ledger and the reconciliation; the scorer checks example households; the integrator or the reviewer gives the go-ahead for a merge or the release. Names go in the PR, not here.
 
+The release of 3 December is phase 1 (RUNBOOK, Phase 1): the household calculator, Forecast changes and Policies, with no population result. Its file needs no run below; the rows on measures, councils, the package and reconciliation are for the release that shows them.
+
 | When | Who | Step |
 |---|---|---|
 | T−120 | Integrator | `uv sync --locked --extra dev --extra model`; `uv run python -m scottish_budget.certified_data` passes; the local-area file fetched once (RUNBOOK, Set-up) |

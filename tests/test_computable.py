@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from template_registry import TEMPLATE
 
-from scottish_budget import national, pipeline, reforms, sign_off
+from scottish_budget import national, pipeline, publication, reforms, sign_off
 from scottish_budget.calculator import calculator_measures
 from scottish_budget.models import Reform
 from scottish_budget.national import summarise
@@ -208,6 +208,115 @@ def test_a_held_measure_is_listed_with_its_reason_and_no_figure(
     assert row["budgetary_impact"] is None
     assert receipt["measures_scored"] == ["starter_basic_thresholds"]
     assert held.id not in receipt["placeholders_dropped"]
+
+
+@pytest.fixture
+def population_held(monkeypatch):
+    """The SCP rise held from the population results only."""
+    monkeypatch.setattr(sign_off, "REQUIRED", False)
+    _registry(
+        monkeypatch,
+        _real(
+            scp_increase={"population_held": HELD}, starter_basic_thresholds={}
+        ),
+    )
+    return reforms.measure("scp_increase")
+
+
+def test_a_measure_held_from_the_population_stays_in_the_calculator(
+    population_held, tmp_path
+):
+    """No population figure, package or council run of it in the file, but
+    it is computable and the calculator, the examples and their service
+    (``calculator_measures``) have it."""
+    both = ["starter_basic_thresholds", "scp_increase"]
+    assert sorted(m.id for m in reforms.computable()) == sorted(both)
+    assert [m.id for m in reforms.publishable()] == [
+        "starter_basic_thresholds"
+    ]
+    for provisional in (True, False):
+        package = pipeline.package_measures(provisional)
+        assert [m.id for m in package] == ["starter_basic_thresholds"]
+    assert sorted(m.id for m in calculator_measures("published")) == sorted(
+        both
+    )
+    assert pipeline._status(population_held) == ("held", HELD)
+
+    _write_day(tmp_path, [reforms.measure("starter_basic_thresholds")])
+    (tmp_path / "scp_increase.json").write_text(
+        json.dumps(
+            _partial(
+                "scp_increase",
+                pipeline.partial_fingerprint(population_held),
+            )
+        )
+    )
+    results, receipt = pipeline.combine(
+        out_dir=tmp_path, with_households=False
+    )
+    row = next(r for r in results["measures"] if r["id"] == "scp_increase")
+    assert row["status"] == "held" and row["route"] == "dashboard-param"
+    assert row["reason"] == HELD and row["budgetary_impact"] is None
+    assert receipt["measures_scored"] == ["starter_basic_thresholds"]
+    assert receipt["measures_held"] == ["scp_increase"]
+    for table in publication.FIGURE_TABLES:
+        assert all(
+            r.get("measure_id") != "scp_increase" for r in results[table]
+        ), table
+
+
+def test_the_household_rows_apply_a_population_held_measure(
+    population_held, tmp_path, monkeypatch
+):
+    """The examples and the curves are given it too, in registry order."""
+    seen = {}
+
+    def rows(measures, calculate=None):
+        seen["examples"] = [m.id for m in measures]
+        return []
+
+    def curves(measures, curve=None):
+        seen["curves"] = [m.id for m in measures]
+        return [], []
+
+    monkeypatch.setattr(pipeline, "household_rows", rows)
+    monkeypatch.setattr(pipeline, "income_tax_curve_tables", curves)
+    monkeypatch.setattr(pipeline, "check_engine", lambda: None)
+    monkeypatch.setattr(pipeline, "what_changes_rows", lambda m, p=None: {})
+    _write_day(tmp_path, [reforms.measure("starter_basic_thresholds")])
+    pipeline.combine(out_dir=tmp_path, calculate=object(), curve=object())
+    order = [
+        m.id
+        for m in reforms.MEASURES
+        if m.id in ("starter_basic_thresholds", "scp_increase")
+    ]
+    assert seen["examples"] == seen["curves"] == order
+
+
+def test_a_held_row_with_a_figure_or_no_reason_is_refused(
+    population_held, tmp_path
+):
+    _write_day(tmp_path, [reforms.measure("starter_basic_thresholds")])
+    results, _ = pipeline.combine(out_dir=tmp_path, with_households=False)
+    row = next(r for r in results["measures"] if r["id"] == "scp_increase")
+    for change, message in (
+        ({"reason": ""}, "held with no reason"),
+        ({"budgetary_impact": [{"year": 2027}]}, "held but has a figure"),
+    ):
+        bad = {
+            **results,
+            "measures": [
+                {**m, **(change if m["id"] == "scp_increase" else {})}
+                for m in results["measures"]
+            ],
+        }
+        with pytest.raises(publication.PublicationError, match=message):
+            publication.validate_results(bad)
+    bad = dict(results)
+    bad["decile_impact"] = [{"measure_id": "scp_increase", "year": 2027}]
+    with pytest.raises(publication.PublicationError, match="held but in"):
+        publication.validate_results(bad)
+    assert row["status"] == "held"
 
 
 def test_a_package_that_covers_a_held_measure_is_refused(held, tmp_path):

@@ -2,6 +2,7 @@ import SectionHeading from "../components/SectionHeading";
 import RukSharesCard from "../components/ruk/RukSharesCard";
 import IncomeTaxCurveCards from "../components/ruk/IncomeTaxCurveCards";
 import { PackageDownloads } from "../utils/downloadContext";
+import { budgetYearOf } from "../utils/displayYears";
 
 /**
  * Scotland and the rest of the UK: the Scottish template's comparison of
@@ -14,6 +15,7 @@ import { PackageDownloads } from "../utils/downloadContext";
  * selection; both are shown once the model has run.
  */
 export default function ScotlandRukView({ data, year, years }) {
+  const budgetYearLabel = (budgetYearOf(data.meta) ?? years[0]).label;
   return (
     <div className="results-container" data-testid="ruk-view">
       <SectionHeading
@@ -31,11 +33,11 @@ export default function ScotlandRukView({ data, year, years }) {
         id="income-tax-by-earnings"
         icon="briefcase"
         title="Income tax by income"
-        subtitle={`Income tax at each level of income in ${years[0].label}, in Scotland and on the rest-of-UK schedule.`}
+        subtitle={`Income tax at each level of income in ${budgetYearLabel}, in Scotland and on the rest-of-UK schedule.`}
       />
       <section className="report-section">
-        <PackageDownloads>
-          <IncomeTaxCurveCards rows={data.income_tax_curve ?? []} curves={data.income_tax_curves ?? []} yearLabel={years[0].label} />
+        <PackageDownloads households>
+          <IncomeTaxCurveCards rows={data.income_tax_curve ?? []} curves={data.income_tax_curves ?? []} yearLabel={budgetYearLabel} />
         </PackageDownloads>
       </section>
     </div>

@@ -7,5 +7,6 @@ export default defineConfig({
     environment: "happy-dom",
     globals: true,
     include: ["src/**/*.test.{js,jsx}"],
+    setupFiles: ["src/test/everythingPublished.js"],
   },
 });

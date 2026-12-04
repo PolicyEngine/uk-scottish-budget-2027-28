@@ -68,6 +68,7 @@ export const FIELD_LABELS = {
   monthly_rent: "Rent",
   council_tax_band: "Council tax band",
   council_tax: "Council tax this year",
+  claims_council_tax_reduction: "Council Tax Reduction",
   claims_universal_credit: "Universal Credit",
   is_carer: "You care for someone, unpaid",
   care_hours_per_week: "Hours of care a week",
@@ -168,12 +169,16 @@ function pause(ms, signal) {
 /**
  * The measures a model file's example households apply, which the
  * calculator must apply too: the registry's calculator measures that
- * results.json gives figures (provisional or published). The pre-release
- * file has none.
+ * results.json gives figures (provisional or published) or holds from the
+ * population results only (held). The pre-release file has none.
  */
 export function expectedMeasureIds(measures) {
   return (measures ?? [])
-    .filter((m) => m.calculator && (m.status === "published" || m.status === "provisional") && Array.isArray(m.budgetary_impact))
+    .filter(
+      (m) =>
+        m.calculator &&
+        (m.status === "held" || ((m.status === "published" || m.status === "provisional") && Array.isArray(m.budgetary_impact))),
+    )
     .map((m) => m.id);
 }
 
@@ -231,6 +236,8 @@ export function buildHouseholdRequest(inputs, { year, include = [], measures = n
     fuel_spending: amount(inputs.fuel_spending),
   };
   if (inputs.local_authority) household.local_authority = inputs.local_authority;
+  // Claimed if entitled when left out: sent on No alone
+  if (inputs.claims_council_tax_reduction === false) household.claims_council_tax_reduction = false;
   // This year's bill, when given; left out, the service estimates it
   if (String(inputs.council_tax ?? "").trim() !== "") household.council_tax = amount(inputs.council_tax);
   if (household.has_partner) {

@@ -3,7 +3,7 @@ import results from "../test/templateResults.json";
 import { silhouetteBars } from "../components/landing/LandingBackdrop";
 import { MEASURE_RAMPS, measureRamp } from "./chartTheme";
 import { legendMembership, noFigureReason } from "./legendMembership";
-import { buildMeasureCatalogue, directionOf, publishedSize } from "./measureCatalogue";
+import { buildMeasureCatalogue, directionOf, heldDirection, publishedSize } from "./measureCatalogue";
 import { measureCategoryOf } from "./measureCategory";
 
 // Synthetic measures: the values only order them
@@ -49,6 +49,21 @@ describe("measure catalogue", () => {
     expect(publishedSize(withheld)).toBeCloseTo(0.05);
     expect(directionOf(withheld)).toBe("cost");
     expect(directionOf(rows.find((m) => m.id === "ledger"))).toBe("neutral");
+  });
+
+  it("takes a held measure's direction from the example households, in whichever year it moves them", () => {
+    const held = (id) => M(id, null, { status: "held" });
+    const household = (...points) => ({ by_year: points.map(([year, by_measure]) => ({ year, by_measure })) });
+    const households = [household([2026, { payment: 100, rates: 0 }], [2027, { payment: 0, rates: -300 }]), household([2026, { payment: 0 }]), {}];
+    expect(heldDirection(held("payment"), households)).toBe("cost");
+    expect(heldDirection(held("rates"), households)).toBe("revenue");
+    expect(heldDirection(held("other"), households)).toBe("neutral");
+    expect(heldDirection(held("payment"))).toBe("neutral");
+    // Ordered and coloured with that direction's; a row with no figure and no such status stays grey
+    const { measures, byId } = buildMeasureCatalogue([M("ledger", null, { status: "ledger" }), held("payment"), held("rates")], households);
+    expect(measures.map((m) => m.id)).toEqual(["rates", "payment", "ledger"]);
+    expect(byId.get("rates").color).toBe(measureRamp("revenue", 1)[0]);
+    expect(byId.get("payment").color).toBe(measureRamp("cost", 1)[0]);
   });
 
   it("builds from the committed results.json: every measure, the charted ones displayable", () => {

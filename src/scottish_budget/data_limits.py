@@ -72,10 +72,14 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="thin_scottish_property_income",
         inputs=("property_income",),
         reason=(
-            "Scottish property income rests on 666 to 807 person rows, "
-            "depending on the build, which come from far fewer survey "
-            "households, and its total moves from £1.83bn to £2.35bn "
-            "between builds."
+            "Our data hold more Scottish property income than the Scottish "
+            "Fiscal Commission's forecast (December 2026, paragraph A.5), "
+            "and more taxpayers with some than HMRC's outturn. The data "
+            "match property income to UK totals by income band, not to a "
+            "Scottish total. An estimate of the property income rates on "
+            "these data is likely to be too high, so its population results "
+            "are held. The household calculator does not use the survey, so "
+            "it has the policy."
         ),
         issue=2,
         blocks=False,
@@ -87,6 +91,17 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
             "The data hold main homes only (1.83m Scottish households in "
             "Bands A to D against about 1.9m dwellings), so payments keyed "
             "on dwellings are slightly understated."
+        ),
+        issue=3,
+        blocks=False,
+    ),
+    DataLimit(
+        id="scottish_council_tax_reduction_undercounted",
+        inputs=("council_tax_reduction",),
+        reason=(
+            "Our data hold far fewer Scottish households on Council Tax "
+            "Reduction than official figures do (over 450,000), so the "
+            "payment to homes on it in Bands E to H is understated."
         ),
         issue=3,
         blocks=False,

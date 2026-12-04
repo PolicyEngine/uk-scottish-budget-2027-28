@@ -59,7 +59,7 @@ def test_every_council_gets_its_average_and_percent_change():
     cells = council_cells(
         "m", _years(_frame), _years(lambda: _frame(change=10.0))
     )
-    assert len(cells) == len(COUNCILS) * len(POLICY_YEARS) == 160
+    assert len(cells) == len(COUNCILS) * len(POLICY_YEARS)
     for c in cells:
         assert c["council_name"] == COUNCIL_NAMES[c["council_code"]]
         assert c["avg_change_gbp"] == 10.0

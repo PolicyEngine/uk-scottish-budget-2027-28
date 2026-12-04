@@ -20,13 +20,15 @@
 // placeholder flag and notice; or, on a released build (NEXT_PUBLIC_RELEASE=1,
 // src/lib/release.mjs), if results.json is anything but the final published
 // file. checkFolder adds the checks after checkFile: withheld items carrying a
-// figure, survey ids under any prefix, and each public file's release check.
+// figure, survey ids under any prefix, population results beside published
+// views that hide them, and each public file's release check.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import FLOORS from "../src/lib/disclosureFloors.json" with { type: "json" };
 import nextEnv from "@next/env";
 import COUNCIL_LIST from "../src/lib/scottishCouncils.json" with { type: "json" };
+import { POPULATION_PUBLISHED } from "../src/lib/publishedViews.mjs";
 
 // The floors, from the one file the pipeline and scripts/check_public_data.py
 // read: disclosure_floor for decile and council tax band cells, headline_floor
@@ -360,6 +362,7 @@ export function checkFolder(root, floors = FLOORS) {
       ...checkFile(p, floors),
       ...withheldValueProblems(p),
       ...identifierKeyProblems(p),
+      ...hiddenPopulationProblems(p),
       ...releaseResultsProblems(p),
       ...releaseForecastProblems(p),
       ...releaseOutlookProblems(p),
@@ -412,20 +415,113 @@ export function identifierKeyProblems(file) {
  * On a released build, results.json's rows must be final too, not only its
  * envelope. Each measure's status must be one a final combine writes
  * (src/scottish_budget/pipeline.py): published with figures; provisional
- * with none (computed, awaiting sign-off); not computable; recorded in the
- * ledger; or pending because it needs a model change first (route
- * needs-pe-uk-first). A pending measure on any other route has not been run
+ * with none (computed, awaiting sign-off); held, with none and a reason
+ * (modelled and in the household calculator, its population results under
+ * review); not computable; recorded in the ledger; or pending because it
+ * needs a model change first (route needs-pe-uk-first). A pending measure on any other route has not been run
  * (no parameter values yet, or a baseline change only), and anything else (a
  * placeholder, an unknown or miscased status) is refused. At least one
  * measure must be published, and the package tables, the example households
  * and the income tax curve filled (a final combine run without the package,
  * or with --no-households, would publish them empty).
  */
-const FINAL_STATUSES = new Set(["published", "provisional", "not-computable", "ledger", "pending"]);
-export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1") {
+const FINAL_STATUSES = new Set(["published", "provisional", "held", "not-computable", "ledger", "pending"]);
+// The tables that rest on survey data or on a population run: all empty in a
+// file made without them (src/scottish_budget/pipeline.py, calculator_only).
+const POPULATION_TABLES = [
+  "decile_impact",
+  "winners_losers",
+  "poverty",
+  "council_tax_bands",
+  "scotland_vs_rest_of_uk",
+  "council_impact",
+  "age_impact",
+  "gini_change",
+  "growth_effect",
+  "household_scatter",
+  "income_distribution",
+];
+
+/**
+ * While the published views hide the population results
+ * (src/lib/publishedViews.json), results.json holds none, on any build:
+ * hiding a tab does not hide its data, and the file is served and committed.
+ * No table of them has a row, no measure a figure or a caveat (which states
+ * what the survey data hold). The pre-release file's are illustrations. The
+ * Python twin (scripts/check_public_data.py) has the same rule.
+ */
+export function hiddenPopulationProblems(file, published = POPULATION_PUBLISHED) {
+  if (published || !file.endsWith("results.json")) return [];
+  const data = readJson(file);
+  if (!data || data.meta?.placeholder) return [];
+  const hidden = "while the published views hide the population results";
+  const problems = [];
+  for (const table of POPULATION_TABLES) {
+    if ((data[table] ?? []).length) problems.push(`${file}: ${table} has rows ${hidden}`);
+  }
+  for (const m of data.measures ?? []) {
+    if (m.budgetary_impact !== null && m.budgetary_impact !== undefined) problems.push(`${file}: measure ${m.id} has figures ${hidden}`);
+    if ((m.caveats ?? []).length) problems.push(`${file}: measure ${m.id} has caveats on the survey data ${hidden}`);
+  }
+  return problems;
+}
+
+// The five figures of an example household
+const HOUSEHOLD_FIGURES = [
+  "baseline_net_income",
+  "reform_net_income",
+  "change",
+  "rest_of_uk_net_income",
+  "scotland_minus_rest_of_uk",
+];
+
+/**
+ * A released results.json made without population results: every modelled
+ * measure is held, with a reason, and in the calculator; and the example
+ * households are filled, with those measures, in the Budget year and in
+ * every year a measure is paid in before it. hiddenPopulationProblems has
+ * refused any population result.
+ */
+function calculatorOnlyProblems(file, data) {
+  const problems = [];
+  const held = [];
+  for (const m of data.measures ?? []) {
+    const recorded = m.status === "ledger" || m.status === "not-computable" || (m.status === "pending" && m.route === "needs-pe-uk-first");
+    if (m.status === "held" && !m.placeholder) {
+      held.push(m);
+      if (!m.reason) problems.push(`${file}: measure ${m.id} is held without a reason in a released build`);
+      if (!m.calculator) problems.push(`${file}: measure ${m.id} is held but not in the calculator in a released build`);
+    } else if (!recorded || m.placeholder) {
+      problems.push(`${file}: measure ${m.id} is ${m.status}${m.placeholder ? " (placeholder)" : ""}, not held, in a released build without population results`);
+    }
+  }
+  if (!held.length) problems.push(`${file}: no measure in the calculator in a released build`);
+  const rows = data.households ?? [];
+  if (!rows.length) problems.push(`${file}: households is empty: combine without --no-households`);
+  const budgetYear = data.meta?.budget_year;
+  const years = new Set([budgetYear, ...held.map((m) => m.first_year).filter((year) => year && year < budgetYear)]);
+  const applied = held.map((m) => m.id).sort().join();
+  for (const row of rows) {
+    const where = `${file}: household ${row.id} ${row.year}`;
+    if (!HOUSEHOLD_FIGURES.every((key) => typeof row[key] === "number")) problems.push(`${where} has no result`);
+    if ((row.measures ?? []).map((m) => m.id).sort().join() !== applied) problems.push(`${where} does not apply the calculator's measures`);
+  }
+  for (const id of new Set(rows.map((row) => row.id))) {
+    const of = new Set(rows.filter((row) => row.id === id).map((row) => row.year));
+    for (const year of years) if (!of.has(year)) problems.push(`${file}: household ${id} has no result for ${year}`);
+  }
+  return problems;
+}
+
+/**
+ * A released results.json. While the published views hide the population
+ * results, only a file made without them passes (calculatorOnlyProblems).
+ */
+export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_RELEASE === "1", published = POPULATION_PUBLISHED) {
   if (!release || !file.endsWith("results.json")) return [];
   const data = readJson(file);
   if (!data) return [];
+  if (!published) return calculatorOnlyProblems(file, data);
   const problems = [];
   for (const m of data.measures ?? []) {
     const figures = Array.isArray(m.budgetary_impact);
@@ -433,6 +529,8 @@ export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_R
       problems.push(`${file}: measure ${m.id} is ${m.status}${m.placeholder ? " (placeholder)" : ""} in a released build`);
     } else if (m.status === "provisional" && figures) {
       problems.push(`${file}: measure ${m.id} is provisional but carries figures in a released build`);
+    } else if (m.status === "held" && (figures || !m.reason)) {
+      problems.push(`${file}: measure ${m.id} is held ${figures ? "but carries figures" : "without a reason"} in a released build`);
     } else if (m.status === "published" && !figures) {
       problems.push(`${file}: measure ${m.id} is published without figures in a released build`);
     } else if (m.status === "pending" && m.route !== "needs-pe-uk-first") {

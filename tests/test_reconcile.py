@@ -59,7 +59,7 @@ def test_every_expected_effect_names_a_measure_and_a_policy_year(
 
 
 def test_unknown_ids_and_years_fail(tmp_path):
-    path = _write(tmp_path, [{"measure_id": "nope", "year": "2026"}])
+    path = _write(tmp_path, [{"measure_id": "nope", "year": "2035"}])
     with pytest.raises(ReconcileError, match="unknown measure.*not a policy"):
         read_official(path)
 
@@ -100,8 +100,11 @@ def test_a_small_measures_gap_is_not_rounded_over_the_threshold(
     row = next(
         m for m in results["measures"] if m["id"] == "starter_basic_thresholds"
     )
-    row["budgetary_impact"][0]["value_bn"] = -0.0195
-    row["budgetary_impact"][1]["value_bn"] = -0.0113
+    for figure in row["budgetary_impact"]:
+        if figure["year"] == 2027:
+            figure["value_bn"] = -0.0195
+        if figure["year"] == 2028:
+            figure["value_bn"] = -0.0113
     official = [
         {
             "measure_id": "starter_basic_thresholds",
@@ -127,7 +130,7 @@ def test_a_withheld_figure_is_flagged_not_compared(tmp_path, template):
     row = next(
         m for m in results["measures"] if m["id"] == "starter_basic_thresholds"
     )
-    row["budgetary_impact"][0].update(
+    next(f for f in row["budgetary_impact"] if f["year"] == 2027).update(
         value_bn=None,
         survey_households=None,
         withheld="fewer than 3 survey households",

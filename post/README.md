@@ -27,7 +27,7 @@ Every figure is a `[[FILL: ...]]` marker, and none is read from the results file
 4. `--councils` adds the council section, once the council check is signed off.
 5. `--final` writes nothing unless the results are final and app-v2's own rules pass: no marker in any form it refuses, no chart row or table cell left blank, no `unfilled` note in the entry, and the cover image in the checkout. Merge the app-v2 pull request only once `--final --app-v2` exits 0 on its head and leaves the checkout unchanged: app-v2's branch rules do not require the test that refuses markers. Without `--final`, the render prints what is not ready.
 
-A measure we model that has no figures yet (awaiting sign-off) is a marker in the first table, not a row of "Measures we don't model". An article from results that are not final says so in a marker at its top.
+A measure we model that has no figures yet (awaiting sign-off) is a marker in the first table, not a row of "Measures outside our estimates"; one whose results are under review (status `held`) is a row there, with its reason. An article from results that are not final says so in a marker at its top.
 
 Figures round as the dashboard's do (Math.round for pounds and millions, toFixed for shares and the Gini), and a test runs the dashboard's own formatters against the post's.
 

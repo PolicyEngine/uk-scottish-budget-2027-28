@@ -528,11 +528,16 @@ def test_scotland_wide_figures_carry_a_band_never_a_count(day):
     cost = partial["budgetary_impact"][0]
     del cost["survey_households"]
     path.write_text(json.dumps(partial))
-    with pytest.raises(PublicationError, match="2027 cost: no survey-house"):
+    first = POLICY_YEARS[0]
+    with pytest.raises(
+        PublicationError, match=f"{first} cost: no survey-house"
+    ):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
     cost.update(survey_households="10–29", n_survey_households=12)
     path.write_text(json.dumps(partial))
-    with pytest.raises(PublicationError, match="2027 cost: an exact survey"):
+    with pytest.raises(
+        PublicationError, match=f"{first} cost: an exact survey"
+    ):
         pipeline.combine(provisional=True, out_dir=day, with_households=False)
     del cost["n_survey_households"]
     cost["survey_households"] = "<10"

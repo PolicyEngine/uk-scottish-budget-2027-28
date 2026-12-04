@@ -7,6 +7,9 @@ import { OLDEST_CHILD_AGE, asksEducation, isRenting, parseAmount } from "./house
 
 export { parseAmount };
 
+/** The year a council tax bill is for: the service grows it to the year asked about. */
+export const COUNCIL_TAX_YEAR = "2026-27";
+
 /** Every answer starts at a typical value, as the Autumn Budget's form. */
 export const DEFAULT_INPUTS = Object.freeze({
   age: "40",
@@ -21,6 +24,7 @@ export const DEFAULT_INPUTS = Object.freeze({
   monthly_rent: "650",
   council_tax_band: "D",
   council_tax: "",
+  claims_council_tax_reduction: true,
   claims_universal_credit: true,
   is_carer: false,
   care_hours_per_week: "35",
@@ -144,7 +148,7 @@ export const FORM_GROUPS = [
   {
     key: "home",
     title: "Council tax",
-    hint: "Your home's band and your bill, as on your council tax bill.",
+    hint: "Your home's band, your bill and any Council Tax Reduction, as on your council tax bill.",
     fields: [
       {
         key: "council_tax_band",
@@ -160,6 +164,15 @@ export const FORM_GROUPS = [
         optional: true,
         hint: "Your 2026-27 bill as charged, after any single person discount, before any Council Tax Reduction and without water and sewerage charges. Leave it empty and we estimate it from your council, band and household.",
       }),
+      // Claimed if entitled, as Universal Credit: what a home in Bands E to H
+      // is paid the £100 by
+      {
+        key: "claims_council_tax_reduction",
+        label: "Council Tax Reduction",
+        hint: "Yes counts what your answers entitle you to. In Bands E to H, the £100 payment goes with it. Our model leaves out the extra relief for lower incomes in those bands.",
+        kind: "choice",
+        options: YES_NO,
+      },
     ],
   },
   {

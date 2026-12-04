@@ -104,6 +104,7 @@ export const PROGRAMME_LABELS = {
   child_benefit: "Child Benefit",
   tax_free_childcare: "Tax-Free Childcare",
   housing_benefit: "Housing Benefit",
+  household_energy_payment: "Household Energy Payment",
   pension_credit: "Pension Credit",
   state_pension: "State Pension",
   winter_fuel_payment: "Winter Fuel Payment",
@@ -223,13 +224,21 @@ export const INTERACTION_THRESHOLD = 1;
 
 /**
  * Why a measure out of force in `year` has no effect on the household, for
- * its No effect row: it starts later. Null when it is in force. (The
- * Autumn Budget's reads the months in its card text; here the measure's
- * first year, from results.json.)
+ * its No effect row: it starts later, or it was paid before. Null when it
+ * is in force. (The Autumn Budget's reads the months in its card text; here
+ * the measure's first and last years, from results.json.)
+ *
+ * @param {{first_year: number|null, last_year?: number|null}} measure
+ * @param {number|null} year
+ * @param {number|null} [budgetYear] - The year a measure with no first year starts in
  */
-export function outOfForceReason(measure, year) {
-  if (year === null || year === undefined || !measure?.first_year || measure.first_year <= Number(year)) return null;
-  return `From ${yearLabel(measure.first_year)}`;
+export function outOfForceReason(measure, year, budgetYear = null) {
+  if (year === null || year === undefined || !measure) return null;
+  const first = measure.first_year ?? budgetYear;
+  if (first && first > Number(year)) return `From ${yearLabel(first)}`;
+  const last = measure.last_year ?? null;
+  if (last === null || last >= Number(year)) return null;
+  return last === first ? `In ${yearLabel(last)} only` : `To ${yearLabel(last)}`;
 }
 
 /**
@@ -246,8 +255,9 @@ export function outOfForceReason(measure, year) {
  * @param {number} total - The headline change, as the tile shows it
  * @param {Array<{id: string, name: string}>} policies - The catalogue's measures
  * @param {number|null} [year] - The answer's year
+ * @param {number|null} [budgetYear] - results.json's Budget year
  */
-export function policyRows(byPolicy, total, policies, year = null) {
+export function policyRows(byPolicy, total, policies, year = null, budgetYear = null) {
   const measureOf = (row) => policies.find((policy) => policy.id === row.id);
   const nameOf = (row) => measureOf(row)?.name ?? row.name ?? row.id.replace(/_/g, " ");
   // A short name for tight labels (policyDetails.js's, while it describes
@@ -293,7 +303,7 @@ export function policyRows(byPolicy, total, policies, year = null) {
     // Every measure that leaves the household's net income where it was,
     // with its colour and, for an employer cost, the API's note on why. No
     // reason is kept here by measure id: that would be a measure list of
-    // the page's own
+    // the page's own. Its own description says what it does and for whom
     noEffectItems: byPolicy.measures
       .filter((row) => row.status === "not_affected")
       .map((row) => ({
@@ -301,7 +311,8 @@ export function policyRows(byPolicy, total, policies, year = null) {
         name: nameOf(row),
         label: labelOf(row),
         color: colorOf(row),
-        reason: row.noteKind === "employer_cost" ? row.note : outOfForceReason(measureOf(row), year),
+        reason: row.noteKind === "employer_cost" ? row.note : outOfForceReason(measureOf(row), year, budgetYear),
+        about: measureOf(row)?.description ?? null,
       })),
     // Notes on a measure's figure: an employer cost always, "if received"
     // where the household gets the amount, and an assumption where the

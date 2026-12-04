@@ -154,6 +154,13 @@ describe("An example household's result", () => {
     ]);
   });
 
+  it("says what a policy with no effect does, where nothing says why", () => {
+    show();
+    const chip = within(openAbout()).getByText("Gamma payment");
+    fireEvent.focus(within(chip).getByRole("button", { name: "What Gamma payment does" }));
+    expect(screen.getByRole("tooltip").textContent).toBe("Gamma.");
+  });
+
   it("says why a policy that moves amounts has no effect: they cancel out", () => {
     const by_measure = EXAMPLE.by_measure.map((row) =>
       row.id === "gamma"

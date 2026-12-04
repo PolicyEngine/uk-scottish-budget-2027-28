@@ -1,7 +1,7 @@
-// Card text for each measure, keyed by id. A card's text is used only if
-// the registry description still matches the one it was written for, so a
-// changed measure never shows stale text (Autumn Budget repo, #144).
-// PLACEHOLDER: no card text is written until the Budget is published.
+// Card text and short name for each measure, keyed by id. They are used
+// only if the registry description still matches the one they were written
+// for, so a changed measure never shows stale text (Autumn Budget repo, #144).
+// None is written: each card shows the registry's own description.
 export const POLICY_DETAILS = {
   // starter_basic_thresholds: {
   //   writtenFor: "<registry description>",
@@ -14,7 +14,7 @@ export const POLICY_DETAILS = {
 export function policyDetail(measure, details = POLICY_DETAILS) {
   const entry = details[measure.id];
   if (!entry || entry.writtenFor !== measure.description) return null;
-  return entry.summary;
+  return entry.summary ?? null;
 }
 
 /** A measure's name where space is short (chart rows, the Policies pill). */

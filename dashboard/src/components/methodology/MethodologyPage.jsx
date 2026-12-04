@@ -27,9 +27,10 @@ import { AnchorLink, ExternalLink, SourceLink, Topic } from "./MethodUi";
 import ForecastLink from "../ForecastLink";
 import { glossaryAnchor } from "./glossary";
 import { METHOD_ANCHORS } from "./anchors";
-import { isModelled, whyNotModelled } from "../policies/policyStatus";
+import { heldMeasures, isModelled, whyNotModelled } from "../policies/policyStatus";
 import { OPEN_VIEW_EVENT, PolicyLink } from "../../utils/methodLink";
 import { calculatorMeasures } from "../../utils/calculatorOnlyMeasures";
+import { budgetYearOf } from "../../utils/displayYears";
 import { householdApiUrl } from "../household/householdApi";
 import "./Methodology.css";
 
@@ -220,7 +221,7 @@ const CURRENT_LAW_NOT_MODELLED = [
   { name: "Job Start Payment" },
   { name: "the Carer Additional Person Payment" },
   { name: "council tax Bands I and J (from 2028)", id: "council_tax_bands_i_j" },
-  { name: "the £100 Household Energy Payment (a council tax rebate, paid in 2026-27)", id: "energy_payment_bands_a_d" },
+  { name: "the £100 Household Energy Payment (a council tax rebate, paid in 2026-27)", id: "council_tax_energy_credit" },
 ];
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 function currentLawNotModelled(measures) {
@@ -280,6 +281,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
   // The Budget's measures without figures: decisions made before it are in every figure, not here
   const notModelled = measures.filter((measure) => !isModelled(measure) && !measure.in_baseline);
   const notComputable = measures.filter((measure) => measure.status === "not-computable");
+  // Modelled and in the household calculator; their population results are under review
+  const held = heldMeasures(measures);
   // The data's limits each measure's results.json entry names (caveats[],
   // the registry's data limits that leave it computable), each once with
   // the measures it applies to
@@ -291,7 +294,10 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
       else caveats.push({ text, names: [measure.name] });
     }
   }
-  const calculator = calculatorMeasures(measures);
+  const budgetYear = budgetYearOf(meta)?.year ?? null;
+  const calculator = calculatorMeasures(measures, budgetYear);
+  // The years the calculator and the examples can be asked for (household_examples.EXAMPLE_YEARS)
+  const calculatorYears = (meta.years ?? []).filter(({ year }) => budgetYear !== null && year <= budgetYear).map(({ label }) => label);
   // The household form calls the calculator's service when the build has
   // its address (householdApi.js), as the Household calculator view decides
   const liveCalculator = householdApiUrl() !== null;
@@ -601,7 +607,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                     ? { lead: "Each example has every one of these together:", points: calculator.map((measure) => measure.name) }
                     : "None yet.",
                 ],
-                ["Year", years[0]?.label ?? ""],
+                ["Year", calculatorYears.join(" or ")],
                 [
                   "Each policy",
                   "Each measure in force alone, against current law, with the taxes and benefits it moves. What the measures do together beyond the sum of their own effects is a step of its own, so the steps add up to the change.",
@@ -753,7 +759,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.limits}
             title="What the figures leave out"
-            preview={`Not modelled · Current law not modelled · Geography · ${caveats.length > 0 ? "Data limits · " : ""}Not computable`}
+            preview={`Not modelled · ${held.length > 0 ? "Under review · " : ""}Current law not modelled · Geography · ${caveats.length > 0 ? "Data limits · " : ""}Not computable`}
           >
             <FactList
               items={[
@@ -762,6 +768,15 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "Air Departure Tax, non-domestic rates, behaviour in property purchases, and spending other than cash payments to households.",
                   CircleSlash,
                 ],
+                ...held.map((measure) => [
+                  "Under review",
+                  <span key={`held-${measure.id}`} data-testid="held-measure">
+                    <PolicyLink id={measure.id}>{measure.name}</PolicyLink>: no figure from the survey has it, including
+                    those for every measure together. The example households and the income tax lines by household type
+                    use no survey data, so they have it. {measure.reason}
+                  </span>,
+                  Info,
+                ]),
                 [
                   "Current law not modelled",
                   `${capitalise(listText(currentLawNotModelled(measures)))}. The model has none of them, so no figure here includes them.`,

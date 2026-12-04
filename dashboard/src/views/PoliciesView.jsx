@@ -2,6 +2,7 @@ import SectionHeading from "../components/SectionHeading";
 import PolicyCards from "../components/policies/PolicyCards";
 import UnmodelledMeasures, { BASELINE_TITLE, baselineSubtitle } from "../components/policies/UnmodelledMeasures";
 import { isModelled } from "../components/policies/policyStatus";
+import { budgetYearOf } from "../utils/displayYears";
 
 /**
  * Policies, in the Autumn Budget 2026 dashboard's layout (App.jsx's
@@ -16,7 +17,7 @@ import { isModelled } from "../components/policies/policyStatus";
  */
 export default function PoliciesView({ data, catalogue, years, onShowEffect, repoUrl }) {
   const measures = catalogue?.measures ?? data.measures;
-  const budgetYear = years[0].year;
+  const budgetYear = (budgetYearOf(data.meta) ?? years[0]).year;
   const baseline = measures.filter((measure) => measure.in_baseline);
   const budget = measures.filter((measure) => !measure.in_baseline);
   const modelled = budget.filter(isModelled);
@@ -31,6 +32,7 @@ export default function PoliciesView({ data, catalogue, years, onShowEffect, rep
       <section id="policy-details" className="report-section policy-details-content">
         <PolicyCards
           measures={modelled}
+          costings={data.official_costings ?? []}
           budgetYear={budgetYear}
           years={years.map((entry) => entry.year)}
           preRun={Boolean(data.meta?.placeholder)}
@@ -43,6 +45,7 @@ export default function PoliciesView({ data, catalogue, years, onShowEffect, rep
         costings={data.official_costings ?? []}
         budgetYear={budgetYear}
         repoUrl={repoUrl}
+        preRun={Boolean(data.meta?.placeholder)}
       />
       <UnmodelledMeasures
         measures={baseline}

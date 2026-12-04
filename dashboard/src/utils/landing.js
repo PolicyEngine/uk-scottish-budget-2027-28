@@ -8,11 +8,16 @@
  * and Dashboard.jsx read the same rule.
  */
 
+import { isPublished } from "../lib/publishedViews.mjs";
+
 /** The query parameters that make an address a link to a view. */
 export const DEEP_LINK_PARAMS = Object.freeze(["tab", "sub", "policies", "year"]);
 
-/** The hashes that make an address a link to a section: the income decile pair (All households). */
-export const DEEP_LINK_HASHES = Object.freeze(["#deciles"]);
+/**
+ * The hashes that make an address a link to a section: the income decile
+ * pair (All households), while that view is published.
+ */
+export const DEEP_LINK_HASHES = Object.freeze(isPublished("dashboard", "all") ? ["#deciles"] : []);
 
 /** Whether a page address opens the landing page. */
 export function opensLanding({ search, hash }) {

@@ -110,6 +110,51 @@ describe("Dashboard", () => {
     expect(policiesPill().getAttribute("aria-label")).toContain(POLICIES_INACTIVE);
   });
 
+  it("opens on the first year with an effect where the Budget year has none, and keeps the Budget year's place", () => {
+    const years = [{ year: 2026, label: "2026-27" }, ...results.meta.years];
+    const measures = results.measures.map((m) =>
+      Array.isArray(m.budgetary_impact)
+        ? { ...m, budgetary_impact: years.map(({ year }) => ({ year, value_bn: year === 2026 ? -0.2 : 0 })) }
+        : m,
+    );
+    window.history.replaceState(null, "", "/?tab=dashboard");
+    render(<Dashboard data={{ ...results, measures, meta: { ...results.meta, years, budget_year: 2027 } }} />);
+    expect(screen.getByRole("button", { name: /^Year 2026-27/ })).toBeTruthy();
+    // The default stays out of the address
+    expect(window.location.search).not.toContain("year=");
+    fireEvent.click(screen.getByRole("tab", { name: "Scotland and rest of UK" }));
+    expect(document.body.textContent).toContain("Income tax at each level of income in 2027-28");
+  });
+
+  it("names the policies under review over the population results, and does not offer them", () => {
+    const held = charted[0];
+    const measures = results.measures.map((m) =>
+      m.id === held.id ? { ...m, status: "held", reason: "We are reviewing the data.", budgetary_impact: null } : m,
+    );
+    window.history.replaceState(null, "", "/?tab=dashboard");
+    render(<Dashboard data={{ ...results, measures }} />);
+    expect(screen.getByTestId("held-line").textContent).toContain(held.name);
+    fireEvent.click(policiesPill());
+    const names = [...document.querySelectorAll(".policy-item")].map((row) => row.textContent);
+    expect(names).toHaveLength(charted.length - 1);
+    expect(names.some((name) => name.includes(held.name))).toBe(false);
+  });
+
+  it("counts a single policy without calling it all of them", () => {
+    const only = charted[0];
+    const measures = results.measures.map((m) => (m.id === only.id ? m : { ...m, budgetary_impact: null }));
+    window.history.replaceState(null, "", "/?tab=dashboard");
+    render(<Dashboard data={{ ...results, measures }} />);
+    expect(policiesPill().getAttribute("aria-label")).toMatch(/^Policies 1 policy, /);
+    expect(policiesPill().textContent).toContain("1 policy");
+    expect(policiesPill().textContent).not.toContain("All");
+  });
+
+  it("has no line about policies under review when there are none", () => {
+    open("?tab=dashboard");
+    expect(screen.queryByTestId("held-line")).toBeNull();
+  });
+
   it("gives every example household a card with a placeholder stamp", () => {
     open("?tab=household");
     const cards = screen.getAllByTestId("household-card");
