@@ -77,7 +77,7 @@ There is no split of the extension by income decile: several decile cells hold f
 | 9 | 59 | 59% | 0.08 | 298 |
 | 10 | 41 | 41% | 0.03 | 324 |
 
-The dashboard's measure `council_tax_energy_credit` gives the same cost on this bundle, £186.0 million, and average gains by decile of £87, £82, £80, £77, £77, £75, £76, £58, £54 and £42. Its deciles are tenths of people in Scotland; the deciles here are tenths of households, as the post describes them. Larger households count for more in the dashboard's ranking, so the boundaries fall in different places and each decile's average differs by up to £5.
+The dashboard's measure `council_tax_energy_credit` pays the same rule in the same year and gives the same cost on this bundle, £186.0 million, with average gains by decile of £87, £82, £80, £77, £77, £75, £76, £58, £54 and £42 (PR #65, 4 December). Two things differ. Its deciles are tenths of people in Scotland (household weight times household size); the deciles here are tenths of households, as the post describes them. And it builds its simulations on the repository's forecast overlay, which this script does not apply. Neither has been tested as the cause: ranking by `household_weight * household_count_people` in `run.py` would show how much of the gap the ranking explains.
 
 ### England check
 
