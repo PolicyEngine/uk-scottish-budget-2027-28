@@ -176,15 +176,20 @@ function SelectField({ label, options, value, onChange, disabled, empty, name })
 }
 
 /** One field of a step, bound to the answers. */
-function Field({ field, inputs, update, disabled, problems }) {
+function Field({ field, inputs, update, disabled, problems, yearLabel }) {
   const set = (value) => update(field.alsoSets ? { [field.key]: value, [field.alsoSets]: value } : { [field.key]: value });
+  // A hint may depend on the answers and the year; an empty amount may show
+  // the value it stands for (`prefill`, as the Council Tax Reduction award's)
+  const hint = typeof field.hint === "function" ? field.hint(inputs, yearLabel) : field.hint;
+  const own = inputs[field.key];
+  const prefill = field.prefill && String(own ?? "").trim() === "" ? field.prefill(yearLabel) : null;
   let control;
   if (field.kind === "choice") {
     control = (
       <ChoiceField
         name={field.key}
         label={field.label}
-        hint={field.hint}
+        hint={hint}
         options={field.options}
         value={inputs[field.key]}
         onChange={set}
@@ -221,14 +226,14 @@ function Field({ field, inputs, update, disabled, problems }) {
       <NumberField
         name={field.key}
         label={field.label}
-        value={inputs[field.key]}
+        value={prefill !== null && prefill !== undefined ? String(prefill) : own}
         onChange={set}
         disabled={disabled}
         money={field.kind === "money"}
         suffix={field.suffix}
         min={field.min}
         max={field.max}
-        hint={field.hint}
+        hint={hint}
         problem={problems[field.key]}
       />
     );
@@ -447,7 +452,7 @@ export default function HouseholdForm({ id, open, yearLabel, live = false, input
                 {group.fields
                   .filter((field) => !field.shown || field.shown(inputs))
                   .flatMap((field) => {
-                    const own = <Field key={field.key} field={field} inputs={inputs} update={onChange} disabled={disabled} problems={problems} />;
+                    const own = <Field key={field.key} field={field} inputs={inputs} update={onChange} disabled={disabled} problems={problems} yearLabel={yearLabel} />;
                     return field.kind === "children"
                       ? [own, <ChildFields key="child-fields" inputs={inputs} update={onChange} disabled={disabled} problems={problems} />]
                       : [own];

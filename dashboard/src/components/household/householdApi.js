@@ -22,6 +22,7 @@
  */
 
 import { HOUSEHOLD_COLUMNS } from "./householdFigures";
+import { averageAward, awardIsEstimate } from "./ctrAward";
 
 export const HOUSEHOLD_API_VAR = "NEXT_PUBLIC_HOUSEHOLD_API_URL";
 
@@ -69,6 +70,7 @@ export const FIELD_LABELS = {
   council_tax_band: "Council tax band",
   council_tax: "Council tax this year",
   claims_council_tax_reduction: "Council Tax Reduction",
+  council_tax_reduction_award: "Your Council Tax Reduction",
   claims_universal_credit: "Universal Credit",
   is_carer: "You care for someone, unpaid",
   care_hours_per_week: "Hours of care a week",
@@ -236,8 +238,14 @@ export function buildHouseholdRequest(inputs, { year, include = [], measures = n
     fuel_spending: amount(inputs.fuel_spending),
   };
   if (inputs.local_authority) household.local_authority = inputs.local_authority;
-  // Claimed if entitled when left out: sent on No alone
-  if (inputs.claims_council_tax_reduction === false) household.claims_council_tax_reduction = false;
+  // Council Tax Reduction: not awarded (No), none, nor the £100 that goes
+  // with it in Bands E to H; awarded, the award given, or Scotland's average
+  // for the year asked about (an estimate: ctrAward.js)
+  if (inputs.claims_council_tax_reduction !== true) household.claims_council_tax_reduction = false;
+  else {
+    const award = awardIsEstimate(inputs) ? averageAward(year) : amount(inputs.council_tax_reduction_award);
+    if (award !== null) household.council_tax_reduction_award = award;
+  }
   // This year's bill, when given; left out, the service estimates it
   if (String(inputs.council_tax ?? "").trim() !== "") household.council_tax = amount(inputs.council_tax);
   if (household.has_partner) {

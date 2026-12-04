@@ -4,6 +4,7 @@
 // the same checks and names any field it refuses (householdApi.js).
 import councils from "./scottishCouncils.json";
 import { OLDEST_CHILD_AGE, asksEducation, isRenting, parseAmount } from "./householdApi";
+import { averageAward, awardIsEstimate } from "./ctrAward";
 
 export { parseAmount };
 
@@ -24,7 +25,9 @@ export const DEFAULT_INPUTS = Object.freeze({
   monthly_rent: "650",
   council_tax_band: "D",
   council_tax: "",
-  claims_council_tax_reduction: true,
+  // Not awarded until the household says so: most households are not
+  claims_council_tax_reduction: false,
+  council_tax_reduction_award: "",
   claims_universal_credit: true,
   is_carer: false,
   care_hours_per_week: "35",
@@ -164,15 +167,29 @@ export const FORM_GROUPS = [
         optional: true,
         hint: "Your 2026-27 bill as charged, after any single person discount, before any Council Tax Reduction and without water and sewerage charges. Leave it empty and we estimate it from your council, band and household.",
       }),
-      // Claimed if entitled, as Universal Credit: what a home in Bands E to H
-      // is paid the £100 by
+      // Awarded or not, as the council tax bill shows (María's review of
+      // #65): an award is the household's reduction, and in Bands E to H
+      // the £100 payment goes with it, which the model alone can miss there
       {
         key: "claims_council_tax_reduction",
-        label: "Council Tax Reduction",
-        hint: "Yes counts what your answers entitle you to. In Bands E to H, the £100 payment goes with it. Our model leaves out the extra relief for lower incomes in those bands.",
+        label: "Council Tax Reduction for this home",
+        hint: "Has your council awarded your household Council Tax Reduction? It shows on your council tax bill. In Bands E to H, the £100 payment goes with it.",
         kind: "choice",
         options: YES_NO,
       },
+      // Yes: the award, starting from Scotland's average for the year (an
+      // estimate, said so); empty means the estimate
+      money("council_tax_reduction_award", "Your Council Tax Reduction", "a year", {
+        min: 1,
+        max: 100_000,
+        optional: true,
+        shown: (inputs) => inputs.claims_council_tax_reduction === true,
+        prefill: (yearLabel) => averageAward(yearLabel),
+        hint: (inputs, yearLabel) =>
+          awardIsEstimate(inputs)
+            ? `An estimate: Scotland's average award in ${yearLabel} (Scottish Government). Enter yours from your council tax bill.`
+            : "Your award for the year, from your council tax bill. Clear it to use Scotland's average.",
+      }),
     ],
   },
   {

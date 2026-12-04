@@ -137,22 +137,6 @@ describe("Your household's result", () => {
     expect(within(card()).getByRole("button", { name: /Enter your bill in the form if it differs/ })).toBeTruthy();
   });
 
-  it("says the £100 is not assessed for a home in Bands E to H that claims Council Tax Reduction and gets none in the model", async () => {
-    // The payment in force in the answer's year (2027-28 here); not one the calculator is asked for
-    const payment = { id: "council_tax_energy_credit", name: "£100 Household Energy Payment", calculator: false, status: "published", first_year: 2027, last_year: 2027, budgetary_impact: null };
-    const data = { ...DATA, measures: [...DATA.measures, payment] };
-    stubService(answers());
-    calculate({ data, inputs: { ...INPUTS, council_tax_band: "E" } });
-    const note = await screen.findByTestId("payment-not-assessed");
-    expect(note.textContent).toContain("is not assessed for your household in 2027-28");
-    cleanup();
-    // Band C: the payment does not go with the reduction there, so nothing to say
-    stubService(answers());
-    calculate({ data });
-    await waitFor(() => expect(stepNames()).toHaveLength(3));
-    expect(screen.queryByTestId("payment-not-assessed")).toBeNull();
-  });
-
   it("places the people the form describes", async () => {
     stubService(answers());
     calculate({ inputs: { ...INPUTS, has_partner: true, children: [{ age: "4", in_education: true }] } });

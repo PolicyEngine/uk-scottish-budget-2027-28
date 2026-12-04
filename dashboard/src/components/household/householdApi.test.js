@@ -13,6 +13,7 @@ import {
 } from "./householdApi";
 import { COUNCIL_OPTIONS, DEFAULT_INPUTS, inputProblems, parseAmount, withChildren } from "./householdInputs";
 import councils from "./scottishCouncils.json";
+import { averageAward } from "./ctrAward";
 
 const URL = "http://api.test/api/household-impact";
 
@@ -88,11 +89,20 @@ describe("the request", () => {
     expect(buildHouseholdRequest(inputs, { year: 2027, measures: ["alpha"] }).measures).toEqual(["alpha"]);
   });
 
-  it("sends that Council Tax Reduction is not claimed, and nothing when it is", () => {
-    expect(DEFAULT_INPUTS.claims_council_tax_reduction).toBe(true);
-    expect(buildHouseholdRequest(DEFAULT_INPUTS, { year: 2027 }).household).not.toHaveProperty("claims_council_tax_reduction");
-    const { household } = buildHouseholdRequest({ ...DEFAULT_INPUTS, claims_council_tax_reduction: false }, { year: 2027 });
-    expect(household.claims_council_tax_reduction).toBe(false);
+  it("sends no Council Tax Reduction where none is awarded, and an award as given or Scotland's average for the year", () => {
+    // Not awarded until the household says so
+    expect(DEFAULT_INPUTS.claims_council_tax_reduction).toBe(false);
+    const none = buildHouseholdRequest(DEFAULT_INPUTS, { year: 2027 }).household;
+    expect(none.claims_council_tax_reduction).toBe(false);
+    expect(none).not.toHaveProperty("council_tax_reduction_award");
+    // Awarded, the amount left to the estimate: Scotland's average for the year asked about
+    const awarded = { ...DEFAULT_INPUTS, claims_council_tax_reduction: true };
+    expect(buildHouseholdRequest(awarded, { year: 2026 }).household).toMatchObject({ council_tax_reduction_award: averageAward(2026) });
+    expect(buildHouseholdRequest(awarded, { year: 2027 }).household.council_tax_reduction_award).toBe(averageAward(2027));
+    expect(buildHouseholdRequest(awarded, { year: 2027 }).household).not.toHaveProperty("claims_council_tax_reduction");
+    // Awarded, the amount given
+    const own = buildHouseholdRequest({ ...awarded, council_tax_reduction_award: "£1,250.50" }, { year: 2027 }).household;
+    expect(own.council_tax_reduction_award).toBe(1250.5);
   });
 
   it("sends this year's council tax bill only when it is entered", () => {

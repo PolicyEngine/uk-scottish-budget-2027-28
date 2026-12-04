@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ANSWER, EXAMPLE, INPUTS, MEASURES } from "../../test/householdResultFixture";
 import { exampleToAnswer, serviceToAnswer } from "./answer";
 import {
-  CTR_PAYMENT_ID,
   exampleBasis,
   exampleCouncilTax,
   mostlyFromEstimatedCouncilTax,
-  paymentNotAssessed,
-  paymentNotAssessedText,
   yourBasis,
   yourCouncilTax,
   yourReduction,
@@ -80,26 +77,21 @@ describe("Council Tax Reduction", () => {
   const reduction = (amount) => [{ id: "council_tax_benefit", label: "Council Tax Reduction", group: "benefit", kind: "benefit", baseline: amount, reform: amount, change: 0, children: [] }];
   const answer = (amount) => serviceToAnswer({ ...ANSWER, programmes: [...ANSWER.programmes, ...reduction(amount)] }, INPUTS);
 
-  it("says what your answers entitle you to, or that they entitle you to none", () => {
-    expect(yourReduction(answer(843.2), INPUTS)).toEqual({
+  it("says the award: an estimate of Scotland's average where the household left the amount, or its own", () => {
+    const awarded = { ...INPUTS, claims_council_tax_reduction: true };
+    expect(yourReduction(answer(1004), { ...awarded, council_tax_reduction_award: "" })).toEqual({
       id: "council-tax-reduction",
       label: "Council Tax Reduction in 2027-28",
-      value: "£843",
-      detail: "What your answers entitle you to, under current law.",
+      value: "£1,004",
+      detail: "An estimate: Scotland's average award in 2027-28 (Scottish Government). Enter yours in the form if it differs.",
     });
-    expect(yourReduction(answer(0), { ...INPUTS, council_tax_band: "D" })).toMatchObject({ value: "None", detail: "Your answers do not entitle you to it." });
-    // The relief for lower incomes in Bands E to H is not in the model
-    expect(yourReduction(answer(0), { ...INPUTS, council_tax_band: "E" }).detail).toBe(
-      "Your answers do not entitle you to it. Our model leaves out the extra relief for lower incomes in Bands E to H.",
-    );
-    expect(yourReduction(answer(500), { ...INPUTS, council_tax_band: "E" }).detail).toBe("What your answers entitle you to, under current law.");
-    expect(yourReduction(serviceToAnswer(ANSWER, INPUTS), INPUTS)).toMatchObject({ value: "None" });
+    expect(yourReduction(answer(843.2), { ...awarded, council_tax_reduction_award: "843.20" })).toMatchObject({ value: "£843", detail: "Your award, as you gave it." });
     // An older service's answer does not say what makes up net income
-    expect(yourReduction({ ...answer(0), programmes: null }, INPUTS)).toBeNull();
+    expect(yourReduction({ ...answer(0), programmes: null }, awarded)).toBeNull();
   });
 
-  it("says you do not claim it, and nothing of an amount", () => {
-    expect(yourReduction(answer(0), { ...INPUTS, claims_council_tax_reduction: false })).toMatchObject({ value: "Not claimed" });
+  it("says none where none is awarded, and nothing of an amount", () => {
+    expect(yourReduction(answer(0), { ...INPUTS, claims_council_tax_reduction: false })).toMatchObject({ value: "None", detail: "Not awarded, so nor what goes with it." });
   });
 
   it("is an example's where it gets one, and not said where it does not", () => {
@@ -160,31 +152,3 @@ describe("the caveat on an estimated council tax bill", () => {
     expect(caveat({ by_measure: beta("council_tax") })).toBe(true);
   });
 });
-
-describe("the £100 in Bands E to H, where the model can miss the reduction it goes with", () => {
-  const payment = { id: CTR_PAYMENT_ID, first_year: 2026, last_year: 2026 };
-  const answer = (reduction, year = 2026) => ({ year, programmes: [{ id: "council_tax_benefit", before: reduction }] });
-  const inputs = (band, claims = true) => ({ council_tax_band: band, claims_council_tax_reduction: claims });
-
-  it("is not assessed for a home in Bands E to H that claims the reduction and gets none in the model, in the year it is paid", () => {
-    expect(paymentNotAssessed(answer(0), inputs("E"), [payment], 2027)).toBe(true);
-    expect(paymentNotAssessed(answer(0.4), inputs("H"), [payment], 2027)).toBe(true);
-  });
-
-  it("is assessed with a modelled reduction, below Band E, after a No, or in a year without the payment", () => {
-    expect(paymentNotAssessed(answer(250), inputs("E"), [payment], 2027)).toBe(false);
-    expect(paymentNotAssessed(answer(0), inputs("D"), [payment], 2027)).toBe(false);
-    expect(paymentNotAssessed(answer(0), inputs("F", false), [payment], 2027)).toBe(false);
-    expect(paymentNotAssessed(answer(0, 2027), inputs("F"), [payment], 2027)).toBe(false);
-    expect(paymentNotAssessed(answer(0), inputs("F"), [], 2027)).toBe(false);
-    // An answer without its programmes says nothing either way
-    expect(paymentNotAssessed({ year: 2026, programmes: null }, inputs("F"), [payment], 2027)).toBe(false);
-  });
-
-  it("says what a household awarded the reduction gets", () => {
-    expect(paymentNotAssessedText("2026-27")).toBe(
-      "The £100 Household Energy Payment is not assessed for your household in 2026-27. In Bands E to H it goes to households that get Council Tax Reduction, and our model leaves out the reduction for lower incomes in those bands, so it cannot tell whether you would get it. If your council has awarded you Council Tax Reduction, you get the £100 as well.",
-    );
-  });
-});
-

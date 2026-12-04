@@ -22,9 +22,12 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from scottish_budget import api, pipeline, reforms  # noqa: E402
 from scottish_budget.calculator import (  # noqa: E402
+    AVERAGE_AWARD_FILE,
     SCOTTISH_COUNCILS,
+    HouseholdAnswers,
     HouseholdImpactRequest,
     Runner,
+    average_award_document,
     council_tax_estimate,
     household_impact,
 )
@@ -509,6 +512,19 @@ def test_the_registry_measures_run_in_the_calculator():
         ),
         # Bands E to H that pay their bill in full: nothing
         ({"employment_income": 90_000, "council_tax_band": "E"}, 0),
+        # María's review of #65: a single Band E homeowner in Stirling on
+        # £17,500, whom the model gives no reduction (it leaves out the
+        # one for lower incomes in Bands E to H), with an award: paid
+        (
+            {
+                "employment_income": 17_500,
+                "local_authority": "STIRLING",
+                "council_tax_band": "E",
+                "council_tax": 1727.31,
+                "council_tax_reduction_award": 1004.0,
+            },
+            100,
+        ),
         # Entitled to the reduction, and not claiming it: nothing either
         (
             {
@@ -573,3 +589,49 @@ def test_the_service_pays_the_energy_payment(answers, paid):
     )
     changes = {m["id"]: m["change"] for m in result["by_measure"]}
     assert changes[measure] == 0
+
+
+def test_the_committed_average_award_is_the_calculators():
+    """The page's starting award (dashboard/src/lib/councilTaxReductionAward.json)
+    is March 2026's average grown as the calculator grows a bill."""
+    import json
+
+    assert (
+        json.loads(AVERAGE_AWARD_FILE.read_text()) == average_award_document()
+    )
+
+
+def test_an_award_is_the_households_reduction_in_its_net_income():
+    """An award replaces what the answers entitle the household to, so its
+    net income holds the award, on both sides."""
+    answers = {
+        "employment_income": 17_500,
+        "local_authority": "STIRLING",
+        "council_tax_band": "E",
+        "council_tax": 1727.31,
+    }
+    runner = Runner()
+    awarded = household_impact(
+        HouseholdImpactRequest(
+            year=2026,
+            household=HouseholdAnswers(
+                **answers, council_tax_reduction_award=1004.0
+            ),
+        ),
+        runner=runner,
+    )
+    without = household_impact(
+        HouseholdImpactRequest(
+            year=2026,
+            household=HouseholdAnswers(
+                **answers, claims_council_tax_reduction=False
+            ),
+        ),
+        runner=runner,
+    )
+    for side in ("baseline_net_income", "reform_net_income"):
+        gap = awarded["figures"][side] - without["figures"][side]
+        # The reform side also has the £100 the award brings
+        assert gap == pytest.approx(
+            1004.0 + (100 if side == "reform_net_income" else 0), abs=0.01
+        )

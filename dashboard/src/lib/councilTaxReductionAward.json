@@ -1,0 +1,16 @@
+{
+  "about": "Scotland's average Council Tax Reduction award, £ a year, for each year the household calculator answers for: the form's default where a household says it has been awarded the reduction, which the page labels an estimate. March 2026's average weekly award for 52 weeks, grown from 2025-26 as a household's council tax grows under current law (scottish_budget.calculator.average_ctr_award). Written by average_award_document; tests/test_calculator_engine.py checks it.",
+  "weekly_march_2026": 18.03,
+  "source": {
+    "label": "Scottish Government, Council Tax Reduction in Scotland: 2025-2026",
+    "href": "https://www.gov.scot/publications/council-tax-reduction-scotland-2025-2026/pages/6/"
+  },
+  "by_year": {
+    "2026": 1004,
+    "2027": 1042,
+    "2028": 1080,
+    "2029": 1120,
+    "2030": 1160,
+    "2031": 1202
+  }
+}

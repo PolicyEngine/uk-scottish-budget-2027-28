@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import HouseholdResults from "./HouseholdResults";
 import { ProcessingPanel, SplitWaiting } from "./WaitingPanel";
 import { serviceToAnswer } from "./answer";
-import { paymentNotAssessed, paymentNotAssessedText, yourBasis } from "./basedOn";
-import Note from "../Note";
+import { yourBasis } from "./basedOn";
 import { ABSENT, PENDING, READY } from "./exampleDetail";
 import { isBusy, isStartingUp } from "./householdApi";
 import { PLACEHOLDER } from "./householdFigures";
@@ -85,9 +84,6 @@ function Results({ headline, detail, inputs, data, placeholder, retry, onOpenTab
   // gives current law alone: every figure that needs the measures waits for
   // them, as the example cards' do
   const waiting = placeholder && headline.measures.length === 0;
-  // Bands E to H: the £100 goes with Council Tax Reduction, which the model
-  // can miss there (basedOn.js paymentNotAssessed), so the result says so
-  const notAssessed = !waiting && paymentNotAssessed(answer, inputs, data?.measures ?? [], data?.meta?.budget_year ?? null);
   const part = (value) => (waiting ? PENDING : value ? READY : ABSENT);
   const byPolicy = waiting ? PENDING : answer.byPolicy ? READY : { error: "error", done: ABSENT }[detail.status] ?? "loading";
   return (
@@ -108,11 +104,6 @@ function Results({ headline, detail, inputs, data, placeholder, retry, onOpenTab
             <p className="household-pending-note" role="note">
               {PENDING_MEASURES_TEXT} In {answer.yearLabel} it is <strong>{money(answer.net.before)}</strong> a year.
             </p>
-          )}
-          {notAssessed && (
-            <div data-testid="payment-not-assessed" role="note">
-              <Note>{paymentNotAssessedText(answer.yearLabel)}</Note>
-            </div>
           )}
         </>
       }
