@@ -22,7 +22,7 @@ export default function PublicFinancesView({ data, selected, year, years, placeh
         <HeadlineTiles
           measures={selected}
           year={year}
-          versus={data.scotland_vs_rest_of_uk ?? []}
+          versus={data.ruk_better_off ?? []}
           placeholder={placeholder}
         />
       </section>

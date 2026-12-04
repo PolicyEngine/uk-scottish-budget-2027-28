@@ -7,8 +7,10 @@ import { formatBnOrM } from "./moneyFormat";
  * 2026 dashboard's StatTiles design (one card, the figures side by side,
  * each a large number over a short label; stacked on a phone), with the
  * Scottish template's first two: the selected policies' net effect on
- * revenue and the share of taxpayers paying less than in the rest of the
- * UK. (Its third, the change in people in poverty, went with the Poverty
+ * revenue, and the share of people in Scotland better off than under the
+ * rest of the UK's rules, on net income (results.json ruk_better_off, as
+ * Scotland and rest of UK has it; the template's was taxpayers paying less
+ * income tax). (Its third, the change in people in poverty, went with the Poverty
  * sub-tab: too often withheld.) A withheld figure reads "withheld"; a
  * table the model fills on the day reads "—" with a line saying so. A
  * withheld cost is left out of the revenue total and the tile says so.
@@ -50,12 +52,12 @@ function Tile({ value, label, sub, withheld = false, testId }) {
  * @param {Object} props
  * @param {Array<Object>} props.measures - The selected catalogue measures
  * @param {{year: number, label: string}} props.year
- * @param {Array<Object>} props.versus - results.json scotland_vs_rest_of_uk
+ * @param {Array<Object>} props.versus - results.json ruk_better_off
  * @param {boolean} [props.placeholder]
  */
 export default function HeadlineTiles({ measures, year, versus = [], placeholder = false }) {
   const revenue = revenueTile(measures, year, placeholder);
-  const less = versus.find((row) => row.year === year.year && row.scenario === "with_measures");
+  const better = versus.find((row) => row.year === year.year && row.scenario === "with_measures" && (row.group ?? "all") === "all");
   return (
     <div className="card stat-tiles" data-testid="stat-tiles">
       <div className="stat-tiles-row" style={{ "--stat-count": 2 }}>
@@ -68,10 +70,10 @@ export default function HeadlineTiles({ measures, year, versus = [], placeholder
         />
         <Tile
           testId="tile-rest-of-uk"
-          value={less ? (less.withheld ? WITHHELD : formatShare(less.share_paying_less)) : "—"}
-          withheld={Boolean(less?.withheld)}
-          label="Scottish income taxpayers paying less than in the rest of the UK"
-          sub={less ? "With every measure in these figures." : PENDING_LINE}
+          value={better ? (better.withheld ? WITHHELD : formatShare(better.better_off_share)) : "—"}
+          withheld={Boolean(better?.withheld)}
+          label="People in Scotland better off than under the rest of the UK's rules"
+          sub={better ? "On net income, with every measure in these figures; council tax and Council Tax Reduction left out of both sides." : PENDING_LINE}
         />
       </div>
     </div>
