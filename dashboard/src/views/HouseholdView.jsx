@@ -35,9 +35,9 @@ const FORM_PANEL_ID = "household-form-panel";
  * as a preview.
  *
  * The year is the band's (Dashboard.jsx VIEWS), chosen once for every tab,
- * for the examples and for your household alike. A card shows the year its
- * household changes in (cardRows), and choosing it moves the band to that
- * year. The policies pill does not change this view.
+ * for the examples and for your household alike: a card shows its household
+ * in that year (cardRows), its bars and chips the other years. The policies
+ * pill does not change this view.
  */
 export default function HouseholdView({ data, catalogue, placeholder, years, year: bandYear = null, onYearChange = () => {}, onOpenTab }) {
   const rows = data.households ?? [];
@@ -63,7 +63,7 @@ export default function HouseholdView({ data, catalogue, placeholder, years, yea
   const sameAnswers = asked && JSON.stringify(result.submitted.inputs) === JSON.stringify(inputs);
   const changed = asked && !(sameAnswers && result.submitted.year === year);
   const example = rows.find((row) => row.id === exampleId && row.year === year) ?? null;
-  const households = cardRows(rows, year, example?.id ?? null);
+  const households = cardRows(rows, year);
 
   // What the last press opened, brought into view once it is laid out: a
   // new object each press, so the same household lands again

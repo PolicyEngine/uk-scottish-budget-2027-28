@@ -32,16 +32,16 @@ describe("the row an example's card shows", () => {
     row("both", 2027, -40),
     row("both", 2026, 100),
   ];
-  const shown = (year, open) => Object.fromEntries(cardRows(rows, year, open).map((r) => [r.id, r.year]));
+  const shown = (year) => Object.fromEntries(cardRows(rows, year).map((r) => [r.id, r.year]));
 
-  it("is the year it changes in, whichever year is chosen, never No change beside a change", () => {
-    expect(shown(2027)).toEqual({ gets_it: 2026, loses: 2027, same: 2027, both: 2027 });
-    expect(shown(2026)).toEqual({ gets_it: 2026, loses: 2027, same: 2026, both: 2026 });
+  it("is the band's year, whether the household changes in it or not", () => {
+    expect(shown(2027)).toEqual({ gets_it: 2027, loses: 2027, same: 2027, both: 2027 });
+    expect(shown(2026)).toEqual({ gets_it: 2026, loses: 2026, same: 2026, both: 2026 });
   });
 
-  it("is the year chosen for the one whose result is open", () => {
-    expect(shown(2027, "gets_it").gets_it).toBe(2027);
-    expect(shown(2026, "loses").loses).toBe(2026);
+  it("is the nearest year where it changes, in a file without the band's year", () => {
+    // A file of 2026-27 and 2027-28 only, the band on 2029-30
+    expect(shown(2029)).toEqual({ gets_it: 2026, loses: 2027, same: 2027, both: 2027 });
   });
 
   it("keeps the examples' order, and leaves none out", () => {

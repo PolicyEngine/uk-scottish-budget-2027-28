@@ -20,23 +20,20 @@ export function exampleYears(rows, years) {
 const changes = (row) => typeof row?.change === "number" && Math.round(row.change) !== 0;
 
 /**
- * Each example's row to show on its card: the year chosen, where it changes
- * in it; else the nearest other year it changes in, so a payment made once
- * shows on the card of a household that gets it, whichever year is chosen.
- * A household that changes in neither shows the year chosen. The example
- * whose result is open (`open`) shows the year of that result.
+ * Each example's row to show on its card: the year the band shows, chosen
+ * once for every tab, whether or not the household changes in it (its
+ * card's bars and chips show the other years). A file without that year's
+ * row shows the nearest year it has, where it changes if it can (a file of
+ * fewer years than the band's).
  *
  * @param {Array<{id: string, year: number, change: number|null}>} rows - results.json households[]
- * @param {number} year - The year chosen
- * @param {string|null} [open] - The id of the example whose result is open
+ * @param {number} year - The band's year
  */
-export function cardRows(rows, year, open = null) {
+export function cardRows(rows, year) {
   const ids = [...new Set(rows.map((row) => row.id))];
   return ids.flatMap((id) => {
     const own = rows.filter((row) => row.id === id).sort((a, b) => Math.abs(a.year - year) - Math.abs(b.year - year));
-    const chosen = own.find((row) => row.year === year);
-    if (id === open && chosen) return [chosen];
-    const shown = (changes(chosen) ? chosen : own.find(changes)) ?? chosen ?? own[0];
+    const shown = own.find((row) => row.year === year) ?? own.find(changes) ?? own[0];
     return shown ? [shown] : [];
   });
 }
