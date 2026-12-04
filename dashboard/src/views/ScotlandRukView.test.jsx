@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import ScotlandRukView from "./ScotlandRukView";
 import RukSharesCard, { rukCsv, rukRows, rukSentence, tenthRows } from "../components/ruk/RukSharesCard";
-import IncomeTaxCurveCards, { RATE_CAP, offScale, rateSeries } from "../components/ruk/IncomeTaxCurveCards";
+import IncomeTaxCurveCards, { RATE_CAP, histogramSteps, offScale, rateSeries } from "../components/ruk/IncomeTaxCurveCards";
 import { curveCsv, curveRows, hasNet, histogramOf, rowsInYear } from "../components/ruk/curveData";
 import { PENDING } from "../components/NotAvailable";
 
@@ -190,16 +190,45 @@ describe("household types by income", () => {
       // Its own title, and a line on what it counts, above it
       expect(below.querySelector(".curve-histogram-title").textContent).toBe("How many people have each income");
       expect(below.querySelector(".curve-histogram-line").textContent).toBe(
-        "Adults with earnings in Scotland, by their own gross earnings. Each bar counts those in a £5,000 band, to the nearest 100. Another 4,000 have £150,000 or more. One band is withheld: too few survey households.",
+        "Adults with earnings in Scotland, by their own gross earnings. Each bar counts those in a £5,000 band, to the nearest 100. Another 4,000 have £150,000 or more. One band is withheld, shaded: too few survey households.",
       );
-      // The income's axis title is under the histogram, not between the two
+      // The income's axis title under each chart: the first one's goes into the image downloads
       expect(below.textContent).toContain("Gross earnings (£ a year)");
-      expect(card.querySelector(".recharts-wrapper").textContent).not.toContain("Gross earnings (£ a year)");
+      expect(card.querySelector(".recharts-wrapper").textContent).toContain("Gross earnings (£ a year)");
       // No note under the key for the histogram; what it rests on is in About this chart
       expect(card.querySelector(".chart-notes")).toBeNull();
       fireEvent.click(within(card).getByRole("button", { name: "About this chart" }));
       expect(card.querySelector(".chart-more-info").textContent).toContain("each band rests on a limited number of survey households");
     }
+  });
+
+  it("draws a withheld band at nothing, shaded, and every band to its upper edge", () => {
+    const bands = [
+      { year: 2027, population: "earners", band_from: 0, band_to: 5000, people_in_band: 2000, survey_households: "30+" },
+      { year: 2027, population: "earners", band_from: 5000, band_to: 10000, people_in_band: null, survey_households: null, withheld: WITHHELD },
+      { year: 2027, population: "earners", band_from: 10000, band_to: 15000, people_in_band: 1000, survey_households: "10–29" },
+    ];
+    const steps = histogramSteps(histogramOf(bands, "single_earner", 2027), 15000);
+    // The band before the withheld one is drawn to £5,000, not cut at £4,000
+    expect(steps.find((x) => x.gross === 4000)).toMatchObject({ people: 2000, withheld: false });
+    // The withheld band: nothing drawn, shaded the plot's height, and a tooltip of its own
+    expect(steps.find((x) => x.gross === 7000)).toMatchObject({ people: 0, shade: 2000, withheld: true, from: 5000, to: 10000 });
+    expect(steps.every((x) => x.people !== null)).toBe(true);
+  });
+
+  it("draws the first £1,000 of the marginal rates, from £0", () => {
+    const three = [row(2027, 0, 100, 100, 100), row(2027, 1000, 800, 790, 820), row(2027, 2000, 1500, 1480, 1540)];
+    render(<IncomeTaxCurveCards rows={three} year={Y2027} />);
+    const lines = screen.getByTestId("curve-rates-card").querySelectorAll(".recharts-line-curve");
+    // Each line starts at £0, at the first interval's rate, not at £1,000
+    for (const line of lines) expect(line.getAttribute("d")).toMatch(/^M\s*[0-9.]+/);
+    const starts = [...lines].map((line) => Number(line.getAttribute("d").match(/^M\s*([0-9.]+)/)[1]));
+    // The card's own £0 tick on the income axis
+    const zero = [...screen.getByTestId("curve-rates-card").querySelectorAll("text.recharts-cartesian-axis-tick-value")].find(
+      (t) => t.textContent === "£0",
+    );
+    const x = Number(zero.getAttribute("x"));
+    for (const start of starts) expect(start).toBeCloseTo(x, 0);
   });
 
   it("stops the rate axis at 100% and gives a rate above it in a note", () => {

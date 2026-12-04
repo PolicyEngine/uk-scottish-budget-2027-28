@@ -179,13 +179,21 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLa
   );
 }
 
-/** The histogram's points at each £1,000 of the axis, so hover in a curve finds its band. */
-function histogramSteps(histogram, last) {
+/**
+ * The histogram's points at each £1,000 of the axis, so hover in a curve
+ * finds its band. A withheld band is drawn at nothing, never left out: a
+ * gap would cut the band before it short of its upper edge and clear the
+ * tooltip (review of #74). `shade` marks it, the plot's height, so it is
+ * seen to be withheld, not empty.
+ */
+export function histogramSteps(histogram, last) {
   const bands = histogram.points.filter((point) => !point.end);
+  const top = Math.max(0, ...bands.map((band) => band.people ?? 0));
   const steps = [];
   for (let gross = 0; gross <= last; gross += 1000) {
     const band = bands.findLast((point) => point.gross <= gross) ?? bands[0];
-    steps.push({ gross, people: band.people, from: band.gross, to: band.band_to, withheld: band.withheld });
+    const withheld = band.withheld || band.people === null;
+    steps.push({ gross, people: withheld ? 0 : band.people, shade: withheld ? top : 0, from: band.gross, to: band.band_to, withheld });
   }
   return steps;
 }
@@ -199,7 +207,7 @@ function HistogramTip({ active, payload, histogram, tipLabel }) {
         {tipLabel} {pounds(point.from)} to {pounds(point.to)}
       </p>
       <p className="chart-tooltip-row">
-        {point.withheld || point.people === null ? "Withheld: fewer than 3 survey households" : `${count(point.people)} ${histogram.unit}`}
+        {point.withheld ? "Withheld: too few survey households" : `${count(point.people)} ${histogram.unit}`}
       </p>
     </div>
   );
@@ -212,7 +220,7 @@ export function histogramLine(histogram) {
     above && above.people !== null && !above.withheld ? ` Another ${count(above.people)} have £${Math.round(above.from / 1000)},000 or more.` : "";
   const withheld =
     histogram.withheld > 0
-      ? ` ${histogram.withheld === 1 ? "One band is" : `${histogram.withheld} bands are`} withheld: too few survey households.`
+      ? ` ${histogram.withheld === 1 ? "One band is" : `${histogram.withheld} bands are`} withheld, shaded: too few survey households.`
       : "";
   return `${histogram.who} in Scotland, by ${histogram.by}. Each bar counts those in a £5,000 band, to the nearest 100.${more}${withheld}`;
 }
@@ -242,6 +250,17 @@ function HistogramChart({ histogram, ticks, yWidth, tipLabel, xLabel, syncId }) 
           />
           <YAxis tickFormatter={thousands} tick={TICK_STYLE} width={yWidth} axisLine={false} tickLine={false} tickCount={3} />
           <Tooltip {...TOOLTIP_PROPS} cursor={{ stroke: CHART_COLOURS.axis }} content={<HistogramTip histogram={histogram} tipLabel={tipLabel} />} />
+          {/* The withheld bands, shaded the plot's height under the bars */}
+          <Area
+            type="stepAfter"
+            dataKey="shade"
+            stroke="none"
+            fill={CHART_COLOURS.mutedFill}
+            fillOpacity={1}
+            isAnimationActive={false}
+            activeDot={false}
+            tooltipType="none"
+          />
           <Area
             type="stepAfter"
             dataKey="people"
@@ -303,15 +322,14 @@ export function CurveCard({
     axisWidth([Math.min(0, ...values), yDomain ? cap : top], yTicksFormat),
     axisWidth([0, Math.max(0, ...peopleTicks)], thousands),
   );
-  const over = cap !== null ? offScale(data, series.filter((s) => shown.includes(s.key))) : [];
+  const over = cap !== null ? offScale(data.slice(1), series.filter((s) => shown.includes(s.key))) : [];
+  const overText =
+    over.length > 0
+      ? `Off the scale, where the household keeps less than nothing of the extra income: ${over.map((point, i) => `${i ? "; " : ""}${point.label}, ${point.value}% at ${pounds(point.gross)}`).join("")}.`
+      : null;
   // The rates past the axis, in a note under the key; the histogram says what it is above itself
   const notes =
-    ready && over.length > 0 ? (
-      <Note>
-        Off the scale, where the household keeps less than nothing of the extra income:{" "}
-        {over.map((point, i) => `${i ? "; " : ""}${point.label}, ${point.value}% at ${pounds(point.gross)}`).join("")}.
-      </Note>
-    ) : null;
+    ready && overText ? <Note>{overText}</Note> : null;
   return (
     <ChartCard
       id={id}
@@ -323,7 +341,17 @@ export function CurveCard({
       testId={testId}
       download={
         ready
-          ? { chartRef, name, exportOptions: { title: imageTitle, logo: CHART_LOGO, legendItems: series.map((s) => ({ color: s.colour, label: s.label, type: "line" })) }, csv }
+          ? {
+              chartRef,
+              name,
+              exportOptions: {
+                title: imageTitle,
+                logo: CHART_LOGO,
+                legendItems: series.map((s) => ({ color: s.colour, label: s.label, type: "line" })),
+                notes: overText ? [overText] : [],
+              },
+              csv,
+            }
           : null
       }
       downloadDisabledReason="Nothing to download until the model has run"
@@ -340,7 +368,7 @@ export function CurveCard({
             hovered={hovered}
             yFormat={yFormat}
             unit={unit}
-            xLabel={histogram ? null : xLabel}
+            xLabel={xLabel}
             tipLabel={tipLabel}
             ticks={ticks}
             yWidth={yWidth}
@@ -391,7 +419,12 @@ export default function IncomeTaxCurveCards({ rows = [], curves = [], histogram 
   const csv = () => curveCsv(gap, yearLabel, curve);
   const gapTitle = `Net income in Scotland minus the rest of the UK, ${yearLabel}`;
   const rateTitle = `Marginal effective tax rate, ${yearLabel}`;
-  const rates = gap.slice(1);
+  // The rate on each £1,000 is drawn back from the row that ends it; the £0
+  // row takes the first interval's rates so that interval is drawn too
+  const rates =
+    gap.length > 1
+      ? [{ ...gap[0], rate_scotland_now: gap[1].rate_scotland_now, rate_scotland: gap[1].rate_scotland, rate_ruk: gap[1].rate_ruk }, ...gap.slice(1)]
+      : [];
   const people = histogramOf(histogram, curve.id, year.year);
   return (
     <div className="charts-grid" data-testid="income-tax-curve">
