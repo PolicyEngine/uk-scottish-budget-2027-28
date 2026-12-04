@@ -51,4 +51,4 @@ The repository pins policyengine 6.22.0. The script needs no dataset and no toke
 uv run --no-project --python 3.13 --with 'policyengine[uk]==6.22.0' python -I -c "import sys, runpy; sys.path.insert(0, 'src'); runpy.run_path('analysis/property-income-households/households.py', run_name='__main__')"
 ```
 
-Rerun on 4 December 2026 on policyengine 6.22.0: every figure equals the 6.20.3 run's, to the penny. The two releases share policyengine-uk 2.179.2 and differ only in the survey data, which this script does not read.
+Rerun on 4 December 2026 on policyengine 6.22.0: every figure equals the earlier run's, to the penny. The script reads no survey data, and the release keeps policyengine-uk 2.179.2.
