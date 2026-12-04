@@ -293098,11 +293098,12 @@
       "year": 2026,
       "scenario": "current_law",
       "group": "3",
-      "better_off_share": 0.3582,
-      "worse_off_share": 0.6388,
-      "avg_difference_gbp": 210.06,
-      "pct_difference": 0.674,
-      "survey_households": "<10"
+      "better_off_share": null,
+      "worse_off_share": null,
+      "avg_difference_gbp": null,
+      "pct_difference": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "year": 2026,
@@ -293373,11 +293374,12 @@
       "year": 2027,
       "scenario": "current_law",
       "group": "8",
-      "better_off_share": 0.1982,
-      "worse_off_share": 0.8002,
-      "avg_difference_gbp": -910.59,
-      "pct_difference": -1.292,
-      "survey_households": "<10"
+      "better_off_share": null,
+      "worse_off_share": null,
+      "avg_difference_gbp": null,
+      "pct_difference": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "year": 2027,
@@ -293484,11 +293486,12 @@
       "year": 2027,
       "scenario": "with_measures",
       "group": "8",
-      "better_off_share": 0.1872,
-      "worse_off_share": 0.8111,
-      "avg_difference_gbp": -949.67,
-      "pct_difference": -1.348,
-      "survey_households": "<10"
+      "better_off_share": null,
+      "worse_off_share": null,
+      "avg_difference_gbp": null,
+      "pct_difference": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "year": 2027,
@@ -294038,11 +294041,12 @@
       "year": 2030,
       "scenario": "current_law",
       "group": "8",
-      "better_off_share": 0.195,
-      "worse_off_share": 0.8041,
-      "avg_difference_gbp": -962.04,
-      "pct_difference": -1.283,
-      "survey_households": "<10"
+      "better_off_share": null,
+      "worse_off_share": null,
+      "avg_difference_gbp": null,
+      "pct_difference": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "year": 2030,
@@ -294149,11 +294153,12 @@
       "year": 2030,
       "scenario": "with_measures",
       "group": "8",
-      "better_off_share": 0.1872,
-      "worse_off_share": 0.8118,
-      "avg_difference_gbp": -998.99,
-      "pct_difference": -1.333,
-      "survey_households": "<10"
+      "better_off_share": null,
+      "worse_off_share": null,
+      "avg_difference_gbp": null,
+      "pct_difference": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "year": 2030,
@@ -294260,11 +294265,12 @@
       "year": 2031,
       "scenario": "current_law",
       "group": "8",
-      "better_off_share": 0.1826,
-      "worse_off_share": 0.8164,
-      "avg_difference_gbp": -1072.89,
-      "pct_difference": -1.388,
-      "survey_households": "<10"
+      "better_off_share": null,
+      "worse_off_share": null,
+      "avg_difference_gbp": null,
+      "pct_difference": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "year": 2031,
@@ -294371,11 +294377,12 @@
       "year": 2031,
       "scenario": "with_measures",
       "group": "8",
-      "better_off_share": 0.1748,
-      "worse_off_share": 0.8242,
-      "avg_difference_gbp": -1111.03,
-      "pct_difference": -1.438,
-      "survey_households": "<10"
+      "better_off_share": null,
+      "worse_off_share": null,
+      "avg_difference_gbp": null,
+      "pct_difference": null,
+      "survey_households": null,
+      "withheld": "withheld with another cell, so subtraction cannot recover it"
     },
     {
       "year": 2031,
