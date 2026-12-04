@@ -576,22 +576,23 @@ def inequality_and_growth(
     before, for tenths (``decile``) and fifths (``quintile``) of people.
 
     A group's figure is its mean income: the people in it, ranked by income
-    afresh on each side (10 tenths, or 5 fifths of two tenths each; people in
-    Scotland, weighted). ``ratio`` is that mean with the measure over the one
+    under current law each year (10 tenths, or 5 fifths of two tenths each;
+    people in Scotland, weighted), so the two sides hold the same people and
+    nobody crosses a group's edge. Ranked afresh on each side, a few heavily
+    weighted people crossing an edge moved the means even in a year with no
+    policy change (PolicyEngine/uk-scottish-budget-2027-28#65, review of 4
+    December 2026). ``ratio`` is that mean with the measure over the one
     under current law; the effect on the year's growth is this year's ratio
     over last year's, less one (``ratio_before``: all ones before the first
     policy year, when the two sides are the same). Growth with the measure
-    is then ``(1 + baseline growth) * (1 + value) - 1``. A group's mean moves
-    with the incomes of its people, and with who is in it, so a figure rests
-    on the survey households whose equivalised income changes and which are
-    in the group on either side: those who stay in it, leave it or join it.
-    (The Gini rests on all of Scotland's.)
+    is then ``(1 + baseline growth) * (1 + value) - 1``. A figure rests on
+    the group's survey households whose equivalised income changes. (The
+    Gini rests on all of Scotland's.)
 
     Where nobody in a group changes, a 0 rests on everyone in it. A figure
     that is not 0 then comes from the year before, whose ratio it undoes,
     and rests on the group's households that changed in that year
-    (``moved_before``); or from households outside the group that cross
-    its edge, and rests on none of its own, so it is withheld.
+    (``moved_before``).
 
     Returns ``(gini_rows, growth_rows, ratios, moved)``."""
     scot = b["person_in_scotland"]
@@ -615,16 +616,18 @@ def inequality_and_growth(
         )
         ratios[basis], moved[basis] = {}, {}
         for grouping, count in GROWTH_GROUPINGS.items():
-            # A fifth is two tenths: 1 and 2, 3 and 4, ...
-            under, member_before = group_means(before, weight, count)
-            over, member_after = group_means(after, weight, count)
+            # A fifth is two tenths: 1 and 2, 3 and 4, ... Ranked under
+            # current law: with the measure, each group holds the same people.
+            under, member = group_means(before, weight, count)
             earlier = ratio_before[basis][grouping]
             ratio = np.ones(count)
             movers = np.zeros(count, dtype=int)
             for g in range(1, count + 1):
-                if under[g - 1] > 0 and np.isfinite(over[g - 1]):
-                    ratio[g - 1] = over[g - 1] / under[g - 1]
-                in_group = (member_before == g) | (member_after == g)
+                in_group = member == g
+                people = in_group & (weight > 0)
+                if under[g - 1] > 0 and people.any():
+                    over = np.average(after[people], weights=weight[people])
+                    ratio[g - 1] = over / under[g - 1]
                 value = round(float(ratio[g - 1] / earlier[g - 1] - 1), 5)
                 cell = source[in_group], weight[in_group], change[in_group]
                 movers[g - 1] = len(cell_movers(*cell))

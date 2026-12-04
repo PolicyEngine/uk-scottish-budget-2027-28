@@ -595,10 +595,11 @@ def _first_tenths(out, year, basis="bhc"):
     }
 
 
-def test_a_growth_figure_made_outside_its_group_is_withheld():
-    """One household of tenth 1 gains enough to cross the middles of the
-    tenths above, where nobody's income changes. Their figures are not 0
-    and rest on that one household, so they are withheld; a 0 is shown."""
+def test_a_household_that_crosses_an_edge_moves_only_its_own_group():
+    """One household of tenth 1 gains enough to rank among the tenths
+    above, where nobody's income changes. Groups are ranked under current
+    law, so it stays in tenth 1: that figure rests on it alone and is
+    withheld, and every other tenth is 0 and shown."""
     from scottish_budget.national import distribution_tables
 
     base = {y: _wide() for y in POLICY_YEARS}
@@ -608,12 +609,11 @@ def test_a_growth_figure_made_outside_its_group_is_withheld():
     shown = [r for r in first if "withheld" not in r]
     assert shown and all(r["value"] == 0 for r in shown)
     tenths = _first_tenths(out, POLICY_YEARS[0])
-    # Its own tenth, and those whose middle it crosses.
-    assert [d for d, r in tenths.items() if "withheld" in r] == [1, 2, 3, 4]
+    assert [d for d, r in tenths.items() if "withheld" in r] == [1]
     held = [
         r["quintile"] for r in first if "quintile" in r and "withheld" in r
     ]
-    assert set(held) == {1, 2}
+    assert held == [1, 1]
 
 
 def test_a_growth_figure_that_undoes_the_year_before_rests_on_that_year():
