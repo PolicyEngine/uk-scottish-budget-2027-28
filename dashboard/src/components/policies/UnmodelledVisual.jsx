@@ -93,15 +93,15 @@ function Figure({ spec }) {
 
 const KINDS = { bars: Bars, pairs: Pairs, steps: Steps, bands: Bands, figure: Figure };
 
-/** The card's "What changes": its heading, the picture's caption and the picture. */
+/** The card's "What changes" (or the spec's own title, for a decision that holds a value): its heading, the picture's caption and the picture. */
 export default function UnmodelledVisual({ spec, name }) {
   const Picture = KINDS[spec.kind];
   return (
-    <section className="pchg umv-section" aria-label={`What changes: ${name}`}>
+    <section className="pchg umv-section" aria-label={`${spec.title ?? "What changes"}: ${name}`}>
       <div className="pchg-head">
         <p className="pchg-title">
           <ArrowRightLeft size={14} aria-hidden="true" />
-          What changes
+          {spec.title ?? "What changes"}
         </p>
       </div>
       <figure className="umv" role="img" aria-label={spec.alt} data-kind={spec.kind}>

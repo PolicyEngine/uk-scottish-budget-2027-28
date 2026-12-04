@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import PreReleaseBanner, { bannerText, MOCK_TEXT, PRE_RELEASE_TEXT } from "./PreReleaseBanner";
+import PreReleaseBanner, { bannerText, MOCK_TEXT, PRE_RELEASE_RESULTS_TEXT, PRE_RELEASE_TEXT } from "./PreReleaseBanner";
 import basePathConfig from "../lib/basePath.json";
 import { CANONICAL_URL, OG_IMAGE, isReleased, robotsHeaders, siteMetadata } from "../lib/release.mjs";
 
@@ -11,14 +11,20 @@ const root = resolve(__dirname, "../..");
 describe("pre-release safeguards", () => {
   it("renders the pre-release banner by default", () => {
     render(<PreReleaseBanner />);
-    expect(screen.getByTestId("pre-release-banner").textContent).toMatch(/pre-release template — placeholder figures/i);
+    // The committed results.json decides which notice: the template's, or a model run's under review
+    expect(screen.getByTestId("pre-release-banner").textContent).toBe(bannerText());
+    expect(screen.getByTestId("pre-release-banner").textContent).toMatch(/^Pre-release/);
   });
 
   it("a drill build's banner starts with MOCK", () => {
     expect(bannerText("1")).toBe(MOCK_TEXT);
     expect(MOCK_TEXT.startsWith("MOCK")).toBe(true);
-    expect(bannerText(undefined)).toBe(PRE_RELEASE_TEXT);
-    expect(bannerText("0")).toBe(PRE_RELEASE_TEXT);
+    expect(bannerText(undefined, true)).toBe(PRE_RELEASE_TEXT);
+    expect(bannerText("0", true)).toBe(PRE_RELEASE_TEXT);
+    // A model run's results, not released yet: no "placeholder figures"
+    expect(bannerText(undefined, false)).toBe(PRE_RELEASE_RESULTS_TEXT);
+    expect(PRE_RELEASE_RESULTS_TEXT).not.toMatch(/placeholder/i);
+    expect(bannerText("1", false)).toBe(MOCK_TEXT);
   });
 
   it("layout renders the banner on every page and takes its metadata from the switch", () => {

@@ -13,6 +13,9 @@ import { CHART_COLOURS } from "../../utils/chartTheme";
 import { shortNameOf } from "../../utils/policyDetails";
 import shapes from "../../lib/geo/councilShapes.json";
 
+/** The survey-household bands under 30: a council figure on one is shown, and said to be uncertain. */
+export const THIN_BANDS = new Set(["<10", "10–29"]);
+
 export const COUNCIL_SHAPES = shapes;
 export const WITHHELD = "withheld";
 export const PACKAGE_ID = "package";
@@ -90,11 +93,13 @@ export function councilValues(rows, selectedIds, year, metric) {
         parts.push({ id, value: null, withheld: true });
         reason = reason ?? cell.withheld ?? null;
       } else {
-        parts.push({ id, value: cell[metric], withheld: false });
+        parts.push({ id, value: cell[metric], withheld: false, band: cell.survey_households ?? null });
         value += cell[metric];
       }
     }
     const any = parts.some((part) => !part.withheld);
+    // A figure shown that is not 0 and rests on fewer than 30 survey households
+    const thin = parts.some((part) => !part.withheld && part.value !== 0 && THIN_BANDS.has(part.band));
     const status = ids.length === 0 || missing ? "none" : any ? "shown" : "withheld";
     return {
       code,
@@ -104,6 +109,7 @@ export function councilValues(rows, selectedIds, year, metric) {
       reason: status === "withheld" ? reason : null,
       parts,
       leftOut: status === "shown" ? parts.filter((part) => part.withheld).map((part) => part.id) : [],
+      thin: status === "shown" && thin,
     };
   });
 }
@@ -192,14 +198,40 @@ export function councilSentence(values, metric, yearLabel) {
   if (shown.length === 0) {
     return withheld ? `Every council's figure for ${yearLabel} is withheld.` : `No council figures for this selection in ${yearLabel}.`;
   }
-  const [top] = rankCouncils(shown);
-  const bottom = rankCouncils(shown).at(-1);
+  // Councils whose figure rests on fewer than 30 survey households are not
+  // named as the ends of the range (Vahid's review of #65): the sentence
+  // says how many there are instead
+  const firm = shown.filter((v) => !v.thin);
+  const thin = shown.length - firm.length;
+  const thinText = thin
+    ? ` ${thin} of the ${values.length} councils' figures rest on fewer than 30 survey households, so they are uncertain.`
+    : "";
   const what = metric === "pct_change" ? "The average change in household income" : "The average household's change";
-  if (shown.length === 1 || top.value === bottom.value) {
-    return `${what} is ${formatCouncilValue(top.value, metric)} in ${shown.length === 1 ? top.name : "every council shown"}.${held}`;
+  if (firm.length === 0) {
+    return `Every council's figure shown rests on fewer than 30 survey households, so the figures are uncertain.${held}`;
   }
-  return `${what} ranges from ${formatCouncilValue(bottom.value, metric)} in ${bottom.name} to ${formatCouncilValue(top.value, metric)} in ${top.name}.${held}`;
+  const [top] = rankCouncils(firm);
+  const bottom = rankCouncils(firm).at(-1);
+  const among = thin ? " among the councils on 30 or more survey households" : "";
+  if (firm.length === 1 || top.value === bottom.value) {
+    const where = firm.length === 1 ? top.name : thin ? "each of them" : "every council shown";
+    return `${what} is ${formatCouncilValue(top.value, metric)} in ${where}${firm.length === 1 ? "" : among}.${thinText}${held}`;
+  }
+  return `${what} ranges from ${formatCouncilValue(bottom.value, metric)} in ${bottom.name} to ${formatCouncilValue(top.value, metric)} in ${top.name}${among}.${thinText}${held}`;
 }
+
+/**
+ * What a policy's council figures need said beside them, by measure id: the
+ * property income rates' come from the local-area file, which does not have
+ * the Scottish property income total the Scotland-wide data have.
+ */
+export const COUNCIL_NOTES = {
+  scottish_property_income_rates:
+    "The property income rates' council figures come from the local-area file, which holds less Scottish property income than the Scotland-wide data, so they are lower than the Scotland-wide figures imply.",
+};
+
+/** The notes of the selected policies (COUNCIL_NOTES), in their order. */
+export const councilNotes = (selectedIds) => selectedIds.map((id) => COUNCIL_NOTES[id]).filter(Boolean);
 
 /**
  * The CSV of the map and the table: "withheld" for a council with no

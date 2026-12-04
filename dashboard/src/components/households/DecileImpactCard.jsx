@@ -14,6 +14,7 @@ import {
   decileSentence,
   leftOutBlocks,
   metricFor,
+  thinNote,
 } from "./decileData";
 import { shortNameOf } from "../../utils/policyDetails";
 import { useMeasureCatalogue } from "../../utils/measureCatalogue";
@@ -98,6 +99,8 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
   const narrow = useNarrowViewport();
   const title = `Impact by income decile, ${year.label}`;
   const lead = published ? decileSentence(points, kind) : null;
+  // Deciles whose figures rest on fewer than 30 survey households
+  const thin = published ? thinNote(points) : null;
   const sentence = lead && blocks.length > 0 ? `${lead} This leaves out withheld figures.` : lead;
   const controls = (
     <ControlBar
@@ -130,6 +133,7 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
           notes: [
             anyWithheld && `Withheld: income decile ${withheldDeciles.join(", ")}, so no bar and no net change.`,
             blocks.length > 0 && `Withheld, so left out of the bar and the net change (marked *): ${leftOutText}.`,
+            thin,
           ].filter(Boolean),
         },
         csv: () => decileCsv(points, selected, { metric, year: year.year }),
@@ -161,6 +165,13 @@ export default function DecileImpactCard({ cells = [], selected, year }) {
         </div>
       ) : (
         <DecileChart points={points} metric={metric} activeCount={activeCount} highlight={key.highlight} yearLabel={year.label} />
+      )}
+      {thin && (
+        <div data-testid="thin-note">
+          <Note>
+            {thin} (<MethodLink anchor="disclosure">survey households</MethodLink>)
+          </Note>
+        </div>
       )}
       {published && blocks.length > 0 && (
         <div data-testid="left-out-note">

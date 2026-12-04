@@ -1,6 +1,6 @@
 # Method
 
-Status: phase 1 (`docs/RUNBOOK.md`). The page shows hand-built households only: the calculator and the example households. No population result below is published.
+Status: every view is published: the population results of the Scottish property income rates and the £100 Household Energy Payment on build 6608c43f, the household calculator, the current-law outlook and the Commission's forecasts. In phase 1 (`docs/RUNBOOK.md`) the page showed hand-built households only.
 
 ## Model and data
 

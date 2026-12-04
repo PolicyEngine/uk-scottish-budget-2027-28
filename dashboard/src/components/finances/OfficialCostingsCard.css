@@ -20,7 +20,11 @@
   margin-bottom: 16px;
 }
 
+/* Positioned, so the visually hidden labels in its header cells (absolute)
+   are laid out and clipped inside it: unpositioned, they escaped its scroll
+   and widened the page by the table's overflow (40px at 375px, #65 review) */
 .comparison-table-wrapper {
+  position: relative;
   overflow-x: auto;
   margin-bottom: 16px;
 }

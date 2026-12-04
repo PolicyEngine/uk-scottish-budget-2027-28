@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import AllHouseholdsView from "./AllHouseholdsView";
 import WinnersLosersCard, { winnersCsv, winnersRows } from "../components/households/WinnersLosersCard";
-import { decileCsv, decileList, decilePoints, decileRows, decileSentence, leftOutBlocks } from "../components/households/decileData";
+import { decileCsv, decileList, decilePoints, decileRows, decileSentence, leftOutBlocks, thinNote } from "../components/households/decileData";
 import { NOT_AVAILABLE, PENDING } from "../components/NotAvailable";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../utils/measureCatalogue";
 import { COUNCIL_SHAPES } from "../components/area/councilData";
@@ -235,6 +235,30 @@ describe("decile data", () => {
     expect(decileSentence(decilePoints(cells, measures, 2027, "avg_change_gbp"), "absolute")).toBe(
       "The lowest-income tenth gains about £20 a year and the highest loses about £20.",
     );
+  });
+
+  it("does not lead with a decile on fewer than 30 survey households, and says which ones are", () => {
+    const measures = [{ id: "a", seriesKey: "measure:a" }];
+    const band = (decile) => (decile === 1 ? "10–29" : decile < 7 ? "<10" : "30+");
+    const cells = Array.from({ length: 10 }, (_, i) => ({
+      measure_id: "a",
+      year: 2027,
+      decile: i + 1,
+      avg_change_gbp: i === 9 ? -136 : -20,
+      survey_households: band(i + 1),
+    }));
+    const points = decilePoints(cells, measures, 2027, "avg_change_gbp");
+    expect(points.filter((p) => p.thin).map((p) => p.decile)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(decileSentence(points, "absolute")).toBe("The highest-income tenth loses about £140 a year.");
+    expect(thinNote(points)).toBe(
+      "Income deciles 1 to 6 rest on fewer than 30 survey households whose income changes, so their figures, and the differences between deciles, are uncertain.",
+    );
+    expect(decileCsv(points, measures, { metric: "avg_change_gbp", year: 2027 })).toContain("Income deciles 1 to 6 rest on fewer than 30");
+    // A 0 on few households is no figure to doubt; both ends thin say nothing
+    const zero = cells.map((c) => (c.decile === 1 ? { ...c, avg_change_gbp: 0 } : c));
+    expect(decilePoints(zero, measures, 2027, "avg_change_gbp")[0].thin).toBe(false);
+    const both = cells.map((c) => ({ ...c, survey_households: "<10" }));
+    expect(decileSentence(decilePoints(both, measures, 2027, "avg_change_gbp"), "absolute")).toBeNull();
   });
 });
 

@@ -401,7 +401,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
               items={[
                 [
                   "Checks",
-                  "The page reads files of aggregates only: the results, the Commission's forecasts and, once made, the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the shared cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor. On a released build the JavaScript check also refuses results, forecasts or an outlook that are not final.",
+                  "The page reads files of aggregates only: the results, the Commission's forecasts and the current-law outlook. Each figure resting on too few survey households is withheld when the results are written. The JavaScript check runs before every build, and the Python one, with the same rules on the shared cases, in every pull request and at G4. They refuse record identifiers, weights, any area code but the 32 council areas' (and those only as a council's code), an exact count of survey households, and a figure with no band of survey households or on a band too small for its floor. On a released build the JavaScript check also refuses results, forecasts or an outlook that are not final.",
                 ],
               ]}
             />
@@ -497,9 +497,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                 [
                   "Official costings",
                   <>
-                    The <SourceLink id="sfc_costings">Scottish Fiscal Commission</SourceLink>&apos;s costings beside ours,
-                    once they are published: its static costing where it gives one, compared with ours, and its figure
-                    after behaviour beside it.
+                    The <SourceLink id="sfc_costings">Scottish Fiscal Commission</SourceLink>&apos;s costings beside ours:
+                    its static costing where it gives one, compared with ours, and its figure after behaviour beside it.
                   </>,
                 ],
               ]}
@@ -727,7 +726,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           note={
             <div data-testid="disclosure-rules">
               <p className="method-rule">
-                Decile cells resting on fewer than {meta.disclosure_floor} survey households are withheld, and so are
+                Decile cells resting on fewer than {`${meta.disclosure_floor} survey households`} are withheld, and so are
                 Scotland-wide figures (a measure&apos;s cost, winners and losers, and taxpayers compared with the rest of
                 the UK) resting on fewer than {meta.headline_floor}.
               </p>

@@ -38,11 +38,13 @@ export const WHAT_CHANGES_PENDING = "A chart of the values this measure changes,
  * @returns {Array<{key: string, label: string, value: string}>}
  */
 export function cardFacts(measure, budgetYear) {
-  const unmodelled = isModelled(measure) || measure.in_baseline ? null : unmodelledDetail(measure);
+  const unmodelled = isModelled(measure) ? null : unmodelledDetail(measure);
   if (unmodelled) {
     return [
       { key: "starts", label: "Starts", value: unmodelled.starts },
       { key: "ends", label: "Ends", value: unmodelled.ends },
+      // A decision made before the Budget is in every figure, not "not modelled"
+      ...(measure.in_baseline ? [{ key: "status", label: "Status", value: "Current law" }] : []),
     ];
   }
   // A decision made before the Budget is in every figure, not "not modelled"
@@ -158,7 +160,7 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
   const issues = POPULATION_PUBLISHED ? (measure.issues ?? []) : [];
   const canShowEffect = Boolean(onShowEffect && measure.displayable);
   const baseline = Boolean(measure.in_baseline);
-  const unmodelled = modelled || baseline ? null : unmodelledDetail(measure);
+  const unmodelled = modelled ? null : unmodelledDetail(measure);
   const sources = budgetSources(measure);
   // A baseline decision says how it sits in the figures: its own note
   // (the registry writes it as basis_note), else its reason, else one line
@@ -249,7 +251,7 @@ export default function PolicyCard({ measure, budgetYear, years, preRun = false,
         <div className="policy-card-spec">
           <UnmodelledVisual spec={unmodelled.visual} name={measure.name} />
           <ul className="policy-card-points is-labelled">
-            {unmodelledPoints(unmodelled, [why, whyNote].filter(Boolean).join(" ")).map(([label, text]) => (
+            {unmodelledPoints(unmodelled, [why, whyNote].filter(Boolean).join(" "), baseline ? IN_BASELINE : undefined).map(([label, text]) => (
               <li key={label}>
                 <span className="policy-card-point-label">{label}</span>
                 <span>{text}</span>

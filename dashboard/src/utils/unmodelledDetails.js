@@ -1,6 +1,7 @@
 /**
- * What the card of a Budget measure we do not model says beyond the
- * registry's own words (results.json): when it starts and ends, one small
+ * What the card of a Budget measure we do not model, or of a decision made
+ * before the Budget that is in our baseline, says beyond the registry's own
+ * words (results.json): when it starts and ends, one small
  * picture of what changes (components/policies/UnmodelledVisual.jsx), what
  * it means for a household, who it reaches, and where the Budget says so,
  * as the Autumn Budget 2026 dashboard's cards have them
@@ -307,6 +308,218 @@ export const UNMODELLED_DETAILS = {
     reaches: "People on low incomes who apply to their council.",
     source: budget(6),
   },
+
+  // --- Decisions made before the Budget, in our baseline: what each sets ---
+  // Chapter 2: band tops of £16,676 and £30,117; 2026-27's from the model's parameters
+  starter_basic_uprating: {
+    starts: "Apr 2027",
+    ends: "Mar 2028",
+    visual: {
+      kind: "pairs",
+      caption: "Where each band ends, 2026-27 to 2027-28",
+      rows: [
+        { label: "Starter rate, 19%", before: "£16,537", after: "£16,676" },
+        { label: "Basic rate, 20%", before: "£29,526", after: "£30,117" },
+      ],
+      alt: "Where each band ends, 2026-27 to 2027-28: the starter rate band from £16,537 to £16,676, and the basic rate band from £29,526 to £30,117.",
+    },
+    household: "A little more of a taxpayer's income is taxed at the starter and basic rates.",
+    reaches: "Scottish taxpayers with income above the personal allowance.",
+    source: budget(2),
+  },
+  // Scottish Budget 2026-27, restated in chapter 2
+  upper_thresholds_frozen: {
+    starts: "Already in force",
+    ends: "Mar 2029",
+    visual: {
+      kind: "pairs",
+      title: "What stays the same",
+      caption: "Where each rate starts, 2026-27 and 2027-28",
+      rows: [
+        { label: "Higher rate, 42%", before: "£43,662", after: "£43,662" },
+        { label: "Advanced rate, 45%", before: "£75,000", after: "£75,000" },
+        { label: "Top rate, 48%", before: "£125,140", after: "£125,140" },
+      ],
+      alt: "Where each rate starts, the same in 2026-27 and 2027-28: the higher rate at £43,662, the advanced rate at £75,000 and the top rate at £125,140.",
+    },
+    household: "As incomes rise and the thresholds stay put, more income is taxed at the higher rates.",
+    reaches: "Scottish taxpayers with income above £43,662.",
+    source: budget(2),
+  },
+  // Chapter 6; set out in the Scottish Budget 2026-27
+  scp_under_one_premium: {
+    starts: "Oct 2027",
+    ends: "Continues",
+    visual: {
+      kind: "bars",
+      caption: "Scottish Child Payment, £ a week, 2027-28",
+      max: 44,
+      rows: [
+        { label: "Each child", value: 29.2, text: "£29.20" },
+        { label: "Child under one", base: 29.2, value: 40, text: "£40.00" },
+      ],
+      alt: "Scottish Child Payment in 2027-28: £29.20 a week for each child, and £40 a week in total for a child under one from October 2027.",
+    },
+    household: "£10.80 a week more for a baby under one.",
+    reaches: "Families on Scottish Child Payment with a child under one.",
+    source: budget(6),
+  },
+  // Chapter 6; the registry's basis note gives the 2025-26 spending
+  benefit_cap_mitigation: {
+    starts: "Already in force",
+    ends: "Continues",
+    visual: {
+      kind: "figure",
+      caption: "What a capped family can get",
+      value: "Up to the full cap",
+      note: "A Discretionary Housing Payment makes up the benefit cap reduction",
+      alt: "A Discretionary Housing Payment can make up the whole benefit cap reduction.",
+    },
+    household: "A capped family on Housing Benefit, or on Universal Credit with an amount for rent, can get the reduction back from the council.",
+    reaches: "Families in Scotland whose benefits are capped.",
+    source: budget(6),
+  },
+  // Chapter 6; 2026-27's rate from the model's parameters
+  scp_uprating: {
+    starts: "Apr 2027",
+    ends: "Mar 2028",
+    visual: {
+      kind: "pairs",
+      caption: "Scottish Child Payment for each child, a week",
+      rows: [{ label: "2026-27 to 2027-28", before: "£28.20", after: "£29.20" }],
+      alt: "Scottish Child Payment rises from £28.20 a week for each child in 2026-27 to £29.20 in 2027-28.",
+    },
+    household: "£1 a week more for each child on the payment.",
+    reaches: "Families on Scottish Child Payment.",
+    source: budget(6),
+  },
+  // Chapter 6; 2026-27's rate from the model's parameters
+  carer_supplement_uprating: {
+    starts: "Apr 2027",
+    ends: "Mar 2028",
+    visual: {
+      kind: "pairs",
+      caption: "Scottish Carer Supplement, a week",
+      rows: [{ label: "2026-27 to 2027-28", before: "£11.70", after: "£12.10" }],
+      alt: "The Scottish Carer Supplement rises from £11.70 a week in 2026-27 to £12.10 in 2027-28.",
+    },
+    household: "40p a week more for a carer.",
+    reaches: "Carers on Carer Support Payment.",
+    source: budget(6),
+  },
+  // Chapter 6
+  other_benefits_uprating: {
+    starts: "Apr 2027",
+    ends: "Mar 2028",
+    visual: {
+      kind: "figure",
+      caption: "The rise in April 2027",
+      value: "+3.5%",
+      note: "September 2026's CPI inflation",
+      alt: "Most other Scottish benefits rise by 3.5% in April 2027, with September 2026's CPI inflation.",
+    },
+    household: "Most Scottish benefits keep pace with prices.",
+    reaches: "People on Scottish benefits, such as Carer Support Payment and Pension Age Winter Heating Payment.",
+    source: budget(6),
+  },
+  // Chapter 2; the rates and bands from the model's parameters, the same in both years
+  lbtt_unchanged: {
+    starts: "Already in force",
+    ends: "Continues",
+    visual: {
+      kind: "bands",
+      title: "What stays the same",
+      caption: "Tax on each slice of a home's price, 2026-27 and 2027-28",
+      bands: [
+        { text: "0%", note: "To £145,000", share: 20 },
+        { text: "2%", note: "To £250,000", share: 16 },
+        { text: "5%", note: "To £325,000", share: 14 },
+        { text: "10%", note: "To £750,000", share: 28 },
+        { text: "12%", note: "Above", share: 22 },
+      ],
+      alt: "Land and Buildings Transaction Tax on a home, the same in 2026-27 and 2027-28: 0% to £145,000, 2% to £250,000, 5% to £325,000, 10% to £750,000 and 12% above, with the 8% Additional Dwelling Supplement on top for second homes.",
+    },
+    household: "A home costs the same tax to buy as in 2026-27.",
+    reaches: "Home buyers; second homes and buy-to-let pay the 8% Additional Dwelling Supplement on top.",
+    source: budget(2),
+  },
+  // Chapter 2; the average Band D is the Scottish Government's for 2026-27, as in METHOD.md
+  council_tax_by_councils: {
+    starts: "Apr 2027",
+    ends: "Mar 2028",
+    visual: {
+      kind: "figure",
+      caption: "Average Band D in 2026-27",
+      value: "£1,653",
+      note: "Before water and sewerage; each council sets 2027-28's",
+      alt: "The average Band D council tax in 2026-27 is £1,653 before water and sewerage, and each council sets its own for 2027-28.",
+    },
+    household: "Bills are what each council sets: the Budget sets no freeze and no cap.",
+    reaches: "Every household that pays council tax.",
+    source: budget(2),
+  },
+  // UK Autumn Budget 2026; the rates from the model's parameters
+  uk_savings_rates: {
+    starts: "Apr 2027",
+    ends: "Continues",
+    visual: {
+      kind: "pairs",
+      caption: "Income tax on savings income, across the UK",
+      rows: [
+        { label: "Basic rate", before: "20%", after: "24%" },
+        { label: "Higher rate", before: "40%", after: "44%" },
+        { label: "Additional rate", before: "45%", after: "49%" },
+      ],
+      alt: "Income tax on savings income across the UK from April 2027: the basic rate from 20% to 24%, the higher rate from 40% to 44% and the additional rate from 45% to 49%.",
+    },
+    household: "4p more in each pound of savings income above the allowances.",
+    reaches: "Taxpayers with savings income above their allowances, in Scotland as elsewhere.",
+  },
+  // UK Autumn Budget 2026; the registry's description gives the £94
+  uk_pension_tax_allowance: {
+    starts: "Apr 2027",
+    ends: "Mar 2030",
+    visual: {
+      kind: "figure",
+      caption: "Income tax off, 2027-28",
+      value: "Up to £94",
+      note: "For people over State Pension age on low incomes",
+      alt: "Up to £94 off income tax in 2027-28, its first year, for people over State Pension age on low incomes.",
+    },
+    household: "A pensioner on a low income pays up to £94 less income tax in 2027-28.",
+    reaches: "People over State Pension age on low incomes, from 2027-28 to 2029-30.",
+  },
+  // UK Autumn Budget 2026; the rates from the model's parameters
+  ruk_property_rates: {
+    starts: "Apr 2027",
+    ends: "Continues",
+    visual: {
+      kind: "pairs",
+      caption: "Income tax on property income outside Scotland",
+      rows: [
+        { label: "Basic rate", before: "20%", after: "24%" },
+        { label: "Higher rate", before: "40%", after: "44%" },
+        { label: "Additional rate", before: "45%", after: "49%" },
+      ],
+      alt: "Income tax on property income outside Scotland from April 2027: the basic rate from 20% to 24%, the higher rate from 40% to 44% and the additional rate from 45% to 49%.",
+    },
+    household: "Scottish landlords pay Scotland's own rates on property income; these are the rates they are compared with.",
+    reaches: "Taxpayers with property income in England, Wales and Northern Ireland.",
+  },
+  // UK Budget 2025
+  uk_two_child_limit_removed: {
+    starts: "Apr 2026",
+    ends: "Continues",
+    visual: {
+      kind: "figure",
+      caption: "Universal Credit's child element",
+      value: "Every child",
+      note: "From April 2026, not the first two only",
+      alt: "From April 2026, Universal Credit pays a child element for every child, not the first two only.",
+    },
+    household: "A family on Universal Credit gets the child element for a third child and more.",
+    reaches: "Families on Universal Credit with three or more children.",
+  },
 };
 
 /** Where the Budget sets out a measure we model. */
@@ -335,10 +548,10 @@ export const budgetSources = (measure) => {
   return detail?.sources ?? (detail?.source ? [detail.source] : (MODELLED_SOURCES[measure.id] ?? []));
 };
 
-/** A card's labelled lines, in order: what it means for a household, who it reaches, why we leave it out. */
-export const unmodelledPoints = (detail, why) =>
+/** A card's labelled lines, in order: what it means for a household, who it reaches, and why we leave it out (or how a baseline decision sits in the figures). */
+export const unmodelledPoints = (detail, why, whyLabel = "Why we leave it out") =>
   [
     ["For a household", detail.household],
     ["Who it reaches", detail.reaches],
-    ["Why we leave it out", why],
+    [whyLabel, why],
   ].filter(([, text]) => text);
