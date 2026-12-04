@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -105,7 +105,7 @@ describe("the guard's other checks", () => {
       { id: "b", status: "provisional", budgetary_impact: [{ year: 2027, value_bn: 0.1 }] },
       { id: "c", status: "placeholder", placeholder: false, budgetary_impact: null },
     ];
-    const path = file({ meta: { status: "published" }, measures, winners_losers: [], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] }, "results.json");
+    const path = file({ meta: { status: "published" }, measures, winners_losers: [], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], ruk_better_off: [{}], ruk_income_histogram: [{}], households: [{}], income_tax_curve: [{}] }, "results.json");
     const problems = releaseResultsProblems(path, true);
     expect(problems).toEqual(
       expect.arrayContaining([
@@ -115,11 +115,16 @@ describe("the guard's other checks", () => {
       ]),
     );
     expect(releaseResultsProblems(path, false)).toEqual([]);
+    // A package made before the store has no Scotland and rest-of-UK tables: not a final file
+    const before = file({ ...JSON.parse(readFileSync(path, "utf8")), winners_losers: [{}], ruk_better_off: [], ruk_income_histogram: [] }, "results.json");
+    expect(releaseResultsProblems(before, true)).toEqual(
+      expect.arrayContaining([expect.stringContaining("ruk_better_off is empty"), expect.stringContaining("ruk_income_histogram is empty")]),
+    );
   });
 
   it("passes a final file with a measure held for a model change, and refuses gaps", () => {
     const published = { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] };
-    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] };
+    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], ruk_better_off: [{}], ruk_income_histogram: [{}], households: [{}], income_tax_curve: [{}] };
     const measures = [
       published,
       { id: "held", status: "pending", route: "needs-pe-uk-first", budgetary_impact: null },
@@ -139,7 +144,7 @@ describe("the guard's other checks", () => {
   });
 
   it("refuses a held measure with figures or with no reason", () => {
-    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] };
+    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], ruk_better_off: [{}], ruk_income_histogram: [{}], households: [{}], income_tax_curve: [{}] };
     const measures = [
       { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
       { id: "figures", status: "held", reason: "Under review.", budgetary_impact: [{ year: 2027, value_bn: 0.1 }] },
@@ -152,7 +157,7 @@ describe("the guard's other checks", () => {
   });
 
   it("refuses a pending measure that is not held for a model change, and any other status", () => {
-    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], households: [{}], income_tax_curve: [{}] };
+    const filled = { winners_losers: [{}], poverty: [{}], council_tax_bands: [{}], scotland_vs_rest_of_uk: [{}], ruk_better_off: [{}], ruk_income_histogram: [{}], households: [{}], income_tax_curve: [{}] };
     const measures = [
       { id: "a", status: "published", budgetary_impact: [{ year: 2027, value_bn: -0.1 }] },
       // Not run: no parameter values yet, or a baseline change only (#36)
