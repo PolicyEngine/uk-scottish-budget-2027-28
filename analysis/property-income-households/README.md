@@ -1,6 +1,6 @@
 # Scottish income tax rates on property income: example landlords, 2027-28
 
-Analysis for the PolicyEngine post on the property income rates in the Scottish Budget 2027-28 ([policyengine-app-v2 #1653](https://github.com/PolicyEngine/policyengine-app-v2/pull/1653)). It reads no dashboard results (`public/`, `results.json`) and no survey data: it runs household simulations and writes `results.json` in this folder. It holds no population figure. Those wait for the property income data to be recalibrated.
+Analysis for the PolicyEngine post on the property income rates in the Scottish Budget 2027-28 ([policyengine-app-v2 #1653](https://github.com/PolicyEngine/policyengine-app-v2/pull/1653)). It reads no dashboard results (`public/`, `results.json`) and no survey data: it runs household simulations and writes `results.json` in this folder. It holds no population figure: the post's population figures come from the dashboard's `results.json` and from `analysis/income-tax-2027/`.
 
 ## The measure
 
@@ -8,7 +8,7 @@ The [Scottish Budget 2027-28](https://www.gov.scot/publications/scottish-budget-
 
 ## Method
 
-Engine: policyengine-uk 2.179.2, certified in policyengine 6.20.3, through the repository's household code (`scottish_budget.household`) on the forecast overlay (OBR, October 2026). Static.
+Engine: policyengine-uk 2.179.2, certified in policyengine 6.22.0, through the repository's household code (`scottish_budget.household`) on the forecast overlay (OBR, October 2026). Static.
 
 Each landlord is a single adult with the earnings or pension and the rental profit stated. Rental profit is after allowable expenses, with no finance costs. Employees are aged 45 and the retired landlord 70, on the full new State Pension (£13,036.40 in 2027-28 in the model).
 
@@ -44,3 +44,11 @@ At the Budget's rates all seven pay more on the rental profit than in England. A
 ```bash
 uv run --extra model python analysis/property-income-households/households.py
 ```
+
+The repository pins policyengine 6.22.0. The script needs no dataset and no token, so it also runs without the project environment:
+
+```bash
+uv run --no-project --python 3.13 --with 'policyengine[uk]==6.22.0' python -I -c "import sys, runpy; sys.path.insert(0, 'src'); runpy.run_path('analysis/property-income-households/households.py', run_name='__main__')"
+```
+
+Rerun on 4 December 2026 on policyengine 6.22.0: every figure equals the 6.20.3 run's, to the penny. The two releases share policyengine-uk 2.179.2 and differ only in the survey data, which this script does not read.

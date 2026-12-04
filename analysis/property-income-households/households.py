@@ -6,7 +6,7 @@ Run from the repository root:
 
 Household simulations with the repository's household code
 (``scottish_budget.household``: policyengine-uk 2.179.2, certified in
-policyengine 6.20.3, on the forecast overlay). No survey data is read, and
+policyengine 6.22.0, on the forecast overlay). No survey data is read, and
 there is no population figure here.
 
 Each landlord is a single adult, run four ways:
