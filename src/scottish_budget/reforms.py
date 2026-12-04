@@ -291,12 +291,6 @@ MEASURES: tuple[Measure, ...] = (
         ),
         issues=(2,),
         data_limits=("thin_scottish_property_income",),
-        population_held=(
-            "We are reviewing our data on Scottish property income, which "
-            "hold more of it than official figures do. The household "
-            "calculator has the policy. The Scottish Fiscal Commission's "
-            "costing is shown."
-        ),
         placeholder_sign=1,
         placeholder=False,
     ),
