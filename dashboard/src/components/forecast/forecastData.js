@@ -9,14 +9,17 @@
 import { buildChartCsv } from "../../utils/chartCsv";
 
 /** The cards, in pairs: prices and pay, then real pay and the economy, then jobs. */
-export const CARD_ORDER = ["cpi_inflation", "nominal_earnings", "real_earnings", "gdp", "employment", "unemployment_rate"];
+export const CARD_ORDER = ["cpi_inflation", "nominal_earnings", "real_earnings", "gdp", "unemployment_rate"];
 
-// The Commission bases these two on payroll and other indicators, given its
+/** Series the file holds that the page does not draw (María Juaristi, 4 December 2026). */
+export const NOT_SHOWN = ["employment"];
+
+// The Commission bases it on payroll and other indicators, given its
 // concerns about the Labour Force Survey's quality
 const LABOUR_MARKET =
-  "The Commission bases employment and the unemployment rate on a range of indicators, including payroll data, because of concerns about the quality of the Labour Force Survey.";
+  "The Commission bases the unemployment rate on a range of indicators, including payroll data, because of concerns about the quality of the Labour Force Survey.";
 
-/** Per series: its card's icon, what it shows, and a caveat of its own. */
+/** Per series: its card's icon, what it shows, a caveat of its own, and its name where it is not the Commission's row label. */
 export const SERIES_INFO = {
   cpi_inflation: { icon: "tag", shows: "The rise in consumer prices over each financial year, on the Consumer Prices Index." },
   nominal_earnings: { icon: "briefcase", shows: "The growth in average earnings over each financial year, before allowing for price rises." },
@@ -25,8 +28,7 @@ export const SERIES_INFO = {
     shows: "The growth in average earnings after allowing for price rises.",
     caveat: "The Commission adjusts earnings for prices with the consumer expenditure deflator, not the Consumer Prices Index.",
   },
-  gdp: { icon: "trend", shows: "The growth of Scotland's economy, GDP, in real terms." },
-  employment: { icon: "users", shows: "The growth in the number of people in work in Scotland.", caveat: LABOUR_MARKET },
+  gdp: { icon: "trend", label: "Real GDP", shows: "The growth of Scotland's economy, GDP, in real terms." },
   unemployment_rate: {
     icon: "users",
     shows: "The share of people in the labour force who are out of work and looking for it.",
@@ -58,11 +60,11 @@ export function forecastPair(data) {
   return { earlier: forecasts[0] ?? null, latest: null, pending: data?.pending ?? null };
 }
 
-/** The series in card order: the known ones first, then any the file adds. */
+/** The series in card order, each under its page name: the known ones first, then any the file adds, but none of NOT_SHOWN. */
 export function orderedSeries(data) {
-  const series = data?.series ?? [];
+  const series = (data?.series ?? []).filter((s) => !NOT_SHOWN.includes(s.key));
   const rank = (s) => (CARD_ORDER.includes(s.key) ? CARD_ORDER.indexOf(s.key) : CARD_ORDER.length);
-  return [...series].sort((a, b) => rank(a) - rank(b));
+  return [...series].sort((a, b) => rank(a) - rank(b)).map((s) => ({ ...s, label: SERIES_INFO[s.key]?.label ?? s.label }));
 }
 
 /** One row per financial year with a figure: {year, earlier, latest}. */

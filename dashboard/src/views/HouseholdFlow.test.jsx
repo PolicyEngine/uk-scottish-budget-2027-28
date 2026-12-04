@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import { clearHouseholdImpactCache, setHouseholdRetryPolicy } from "../components/household/useHouseholdImpact";
+import { REST_OF_UK_BASIS } from "../components/household/householdApi";
 import { resetPageScroll } from "../utils/pageScroll";
 import HouseholdView from "./HouseholdView";
 
@@ -33,6 +34,7 @@ const ANSWER = {
   measures: [{ id: "alpha", name: "Alpha rise", placeholder: false }],
   figures: { baseline_net_income: 30000, reform_net_income: 30088, change: 88, rest_of_uk_net_income: 30100, scotland_minus_rest_of_uk: -12 },
   programmes: [],
+  rest_of_uk_basis: REST_OF_UK_BASIS,
   engine: { policyengine: results.meta.policyengine, policyengine_uk: results.meta.policyengine_uk },
 };
 

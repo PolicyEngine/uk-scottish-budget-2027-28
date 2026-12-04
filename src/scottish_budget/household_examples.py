@@ -77,12 +77,12 @@ ROOT = Path(__file__).resolve().parents[2]
 # can point it elsewhere.
 CACHE_PATH = ROOT / "data_outputs" / "household_examples.json"
 
-# The years an example's whole result is worked out in, and a reader can
-# choose: the Budget year, which the page opens on, then the years before it
-# that a measure is paid in (2026-27, the £100 Household Energy Payment's).
+# The years an example's whole result is worked out in: every policy year,
+# so the page's Year pill shows the examples in each (María Juaristi,
+# 4 December 2026), the Budget year first, which the page opens on.
 EXAMPLE_YEARS = (
     BUDGET_YEAR,
-    *(y for y in POLICY_YEARS if y < BUDGET_YEAR),
+    *(y for y in POLICY_YEARS if y != BUDGET_YEAR),
 )
 
 # What a households[] row says of its household, model or no model
@@ -217,9 +217,15 @@ def one_at_a_time(calculate: Callable) -> Callable:
             "programmes": first.get("programmes") or [],
         }
         if household.get("twin"):
-            answer["twin_net_income"] = run(rest_of_uk_twin(own, year))[
-                "household_net_income"
-            ]
+            # With the household's own council tax, Council Tax Reduction
+            # and the rest a comparison leaves out (``ruk_left_out``; a
+            # stand-in has none)
+            twin = run(rest_of_uk_twin(own, year))
+            answer["twin_net_income"] = (
+                twin["household_net_income"]
+                - twin.get("ruk_left_out", 0.0)
+                + first.get("ruk_left_out", 0.0)
+            )
         if household.get("sweep"):
             earnings = first_earnings(own, year)
             grid = sweep_grid(earnings)

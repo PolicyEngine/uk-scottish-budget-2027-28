@@ -1,0 +1,21 @@
+/* IncomeTaxCurveCards.jsx: the histogram under each chart, with its own
+   title and a line on what it counts, set off from the chart above it */
+.curve-histogram {
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pe-gray-100);
+}
+
+.curve-histogram-title {
+  margin: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--pe-gray-900);
+}
+
+.curve-histogram-line {
+  margin: 2px 0 6px;
+  font-size: var(--fs-caption);
+  line-height: 1.4;
+  color: var(--pe-gray-600);
+}

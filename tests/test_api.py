@@ -29,6 +29,8 @@ def test_an_answer_has_the_figures_measures_and_engine(client):
     assert response.status_code == 200
     answer = response.json()
     assert tuple(answer["figures"]) == FIGURES
+    # The page checks it before it labels the rest-of-UK figures
+    assert answer["rest_of_uk_basis"] == "england_rules_own_council_tax"
     assert [m["id"] for m in answer["measures"]] == [
         "starter_basic_thresholds"
     ]
@@ -129,6 +131,8 @@ def test_version_names_the_commit_mode_and_measures(client):
     assert [m["id"] for m in found["measures"]] == ["starter_basic_thresholds"]
     assert all(len(m["fingerprint"]) == 64 for m in found["measures"])
     assert len(found["forecast"]) == 64
+    # What its rest-of-UK figures are, as each answer names them
+    assert found["rest_of_uk_basis"] == "england_rules_own_council_tax"
 
 
 def test_health(client):

@@ -112,6 +112,10 @@ make modal-runs PACKAGE=final                                         # G4
 - Delete both Modal Volumes, which hold the pinned dataset files by SHA-256 (Runs on Modal, Disclosure).
 - Set the repository variable `API_MIN_INSTANCES` back to 0 (it is 6 for the day), then run "Deploy the household API": the variable reaches the Cloud Run service only on a deploy, after which it scales to zero again.
 
+## The package run's store
+
+The package run also keeps a private store in its partial (`store`): every Scottish household's and person's figures under current law, with every measure and under the rest of the UK's rules (England's: `national._rest_of_uk_rules`), year by year, with survey household ids and weights. `combine` makes the Scotland and rest-of-UK tables from it (`scottish_budget.ruk`: `ruk_better_off`, `ruk_income_histogram`), and that module is not in the pipeline fingerprint, so a change to those tables, or a new one made from the store, needs `combine` only, not another run. The store is unit-record data from the survey: treat the package partial as the dataset itself. It stays in `data_outputs/partials/` (git-ignored) on the integrator's machine, and is never committed, published, printed or shared. Until the next package run, `national.py` is left out of ruff's format check (`pyproject.toml`, `[tool.ruff.format]`) so that the partials of 4 December stay valid: before that run, format it (`uv run ruff format src/scottish_budget/national.py`) and drop the exclusion.
+
 ## Corrections (G5)
 
 1. Record the correction (time received, what it changes) as a PR comment.

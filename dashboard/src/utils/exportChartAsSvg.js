@@ -152,6 +152,24 @@ function inlineComputedStyles(clonedElement, originalElement) {
 }
 
 /**
+ * A chart caught in motion, drawn as its motion ends: its running CSS
+ * transitions and animations (the household scatter's dots moving to a new
+ * year's places, or fading in) jump to their end before the chart is read,
+ * so a file never holds a frame on the way.
+ *
+ * @param {Element} svgElement
+ */
+function settleMotion(svgElement) {
+  for (const animation of svgElement.getAnimations?.({ subtree: true }) ?? []) {
+    try {
+      animation.finish();
+    } catch {
+      // An endless animation has no end to jump to: it is drawn as it is
+    }
+  }
+}
+
+/**
  * Calculate the width of a single legend item.
  *
  * @param {Object} item - Legend item with label
@@ -448,6 +466,8 @@ export async function buildChartSvg(containerRef, options = {}) {
     console.error("exportChartAsSvg: No SVG element found in container");
     return null;
   }
+
+  settleMotion(svgElement);
 
   // Get dimensions
   const bbox = svgElement.getBoundingClientRect();

@@ -34,6 +34,11 @@ export const HOUSEHOLD_API_VAR = "NEXT_PUBLIC_HOUSEHOLD_API_URL";
  * Cloud Run's 300 s limit and the service's own 240 s, which answers 504.
  */
 export const REQUEST_TIMEOUT_MS = 90_000;
+// What the calculator's rest-of-UK figures must be for this page to show
+// them: the household under England's rules, given its own council tax and
+// Council Tax Reduction (src/scottish_budget/household.py RUK_BASIS; review
+// of #74). An answer naming another basis, or none, is from another service.
+export const REST_OF_UK_BASIS = "england_rules_own_council_tax";
 export const DETAIL_TIMEOUT_MS = 200_000;
 
 /**
@@ -105,7 +110,7 @@ export function householdApiUrl() {
 /** An error the calculator can explain: `kind` says which. */
 export class HouseholdApiError extends Error {
   /**
-   * @param {"config"|"timeout"|"network"|"invalid"|"server"|"measures"|"engine"} kind
+   * @param {"config"|"timeout"|"network"|"invalid"|"server"|"measures"|"engine"|"basis"} kind
    * @param {string} message
    * @param {{ status?: number, fields?: Array<{field: string, label: string, message: string}>, empty?: boolean, retryAfterMs?: number|null }} [extra]
    */
@@ -456,13 +461,22 @@ export function engineDifferences(meta, engine) {
  * the measures the file gives figures and never placeholders; on the
  * pre-release file, no measure but a placeholder (a real one would show
  * the Budget's effect on a page that says every figure is a placeholder);
- * on any file, the published figures' engine. Throws a HouseholdApiError
- * ("measures" or "engine", both read as being updated) when it doesn't.
+ * on any file, the published figures' engine; and the twin this page
+ * describes (`REST_OF_UK_BASIS`). Throws a HouseholdApiError ("measures",
+ * "engine" or "basis", all read as being updated) when it doesn't.
  *
  * @param {Object} answer
  * @param {{ meta: Object, expected: string[]|null }} page - `expected` null on the pre-release file
  */
 export function checkAnswer(answer, { meta, expected }) {
+  // The rest-of-UK figures must be what this page says they are: an older
+  // service's (a deploy under way, a rollback) is never shown under its words
+  if (answer.rest_of_uk_basis !== REST_OF_UK_BASIS) {
+    throw new HouseholdApiError(
+      "basis",
+      "The calculator is being updated to this page's comparison with the rest of the UK. Please try again in a few minutes.",
+    );
+  }
   const applied = answer.measures.map((m) => m.id);
   if (expected !== null) {
     const same = applied.length === expected.length && [...applied].sort().join() === [...expected].sort().join();

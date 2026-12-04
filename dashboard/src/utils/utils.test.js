@@ -62,13 +62,13 @@ describe("utils", () => {
     expect(decileRows(cells, ["b"], 2027)[0]).toMatchObject({ value: null, withheld: true });
   });
 
-  it("income tax curve gives the gap and marginal rates", () => {
+  it("income curve gives the difference in net income and the marginal effective rates", () => {
     const rows = curveRows([
-      { gross: 0, scotland_current_law: 0, scotland_with_measures: 0, rest_of_uk: 0 },
-      { gross: 1000, scotland_current_law: 210, scotland_with_measures: 220, rest_of_uk: 200 },
+      { gross: 0, scotland_current_law_net: 0, scotland_with_measures_net: 0, rest_of_uk_net: 0 },
+      { gross: 1000, scotland_current_law_net: 790, scotland_with_measures_net: 780, rest_of_uk_net: 800 },
     ]);
-    expect(rows[1].gap_now).toBe(10);
-    expect(rows[1].gap_after).toBe(20);
+    expect(rows[1].gap_now).toBe(-10);
+    expect(rows[1].gap_after).toBe(-20);
     expect(rows[1].rate_scotland).toBe(22);
     expect(rows[1].rate_ruk).toBe(20);
   });

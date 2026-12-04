@@ -376,7 +376,19 @@ def test_the_sweep_varies_the_first_adults_pay_and_nothing_else(couple):
             if name != "adult_1":
                 assert person.get("employment_income") == pay
         assert twin == (SCOTTISH_TAX_INPUT in people["adult_1"])
-        assert run["situation"]["households"] == given["households"]
+        households = run["situation"]["households"]
+        if twin:
+            # The twin is under England's rules: its country, and no more
+            households = {
+                key: {k: v for k, v in house.items() if k != "country"}
+                for key, house in households.items()
+            }
+            assert {
+                v
+                for house in run["situation"]["households"].values()
+                for v in house["country"].values()
+            } == {"ENGLAND"}
+        assert households == given["households"]
         # Every run starts from the example's own 2026-27 bill
         assert run["bill"] == preset["council_tax"]
     # The example itself is left as it was
@@ -419,12 +431,10 @@ def test_the_same_household_in_each_policy_year(preset):
 
 
 def test_an_examples_result_in_another_year_is_the_same_households(preset):
-    """The reader can ask for 2026-27 or the Budget year: the same
-    household, its whole result worked out in that year."""
+    """The reader can ask for any policy year: the same household, its
+    whole result worked out in that year."""
     assert EXAMPLE_YEARS[0] == BUDGET_YEAR
-    assert sorted(EXAMPLE_YEARS) == [
-        y for y in POLICY_YEARS if y <= BUDGET_YEAR
-    ]
+    assert sorted(EXAMPLE_YEARS) == list(POLICY_YEARS)
     one, two = a_measure("one"), a_measure("two")
     rows = {
         year: row_of(preset, [one, two], year=year) for year in EXAMPLE_YEARS
@@ -485,13 +495,13 @@ def test_amounts_are_the_same_every_year_but_the_full_state_pension():
     assert household["members"] == ["pensioner"]
     assert household["council_tax_band"] == {str(y): "D" for y in POLICY_YEARS}
     # Another amount is a cash amount, the same every year
-    carer = in_years(presets(YEAR)["carer_part_time"], POLICY_YEARS, None)
-    assert carer["people"]["carer"]["carer_support_payment"] == {
-        str(y): 4_200 for y in POLICY_YEARS
-    }
     landlord = in_years(presets(YEAR)["landlord_45k"], POLICY_YEARS, None)
     assert landlord["people"]["adult"]["property_income"] == {
         str(y): 5_000 for y in POLICY_YEARS
+    }
+    larger = in_years(presets(YEAR)["landlord_60k"], POLICY_YEARS, None)
+    assert larger["people"]["adult"]["property_income"] == {
+        str(y): 30_000 for y in POLICY_YEARS
     }
 
 

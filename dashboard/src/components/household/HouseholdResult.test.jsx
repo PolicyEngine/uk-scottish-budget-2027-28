@@ -89,8 +89,8 @@ describe("An example household's result", () => {
     expect(tile("percentile")).toMatchObject({ value: "43rd", caption: "Among people in Scotland, with the policies", line: "No change from the policies" });
     expect(tile("rest-of-uk")).toMatchObject({
       value: "+£45",
-      caption: "a year: more net income than the same household on the rest-of-UK income tax schedule",
-      line: "Only the income tax schedule changes: every Scottish payment stays, and the policies are in force.",
+      caption: "a year: more net income than the same household under the rest of the UK's rules",
+      line: "Under England's rules, which most of the rest of the UK lives under: its income tax and benefits in place of Scotland's. Your council tax and Council Tax Reduction stay as they are.",
     });
     // The figure once, for copying and screen readers alike
     expect(card().querySelector(".result-tiles").textContent.match(/£108/g)).toHaveLength(1);
@@ -99,8 +99,8 @@ describe("An example household's result", () => {
   });
 
   it.each([
-    [-180.2, "−£180", "a year: less net income than the same household on the rest-of-UK income tax schedule", "is-loss"],
-    [0.3, "£0", "a year: the same net income as the same household on the rest-of-UK income tax schedule", "is-none"],
+    [-180.2, "−£180", "a year: less net income than the same household under the rest of the UK's rules", "is-loss"],
+    [0.3, "£0", "a year: the same net income as the same household under the rest of the UK's rules", "is-none"],
   ])("words a rest-of-UK gap of %s", (gap, value, caption, tone) => {
     show({ ...EXAMPLE, scotland_minus_rest_of_uk: gap });
     expect(tile("rest-of-uk")).toMatchObject({ value, caption });

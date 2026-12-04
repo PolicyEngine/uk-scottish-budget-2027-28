@@ -1,12 +1,18 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import HouseholdScatterCard, { SHARES_POINTER, scatterInfo } from "./HouseholdScatterCard";
 import { LEFT_OUT_NOTE, dotsSentence, readBins } from "./scatterData";
 import { NOT_AVAILABLE, PENDING } from "../NotAvailable";
+import { GLIDE_MOTION_MS } from "../../utils/chartMotion";
 import { CHART_COLOURS } from "../../utils/chartTheme";
 import { buildMeasureCatalogue, MeasureCatalogueProvider } from "../../utils/measureCatalogue";
+import { reducedMotion } from "../../test/householdResultFixture";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 // Synthetic measures, bins and rows written for these tests, not results.
 // Three policies the page offers; "a" and "b" have rows in the table, and
@@ -255,13 +261,108 @@ describe("Household income impacts: the chart", () => {
   });
 });
 
+describe("Household income impacts: from one year to the next", () => {
+  const LATER = { year: 2031, label: "2031-32" };
+  // The card, drawn again with new props on the same page (the year pill)
+  function renderMoving(props = {}) {
+    const card = (next) => (
+      <MeasureCatalogueProvider catalogue={catalogue}>
+        <HouseholdScatterCard rows={ROWS} bins={BINS} selected={[A]} year={YEAR} {...props} {...next} />
+      </MeasureCatalogueProvider>
+    );
+    const { rerender } = render(card());
+    return { card: () => screen.getByTestId("scatter-card"), to: (next) => rerender(card(next)) };
+  }
+  const dotById = (card, id) => card.querySelector(`[data-dot="${id}"]`);
+  const leaving = (card) => [...card.querySelectorAll("[data-leaving]")];
+  const styled = (card) => [...card.querySelectorAll("[data-dot][style]")];
+
+  it("keeps each dot's element across a year change, and moves it to its new place", () => {
+    vi.useFakeTimers();
+    const { card, to } = renderMoving();
+    // The tenth gain of £10,000 to £20,000 out from £0, and its place in 2027-28
+    const gain = dotById(card(), "gain:10000:9");
+    const was = [gain.getAttribute("cx"), gain.getAttribute("cy")];
+    const ring = dotById(card(), "none:0:0");
+    expect(styled(card())).toHaveLength(0);
+    to({ year: LATER });
+    // The same elements, now in the later year's groups and at their places there
+    expect(dotById(card(), "gain:10000:9")).toBe(gain);
+    expect(dotById(card(), "none:0:0")).toBe(ring);
+    expect(gain.getAttribute("data-cell")).toBe("2031:10000:5");
+    expect([gain.getAttribute("cx"), gain.getAttribute("cy")]).not.toEqual(was);
+    // On their way there by a transform transition, about 700ms, eased in and out
+    expect(gain.style.transition).toContain(`transform ${GLIDE_MOTION_MS}ms`);
+    expect(gain.style.transition).toContain("cubic-bezier(0.42, 0, 0.58, 1)");
+    // Still 500 dots of the year, the same colour, with the tooltip on them
+    expect(dots(card())).toHaveLength(500);
+    expect(gain.getAttribute("fill")).toBe(CHART_COLOURS.gain);
+    fireEvent.mouseEnter(gain, { clientX: 10, clientY: 10 });
+    expect(document.querySelector(".scatter-tooltip").textContent).toBe(
+      "2031-32About 900 households with income of £10,000 to £20,000 gain £100 to £500 a year.",
+    );
+    fireEvent.mouseLeave(gain);
+  });
+
+  it("fades out the dots only the last year has, and fades in those only the new year has", () => {
+    vi.useFakeTimers();
+    const { card, to } = renderMoving();
+    to({ year: LATER });
+    // 2027-28's losses (52) and its open-ended band's arrows (17): where they
+    // were, out of reach and out of the downloads, fading
+    const going = leaving(card());
+    expect(going).toHaveLength(69);
+    expect(new Set(going.map((dot) => dot.getAttribute("data-cell")))).toEqual(new Set(["2027:20000:2", "2027:50000:6"]));
+    for (const dot of going) {
+      expect(dot.getAttribute("data-export")).toBe("skip");
+      expect(dot.getAttribute("pointer-events")).toBe("none");
+      expect(dot.classList.contains("scatter-dot")).toBe(false);
+      expect(dot.style.opacity).toBe("0");
+      expect(dot.style.transition).toContain("opacity");
+    }
+    // 2031-32 has 408 no-change dots in £0 to £10,000 to 2027-28's 345: the
+    // 63 past the last they share fade in
+    expect(dotById(card(), "none:0:407").style.transition).toContain("opacity");
+    // Once the move is over the leaving dots are gone, and every dot is as
+    // drawn, with no motion left on it
+    act(() => vi.advanceTimersByTime(GLIDE_MOTION_MS + 100));
+    expect(leaving(card())).toHaveLength(0);
+    expect(dots(card())).toHaveLength(500);
+    expect(styled(card())).toHaveLength(0);
+  });
+
+  it("jumps straight to the new year with prefers-reduced-motion, keeping each dot's element", () => {
+    vi.stubGlobal("matchMedia", reducedMotion);
+    const { card, to } = renderMoving();
+    const gain = dotById(card(), "gain:10000:9");
+    to({ year: LATER });
+    expect(dotById(card(), "gain:10000:9")).toBe(gain);
+    expect(leaving(card())).toHaveLength(0);
+    expect(styled(card())).toHaveLength(0);
+    expect(dots(card())).toHaveLength(500);
+  });
+
+  it("redraws another selection of policies at once: its groups are not the last one's", () => {
+    vi.useFakeTimers();
+    const { card, to } = renderMoving();
+    to({ selected: [A, B, C] });
+    expect(dotsByCell(card())).toEqual({ "2027:0:3": 358, "2027:10000:4": 142 });
+    expect(leaving(card())).toHaveLength(0);
+    expect(styled(card())).toHaveLength(0);
+  });
+});
+
 describe("Household income impacts: about this chart", () => {
   it("reads the bands' sizes and what no change covers from the file", () => {
     const info = scatterInfo(readBins(BINS));
     expect(info.how[0]).toContain("each £10,000 wide, with one open-ended band from £50,000");
     expect(info.how).toContain("No change, a change of under £1 a year either way, is an unfilled ring on £0.");
     expect(info.caveats).toHaveLength(2);
-    // A dot is not followed from year to year, and the card never says it is
-    expect(info.how.join(" ")).toContain("a dot does not stand for the same households from one year to the next");
+    // The dots move between years, but a dot is not followed from year to
+    // year, and the card never says it is
+    const how = info.how.join(" ");
+    expect(how).toContain("When the year changes, the dots move from their places in one year to their places in the next");
+    expect(how).toContain("a dot is not one household followed over time");
+    expect(how).toContain("does not stand for the same households from one year to the next");
   });
 });

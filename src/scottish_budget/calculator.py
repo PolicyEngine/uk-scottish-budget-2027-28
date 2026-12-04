@@ -59,6 +59,7 @@ from scottish_budget.household import (
     COUNCIL_TAX_BASE_YEAR,
     GROUP_SIGNS,
     RESIDENT_AGE,
+    RUK_BASIS,
     SINGLE_PERSON_DISCOUNT,
     estimated_council_tax,
     figures,
@@ -1121,6 +1122,8 @@ def household_impact(
             after["household_net_income"],
             after["twin_net_income"],
         ),
+        # What the rest-of-UK figures are (household.RUK_BASIS)
+        "rest_of_uk_basis": RUK_BASIS,
         "programmes": programme_changes(before, after),
         "council_tax": council_tax_answer(
             bill,

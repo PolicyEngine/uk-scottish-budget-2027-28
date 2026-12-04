@@ -99,7 +99,17 @@ function* strings(obj) {
 // A local directory where a path starts (as in check_public_data.py).
 const LOCAL_PATH =
   /(?:^|[^\w.\-/])(?:~\/|\/Users\/|\/home\/|\/root\/|\/private\/|\/tmp\/|\/var\/folders\/|\/Volumes\/)|file:\/\/|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]/;
-const VALUE_KEYS = ["avg_change_gbp", "pct_change", "value"];
+const VALUE_KEYS = [
+  "avg_change_gbp",
+  "pct_change",
+  "value",
+  // Scotland and the rest of the UK (src/scottish_budget/ruk.py)
+  "better_off_share",
+  "worse_off_share",
+  "avg_difference_gbp",
+  "pct_difference",
+  "people_in_band",
+];
 const HEADLINE_KEYS = [
   "value_bn",
   "gain_share",
@@ -441,6 +451,8 @@ const POPULATION_TABLES = [
   "growth_effect",
   "household_scatter",
   "income_distribution",
+  "ruk_better_off",
+  "ruk_income_histogram",
 ];
 
 /**
@@ -558,7 +570,8 @@ export function releaseResultsProblems(file, release = process.env.NEXT_PUBLIC_R
   const scored = (data.measures ?? []).some((m) => Array.isArray(m.budgetary_impact) && m.status === "published");
   if (!scored) problems.push(`${file}: no published measure in a released build`);
   else {
-    for (const table of ["winners_losers", "poverty", "council_tax_bands", "scotland_vs_rest_of_uk"]) {
+    // The Scotland and rest-of-UK tables come from the package run's store: a package made before it has none
+    for (const table of ["winners_losers", "poverty", "council_tax_bands", "scotland_vs_rest_of_uk", "ruk_better_off", "ruk_income_histogram"]) {
       if (!(data[table] ?? []).length) problems.push(`${file}: ${table} is empty: run the package before the final combine`);
     }
     for (const table of ["households", "income_tax_curve"]) {

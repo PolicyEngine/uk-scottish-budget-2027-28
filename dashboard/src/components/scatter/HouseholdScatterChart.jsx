@@ -10,7 +10,8 @@ import {
   tickTextWidth,
   useNarrowViewport,
 } from "../../utils/chartTheme";
-import { cellSentence, changeTick, incomeTick } from "./scatterData";
+import { cellSentence, changeTick, drawingOrder, incomeTick } from "./scatterData";
+import useDotMotion from "./useDotMotion";
 
 /** A dot's colour by what its group does: the theme's gain, loss and no-change colours. */
 export const DOT_COLOURS = {
@@ -47,6 +48,64 @@ function DotTooltip({ dot, bins, yearLabel }) {
 }
 
 /**
+ * One dot at (cx, cy), keyed by its identity across the years
+ * (scatterData.identifyDots), so it can move there from its last place: a
+ * circle, an unfilled ring on £0 for no change, or an arrow on the axis
+ * edge for a dot beyond it, pointing the way it lies.
+ */
+function dotShape(dot, cx, cy, { className, ...props }) {
+  const { kind } = dot.cell;
+  const shared = {
+    "data-dot": dot.id,
+    "data-kind": kind,
+    "data-cell": dot.cell.key,
+    fillOpacity: DOT_OPACITY,
+    opacity: DOT_OPACITY,
+    ...props,
+  };
+  if (dot.clamped) {
+    const out = dot.clamped === "low" ? -1 : 1;
+    const r = DOT_RADIUS * 1.2;
+    return (
+      <path
+        key={dot.id}
+        className={`${className} is-clamped`}
+        data-capped={dot.clamped}
+        d={`M${cx + out * r},${cy} L${cx - out * r * 0.6},${cy - r} L${cx - out * r * 0.6},${cy + r} Z`}
+        fill={DOT_COLOURS[kind]}
+        {...shared}
+      />
+    );
+  }
+  // No change: an unfilled ring on £0, its whole disc open to the pointer
+  const ring = kind === "none";
+  return (
+    <circle
+      key={dot.id}
+      className={className}
+      cx={cx}
+      cy={cy}
+      r={DOT_RADIUS}
+      fill={ring ? "none" : DOT_COLOURS[kind]}
+      stroke={ring ? DOT_COLOURS.none : undefined}
+      strokeWidth={ring ? 1 : 0}
+      pointerEvents={ring ? "all" : undefined}
+      {...shared}
+    />
+  );
+}
+
+// A dot of the last year fading out where it was: out of reach of the
+// pointer and of assistive technology, and left out of the image downloads
+const LEAVING = {
+  className: "scatter-dot-leaving",
+  "data-leaving": "",
+  "data-export": "skip",
+  "aria-hidden": "true",
+  pointerEvents: "none",
+};
+
+/**
  * The household scatter's plot, drawn as the Autumn Budget 2026 dashboard
  * draws its own (HouseholdScatter.jsx there), by hand in one SVG so that
  * the image downloads carry it: the change in net income across, linear in
@@ -57,16 +116,24 @@ function DotTooltip({ dot, bins, yearLabel }) {
  * end of the change axis is an arrow at its edge, pointing the way it
  * lies. A dot's tooltip gives its group: a dot is never one household.
  *
+ * When the year changes (as the year pill plays through the years), each
+ * dot moves from its place in one year to its place in the next
+ * (useDotMotion), by its identity across the run's years; dots only one of
+ * the years has fade in or out. The move is between groups' places, never
+ * one household's. Another selection of policies, or prefers-reduced-motion,
+ * redraws at once.
+ *
  * @param {Object} props
- * @param {Array<Object>} props.dots - The year's dots, placed on the change axis (scatterData.scatterView)
+ * @param {Array<Object>} props.dots - The year's dots, placed on the change axis, each with its identity (scatterData.scatterView)
  * @param {{incomeWidth: number, incomeMax: number}} props.bins
  * @param {{domain: [number, number], ticks: number[]}} props.axis - The income axis
  * @param {{domain: [number, number], ticks: number[]}} props.changeAxis - The change axis, the same in every year of the run
  * @param {string} props.yearLabel
  * @param {string} props.tooltipKey - Changes with the year and the selection, so no tooltip outlives them
  * @param {string} props.summary - The plot in words, for a screen reader
+ * @param {string} props.run - The run drawn (one policy's id, or the package): the dots move between years within it
  */
-export default function HouseholdScatterChart({ dots, bins, axis, changeAxis, yearLabel, tooltipKey, summary }) {
+export default function HouseholdScatterChart({ dots, bins, axis, changeAxis, yearLabel, tooltipKey, summary, run }) {
   const [wrapperRef, measured] = useElementWidth();
   const narrow = useNarrowViewport();
   // Unmeasured (the server, a test): a phone's plot or a paired card's
@@ -85,6 +152,12 @@ export default function HouseholdScatterChart({ dots, bins, axis, changeAxis, ye
   const [incomeLow, incomeHigh] = axis.domain;
   const xOf = (change) => left + ((change - changeLow) / (changeHigh - changeLow)) * plotWidth;
   const yOf = (income) => bottom - ((income - incomeLow) / (incomeHigh - incomeLow)) * plotHeight;
+  const place = (dot) => ({ x: xOf(dot.change), y: yOf(dot.income) });
+  const { groupRef, leaving } = useDotMotion(dots, run, place);
+  // The last year's dots fading out, each among the others in drawing
+  // order, so no dot is moved in the page while it moves on the plot
+  const leavingIds = new Set(leaving.map((dot) => dot.id));
+  const drawn = leaving.length ? [...dots, ...leaving].sort(drawingOrder) : dots;
 
   // The change labels that fit, £0 always among them
   const changeTicks = fitTicks(changeAxis.ticks, changeAxis.domain, plotWidth, changeTick);
@@ -131,50 +204,15 @@ export default function HouseholdScatterChart({ dots, bins, axis, changeAxis, ye
         >
           {incomeTitle}
         </text>
-        <g className="scatter-dots">
-          {dots.map((dot) => {
-            const cx = xOf(dot.change);
-            const cy = yOf(dot.income);
-            const { kind } = dot.cell;
-            const shared = {
-              "data-dot": dot.key,
-              "data-kind": kind,
-              "data-cell": dot.cell.key,
-              fillOpacity: DOT_OPACITY,
-              opacity: DOT_OPACITY,
-              ...handlers(dot.key, <DotTooltip dot={dot} bins={bins} yearLabel={yearLabel} />),
-            };
-            if (dot.clamped) {
-              // Beyond the axis: an arrow on its edge, pointing the way the dot lies
-              const out = dot.clamped === "low" ? -1 : 1;
-              const r = DOT_RADIUS * 1.2;
-              return (
-                <path
-                  key={dot.key}
-                  className="scatter-dot is-clamped"
-                  data-capped={dot.clamped}
-                  d={`M${cx + out * r},${cy} L${cx - out * r * 0.6},${cy - r} L${cx - out * r * 0.6},${cy + r} Z`}
-                  fill={DOT_COLOURS[kind]}
-                  {...shared}
-                />
-              );
-            }
-            // No change: an unfilled ring on £0, its whole disc open to the pointer
-            const ring = kind === "none";
-            return (
-              <circle
-                key={dot.key}
-                className="scatter-dot"
-                cx={cx}
-                cy={cy}
-                r={DOT_RADIUS}
-                fill={ring ? "none" : DOT_COLOURS[kind]}
-                stroke={ring ? DOT_COLOURS.none : undefined}
-                strokeWidth={ring ? 1 : 0}
-                pointerEvents={ring ? "all" : undefined}
-                {...shared}
-              />
-            );
+        <g ref={groupRef} className="scatter-dots">
+          {drawn.map((dot) => {
+            const { x, y } = place(dot);
+            return leavingIds.has(dot.id)
+              ? dotShape(dot, x, y, LEAVING)
+              : dotShape(dot, x, y, {
+                  className: "scatter-dot",
+                  ...handlers(dot.id, <DotTooltip dot={dot} bins={bins} yearLabel={yearLabel} />),
+                });
           })}
         </g>
       </svg>

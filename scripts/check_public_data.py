@@ -109,7 +109,17 @@ LOCAL_PATH = re.compile(
     r"|file://"
     r"|\b[A-Za-z]:\\{1,2}[A-Za-z0-9]"
 )
-VALUE_KEYS = ("avg_change_gbp", "pct_change", "value")
+VALUE_KEYS = (
+    "avg_change_gbp",
+    "pct_change",
+    "value",
+    # Scotland and the rest of the UK (scottish_budget/ruk.py)
+    "better_off_share",
+    "worse_off_share",
+    "avg_difference_gbp",
+    "pct_difference",
+    "people_in_band",
+)
 HEADLINE_KEYS = (
     "value_bn",
     "gain_share",
@@ -391,6 +401,8 @@ POPULATION_TABLES = (
     "growth_effect",
     "household_scatter",
     "income_distribution",
+    "ruk_better_off",
+    "ruk_income_histogram",
 )
 VIEWS_FILE = (
     Path(__file__).resolve().parents[1]

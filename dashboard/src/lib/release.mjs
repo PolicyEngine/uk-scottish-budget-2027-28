@@ -43,7 +43,7 @@ export const PRE_RELEASE_METADATA = {
 
 const RELEASED_TITLE = "Scottish Budget 2027-28 | PolicyEngine";
 const RELEASED_DESCRIPTION = POPULATION_PUBLISHED
-  ? "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income and age, and Scottish income tax beside the rest of the UK's."
+  ? "PolicyEngine's estimates of the measures in the Scottish Budget 2027-28: costs, effects on households by income and age, and who is better off in Scotland than under the rest of the UK's rules."
   : "PolicyEngine's household calculator for the Scottish Budget 2027-28, with example households; the Budget's policies; and the Scottish Fiscal Commission's economy forecasts.";
 
 // The link preview's card, 1200 by 630: its name in public/assets, and its
@@ -51,7 +51,7 @@ const RELEASED_DESCRIPTION = POPULATION_PUBLISHED
 export const OG_CARD = POPULATION_PUBLISHED
   ? {
       file: "scottish-budget-2027-28-og.png",
-      line: "Costs of the measures, effects on households by income and age, and Scottish income tax beside the rest of the UK",
+      line: "Costs of the measures, effects on households by income and age, and who is better off in Scotland than in the rest of the UK",
     }
   : {
       file: "scottish-budget-2027-28-og-phase-1.png",

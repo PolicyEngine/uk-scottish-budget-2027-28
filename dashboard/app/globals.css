@@ -3456,3 +3456,9 @@ html[data-site-nav-shown] {
   line-height: 1.5;
   color: var(--pe-gray-500);
 }
+
+/* Reading notes under a card's key, in its legend row (ChartCard notes) */
+.chart-notes > :first-child .note,
+.chart-notes > .note:first-child {
+  margin-top: 12px;
+}

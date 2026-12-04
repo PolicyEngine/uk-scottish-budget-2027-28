@@ -38,7 +38,7 @@ import json
 import time
 from pathlib import Path
 
-from scottish_budget import __version__, published_views
+from scottish_budget import __version__, published_views, ruk
 from scottish_budget.data_build import DATA_BUILD, LABEL, LOCAL_AREA
 from scottish_budget.data_limits import blocking_limits, data_limit
 from scottish_budget.engine import (
@@ -68,6 +68,7 @@ from scottish_budget.publication import (
     HEADLINE_FLOOR,
     HEADLINE_KEYS,
     VALUE_KEYS,
+    PublicationError,
     apply_floor,
     manifest,
     results_text,
@@ -396,6 +397,7 @@ def placeholder_results() -> dict:
         "growth_effect": [],
         "household_scatter": [],
         "income_distribution": [],
+        **ruk.tables(None),
     }
     validate_results(results)
     return results
@@ -984,17 +986,25 @@ def _scatter_bins() -> dict:
 
 
 def income_tax_curve_tables(measures, curve=None) -> tuple[list, list]:
-    """Income tax by income for the Budget year: the single adult's rows
-    (``income_tax_curve``) and every household type's curve
-    (``income_tax_curves``). ``curve`` is a stand-in for
+    """Income tax and net income by income: every household type's curve,
+    with its rows for every policy year, each marked with its year
+    (``income_tax_curves``), and the single adult's rows in the Budget year
+    (``income_tax_curve``). ``curve`` is a stand-in for
     ``household.income_tax_curves``, for tests."""
     from scottish_budget.household import income_tax_curves, single_earner_rows
-    from scottish_budget.years import BUDGET_YEAR
+    from scottish_budget.years import BUDGET_YEAR, POLICY_YEARS
 
-    curves = (curve or income_tax_curves)(
-        BUDGET_YEAR, [m.reform for m in measures]
-    )
-    return single_earner_rows(curves, BUDGET_YEAR), curves
+    reforms = [m.reform for m in measures]
+    curves = {}
+    for year in POLICY_YEARS:
+        for kind in (curve or income_tax_curves)(year, reforms):
+            rows = [{"year": year, **row} for row in kind["rows"]]
+            if kind["id"] in curves:
+                curves[kind["id"]]["rows"] += rows
+            else:
+                curves[kind["id"]] = {**kind, "rows": rows}
+    merged = list(curves.values())
+    return single_earner_rows(merged, BUDGET_YEAR), merged
 
 
 def combine(
@@ -1116,6 +1126,9 @@ def combine(
     # those whose own run has not finished at a partial G2.
     packaged = scored + not_yet_run
     bands, versus, distribution = [], [], []
+    # Scotland against the rest of the UK, from the package run's store
+    # (scottish_budget.ruk): made here, so a change to them needs no run.
+    comparison = ruk.tables(None)
     if package is not None:
         if sorted(package.get("measures", [])) != sorted(
             m.id for m in packaged
@@ -1133,6 +1146,7 @@ def combine(
         bands = _public(package.get("council_tax_bands", []))
         versus = _public(package.get("scotland_vs_rest_of_uk", []))
         distribution = _public(package.get("income_distribution", []))
+        comparison = ruk.tables(package.get("store"))
         ginis += _public(package.get("gini_change", []))
         growth += _public(package.get("growth_effect", []))
         scatter += _public(package.get("household_scatter", []))
@@ -1222,8 +1236,12 @@ def combine(
         "growth_effect": growth,
         "household_scatter": scatter,
         "income_distribution": distribution,
+        **comparison,
     }
     validate_results(results)
+    problems = ruk.floor_problems(results)
+    if problems:
+        raise PublicationError("; ".join(problems))
     if not provisional:
         check_reconciled(results, official)
     receipt = {

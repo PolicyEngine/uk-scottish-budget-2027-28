@@ -15,7 +15,10 @@
 // clampToAxis). That file bands every year's households by their income in
 // one basis year, so its dots follow a group from year to year; this table
 // bands each year on that year's own income, so each year's cells share
-// out that year's dots and a dot is not followed across years.
+// out that year's dots and a dot is not followed across years. When the
+// year changes, the dots move from their places in one year to their places
+// in the next (identifyDots): a rule of the drawing's own, by colour and
+// income band, never one household followed over time.
 //
 // The cells do not add up across policies. One selected policy reads its own
 // rows; every scored policy selected reads the "package" rows (one run of
@@ -483,6 +486,58 @@ export function clampToAxis(dots, [low, high]) {
   });
 }
 
+// A band's dots are drawn loss first, then no change, then gain, as
+// panelDots draws them (the change bands in order)
+const KIND_ORDER = { loss: 0, none: 1, gain: 2 };
+
+/**
+ * Each dot's identity across the years of one run, so that when the year
+ * changes a dot can move from its place in one year to its place in the
+ * next instead of jumping. Within each colour (gain, loss, no change) and
+ * income band, the dots are put in order out from the £0 line (by how far
+ * from £0 each is drawn, then up the band), and the k-th dot of that colour
+ * in that band is the k-th in every year: its `id` is "gain:20000:3". So a
+ * dot keeps its colour and its income band: it moves up or down only within
+ * the band, and sideways as far as that colour's changes there move. Where
+ * a band has more dots of a colour in one year than in the other, the dots
+ * past the last one they share fade in or out. The identity belongs to the
+ * drawing: a dot stands for a group's place, never for one household
+ * followed from year to year.
+ *
+ * The dots come back in drawing order (drawingOrder), each with its `id`
+ * and `rank`. The groups are drawn in panelDots' order, and dots of one
+ * colour in one band look alike whichever is drawn on top, so the picture
+ * is panelDots' own.
+ *
+ * @param {Array<{change: number, income: number, cell: {kind: string, income: number}}>} dots -
+ *   One year's dots, placed on the change axis (clampToAxis)
+ * @returns {Array<Object>}
+ */
+export function identifyDots(dots) {
+  const groups = new Map();
+  for (const dot of dots) {
+    const { kind, income } = dot.cell;
+    const group = `${kind}:${income}`;
+    if (!groups.has(group)) groups.set(group, { kind, income, dots: [] });
+    groups.get(group).dots.push(dot);
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.income - b.income || KIND_ORDER[a.kind] - KIND_ORDER[b.kind])
+    .flatMap(({ kind, income, dots: members }) =>
+      [...members]
+        .sort((a, b) => Math.abs(a.change) - Math.abs(b.change) || a.income - b.income)
+        .map((dot, rank) => ({ ...dot, id: `${kind}:${income}:${rank}`, rank })),
+    );
+}
+
+/**
+ * The order dots are drawn in (identifyDots): by income band, then loss, no
+ * change and gain, then rank. One order for every year, so the dots two
+ * years share keep their order and are never moved in the page.
+ */
+export const drawingOrder = (a, b) =>
+  a.cell.income - b.cell.income || KIND_ORDER[a.cell.kind] - KIND_ORDER[b.cell.kind] || a.rank - b.rank;
+
 /**
  * What the card shows for the band's selection and year.
  *
@@ -493,7 +548,8 @@ export function clampToAxis(dots, [low, high]) {
  *   "empty" (no policy selected), "selection" (some but not all policies)
  *   or "no-rows";
  * - "cells": the year's cells (the table view and the file list every one),
- *   the dots drawn for them and the households each dot stands for, with
+ *   the dots drawn for them (each with its identity across the run's
+ *   years, identifyDots) and the households each dot stands for, with
  *   what stays the same across the run's years: the income axis and the
  *   change axis.
  *
@@ -531,7 +587,7 @@ export function scatterView({ rows, bins, selectedIds, allIds = [], year }) {
     bins: read,
     axis: incomeAxis(read, all),
     changeAxis,
-    dots: clampToAxis(panelDots(cells, read), changeAxis.domain),
+    dots: identifyDots(clampToAxis(panelDots(cells, read), changeAxis.domain)),
     perDot: householdsPerDot(cells),
   };
 }

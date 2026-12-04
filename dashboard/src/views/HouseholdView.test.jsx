@@ -4,6 +4,7 @@ import results from "../test/templateResults.json";
 import { FORM_GROUPS, NOT_AVAILABLE_NOTICE } from "../components/household/HouseholdForm";
 import { clearHouseholdImpactCache, setHouseholdRetryPolicy } from "../components/household/useHouseholdImpact";
 import { STALE_TEXT } from "../components/household/YourHouseholdResult";
+import { REST_OF_UK_BASIS } from "../components/household/householdApi";
 import HouseholdView from "./HouseholdView";
 
 afterEach(() => {
@@ -138,6 +139,7 @@ const answer = (overrides = {}) => ({
   ],
   by_measure: null,
   interaction: null,
+  rest_of_uk_basis: REST_OF_UK_BASIS,
   engine: ENGINE,
   git_sha: null,
   ...overrides,
@@ -242,6 +244,26 @@ describe("Household calculator, with the calculator's service", () => {
     fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByTestId("your-result").textContent).toContain("+£150"));
     expect(fetch.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("asks again for the band's year only while the calculator is shown", async () => {
+    const { bodies } = stubService(() => reply(200, answer()));
+    vi.stubEnv("NEXT_PUBLIC_HOUSEHOLD_API_URL", API);
+    setHouseholdRetryPolicy({ delayMs: 1, minAttemptMs: 0 });
+    const years = results.meta.years;
+    const at = (year, active) => <HouseholdView {...props(results)} year={years.find((y) => y.year === year)} active={active} />;
+    const { rerender } = render(at(2027, true));
+    fireEvent.click(screen.getByTestId("household-yours"));
+    calculate(screen.getByTestId("household-form"));
+    await waitFor(() => expect(screen.getByTestId("your-result").textContent).toContain("Your result, 2027-28"));
+    expect(bodies).toHaveLength(1);
+    // Play on another tab: the band moves through the years, the calculator hidden
+    for (const year of [2028, 2027, 2028]) rerender(at(year, false));
+    expect(bodies).toHaveLength(1);
+    // Back on the calculator: one request, for the year shown
+    rerender(at(2028, true));
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1].year).toBe(2028);
   });
 
   it("refuses an answer computed with other measures than the page's", async () => {

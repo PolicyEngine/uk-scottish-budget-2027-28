@@ -9,7 +9,7 @@ import { useMeasureCatalogue } from "../../utils/measureCatalogue";
 import { NO_MEASURES, cardMeasures, changeSeries, examplePlace, moreText } from "./exampleCards";
 import { figureText, isWord, toneOf } from "./householdFigures";
 import { curveOf } from "./incomePosition";
-import YearChoice, { A_YEAR, changePeriod } from "./YearChoice";
+import YearInForce, { A_YEAR, changePeriod } from "./YearChoice";
 import { POPULATION_PUBLISHED } from "../../lib/publishedViews.mjs";
 import { yearLabel as labelOfYear } from "../../utils/displayYears";
 
@@ -284,9 +284,8 @@ function ExampleCard({ card, index, pressed, place, placeholder, yearLabel, peri
  * @param {boolean} [props.chosen] - A household has been chosen: the cards
  *   fold into a strip of chips, the full grid a "Show all households" away
  * @param {string} props.yearLabel - The year chosen, "2027-28"
- * @param {Array<{year: number, label: string}>} [props.years] - The years to choose from (YearChoice.jsx)
- * @param {number} [props.year] - The year chosen
- * @param {(year: number) => void} [props.onYear]
+ * @param {Array<{year: number, label: string}>} [props.years] - The years the examples are worked out in (YearChoice.jsx exampleYears)
+ * @param {number} [props.year] - The band's year
  * @param {Array<Object>} [props.applied] - The measures the calculator applies
  * @param {number|null} [props.budgetYear]
  * @param {boolean} [props.live] - Whether a calculator answers this build
@@ -307,7 +306,6 @@ export default function HouseholdCards({
   yearLabel,
   years = [],
   year: chosenYear = null,
-  onYear = () => {},
   applied = [],
   budgetYear = null,
   live = false,
@@ -367,7 +365,7 @@ export default function HouseholdCards({
           </button>
         )}
       </div>
-      <YearChoice years={years} value={chosenYear} onChange={onYear} measures={applied} budgetYear={budgetYear} />
+      <YearInForce years={years} value={chosenYear ?? year} measures={applied} budgetYear={budgetYear} />
       <HouseholdStrip
         ref={stripRef}
         cards={cards}

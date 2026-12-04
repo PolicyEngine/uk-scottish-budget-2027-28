@@ -23,9 +23,22 @@ export function anchorInWindow(anchor, viewportWidth, viewportHeight) {
   return inside(x, viewportWidth) && inside(y, viewportHeight);
 }
 
+/**
+ * Whether the chart holding the probe is out of sight in a hidden panel: a
+ * sub-tab or view opened before, which stays mounted while another is shown
+ * (PopulationImpactView, Dashboard). Its box measures 0 by 0 at the
+ * window's corner, so a tooltip left open there would be drawn over the
+ * panel shown.
+ */
+export const inHiddenPanel = (probe) => Boolean(probe?.closest("[hidden]"));
+
 /** Measure the box and place it (placeTooltip), compacting a tall list. */
 function placeBox(box, probe, locate, offset) {
   if (!box || !probe) return;
+  if (inHiddenPanel(probe)) {
+    box.style.visibility = "hidden";
+    return;
+  }
   const anchor = locate(probe);
   const content = box.firstElementChild;
   if (!anchor || !content) {
@@ -114,9 +127,19 @@ export function ViewportBox({ locate, offset = 12, children }) {
     const replace = () => placeBox(boxRef.current, probeRef.current, argsRef.current.locate, argsRef.current.offset);
     window.addEventListener("scroll", replace, true);
     window.addEventListener("resize", replace);
+    // Hidden or shown again with its panel (another sub-tab or view chosen),
+    // whether or not the chart draws again
+    let observer = null;
+    if (typeof MutationObserver !== "undefined") {
+      observer = new MutationObserver(replace);
+      for (let node = probeRef.current?.parentElement; node; node = node.parentElement) {
+        if (node.getAttribute("role") === "tabpanel") observer.observe(node, { attributes: true, attributeFilter: ["hidden"] });
+      }
+    }
     return () => {
       window.removeEventListener("scroll", replace, true);
       window.removeEventListener("resize", replace);
+      observer?.disconnect();
     };
   }, []);
 

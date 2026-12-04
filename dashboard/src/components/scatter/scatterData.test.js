@@ -14,9 +14,11 @@ import {
   changeTick,
   clampToAxis,
   dotsSentence,
+  drawingOrder,
   fitChangeAxis,
   fitChangeAxisAcrossYears,
   householdsPerDot,
+  identifyDots,
   incomeAxis,
   incomeBandLabel,
   incomeTick,
@@ -314,6 +316,94 @@ describe("the dots", () => {
     expect(aboutHouseholds(640)).toBe(600);
     expect(aboutHouseholds(12)).toBe(10);
     expect(aboutHouseholds(0.4)).toBe(1);
+  });
+});
+
+describe("each dot's identity across the years", () => {
+  // Hand-placed dots, written for these tests: a change on the axis and a
+  // place up the band, in a group of a colour and an income band
+  const at = (kind, change, income, band = 10000) => ({ change, income, cell: { kind, income: band } });
+  const ids = (dots) => identifyDots(dots).map((dot) => [dot.id, dot.change, dot.income]);
+
+  it("names a dot by its colour, its income band and its rank there out from £0, then up the band", () => {
+    const dots = [
+      at("gain", 50, 15000),
+      at("gain", 10, 12000),
+      at("gain", 30, 18000),
+      at("loss", -5, 11000),
+      at("loss", -40, 14000),
+      at("none", 0, 17000),
+      at("none", 0, 13000),
+      // Two arrows on the axis edge: the same distance from £0, so up the band
+      at("gain", 500, 26000, 20000),
+      at("gain", 500, 22000, 20000),
+    ];
+    // In drawing order: by income band, then loss, no change and gain
+    expect(ids(dots)).toEqual([
+      ["loss:10000:0", -5, 11000],
+      ["loss:10000:1", -40, 14000],
+      ["none:10000:0", 0, 13000],
+      ["none:10000:1", 0, 17000],
+      ["gain:10000:0", 10, 12000],
+      ["gain:10000:1", 30, 18000],
+      ["gain:10000:2", 50, 15000],
+      ["gain:20000:0", 500, 22000],
+      ["gain:20000:1", 500, 26000],
+    ]);
+    // A pure function of the year's dots: the order they come in changes nothing
+    expect(ids([...dots].reverse())).toEqual(ids(dots));
+    // The next year: the k-th gain of the band out from £0 is the k-th again,
+    // and the fourth, which only that year has, fades in
+    expect(ids([at("gain", 80, 19000), at("gain", 20, 11000), at("gain", 60, 16000), at("gain", 40, 13000)])).toEqual([
+      ["gain:10000:0", 20, 11000],
+      ["gain:10000:1", 40, 13000],
+      ["gain:10000:2", 60, 16000],
+      ["gain:10000:3", 80, 19000],
+    ]);
+    expect(identifyDots([])).toEqual([]);
+  });
+
+  it("matches the k-th dot of a colour in a band from one year to the next, within the band", () => {
+    const [first, second] = [view(["a"], 2027), view(["a"], 2028)];
+    const byId = (shown) => new Map(shown.dots.map((dot) => [dot.id, dot]));
+    const [before, after] = [byId(first), byId(second)];
+    // One identity per dot in each year
+    expect([before.size, after.size]).toEqual([SCATTER_DOTS, SCATTER_DOTS]);
+    const shared = [...before.keys()].filter((id) => after.has(id));
+    // The same identity is the same colour in the same income band, so a dot
+    // keeps its colour and moves at most across its band
+    for (const id of shared) {
+      const [was, now] = [before.get(id), after.get(id)];
+      expect([now.cell.kind, now.cell.income]).toEqual([was.cell.kind, was.cell.income]);
+      expect(Math.abs(now.income - was.income)).toBeLessThan(bins.incomeWidth);
+    }
+    // As many dots as the colour has in the band in both years move; the
+    // rest (the losses and the open-ended band's gains of 2027, the extra
+    // no-change dots of 2028) fade out or in
+    const count = (shown, kind, income) => shown.dots.filter((dot) => dot.cell.kind === kind && dot.cell.income === income).length;
+    const both = (kind, income) => Math.min(count(first, kind, income), count(second, kind, income));
+    expect(shared).toHaveLength(both("none", 0) + both("gain", 10000));
+    expect(shared.some((id) => id.startsWith("loss:"))).toBe(false);
+    // Each group's ranks count out from £0
+    const gains = second.dots.filter((dot) => dot.cell.kind === "gain");
+    expect(gains.map((dot) => dot.rank)).toEqual(gains.map((_, rank) => rank));
+    expect(gains.map((dot) => dot.change)).toEqual([...gains.map((dot) => dot.change)].sort((a, b) => a - b));
+  });
+
+  it("draws the groups in panelDots' order, in one order for every year, so shared dots keep their order", () => {
+    const [first, second] = [view(["a"], 2027), view(["a"], 2028)];
+    expect([...first.dots].sort(drawingOrder)).toEqual(first.dots);
+    // The groups (a colour in a band) in panelDots' own order
+    const groups = (dots) => dots.map((dot) => `${dot.cell.kind}:${dot.cell.income}`).filter((group, i, all) => group !== all[i - 1]);
+    expect(groups(first.dots)).toEqual(groups(panelDots(first.cells, bins)));
+    expect(groups(first.dots)).toEqual(["none:0", "gain:10000", "loss:20000", "gain:50000"]);
+    // The dots both years draw come in the same order in each, and the last
+    // year's leaving dots merge in without moving them
+    const inBoth = new Set(second.dots.map((dot) => dot.id).filter((id) => first.dots.some((dot) => dot.id === id)));
+    const order = (dots) => dots.map((dot) => dot.id).filter((id) => inBoth.has(id));
+    expect(order(second.dots)).toEqual(order(first.dots));
+    const leaving = first.dots.filter((dot) => !second.dots.some((each) => each.id === dot.id));
+    expect(order([...second.dots, ...leaving].sort(drawingOrder))).toEqual(order(first.dots));
   });
 });
 

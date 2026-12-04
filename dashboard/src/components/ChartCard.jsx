@@ -24,6 +24,7 @@ import { CHART_LOGO } from "../utils/chartLogo";
  * @param {string} [props.downloadDisabledReason] - Why there is nothing to download yet
  * @param {React.ReactNode} [props.controls]
  * @param {React.ReactNode} [props.legend]
+ * @param {React.ReactNode} [props.notes] - Reading notes, under the legend in its row, so the key stays by the plot
  * @param {Object} [props.info] - ChartMoreInfo's props ({info, members, year, period})
  * @param {string} [props.period] - The years the chart covers, for the download's title
  * @param {{current: HTMLElement|null}} [props.chartRef] - The plot, for the image downloads
@@ -37,6 +38,7 @@ export default function ChartCard({
   downloadDisabledReason,
   controls,
   legend,
+  notes,
   info,
   period,
   chartRef,
@@ -75,7 +77,12 @@ export default function ChartCard({
       <div className="chart-plot" ref={chartRef}>
         {children}
       </div>
-      {legend && <div className="chart-legend">{legend}</div>}
+      {(legend || notes) && (
+        <div className="chart-legend">
+          {legend}
+          {notes && <div className="chart-notes">{notes}</div>}
+        </div>
+      )}
       {logo && (
         <div className="chart-logo">
           {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -22,9 +22,19 @@ household (#22). Every floor is 3, CD171's absolute floor, read from
 ``dashboard/src/lib/disclosureFloors.json``: decile and band cells, and the
 Scotland-wide figures (each measure's cost, winners and losers, child
 poverty, Scotland against the rest of the UK).
+
+The package run also keeps a private store (``store``): every Scottish
+household's and person's figures under current law, with every measure and
+under the rest of the UK's rules (``_rest_of_uk_rules``), year by year, so
+``combine`` can draw new comparisons from it without another run
+(``scottish_budget.ruk``). It holds survey household ids, weights and each
+record's values: it stays in the git-ignored partial, like the dataset, and
+is never published.
 """
 
+import base64
 import gc
+import io
 
 import numpy as np
 
@@ -53,6 +63,87 @@ HOUSEHOLD_VARIABLES = (
 # children. In policyengine-uk, is_child is everyone under 18.
 PERSON_VARIABLES = ("is_hbai_dependent_child", "income_tax")
 PACKAGE_ID = "package"
+# The rest of the UK, for the comparisons with it: England's rules
+# (``_rest_of_uk_rules``), which most of the rest of the UK lives under.
+RUK_COUNTRY = "ENGLAND"
+# The package run's private store (``household_store``): never published.
+STORE_FORMAT = "npz-base64/1"
+STORE_SIDES = ("current_law", "with_measures", "rest_of_uk")
+# Each Scottish household's, on every side. Net income and what makes it up
+# where the sides differ: income tax and National Insurance, the benefits
+# Scotland pays its own way or alone (the Scottish Child Payment, the
+# two-child limit payment, Carer Support Payment against Carer's Allowance,
+# the Scottish Carer Supplement, the Pension Age Winter Heating Payment
+# against the Winter Fuel Payment, the energy payments), the means-tested
+# benefits they move, and council tax and Council Tax Reduction, which a
+# comparison with the rest of the UK leaves out (the model has the Scottish
+# bill only, and no Council Tax Reduction for most of England).
+STORE_HOUSEHOLD = (
+    "household_net_income",
+    "household_market_income",
+    "household_benefits",
+    "household_tax",
+    "income_tax",
+    "national_insurance",
+    "council_tax",
+    "council_tax_benefit",
+    "high_value_council_tax_surcharge",
+    "domestic_rates",
+    "universal_credit",
+    "child_benefit",
+    "pension_credit",
+    "housing_benefit",
+    "child_tax_credit",
+    "working_tax_credit",
+    "scottish_child_payment",
+    "two_child_limit_payment",
+    "carer_support_payment",
+    "carers_allowance",
+    "scottish_carer_supplement",
+    "pawhp",
+    "winter_fuel_allowance",
+    "energy_bills_rebate",
+    "household_energy_payment",
+)
+# What the model gives a household in one part of the UK and not the same
+# household in the other: England's funded childcare and student support,
+# Wales's childcare offer, and Healthy Start vouchers (Scotland's funded
+# early learning and Best Start Foods are not modelled). Kept as one sum,
+# left out of both sides of a comparison.
+ONE_SIDE_ONLY = (
+    "extended_childcare_entitlement",
+    "universal_childcare_entitlement",
+    "targeted_childcare_entitlement",
+    "wales_childcare_offer",
+    "care_to_learn",
+    "childcare_grant",
+    "parents_learning_allowance",
+    "adult_dependants_grant",
+    "travel_grant",
+    "disabled_students_allowance",
+    "bursary_fund_16_to_19",
+    "healthy_start_vouchers",
+)
+# Each person's in a Scottish household, on every side
+STORE_PERSON = (
+    "income_tax",
+    "equiv_hbai_household_net_income",
+    "equiv_hbai_household_net_income_ahc",
+)
+STORE_PERSON_FLAGS = ("in_relative_poverty_bhc", "in_relative_poverty_ahc")
+# Each person's own incomes and age, the same on every side (read under
+# current law)
+STORE_PERSON_FIXED = (
+    "age",
+    "employment_income",
+    "self_employment_income",
+    "private_pension_income",
+    "state_pension",
+    "property_income",
+    "savings_interest_income",
+    "dividend_income",
+    "total_income",
+)
 BANDS = ("A", "B", "C", "D", "E", "F", "G", "H")
 # Relative poverty, as the page says: below 60% of the year's median. In
 # policyengine-uk, in_poverty_bhc and in_poverty_ahc are the absolute line.
@@ -918,7 +1009,8 @@ def by_council_tax_band(measure_id: str, base: dict, reform: dict) -> list:
 
 def scotland_vs_rest_of_uk(base: dict, reform: dict, twin: dict) -> list:
     """Share of Scottish income taxpayers paying less, the same or more
-    income tax than on the rest-of-UK schedule, before and after."""
+    income tax than under the rest of the UK's rules (``twin``:
+    ``_rest_of_uk_rules``, the rest-of-UK schedule), before and after."""
     rows = []
     for year in POLICY_YEARS:
         b = base[year]
@@ -953,22 +1045,167 @@ def scotland_vs_rest_of_uk(base: dict, reform: dict, twin: dict) -> list:
     return apply_floor(rows, HEADLINE_FLOOR, HEADLINE_KEYS)
 
 
-def _rest_of_uk_schedule(sim):
-    """Every person taxed on the rest-of-UK income tax schedule."""
-    count = sim.populations["person"].count
+def _country_names(sim, year) -> np.ndarray:
+    """Each household's country, as text."""
+    values = sim.calculate("country", year)
+    values = getattr(values, "values", values)
+    if hasattr(values, "decode_to_str"):
+        values = values.decode_to_str()
+    return np.asarray(values).astype(str)
+
+
+def _rest_of_uk_rules(sim):
+    """Every household in Scotland under England's rules, the rest of the
+    UK's (``RUK_COUNTRY``). The engine sets each devolved policy by the
+    household's country (income tax, the Scottish Child Payment, the carer,
+    winter and energy payments, Council Tax Reduction's scheme), so each
+    Scottish household's country is set to England in every policy year,
+    and the means-tested benefits follow. Its region, home, people, incomes
+    and council tax bill (survey data, grown by region before load) stay its
+    own. Households elsewhere are left as they are."""
     for year in POLICY_YEARS:
+        names = _country_names(sim, year)
         sim.set_input(
-            "pays_scottish_income_tax", year, np.zeros(count, dtype=bool)
+            "country",
+            year,
+            np.where(names == "SCOTLAND", RUK_COUNTRY, names),
         )
     return sim
+
+
+def _pennies(values) -> np.ndarray:
+    return np.round(np.asarray(values, dtype=float), 2)
+
+
+def _plain(values) -> np.ndarray:
+    """``values`` as numbers or text: the store is read without pickle."""
+    values = np.asarray(values)
+    if values.dtype.kind == "O":
+        try:
+            return values.astype(np.int64)
+        except (TypeError, ValueError):
+            return values.astype(str)
+    return values
+
+
+def _store_fixed(sim, base: dict) -> dict:
+    """The store's arrays that are the same on every side, for the
+    Scottish households and the people in them, by year: weights, survey
+    households, size, equivalisation, council tax band and tenure; each
+    person's household (its place among the Scottish households), benefit
+    unit (a label), family type, age, incomes and HBAI group."""
+
+    def read(name, year, map_to):
+        return np.asarray(sim.calculate(name, year, map_to=map_to).values)
+
+    arrays = {}
+    for year in POLICY_YEARS:
+        b = base[year]
+        scot = np.asarray(b["in_scotland"], dtype=bool)
+        pscot = np.asarray(b["person_in_scotland"], dtype=bool)
+        place = {
+            h: i
+            for i, h in enumerate(
+                read("household_id", year, "household")[scot].tolist()
+            )
+        }
+        own = read("person_household_id", year, "person")[pscot].tolist()
+        benunits = read("person_benunit_id", year, "person")[pscot]
+        key = f"{year}.household."
+        arrays[key + "household_weight"] = np.asarray(
+            b["household_weight"], dtype=float
+        )[scot]
+        arrays[key + "survey_household"] = _plain(b["survey_household"])[scot]
+        arrays[key + "household_count_people"] = np.asarray(
+            b["household_count_people"], dtype=float
+        )[scot]
+        arrays[key + "household_equivalisation_bhc"] = read(
+            "household_equivalisation_bhc", year, "household"
+        ).astype(float)[scot]
+        arrays[key + "council_tax_band"] = np.asarray(
+            b["council_tax_band"]
+        ).astype(str)[scot]
+        arrays[key + "tenure_type"] = read(
+            "tenure_type", year, "household"
+        ).astype(str)[scot]
+        key = f"{year}.person."
+        arrays[key + "person_weight"] = np.asarray(
+            b["person_weight"], dtype=float
+        )[pscot]
+        arrays[key + "household"] = np.array(
+            [place[h] for h in own], dtype=np.int32
+        )
+        arrays[key + "benunit"] = np.unique(benunits, return_inverse=True)[
+            1
+        ].astype(np.int32)
+        arrays[key + "is_hbai_dependent_child"] = np.asarray(
+            b["is_hbai_dependent_child"], dtype=bool
+        )[pscot]
+        arrays[key + "hbai_person_type"] = np.asarray(
+            b["hbai_person_type"]
+        ).astype(str)[pscot]
+        arrays[key + "family_type"] = (
+            read("family_type", year, "person").astype(str)[pscot]
+        )
+        for name in STORE_PERSON_FIXED:
+            arrays[key + name] = _pennies(read(name, year, "person")[pscot])
+    return arrays
+
+
+def _store_side(sim, base: dict, side: str) -> dict:
+    """One side's arrays for the store, by year: each Scottish household's
+    ``STORE_HOUSEHOLD``, net income as the calculator counts it
+    (``comparable_net_income``) and the sum of ``ONE_SIDE_ONLY``; each
+    person's ``STORE_PERSON`` and ``STORE_PERSON_FLAGS``. ``base``'s
+    masks pick the Scottish rows: the rows are the same households in
+    every simulation, and the rest of the UK's twin has another country."""
+    arrays = {}
+    for year in POLICY_YEARS:
+        scot = np.asarray(base[year]["in_scotland"], dtype=bool)
+        pscot = np.asarray(base[year]["person_in_scotland"], dtype=bool)
+
+        def read(name, map_to):
+            return np.asarray(
+                sim.calculate(name, year, map_to=map_to).values, dtype=float
+            )
+
+        key = f"{year}.household.{side}."
+        for name in STORE_HOUSEHOLD:
+            arrays[key + name] = _pennies(read(name, "household")[scot])
+        arrays[key + "comparable_net_income"] = _pennies(
+            comparable_net_income(sim, year)[scot]
+        )
+        one_side = sum(read(name, "household") for name in ONE_SIDE_ONLY)
+        arrays[key + "one_side_only"] = _pennies(one_side[scot])
+        key = f"{year}.person.{side}."
+        for name in STORE_PERSON:
+            arrays[key + name] = _pennies(read(name, "person")[pscot])
+        for name in STORE_PERSON_FLAGS:
+            arrays[key + name] = read(name, "person")[pscot] > 0
+    return arrays
+
+
+def encode_store(arrays: dict) -> dict:
+    """The store as the partial holds it: the arrays in a compressed
+    ``.npz`` (no pickle), in base64, with its format, years and sides."""
+    buffer = io.BytesIO()
+    np.savez_compressed(buffer, **arrays)
+    return {
+        "format": STORE_FORMAT,
+        "years": list(POLICY_YEARS),
+        "sides": list(STORE_SIDES),
+        "data": base64.b64encode(buffer.getvalue()).decode("ascii"),
+    }
 
 
 def run_package(measures, dataset_path=None) -> dict:
     """Every scored measure together, against current law: the figures
     that do not add up across measures (winners and losers, poverty,
-    council tax bands, Scotland against the rest of the UK), and the income
-    distribution a household is placed on. Three simulations, built and
-    released one at a time."""
+    council tax bands, Scotland against the rest of the UK), the income
+    distribution a household is placed on, and the private store
+    (``store``). Three simulations, built and released one at a time:
+    current law, every measure, and current law under the rest of the UK's
+    rules (``_rest_of_uk_rules``)."""
     from policyengine_uk.utils.scenario import Scenario
 
     scenario = None
@@ -978,16 +1215,20 @@ def run_package(measures, dataset_path=None) -> dict:
     sim = build_microsimulation(dataset_path, None)
     provenance = simulation_provenance(sim)
     base = _read(sim, POLICY_YEARS, distribution=True)
+    store = _store_fixed(sim, base)
+    store.update(_store_side(sim, base, "current_law"))
     del sim
     gc.collect()
     sim = build_microsimulation(dataset_path, scenario)
     changed = _read(sim, POLICY_YEARS, distribution=True)
+    store.update(_store_side(sim, base, "with_measures"))
     del sim
     gc.collect()
     sim = build_microsimulation(
-        dataset_path, Scenario(simulation_modifier=_rest_of_uk_schedule)
+        dataset_path, Scenario(simulation_modifier=_rest_of_uk_rules)
     )
     twin = _read(sim, POLICY_YEARS)
+    store.update(_store_side(sim, base, "rest_of_uk"))
     del sim
     gc.collect()
     out = summarise(PACKAGE_ID, base, changed)
@@ -997,4 +1238,5 @@ def run_package(measures, dataset_path=None) -> dict:
     out["income_distribution"] = income_distribution(base, changed)
     out["measures"] = [m.id for m in measures]
     out["provenance"] = provenance
+    out["store"] = encode_store(store)
     return out

@@ -4,6 +4,7 @@
 // docs/HOUSEHOLD_API.md): on each side market income less taxes plus
 // benefits is net income, to the penny.
 import results from "./templateResults.json";
+import { REST_OF_UK_BASIS } from "../components/household/householdApi";
 
 const row = (id, label, group, baseline, reform, children = []) => ({
   id,
@@ -127,6 +128,7 @@ export const ANSWER = {
   by_measure: null,
   interaction: null,
   sweep: SWEEP,
+  rest_of_uk_basis: REST_OF_UK_BASIS,
   engine: { policyengine: results.meta.policyengine, policyengine_uk: results.meta.policyengine_uk, policyengine_core: "x" },
   git_sha: null,
 };

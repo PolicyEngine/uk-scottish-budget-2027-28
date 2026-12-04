@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import YearChoice, { A_YEAR, cardRows, changePeriod, exampleYears, measuresInForce } from "./YearChoice";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import YearInForce, { A_YEAR, cardRows, changePeriod, exampleYears, measuresInForce } from "./YearChoice";
 
 afterEach(cleanup);
 
@@ -32,16 +32,16 @@ describe("the row an example's card shows", () => {
     row("both", 2027, -40),
     row("both", 2026, 100),
   ];
-  const shown = (year, open) => Object.fromEntries(cardRows(rows, year, open).map((r) => [r.id, r.year]));
+  const shown = (year) => Object.fromEntries(cardRows(rows, year).map((r) => [r.id, r.year]));
 
-  it("is the year it changes in, whichever year is chosen, never No change beside a change", () => {
-    expect(shown(2027)).toEqual({ gets_it: 2026, loses: 2027, same: 2027, both: 2027 });
-    expect(shown(2026)).toEqual({ gets_it: 2026, loses: 2027, same: 2026, both: 2026 });
+  it("is the band's year, whether the household changes in it or not", () => {
+    expect(shown(2027)).toEqual({ gets_it: 2027, loses: 2027, same: 2027, both: 2027 });
+    expect(shown(2026)).toEqual({ gets_it: 2026, loses: 2026, same: 2026, both: 2026 });
   });
 
-  it("is the year chosen for the one whose result is open", () => {
-    expect(shown(2027, "gets_it").gets_it).toBe(2027);
-    expect(shown(2026, "loses").loses).toBe(2026);
+  it("is the nearest year where it changes, in a file without the band's year", () => {
+    // A file of 2026-27 and 2027-28 only, the band on 2029-30
+    expect(shown(2029)).toEqual({ gets_it: 2026, loses: 2027, same: 2027, both: 2027 });
   });
 
   it("keeps the examples' order, and leaves none out", () => {
@@ -69,37 +69,17 @@ describe("the policies in force in a year", () => {
   });
 });
 
-describe("the year's control", () => {
-  const draw = (value, onChange = vi.fn(), years = YEARS.slice(0, 2)) => {
-    render(<YearChoice years={years} value={value} onChange={onChange} measures={[RATES, ONCE]} budgetYear={2027} />);
-    return onChange;
-  };
+describe("the policies in force in the band's year", () => {
+  const draw = (value) => render(<YearInForce years={YEARS} value={value} measures={[RATES, ONCE]} budgetYear={2027} />);
 
-  it("is a radio group, with the policies in force in the year chosen", () => {
+  it("names the policies in force, with no choice of year of its own", () => {
     draw(2026);
-    const radios = screen.getAllByRole("radio");
-    expect(radios.map((r) => r.textContent)).toEqual(["2026-27", "2027-28"]);
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual(["true", "false"]);
-    // One tab stop, the checked one
-    expect(radios.map((r) => r.tabIndex)).toEqual([0, -1]);
     expect(screen.getByTestId("household-year").textContent).toContain("In force in 2026-27: Paid once.");
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
 
-  it("chooses by click and by arrow key, round the ends", () => {
-    const onChange = draw(2027);
-    fireEvent.click(screen.getByRole("radio", { name: "2026-27" }));
-    expect(onChange).toHaveBeenLastCalledWith(2026);
-    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowRight" });
-    expect(onChange).toHaveBeenLastCalledWith(2026);
-    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "ArrowLeft" });
-    expect(onChange).toHaveBeenLastCalledWith(2026);
-    onChange.mockClear();
-    fireEvent.keyDown(screen.getByRole("radiogroup"), { key: "Enter" });
-    expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it("is not there with one year to choose", () => {
-    draw(2027, vi.fn(), YEARS.slice(1, 2));
+  it("is not there in a year with none in force", () => {
+    render(<YearInForce years={YEARS} value={2026} measures={[RATES]} budgetYear={2027} />);
     expect(screen.queryByTestId("household-year")).toBeNull();
   });
 });
