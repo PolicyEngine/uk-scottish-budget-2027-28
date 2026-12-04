@@ -8,7 +8,7 @@ The Scottish Budget 2027-28 raises the Scottish Child Payment to £40 a week for
 
 ## Method
 
-Engine: policyengine 6.20.3, policyengine-uk 2.179.2, Microcosm UK build b891aa69, through `scottish_budget.engine.build_microsimulation` (`pe.uk.managed_microsimulation`) on the repository's forecast overlay (OBR, October 2026). Static: nobody changes their work or claims.
+Engine: policyengine 6.22.0, policyengine-uk 2.179.2, Microcosm UK build 6608c43f (`uk-frs-calibration-attempt-20261203T195135Z-6608c43f`), through `scottish_budget.engine.build_microsimulation` (`pe.uk.managed_microsimulation`) on the repository's forecast overlay (OBR, October 2026). Static: nobody changes their work or claims.
 
 Each script sets the three parameters itself, so it does not depend on the overlay's own treatment of the premium (`UNDER_ONE_SHARE_OF_2027`): the standard rate (£29.20), the contributed reform's switch (`in_effect`) and the total for a child under one (`under_one`).
 

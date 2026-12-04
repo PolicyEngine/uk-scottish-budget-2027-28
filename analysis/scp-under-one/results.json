@@ -3,11 +3,11 @@
     "measure": "Scottish Child Payment of £40 a week for children under one, from October 2027",
     "year": "2027-28",
     "versions": {
-      "policyengine": "6.20.3",
+      "policyengine": "6.22.0",
       "policyengine_uk": "2.179.2",
-      "dataset": "uk-frs-calibration-attempt-20261122T100732Z-b891aa69",
-      "dataset_sha256": "ae116bc3cff798fe68df253083f0b26d779e02a0a818ee68df7d29fbc557165a",
-      "bundle_id": "uk-6.20.3"
+      "dataset": "uk-frs-calibration-attempt-20261203T195135Z-6608c43f",
+      "dataset_sha256": "96b1c955105721d3db75b0796bb441bfe39bfd9fe52cca295fb7e0ec033581a7",
+      "bundle_id": "uk-6.22.0"
     },
     "rates": {
       "standard_weekly": 29.2,
@@ -29,7 +29,7 @@
       "cost_2028_29_gbp_m_sfc": 7.0
     },
     "estimates": {
-      "under_ones_in_scotland": 46000.0,
+      "under_ones_in_scotland": 45900.0,
       "under_ones_in_receipt": 15300.0,
       "share_in_receipt": 0.333,
       "households_gaining": 14400.0,
@@ -38,7 +38,7 @@
       "gain_per_child_full_year_gbp": 561.6,
       "gain_per_child_2027_28_gbp": 280.8,
       "all_children_in_receipt_scotland": 341000.0,
-      "scp_spending_scotland_standard_rate_gbp_m": 517.0
+      "scp_spending_scotland_standard_rate_gbp_m": 518.0
     }
   },
   "households": {
