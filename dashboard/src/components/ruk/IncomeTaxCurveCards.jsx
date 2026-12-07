@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartCard from "../ChartCard";
 import ControlBar from "../ControlBar";
 import NotAvailable from "../NotAvailable";
@@ -25,7 +25,6 @@ import { crossover, curveCsv, curveOf, curveRows, hasNet, histogramOf, rateSpike
 import "./IncomeTaxCurveCards.css";
 
 const pounds = (value) => `£${Math.round(Math.abs(value)).toLocaleString("en-GB")}`;
-const hundreds = (value) => pounds(Math.round(value / 100) * 100);
 const earnings = (value) => (value >= 1000 ? `£${Math.round(value / 1000)}k` : `£${value}`);
 const percent = (value) => `${Math.abs(value)}%`;
 const thousands = (value) => (value >= 1000 ? `${Math.round(value / 1000)}k` : `${value}`);
@@ -61,11 +60,30 @@ export function rateSeries(rows) {
 // Its value is in the tooltip and in the card's note.
 export const RATE_CAP = 100;
 
-/** The rates above the axis, by line: "Scotland, current law: 360% at £37,000". */
+/**
+ * The rates above the axis, by line, each with the £1,000 it is over: a
+ * row's rate is the rate up to its income from the row before
+ * (curveData.js curveRows), so the first row, which has none of its own, is
+ * not read. "Scotland, current law, 360% between £36,000 and £37,000".
+ */
 export function offScale(rows, series) {
   return series.flatMap((s) =>
-    rows.filter((row) => row[s.key] > RATE_CAP).map((row) => ({ key: `${s.key}-${row.gross}`, label: s.label, gross: row.gross, value: row[s.key] })),
+    rows.flatMap((row, i) =>
+      i > 0 && row[s.key] > RATE_CAP ? [{ key: `${s.key}-${row.gross}`, label: s.label, from: rows[i - 1].gross, gross: row.gross, value: row[s.key] }] : [],
+    ),
   );
+}
+
+/**
+ * The £1,000 a step chart's row stands for: its rate is over the £1,000 up
+ * to it, and the first row's is the first £1,000's. [from, to], or null for
+ * an income that is not a row.
+ */
+export function stepSpan(rows, gross) {
+  const i = rows.findIndex((row) => row.gross === gross);
+  if (i > 0) return [rows[i - 1].gross, gross];
+  if (i === 0 && rows.length > 1) return [gross, rows[1].gross];
+  return null;
 }
 
 // The difference chart's top (María Juaristi, 7 December 2026): +£500, or
@@ -140,8 +158,11 @@ export function spikeNote(curveId, spikes) {
 /** Hover in one card shows the same income in the other, and in each one's histogram (Recharts syncId, by income). */
 const CURVE_SYNC = "income-tax-curves";
 
-// The crossover's dashed line, in the difference chart and its histogram
+// The crossover, in the difference chart and its histogram: the £1,000
+// between two runs of the model in which the household stops being better
+// off (curveData.js crossover), shaded between dashed lines at its edges
 const CROSSOVER_DASH = "5 4";
+const CROSSOVER_BAND = { fill: CHART_COLOURS.zeroLine, fillOpacity: 0.12 };
 // The histogram's two sides of the crossover: their colours, drawn at this opacity
 const SIDES = [
   { key: "below", colour: CHART_COLOURS.gain, word: "below" },
@@ -173,7 +194,7 @@ const gapInfo = (who) => ({
   shows: `For the household chosen (${lowerFirst(who)}), how much more (above zero) or less (below zero) it has to live on in Scotland than under England's rules, at each £1,000 of income: net income after taxes and benefits.`,
   how: [
     "The same people and incomes under both: Scotland's income tax and benefits (the Scottish Child Payment, Carer Support Payment, the winter and energy payments), and England's. Wales and Northern Ireland share England's income tax on earnings and property income in 2027-28, but not all of its benefits, nor its £100 payment of 2026-27, so the comparison is with England.",
-    "The dashed line is the crossover: the income at which the household stops being better off in Scotland, with the measures, where the line falls through zero. Under it, the histogram's bars are teal below the crossover and amber above it, so you can see how many people have incomes on each side. The scale runs to +£500, or to the largest gain where it is more, so small gains are not pressed flat.",
+    "The dashed lines mark the crossover: the £1,000 of income in which the household stops being better off in Scotland, with the measures. The model works the household out at each £1,000 of income and the line joins those points, so it shows which £1,000 that is, not where in it. Where a payment stops all at once inside the £1,000, as the Scottish Child Payment does when a lone parent's Universal Credit ends, the line slopes across it and does not show the income at which the household stops being better off. In the histogram under the chart, the bars are teal below the crossover and amber above it, so you can see how many people have incomes on each side. The scale runs to +£500, or to the largest gain where it is more, so small gains are not pressed flat.",
     LEFT_OUT,
     BELOW,
     CHOSEN,
@@ -185,7 +206,7 @@ const gapInfo = (who) => ({
 const rateInfo = (who, income) => ({
   shows: `For the household chosen (${lowerFirst(who)}), of each extra pound of ${lowerFirst(income)}, the share it does not keep: income tax, National Insurance and the benefits it loses, in Scotland with the measures and under England's rules, and in Scotland under current law where the measures change it.`,
   how: [
-    `The change in the household's net income over each £1,000 step of ${lowerFirst(income)}. Above 100%, the household is worse off for the extra income: where a benefit stops all at once, as the Scottish Child Payment does when Universal Credit ends. The axis stops at 100%; the card's note gives the rate.`,
+    `The change in the household's net income over each £1,000 step of ${lowerFirst(income)}, drawn across that £1,000; the tooltip and the card's notes name the £1,000. Above 100%, the household is worse off for the extra income: where a benefit stops all at once, as the Scottish Child Payment does when Universal Credit ends. The axis stops at 100%; the card's note gives the rate.`,
     "A narrow spike, one £1,000 step high, is an allowance or payment lost all at once, not a fault in the chart: for a couple with one earner, the Marriage Allowance, which the couple loses when the earner starts to pay higher-rate tax. The card's note says where.",
     LEFT_OUT,
     BELOW,
@@ -206,20 +227,35 @@ function earningsTicks(rows) {
   return ticks;
 }
 
-/** The crossover's label on its dashed line: right of it, or left of it in the axis' last part, so it stays in the plot. */
+/** The crossover's label on its band: right of it, or left of it in the axis' last part, so it stays in the plot. */
 function crossoverLabel(marker, end) {
-  return { value: marker.label, position: marker.gross > 0.6 * end ? "insideTopRight" : "insideTopLeft", offset: 6, style: CROSSOVER_LABEL };
+  return { value: marker.label, position: marker.to > 0.6 * end ? "insideTopRight" : "insideTopLeft", offset: 6, style: CROSSOVER_LABEL };
+}
+
+/** The crossover's £1,000 (`span`, {from, to}): shaded, between dashed lines, with its label where given. */
+function crossoverMarks(span, label) {
+  return [
+    <ReferenceArea key="crossover" x1={span.from} x2={span.to} {...CROSSOVER_BAND} label={label} />,
+    ...[span.from, span.to].map((x) => (
+      <ReferenceLine key={`crossover-${x}`} x={x} stroke={CHART_COLOURS.zeroLine} strokeDasharray={CROSSOVER_DASH} strokeWidth={1} />
+    )),
+  ];
 }
 
 /**
  * One line chart of the curve: lines toggled by SeriesToggle, zero line,
  * earnings axis (its title under the histogram, where there is one), and
- * the crossover's dashed line where given.
+ * the crossover's £1,000 where given. A step chart's tooltip names the
+ * £1,000 its rate is over.
  */
 function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLabel, ticks, yWidth, yDomain, yTicks, marker = null, step = false, signed = false, syncId }) {
   const narrow = useNarrowViewport();
   const yTicksFormat = (value) => (signed && value < 0 ? `−${yFormat(value)}` : yFormat(value));
   const end = ticks[ticks.length - 1] ?? 0;
+  const tipFormat = (gross) => {
+    const span = step ? stepSpan(data, gross) : null;
+    return span ? `${tipLabel} ${pounds(span[0])} to ${pounds(span[1])} a year` : `${tipLabel} ${pounds(gross)} a year`;
+  };
   return (
     <ResponsiveContainer width="100%" height={340} initialDimension={{ width: 600, height: 340 }}>
       <LineChart data={data} margin={chartMargin(narrow)} syncId={syncId} syncMethod="value">
@@ -249,27 +285,11 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLa
           tickLine={false}
         />
         <ReferenceLine y={0} stroke={CHART_COLOURS.zeroLine} strokeWidth={1} />
-        {marker && (
-          <ReferenceLine
-            x={marker.gross}
-            stroke={CHART_COLOURS.zeroLine}
-            strokeDasharray={CROSSOVER_DASH}
-            strokeWidth={1}
-            label={crossoverLabel(marker, end)}
-          />
-        )}
+        {marker && crossoverMarks(marker, crossoverLabel(marker, end))}
         <Tooltip
           {...TOOLTIP_PROPS}
           cursor={{ stroke: CHART_COLOURS.axis }}
-          content={
-            <ChartTooltip
-              grouped={false}
-              showZero
-              showPlus={signed}
-              format={(value) => yFormat(value)}
-              labelFormat={(gross) => `${tipLabel} ${pounds(gross)} a year`}
-            />
-          }
+          content={<ChartTooltip grouped={false} showZero showPlus={signed} format={(value) => yFormat(value)} labelFormat={tipFormat} />}
         />
         {series.map((s) => (
           <Line
@@ -298,26 +318,32 @@ function CurveChart({ data, series, shown, hovered, yFormat, unit, xLabel, tipLa
  * gap would cut the band before it short of its upper edge and clear the
  * tooltip (review of #74). `shade` marks it, the plot's height, so it is
  * seen to be withheld, not empty. With a crossover inside the axis
- * (`split`), each point also has `below` and `above`, its people on that
- * side of it, with a point at the crossover itself so the two meet there.
+ * (`split`, the £1,000 {from, to} in which the household stops being
+ * better off), each point also has `below` and `above`, its people below
+ * the crossover's £1,000 and above it, with points at its edges where they
+ * are not already: the £1,000 itself is in neither, as the model cannot say
+ * where in it the household stops being better off.
  */
 export function histogramSteps(histogram, last, split = null) {
   const bands = histogram.points.filter((point) => !point.end);
   const top = Math.max(0, ...bands.map((band) => band.people ?? 0));
-  const sides = split !== null && split > 0 && split < last;
+  const sides = split !== null && split.from > 0 && split.from < split.to && split.to < last;
   const incomes = [];
   for (let gross = 0; gross <= last; gross += 1000) incomes.push(gross);
-  if (sides && !incomes.includes(split)) {
-    const at = incomes.findIndex((gross) => gross > split);
-    if (at === -1) incomes.push(split);
-    else incomes.splice(at, 0, split);
+  if (sides) {
+    for (const edge of [split.from, split.to]) {
+      if (incomes.includes(edge)) continue;
+      const at = incomes.findIndex((gross) => gross > edge);
+      if (at === -1) incomes.push(edge);
+      else incomes.splice(at, 0, edge);
+    }
   }
   return incomes.map((gross) => {
     const band = bands.findLast((point) => point.gross <= gross) ?? bands[0];
     const withheld = band.withheld || band.people === null;
     const people = withheld ? 0 : band.people;
     const point = { gross, people, shade: withheld ? top : 0, from: band.gross, to: band.band_to, withheld };
-    if (sides) Object.assign(point, { below: gross < split ? people : 0, above: gross < split ? 0 : people });
+    if (sides) Object.assign(point, { below: gross < split.from ? people : 0, above: gross >= split.to ? people : 0 });
     return point;
   });
 }
@@ -356,7 +382,8 @@ export function histogramLine(histogram) {
 /**
  * How many people have each income, on the curve's axis, under it: a bar
  * for each £5,000 band, with its own title and the axis' title; with a
- * crossover (`split`), teal below it and amber above, at its dashed line.
+ * crossover (`split`, its £1,000), teal below it and amber above, and the
+ * £1,000 itself shaded between dashed lines as in the chart.
  */
 function HistogramChart({ histogram, ticks, yWidth, tipLabel, xLabel, split = null, syncId }) {
   const narrow = useNarrowViewport();
@@ -395,6 +422,8 @@ function HistogramChart({ histogram, ticks, yWidth, tipLabel, xLabel, split = nu
             activeDot={false}
             tooltipType="none"
           />
+          {/* The crossover's £1,000, shaded behind the bars, as in the chart */}
+          {sides && <ReferenceArea x1={split.from} x2={split.to} {...CROSSOVER_BAND} />}
           {/* Each side of the crossover in its own colour, under one outline */}
           {sides &&
             SIDES.map(({ key, colour }) => (
@@ -421,7 +450,10 @@ function HistogramChart({ histogram, ticks, yWidth, tipLabel, xLabel, split = nu
             connectNulls={false}
             {...chartMotion()}
           />
-          {sides && <ReferenceLine x={split} stroke={CHART_COLOURS.zeroLine} strokeDasharray={CROSSOVER_DASH} strokeWidth={1} />}
+          {sides &&
+            [split.from, split.to].map((x) => (
+              <ReferenceLine key={x} x={x} stroke={CHART_COLOURS.zeroLine} strokeDasharray={CROSSOVER_DASH} strokeWidth={1} />
+            ))}
           <UnitLabel text={histogram.axis} />
         </AreaChart>
       </ResponsiveContainer>
@@ -509,17 +541,21 @@ export function CurveCard({
     axisWidth([0, Math.max(0, ...peopleTicks)], thousands),
   );
   const drawn = series.filter((s) => shown.includes(s.key));
-  const over = cap !== null ? offScale(data.slice(1), drawn) : [];
+  const over = cap !== null ? offScale(data, drawn) : [];
   const overText =
     over.length > 0
-      ? `Off the scale, where the household keeps less than nothing of the extra income: ${over.map((point, i) => `${i ? "; " : ""}${point.label}, ${point.value}% at ${pounds(point.gross)}`).join("")}.`
+      ? `Off the scale, where the household keeps less than nothing of the extra income: ${over.map((point, i) => `${i ? "; " : ""}${point.label}, ${point.value}% between ${pounds(point.from)} and ${pounds(point.gross)}`).join("")}.`
       : null;
   const spikeText = spikeCause ? spikeCause(rateSpikes(data, drawn.map((s) => s.key), cap ?? Infinity)) : null;
-  // The histogram's two sides of the crossover, in the key, where it is inside the axis
+  // The histogram's two sides of the crossover, in the key, where its £1,000 is inside the axis
   const end = ticks[ticks.length - 1] ?? 0;
   const extras =
-    histogram && marker && marker.gross > 0 && marker.gross < end
-      ? SIDES.map(({ key, colour, word }) => ({ key, label: `${histogram.axis} ${word} ${marker.label}`, fill: overWhite(colour, SIDE_OPACITY) }))
+    histogram && marker && marker.from > 0 && marker.to < end
+      ? SIDES.map(({ key, colour, word }) => ({
+          key,
+          label: `${histogram.axis} ${word} ${pounds(key === "below" ? marker.from : marker.to)}`,
+          fill: overWhite(colour, SIDE_OPACITY),
+        }))
       : [];
   // The rates past the axis and the spikes' cause, in notes under the key; the histogram says what it is above itself
   const noteTexts = [overText, spikeText].filter(Boolean);
@@ -589,7 +625,7 @@ export function CurveCard({
               yWidth={yWidth}
               tipLabel={tipLabel}
               xLabel={xLabel}
-              split={marker ? marker.gross : null}
+              split={marker}
               syncId={syncId}
             />
           ) : (
@@ -608,10 +644,10 @@ export function CurveCard({
  * Budget dashboard line cards, side by side in a charts grid, so the cards
  * line up and the picker is seen to drive both (María Juaristi, 7 December
  * 2026). Net income in Scotland minus England (current law and with the
- * measures, one line where they are the same), with the crossover where the
- * household stops being better off in Scotland; and that household's
- * marginal effective tax rates by the same income. Hover in one shows the
- * same income in the other. Under each, how many people in Scotland have
+ * measures, one line where they are the same), with the crossover, the
+ * £1,000 in which the household stops being better off in Scotland; and
+ * that household's marginal effective tax rates by the same income. Hover
+ * in one shows the same income in the other. Under each, how many people in Scotland have
  * each income (results.json ruk_income_histogram), with the income axis'
  * title once, under it. The year is the band's; a file with no net income
  * for it (made before the rerun of 4 December 2026) shows them pending.
@@ -635,12 +671,16 @@ export default function IncomeTaxCurveCards({ rows = [], curves = [], histogram 
   const gapTitle = `Net income in Scotland minus England, ${yearLabel}`;
   const rateTitle = `Marginal effective tax rate, ${yearLabel}`;
   const same = sameLines(gap);
+  // The £1,000 between two runs in which the household stops being better
+  // off, never a point read off the straight line between them: a benefit
+  // that stops all at once inside it would put that point in the wrong
+  // place (juaristi22's review of #74, 7 December 2026)
   const crossing = crossover(gap);
-  const marker = crossing ? { gross: crossing.gross, label: hundreds(crossing.gross) } : null;
+  const marker = crossing ? { ...crossing, label: `${earnings(crossing.from)}–${earnings(crossing.to)}` } : null;
   const gapDescription = [
     `${who}: above zero, better off in Scotland than under England's rules.`,
     crossing
-      ? `${same ? "It" : "With the measures, it"} stops being better off at ${hundreds(crossing.gross)} of ${lowerFirst(curve.income_label)}, the dashed line.`
+      ? `${same ? "It" : "With the measures, it"} stops being better off somewhere from ${pounds(crossing.from)} to ${pounds(crossing.to)} of ${lowerFirst(curve.income_label)}, between the dashed lines.`
       : null,
     same ? "The measures do not change it, so current law and with the measures are one line." : null,
   ]

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import ScotlandRukView from "./ScotlandRukView";
 import RukSharesCard, { rukCsv, rukRows, rukSentence, tenthRows } from "../components/ruk/RukSharesCard";
-import IncomeTaxCurveCards, { GAP_TOP, RATE_CAP, gapScale, histogramLine, histogramSteps, offScale, rateSeries, spikeNote } from "../components/ruk/IncomeTaxCurveCards";
+import IncomeTaxCurveCards, { GAP_TOP, RATE_CAP, gapScale, histogramLine, histogramSteps, offScale, rateSeries, spikeNote, stepSpan } from "../components/ruk/IncomeTaxCurveCards";
 import { crossover, curveCsv, curveRows, hasNet, histogramOf, rateSpikes, rowsInYear, sameLines } from "../components/ruk/curveData";
 import { PENDING } from "../components/NotAvailable";
 
@@ -235,16 +235,26 @@ describe("household types by income", () => {
   it("stops the rate axis at 100% and gives a rate above it in a note", () => {
     // The Scottish Child Payment stops: £3,000 lost on £1,000 more pay
     const cliff = [row(2027, 0, 10_000, 10_000, 9_000), row(2027, 1000, 7_500, 7_500, 9_600)];
-    const data = curveRows(cliff).slice(1);
-    expect(data[0].rate_scotland).toBe(350);
+    const data = curveRows(cliff);
+    expect(data[1].rate_scotland).toBe(350);
+    // The rate is over the £1,000 up to the row, so the note names that £1,000; the first row has no rate of its own
     expect(offScale(data, rateSeries(data))).toEqual([
-      { key: "rate_scotland-1000", label: "Scotland, with the measures", gross: 1000, value: 350 },
+      { key: "rate_scotland-1000", label: "Scotland, with the measures", from: 0, gross: 1000, value: 350 },
     ]);
+    expect(offScale([{ ...data[0], rate_scotland: 350 }, data[1]], rateSeries(data))).toHaveLength(1);
     expect(RATE_CAP).toBe(100);
     render(<IncomeTaxCurveCards rows={cliff} year={Y2027} />);
     expect(screen.getByTestId("curve-rates-card").textContent).toContain(
-      "Off the scale, where the household keeps less than nothing of the extra income: Scotland, with the measures, 350% at £1,000.",
+      "Off the scale, where the household keeps less than nothing of the extra income: Scotland, with the measures, 350% between £0 and £1,000.",
     );
+  });
+
+  it("names the £1,000 a marginal rate is over, for the tooltip", () => {
+    const data = curveRows(Array.from({ length: 4 }, (_, i) => row(2027, i * 1000, i * 700, i * 700, i * 800)));
+    expect(stepSpan(data, 2000)).toEqual([1000, 2000]);
+    // The £0 row is drawn with the first £1,000's rate
+    expect(stepSpan(data, 0)).toEqual([0, 1000]);
+    expect(stepSpan(data, 1500)).toBeNull();
   });
 
   it("draws Scotland's rate under current law too, for a household whose rate the measures change", () => {
@@ -325,9 +335,15 @@ describe("household types by income", () => {
     survey_households: "30+",
   }));
 
-  it("finds where the household stops being better off, where its line crosses zero", () => {
+  it("finds the £1,000 between two runs in which the household stops being better off", () => {
     const data = curveRows(crossing());
-    expect(crossover(data)).toEqual({ gross: 10_500 });
+    // Not a point read off the straight line between the runs (£10,500 here): a benefit that stops all at once could be anywhere in it
+    expect(crossover(data)).toEqual({ from: 10_000, to: 11_000 });
+    // From the last run better off by more than £1: about the same at £11,000, worse off at £12,000
+    expect(crossover(curveRows(crossing((gross) => (gross === 0 ? 0 : gross <= 10_000 ? 50 : gross === 11_000 ? 0.6 : -50))))).toEqual({
+      from: 10_000,
+      to: 11_000,
+    });
     // Never better off, or better off throughout: no crossover
     expect(crossover(curveRows(crossing((gross) => (gross === 0 ? 0 : -50))))).toBeNull();
     expect(crossover(curveRows(crossing((gross) => (gross === 0 ? 0 : 50))))).toBeNull();
@@ -351,20 +367,22 @@ describe("household types by income", () => {
     expect(gapScale([-20000, 41])).toEqual({ domain: [-20000, 500], ticks: [-20000, -10000, 0] });
   });
 
-  it("draws one line, with no toggle, where the measures leave the difference as it is, and the crossover's dashed line", () => {
+  it("draws one line, with no toggle, where the measures leave the difference as it is, and the crossover's £1,000", () => {
     render(<IncomeTaxCurveCards rows={crossing()} histogram={earnersHistogram} year={Y2027} />);
     const gap = screen.getByTestId("curve-gap-card");
     expect(gap.querySelectorAll(".recharts-line").length).toBe(1);
     // No toggle: no chips to click
     expect(gap.querySelector(".series-toggle-chip")).toBeNull();
     expect(gap.textContent).toContain(
-      "above zero, better off in Scotland than under England's rules. It stops being better off at £10,500 of gross earnings, the dashed line. The measures do not change it, so current law and with the measures are one line.",
+      "above zero, better off in Scotland than under England's rules. It stops being better off somewhere from £10,000 to £11,000 of gross earnings, between the dashed lines. The measures do not change it, so current law and with the measures are one line.",
     );
-    // The dashed line, with its income, in the chart and its histogram; the rates card has none
+    // The crossover's £1,000, shaded between dashed lines, in the chart (with its label) and its histogram; the rates card has none
     const lines = gap.querySelectorAll(".recharts-reference-line line");
-    expect([...lines].filter((line) => line.getAttribute("stroke-dasharray") === "5 4")).toHaveLength(2);
-    expect(within(gap).getAllByText("£10,500").length).toBeGreaterThan(0);
+    expect([...lines].filter((line) => line.getAttribute("stroke-dasharray") === "5 4")).toHaveLength(4);
+    expect(gap.querySelectorAll(".recharts-reference-area")).toHaveLength(2);
+    expect(within(gap).getAllByText("£10k–£11k")).toHaveLength(1);
     expect(screen.getByTestId("curve-rates-card").querySelector(".recharts-reference-line line[stroke-dasharray='5 4']")).toBeNull();
+    expect(screen.getByTestId("curve-rates-card").querySelector(".recharts-reference-area")).toBeNull();
     // The rates card keeps its two lines' toggle
     expect(screen.getByTestId("curve-rates-card").querySelectorAll(".series-toggle-chip")).toHaveLength(2);
     // The histogram: teal below the crossover, amber above, each named in the card's key beside its one line
@@ -373,8 +391,8 @@ describe("household types by income", () => {
     const key = within(gap).getByTestId("curve-key");
     expect([...key.querySelectorAll("li")].map((item) => item.textContent)).toEqual([
       "Current law and with the measures",
-      "Adults below £10,500",
-      "Adults above £10,500",
+      "Adults below £10,000",
+      "Adults above £11,000",
     ]);
     expect(key.querySelector("button")).toBeNull();
     // The two histograms' lines are the same, so the histograms line up
@@ -388,15 +406,22 @@ describe("household types by income", () => {
     expect(screen.getByTestId("curve-gap-card").querySelectorAll(".recharts-line").length).toBe(2);
   });
 
-  it("splits the histogram at the crossover, the two sides meeting there", () => {
+  it("splits the histogram at the crossover's £1,000, which is on neither side", () => {
     const people = histogramOf(earnersHistogram, "single_earner", 2027);
-    const steps = histogramSteps(people, 25_000, 10_500);
-    expect(steps.map((step) => step.gross).slice(9, 13)).toEqual([9000, 10_000, 10_500, 11_000]);
-    expect(steps.find((step) => step.gross === 10_000)).toMatchObject({ people: 10_000, below: 10_000, above: 0 });
-    expect(steps.find((step) => step.gross === 10_500)).toMatchObject({ people: 10_000, below: 0, above: 10_000, from: 10_000, to: 15_000 });
-    // No crossover, or one outside the axis: no sides
+    const steps = histogramSteps(people, 25_000, { from: 10_000, to: 11_000 });
+    expect(steps.map((step) => step.gross).slice(9, 13)).toEqual([9000, 10_000, 11_000, 12_000]);
+    expect(steps.find((step) => step.gross === 9000)).toMatchObject({ people: 10_000, below: 10_000, above: 0 });
+    expect(steps.find((step) => step.gross === 10_000)).toMatchObject({ people: 10_000, below: 0, above: 0, from: 10_000, to: 15_000 });
+    expect(steps.find((step) => step.gross === 11_000)).toMatchObject({ people: 10_000, below: 0, above: 10_000 });
+    // Edges off the £1,000 grid get their own points
+    const off = histogramSteps(people, 25_000, { from: 10_500, to: 11_500 });
+    expect(off.map((step) => step.gross).slice(10, 15)).toEqual([10_000, 10_500, 11_000, 11_500, 12_000]);
+    expect(off.find((step) => step.gross === 10_000)).toMatchObject({ below: 10_000, above: 0 });
+    expect(off.find((step) => step.gross === 11_500)).toMatchObject({ below: 0, above: 10_000 });
+    // No crossover, or one not inside the axis: no sides
     expect(histogramSteps(people, 25_000).some((step) => "below" in step)).toBe(false);
-    expect(histogramSteps(people, 25_000, 40_000).some((step) => "below" in step)).toBe(false);
+    expect(histogramSteps(people, 25_000, { from: 40_000, to: 41_000 }).some((step) => "below" in step)).toBe(false);
+    expect(histogramSteps(people, 25_000, { from: 0, to: 1000 }).some((step) => "below" in step)).toBe(false);
     expect(histogramLine(people)).not.toContain("Teal");
   });
 

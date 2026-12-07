@@ -44,22 +44,24 @@ const SAME = 1;
 
 /**
  * Where the household stops being better off in Scotland, on one line of
- * the difference (`gap_after`, with the measures, unless given): the first
- * income at which it is worse off by more than £1 a year, having been
- * better off by more than £1 at a lower one, placed where the line crosses
- * zero between the £1,000 steps, as it is drawn. Null for a household
- * never better off, or never worse off after it.
+ * the difference (`gap_after`, with the measures, unless given): the £1,000
+ * between the last run at which it is better off by more than £1 a year and
+ * the next, once it is worse off by more than £1 at a higher income. The
+ * model runs at each £1,000, so that is as close as it goes: where a benefit
+ * stops all at once inside the step (Universal Credit and the Scottish Child
+ * Payment for the lone parent, a winter payment for the pensioner), a
+ * straight line between the two runs puts the change in the wrong place
+ * (juaristi22's review of #74, 7 December 2026). Null for a household never
+ * better off, or never worse off after it.
  *
- * @returns {{gross: number}|null}
+ * @returns {{from: number, to: number}|null}
  */
 export function crossover(rows, key = "gap_after") {
   const worse = rows.findIndex((row, i) => row[key] < -SAME && rows.slice(0, i).some((before) => before[key] > SAME));
   if (worse < 1) return null;
   let last = worse - 1;
-  while (last > 0 && !(rows[last][key] > 0)) last -= 1;
-  const a = rows[last];
-  const b = rows[last + 1];
-  return { gross: a.gross + ((b.gross - a.gross) * a[key]) / (a[key] - b[key]) };
+  while (last > 0 && !(rows[last][key] > SAME)) last -= 1;
+  return { from: rows[last].gross, to: rows[last + 1].gross };
 }
 
 /** Whether the measures leave the difference as it is under current law at every income (to the penny). */
@@ -96,7 +98,7 @@ export const curveOf = (rows) => ({
 export function curveCsv(rows, yearLabel, curve = curveOf(rows)) {
   return buildChartCsv({
     title: `Net income in Scotland and England: ${curve.label.charAt(0).toLowerCase()}${curve.label.slice(1)}, ${yearLabel}`,
-    units: "£ a year (difference); per cent (marginal effective tax rates)",
+    units: "£ a year (difference); per cent (marginal effective tax rates, each over the £1,000 up to the row's income)",
     columns: [
       { key: "gross", label: `${curve.income_label} (£ a year)`, decimals: 0 },
       { key: "gap_now", label: "Net income, Scotland minus England, current law", decimals: 2 },
