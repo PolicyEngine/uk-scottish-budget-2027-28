@@ -864,19 +864,14 @@ def test_measure_ids_and_parts_are_bounded():
     assert longest <= calculator.MAX_MEASURE_ID
 
 
-def test_the_form_describes_every_example_but_the_carer():
+def test_the_form_describes_every_example():
     # Every input an example sets, the calculator sets alike from the
-    # example's answers; the part-time carer fixes its Carer Support
-    # Payment, which the form does not ask for
+    # example's answers
     from calculator_helpers import same_household
 
     from scottish_budget.household import presets
 
     for key, preset in presets().items():
-        if key == "carer_part_time":
-            with pytest.raises(ValueError):
-                same_household(preset)
-            continue
         answers = HouseholdAnswers(**same_household(preset))
         built = household_situation(answers, preset["year"])
         example = preset["situation"]

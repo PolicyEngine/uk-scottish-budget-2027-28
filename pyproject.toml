@@ -72,3 +72,10 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["E", "F", "I", "W"]
 ignore = ["E501"]
+
+[tool.ruff.format]
+# national.py stays as the package run of 4 December 2026 read it: it is in
+# the pipeline fingerprint, so reformatting it would make the saved partials
+# stale and every combine would need the runs again. Format it, and drop
+# this line, with the next package run (María Juaristi, 4 December 2026).
+exclude = ["src/scottish_budget/national.py"]

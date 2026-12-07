@@ -5,7 +5,8 @@ import { CHART_COLOURS } from "./chartTheme";
  * values to the new ones over CHART_MOTION_MS, eased out, rather than
  * redraw from zero; the custom SVG charts (the year band, the map's fills)
  * take the same duration and curve. The JS mirror of --motion-chart and
- * --ease-out in globals.css (the dashboard's motion tokens). With
+ * --ease-out in globals.css (the dashboard's motion tokens). The household
+ * scatter's dots glide for longer, eased in and out (GLIDE_MOTION_MS). With
  * prefers-reduced-motion they jump straight to the new values.
  */
 export const CHART_MOTION_MS = 300;
@@ -18,6 +19,17 @@ export const MOTION_BASE_MS = 220;
 
 /** --ease-out, for a CSS transition set from JS */
 export const MOTION_EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+
+/**
+ * A cloud of dots moving to its places in a new year (the household
+ * scatter): longer than CHART_MOTION_MS, so the eye can follow hundreds of
+ * dots, and eased in and out, so each starts and settles gently. Well inside
+ * a step of the year pill's Play (PLAY_STEP_MS).
+ */
+export const GLIDE_MOTION_MS = 700;
+
+/** The CSS ease-in-out curve, for a glide set from JS */
+export const MOTION_EASE_IN_OUT = "cubic-bezier(0.42, 0, 0.58, 1)";
 
 /** Whether the reader asked for reduced motion (false on the server). */
 export function prefersReducedMotion() {
@@ -48,6 +60,18 @@ export function chartMotion() {
 export function chartTransition(...properties) {
   if (prefersReducedMotion()) return undefined;
   return properties.map((property) => `${property} ${CHART_MOTION_MS}ms ${MOTION_EASE_OUT}`).join(", ");
+}
+
+/**
+ * chartTransition for a glide ("transform", "opacity"): GLIDE_MOTION_MS,
+ * eased in and out; none with prefers-reduced-motion.
+ *
+ * @param {...string} properties
+ * @returns {string|undefined}
+ */
+export function glideTransition(...properties) {
+  if (prefersReducedMotion()) return undefined;
+  return properties.map((property) => `${property} ${GLIDE_MOTION_MS}ms ${MOTION_EASE_IN_OUT}`).join(", ");
 }
 
 /**

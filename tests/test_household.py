@@ -17,12 +17,19 @@ def test_presets_are_scottish_and_well_formed():
         assert set(situation["benunits"]["benunit"]["members"]) == members
 
 
-def test_twin_changes_only_the_tax_schedule():
+def test_twin_is_the_household_under_englands_rules_and_nothing_else():
+    from scottish_budget.years import POLICY_YEARS
+
     situation = presets(2027)["single_45k"]["situation"]
     twin = rest_of_uk_twin(situation, 2027)
     assert SCOTTISH_TAX_INPUT not in situation["people"]["adult"]
     assert twin["people"]["adult"][SCOTTISH_TAX_INPUT] == {"2027": False}
+    # England's rules in every year the simulations run
+    assert twin["households"]["household"]["country"] == {
+        str(y): "ENGLAND" for y in POLICY_YEARS
+    }
     twin["people"]["adult"].pop(SCOTTISH_TAX_INPUT)
+    twin["households"]["household"].pop("country")
     assert twin == situation
 
 

@@ -44,7 +44,7 @@ const LAYOUTS = {
     { icon: "wallet", title: "By income", subtitle: "How the change differs between lower- and higher-income households.", cards: [["bars"], ["bars"]] },
   ],
   "dashboard:ruk": [
-    { icon: "scale", title: "Scotland and the rest of the UK", cards: [["bars", "wide"], ["lines"], ["lines"]] },
+    { icon: "scale", title: "Scotland and England", cards: [["bars", "wide"], ["lines"], ["lines"]] },
   ],
   "dashboard:age": [
     { icon: "usersRound", title: "How each age group's income changes", cards: [["bars", "wide"], ["lines", "wide"]] },

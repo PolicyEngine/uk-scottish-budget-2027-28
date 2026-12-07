@@ -59,7 +59,7 @@ export function scatterInfo(bins) {
         : "Households are put in bands of net income under current law and in bands of change in net income.",
       `The chart shares about ${SCATTER_DOTS} dots among these groups by their number of households, so each dot stands for about the same number. A dot sits within its group's two bands. Its exact place there has no meaning, and a dot is never one household.`,
       "Right of the £0 line households gain, and left of it they lose. A dot beyond the end of the axis, or in an open-ended band of change, is an arrow at its edge.",
-      "The change axis is the same in every year. The dots are drawn afresh for each year, so a dot does not stand for the same households from one year to the next.",
+      "The change axis is the same in every year. When the year changes, the dots move from their places in one year to their places in the next, but each year's dots are shared out afresh among that year's groups, so a dot is not one household followed over time and does not stand for the same households from one year to the next.",
       "One policy shows its own run against current law; all the policies show one run of them together. The groups do not add up across policies, so there is no chart for some of the policies but not all.",
       noChangeMeaning(bins),
     ],
@@ -245,6 +245,7 @@ export default function HouseholdScatterCard({ rows, bins, selected, year, onOpe
               yearLabel={year.label}
               tooltipKey={`${year.year}-${result.measureId}`}
               summary={`${title}. ${dotsLine} ${sentence} ${LEFT_OUT_NOTE}. The table view lists every group shown.`}
+              run={result.measureId}
             />
           ) : (
             <ScatterTable cells={result.cells} bins={result.bins} />

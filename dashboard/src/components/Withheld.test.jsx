@@ -59,7 +59,7 @@ describe("withheld figures", () => {
   });
 
   it("leaves a withheld cost out of the revenue total and says so", () => {
-    const versus = [{ year: 2027, scenario: "with_measures", share_paying_less: null, withheld: WITHHELD }];
+    const versus = [{ year: 2027, scenario: "with_measures", group: "all", better_off_share: null, withheld: WITHHELD }];
     render(<HeadlineTiles measures={MEASURES.displayable} year={YEAR} versus={versus} />);
     expect(screen.getByTestId("stat-tiles").textContent).toContain("Leaves out 1 withheld figure.");
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("withheld");

@@ -7,7 +7,7 @@ PolicyEngine dashboard for the Scottish Budget 2027-28, published on 3 December 
 ## What the page shows
 
 - **Cost or yield** of each personal tax and benefit measure in each year from 2026-27 (the year the £100 Household Energy Payment is paid in) to 2031-32, beside the Scottish Fiscal Commission's costing where one exists.
-- **Scottish income tax**: how much more or less an identical taxpayer pays in Scotland than in the rest of the UK at each gross income, under current law and with the measures, and the marginal rate.
+- **Scotland and England**: who is better or worse off in Scotland than under England's rules on the same incomes, on net income after taxes and benefits; and for several types of household, the difference and the marginal effective tax rate at each income, with how many people in Scotland have each income.
 - **Who gains and who loses**: average change in net income by income decile and by age group, and the share of people better or worse off.
 - **By council**: computed for each of Scotland's 32 councils from the bundle's local-area file, but not shown on the page or written to `results.json` (`hidden_sections` in `dashboard/src/lib/publishedViews.json`): the local-area file is not calibrated to property income by council.
 - **Before the measures**: median income, income growth, the Gini coefficient (each for Scotland, beside the UK's where there is one) and poverty under current law, absolute before housing costs first.
@@ -46,7 +46,7 @@ uv run scottish-budget generate --placeholder   # writes dashboard/public/data/r
 
 On a fresh checkout, name the extras: a bare `uv run pytest` installs the project without the dev extra and cannot find pytest. Once an environment has the extras, a bare `uv run` keeps them.
 
-Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A final file also needs the package run (`make package MODE=final`), which the winners and losers, poverty, council tax band and rest-of-UK tables come from. A placeholder measure refuses to run. `make help` lists the shortcuts.
+Real runs need the model extra (`uv sync --extra model --extra dev`) and load Microcosm; see `docs/RUNBOOK.md` first. Each measure runs in its own process (`scottish-budget generate --reforms ID`), then `scottish-budget combine` writes `results.json`. A final file also needs the package run (`make package MODE=final`), which the winners and losers, poverty, council tax band and Scotland and England tables come from. A placeholder measure refuses to run. `make help` lists the shortcuts.
 
 Dashboard (Next.js 16, React 19, Recharts, [bun](https://bun.sh)):
 
@@ -77,7 +77,7 @@ Every page shows a pre-release banner and is marked noindex until a build sets `
 | `dashboard/src/lib/publishedViews.json`, `publishedViews.mjs`, `src/scottish_budget/published_views.py` | What the public page shows: the one setting, as the page and the pipeline read it |
 | `src/scottish_budget/reforms.py` | Measure registry: every policy in the Budget that bears on households or business, its route, its limits and why one is not modelled; and the decisions already in the baseline |
 | `src/scottish_budget/data_limits.py`, `model_limits.py` | What the data and the model cannot show yet |
-| `src/scottish_budget/household.py`, `household_examples.py`, `sweep.py` | Any household's result, its rest-of-UK twin and its sweep across earnings; the example households; the income tax curves |
+| `src/scottish_budget/household.py`, `household_examples.py`, `sweep.py` | Any household's result, its twin under England's rules and its sweep across earnings; the example households; the income tax curves |
 | `src/scottish_budget/calculator.py`, `api.py`, `deploy_smoke.py` | The household calculator's service: the registry's measures for one household's answers, its web routes, and the deploy's smoke test |
 | `Dockerfile`, `cloudbuild.yaml`, `cloudbuild-rollback.yaml` | The service's image, its deploy to Cloud Run and its rollback |
 | `src/scottish_budget/engine.py`, `forecast/` | The engine entry point, provenance and the forecast overlay |

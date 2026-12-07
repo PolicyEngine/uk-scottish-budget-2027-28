@@ -42,19 +42,21 @@ import { heldMeasures } from "./policies/policyStatus";
 export const REPO_URL = "https://github.com/PolicyEngine/uk-scottish-budget-2027-28";
 
 /**
- * The published views (lib/publishedViews.json), as tabs under the band.
- * `year` and `policies` say which of the band's pills apply to a view; the
- * others stay in the band, faded and inactive, their reason in their
- * accessible names. A pill that applies to no published view is not in the
- * band. The example households are computed with every calculator measure,
- * and the calculator has a choice of year of its own, so neither pill
- * changes them.
+ * The published views (lib/publishedViews.json), as tabs under the band,
+ * Policies first (María Juaristi, 4 December 2026). `year` and `policies`
+ * say which of the band's pills apply to a view; the others stay in the
+ * band, faded and inactive, their reason in their accessible names. A pill
+ * that applies to no published view is not in the band. The year is chosen
+ * once, in the band, for Population impact and the Household calculator
+ * alike (its examples are worked out in every year). The example households
+ * are computed with every calculator measure, so the policies pill does not
+ * change them.
  */
 export const VIEWS = [
-  { value: "dashboard", label: "Population impact", year: true, policies: true },
-  { value: "household", label: "Household calculator", year: false, policies: false },
-  { value: "outlook", label: "Pre-measures forecast", year: false, policies: false },
   { value: "policies", label: "Policies", year: false, policies: false },
+  { value: "dashboard", label: "Population impact", year: true, policies: true },
+  { value: "household", label: "Household calculator", year: true, policies: false },
+  { value: "outlook", label: "Pre-measures forecast", year: false, policies: false },
   { value: "methodology", label: "Methodology", year: false, policies: false },
 ].filter(({ value }) => isPublished(value));
 const YEAR_PILL = VIEWS.some((view) => view.year);
@@ -329,6 +331,8 @@ export default function Dashboard({ data, forecasts = null }) {
     selectedIds,
     year: yearObject,
     years,
+    // The calculator moves the band's year to an example's, where its card shows another
+    onYearChange: setYear,
     placeholder: Boolean(meta.placeholder),
     onOpenTab: handleTabChange,
     // "See its effect" opens Population impact
@@ -455,7 +459,7 @@ export default function Dashboard({ data, forecasts = null }) {
                           {populationPanel}
                         </PopulationImpactView>
                       )}
-                      {value === "household" && <HouseholdView {...viewProps} />}
+                      {value === "household" && <HouseholdView {...viewProps} active={activeTab === value && !landing} />}
                       {value === "outlook" && <OutlookView {...viewProps} active={activeTab === value && !landing} />}
                       {value === "policies" && <PoliciesView {...viewProps} />}
                       {value === "methodology" && <MethodologyView {...viewProps} />}

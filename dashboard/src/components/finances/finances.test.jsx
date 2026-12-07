@@ -130,9 +130,17 @@ describe("headline figures", () => {
   });
 
   it("shows withheld rows as withheld and empty tables as pending", () => {
-    const versus = [{ year: 2027, scenario: "with_measures", share_paying_less: null, withheld: WITHHELD }];
+    const versus = [{ year: 2027, scenario: "with_measures", group: "all", better_off_share: null, withheld: WITHHELD }];
     render(<HeadlineTiles measures={charted} year={YEARS[0]} versus={versus} />);
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("withheld");
+    cleanup();
+    // On net income: the people better off, with every measure, from Scotland's row
+    const shown = [
+      { year: 2027, scenario: "with_measures", group: "1", better_off_share: 0.9, worse_off_share: 0, survey_households: "30+" },
+      { year: 2027, scenario: "with_measures", group: "all", better_off_share: 0.6, worse_off_share: 0.3, survey_households: "30+" },
+    ];
+    render(<HeadlineTiles measures={charted} year={YEARS[0]} versus={shown} />);
+    expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("60.0%People in Scotland better off than under England's rules");
     cleanup();
     render(<HeadlineTiles measures={charted} year={YEARS[0]} />);
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("Shown once the measures are run");

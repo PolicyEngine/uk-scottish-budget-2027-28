@@ -16,9 +16,9 @@ export const HOUSEHOLD_COLUMNS = [
   // The twin changes only the income tax schedule: it keeps every Scottish
   // payment and runs with the measures (household.rest_of_uk_twin), so the
   // labels say so until a fuller comparison exists (plan part C)
-  { key: "rest_of_uk_net_income", label: "Same household on the rest-of-UK income tax schedule", change: false },
+  { key: "rest_of_uk_net_income", label: "Same household under England's rules", change: false },
   // A difference in net income, not in tax: a household that pays £500 more income tax in Scotland reads −£500
-  { key: "scotland_minus_rest_of_uk", label: "Net income: Scotland minus the rest-of-UK schedule", change: true },
+  { key: "scotland_minus_rest_of_uk", label: "Net income: Scotland minus England's rules", change: true },
 ];
 
 /** "is-gain", "is-loss" or "is-none" for a change in £ (rounded to the pound). */

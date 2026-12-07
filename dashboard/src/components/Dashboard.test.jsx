@@ -110,7 +110,7 @@ describe("Dashboard", () => {
     expect(policiesPill().getAttribute("aria-label")).toContain(POLICIES_INACTIVE);
   });
 
-  it("opens on the first year with an effect where the Budget year has none, and keeps the Budget year's place", () => {
+  it("opens on the first year with an effect where the Budget year has none, and every tab follows it", () => {
     const years = [{ year: 2026, label: "2026-27" }, ...results.meta.years];
     const measures = results.measures.map((m) =>
       Array.isArray(m.budgetary_impact)
@@ -122,8 +122,13 @@ describe("Dashboard", () => {
     expect(screen.getByRole("button", { name: /^Year 2026-27/ })).toBeTruthy();
     // The default stays out of the address
     expect(window.location.search).not.toContain("year=");
-    fireEvent.click(screen.getByRole("tab", { name: "Scotland and rest of UK" }));
-    expect(document.body.textContent).toContain("Income tax at each level of income in 2027-28");
+    fireEvent.click(screen.getByRole("tab", { name: "Scotland and England" }));
+    // The income lines are in every year: the band's
+    expect(document.body.textContent).toContain("Net income at each level of income in 2026-27");
+    // The calculator is in the band's year too, with no choice of its own
+    fireEvent.click(screen.getByRole("tab", { name: "Household calculator" }));
+    expect(screen.getByRole("button", { name: /^Year 2026-27/ }).getAttribute("aria-disabled")).not.toBe("true");
+    expect(screen.queryByRole("radiogroup", { name: "Year" })).toBeNull();
   });
 
   it("names the policies under review over the population results, and does not offer them", () => {

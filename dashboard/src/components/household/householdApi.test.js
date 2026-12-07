@@ -10,6 +10,7 @@ import {
   postHouseholdImpact,
   postHouseholdImpactRetrying,
   requestKey,
+  REST_OF_UK_BASIS,
 } from "./householdApi";
 import { COUNCIL_OPTIONS, DEFAULT_INPUTS, inputProblems, inputWarnings, parseAmount, withChildren } from "./householdInputs";
 import councils from "./scottishCouncils.json";
@@ -33,6 +34,7 @@ const ANSWER = {
   programmes: [],
   by_measure: null,
   interaction: null,
+  rest_of_uk_basis: REST_OF_UK_BASIS,
   engine: { policyengine: "1.0.0", policyengine_uk: "2.0.0", policyengine_core: "3.0.0" },
 };
 
@@ -308,6 +310,20 @@ describe("checking an answer against the page", () => {
     expect(checkAnswer(none, { meta, expected: null })).toBe(none);
     const preview = { ...ANSWER, placeholder: true, measures: [{ id: "alpha", name: "Alpha", placeholder: true }] };
     expect(checkAnswer(preview, { meta, expected: null })).toBe(preview);
+  });
+
+  it("refuses an answer whose rest-of-UK figures are another basis, or none (an older service)", () => {
+    expect(() => checkAnswer({ ...ANSWER, rest_of_uk_basis: undefined }, { meta, expected: ["alpha"] })).toThrow(/comparison with England/);
+    expect(() => checkAnswer({ ...ANSWER, rest_of_uk_basis: "schedule_only" }, { meta, expected: ["alpha"] })).toThrow(/being updated/);
+    const error = (() => {
+      try {
+        checkAnswer({ ...ANSWER, rest_of_uk_basis: undefined }, { meta, expected: ["alpha"] });
+      } catch (e) {
+        return e;
+      }
+      return null;
+    })();
+    expect(error.kind).toBe("basis");
   });
 
   it("refuses other measures, placeholders on a model file, and another engine", () => {

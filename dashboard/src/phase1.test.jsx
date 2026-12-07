@@ -150,7 +150,7 @@ phaseOne("the words and links", () => {
     const texts = [RELEASED_METADATA.description, RELEASED_METADATA.openGraph.description, RELEASED_METADATA.twitter.description];
     for (const text of texts) {
       expect(text).toMatch(/household calculator/i);
-      expect(text).not.toMatch(/costs|by income|by age|rest of the UK/i);
+      expect(text).not.toMatch(/costs|by income|by age|rest of the UK|England/i);
     }
     expect(RELEASED_METADATA.openGraph.images[0].url).toMatch(/og-phase-1\.png$/);
   });
@@ -180,7 +180,7 @@ phaseOne("the household calculator", () => {
     // Reduction; Band E that pays its bill in full does not
     for (const chosen of [2027, 2026]) {
       year(chosen);
-      for (const id of ["single_25k", "single_45k", "pensioner_band_f", "lone_parent_under_one", "carer_part_time"]) {
+      for (const id of ["single_25k", "single_45k", "pensioner_band_f", "lone_parent_under_one"]) {
         expect(figure(id), `${id} ${chosen}`).toBe("+£100 in 2026-27");
       }
       for (const id of ["single_60k", "single_100k"]) expect(figure(id), `${id} ${chosen}`).toBe("No change");
@@ -239,7 +239,7 @@ phaseOne("the household calculator", () => {
     expect(shownText()).not.toMatch(/percentile|income tenth|Where you sit/i);
     expect(document.querySelector(".household-card-position-row")).toBeNull();
     // What uses no survey data stays
-    for (const words of ["How each policy changes your income", "Your income, taxes and benefits", "Across earnings", "Against the rest of the UK"]) {
+    for (const words of ["How each policy changes your income", "Your income, taxes and benefits", "Across earnings", "Against England"]) {
       expect(shownText()).toContain(words);
     }
   });

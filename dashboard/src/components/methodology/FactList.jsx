@@ -90,7 +90,7 @@ const TERM_ICONS = {
   // This dashboard's own terms
   Geography: MapIcon,
   "Take-up": UserCheck,
-  "Rest of UK": GitCompare,
+  England: GitCompare,
   Taxpayers: Users,
   "Income tax curve": TrendingUp,
   "Council tax bands": Banknote,
