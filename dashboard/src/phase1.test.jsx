@@ -150,7 +150,7 @@ phaseOne("the words and links", () => {
     const texts = [RELEASED_METADATA.description, RELEASED_METADATA.openGraph.description, RELEASED_METADATA.twitter.description];
     for (const text of texts) {
       expect(text).toMatch(/household calculator/i);
-      expect(text).not.toMatch(/costs|by income|by age|rest of the UK/i);
+      expect(text).not.toMatch(/costs|by income|by age|rest of the UK|England/i);
     }
     expect(RELEASED_METADATA.openGraph.images[0].url).toMatch(/og-phase-1\.png$/);
   });
@@ -239,7 +239,7 @@ phaseOne("the household calculator", () => {
     expect(shownText()).not.toMatch(/percentile|income tenth|Where you sit/i);
     expect(document.querySelector(".household-card-position-row")).toBeNull();
     // What uses no survey data stays
-    for (const words of ["How each policy changes your income", "Your income, taxes and benefits", "Across earnings", "Against the rest of the UK"]) {
+    for (const words of ["How each policy changes your income", "Your income, taxes and benefits", "Across earnings", "Against England"]) {
       expect(shownText()).toContain(words);
     }
   });

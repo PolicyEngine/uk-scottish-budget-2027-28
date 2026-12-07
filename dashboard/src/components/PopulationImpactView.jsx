@@ -15,7 +15,7 @@ import { scrollBelowBars, settleHeadings } from "../utils/pageScroll";
 export const POPULATION_SUB_TABS = [
   { value: "finances", label: "Public finances", icon: "landmark" },
   { value: "all", label: "All households", icon: "users" },
-  { value: "ruk", label: "Scotland and rest of UK", icon: "scale" },
+  { value: "ruk", label: "Scotland and England", icon: "scale" },
   { value: "age", label: "By age", icon: "usersRound" },
   { value: "living", label: "Living standards", icon: "coins" },
 ];
@@ -106,7 +106,7 @@ function PopulationSubTabs({ note, active = true, children }) {
 
 /**
  * The Population impact view: Public finances first, then All households
- * (places, incomes by decile), Scotland and rest of UK, By age and Living
+ * (places, incomes by decile), Scotland and England, By age and Living
  * standards, as sub-tabs under the view tabs. The open sub-tab is ?sub=
  * (useSubTabParam): Public finances has no parameter, the others are
  * ?sub=all, ruk, age and living.

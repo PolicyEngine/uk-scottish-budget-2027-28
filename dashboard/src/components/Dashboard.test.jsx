@@ -122,7 +122,7 @@ describe("Dashboard", () => {
     expect(screen.getByRole("button", { name: /^Year 2026-27/ })).toBeTruthy();
     // The default stays out of the address
     expect(window.location.search).not.toContain("year=");
-    fireEvent.click(screen.getByRole("tab", { name: "Scotland and rest of UK" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Scotland and England" }));
     // The income lines are in every year: the band's
     expect(document.body.textContent).toContain("Net income at each level of income in 2026-27");
     // The calculator is in the band's year too, with no choice of its own

@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import results from "../test/templateResults.json";
 import ScotlandRukView from "./ScotlandRukView";
 import RukSharesCard, { rukCsv, rukRows, rukSentence, tenthRows } from "../components/ruk/RukSharesCard";
-import IncomeTaxCurveCards, { RATE_CAP, histogramSteps, offScale, rateSeries } from "../components/ruk/IncomeTaxCurveCards";
-import { curveCsv, curveRows, hasNet, histogramOf, rowsInYear } from "../components/ruk/curveData";
+import IncomeTaxCurveCards, { GAP_TOP, RATE_CAP, gapScale, histogramLine, histogramSteps, offScale, rateSeries, spikeNote } from "../components/ruk/IncomeTaxCurveCards";
+import { crossover, curveCsv, curveRows, hasNet, histogramOf, rateSpikes, rowsInYear, sameLines } from "../components/ruk/curveData";
 import { PENDING } from "../components/NotAvailable";
 
 // happy-dom lays nothing out, so a ResponsiveContainer measures 0 wide and
@@ -33,11 +33,11 @@ const share = (scenario, better, worse, extra = {}) => ({
   ...extra,
 });
 
-describe("Scotland and the rest of the UK", () => {
+describe("Scotland and England", () => {
   it("has its two sections, each card pending while results.json has no rows", () => {
     render(<ScotlandRukView data={results} year={years[0]} years={years} />);
     const titles = [...document.querySelectorAll(".section-heading h2")].map((h) => h.textContent);
-    expect(titles).toEqual(["Scotland and the rest of the UK", "Household types by income"]);
+    expect(titles).toEqual(["Scotland and England", "Household types by income"]);
     for (const id of ["ruk-card", "curve-gap-card", "curve-rates-card"]) {
       expect(within(screen.getByTestId(id)).getByText(PENDING)).toBeTruthy();
     }
@@ -71,7 +71,7 @@ describe("Scotland and the rest of the UK", () => {
     // The Scottish Government's own figure is on income tax alone, and said so
     expect(screen.getByTestId("ruk-official").textContent).toContain("It compares income tax alone: over 52% of Scottish taxpayers pay less");
     expect(card.textContent).toContain(
-      "With the measures, 50.0% of people in Scotland live in households better off than under the rest of the UK's rules (50.0% under current law), and 50.0% in households worse off (25.0% under current law). On average a household has £80 a year less in Scotland.",
+      "With the measures, 50.0% of people in Scotland live in households better off than under England's rules (50.0% under current law), and 50.0% in households worse off (25.0% under current law). On average a household has £80 a year less in Scotland.",
     );
     expect(within(table).getByText("Better off in Scotland")).toBeTruthy();
     expect(within(table).getAllByText("25.0%")).toHaveLength(2);
@@ -109,7 +109,7 @@ describe("Scotland and the rest of the UK", () => {
 
 describe("household types by income", () => {
   // Net income on each side: Scotland under current law, with the measures,
-  // and under the rest of the UK's rules
+  // and under England's rules
   const row = (year, gross, now, after, ruk) => ({
     year,
     gross,
@@ -143,7 +143,7 @@ describe("household types by income", () => {
     // A file whose rows have no year has the Budget year's alone
     expect(rowsInYear([{ gross: 0 }], 2028)).toHaveLength(1);
     render(<IncomeTaxCurveCards curves={[{ id: "single_earner", label: "Single adult, earnings", description: "A single adult", income_label: "Gross earnings", rows: both }]} year={{ year: 2028, label: "2028-29" }} />);
-    expect(screen.getByTestId("curve-gap-card").textContent).toContain("Net income in Scotland minus the rest of the UK, 2028-29");
+    expect(screen.getByTestId("curve-gap-card").textContent).toContain("Net income in Scotland minus England, 2028-29");
     expect(screen.getByTestId("curve-rates-card").textContent).toContain("Marginal effective tax rate, 2028-29");
   });
 
@@ -192,9 +192,10 @@ describe("household types by income", () => {
       expect(below.querySelector(".curve-histogram-line").textContent).toBe(
         "Adults with earnings in Scotland, by their own gross earnings. Each bar counts those in a £5,000 band, to the nearest 100. Another 4,000 have £150,000 or more. One band is withheld, shaded: too few survey households.",
       );
-      // The income's axis title under each chart: the first one's goes into the image downloads
+      // The income's axis title once, under the histogram, not under the chart above it too
       expect(below.textContent).toContain("Gross earnings (£ a year)");
-      expect(card.querySelector(".recharts-wrapper").textContent).toContain("Gross earnings (£ a year)");
+      expect(card.querySelector(".recharts-wrapper").textContent).not.toContain("Gross earnings (£ a year)");
+      expect(card.textContent.split("Gross earnings (£ a year)")).toHaveLength(2);
       // No note under the key for the histogram; what it rests on is in About this chart
       expect(card.querySelector(".chart-notes")).toBeNull();
       fireEvent.click(within(card).getByRole("button", { name: "About this chart" }));
@@ -260,14 +261,14 @@ describe("household types by income", () => {
     render(<IncomeTaxCurveCards curves={curves} year={Y2027} />);
     const rates = screen.getByTestId("curve-rates-card");
     expect(rates.querySelectorAll(".recharts-line").length).toBe(2);
-    fireEvent.click(within(screen.getByTestId("curve-gap-card")).getByRole("button", { name: /^Options:/ }));
+    fireEvent.click(within(screen.getByTestId("curve-picker")).getByRole("button", { name: /^Options:/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Single landlord" }));
     expect(rates.querySelectorAll(".recharts-line").length).toBe(3);
     expect(within(rates).getByRole("button", { name: /Scotland, current law/ })).toBeTruthy();
     expect(rates.textContent).toContain("Rental profit (£ a year)");
   });
 
-  it("offers the household types the file has on the difference card, with their own axis, and none from a file with the single adult alone", () => {
+  it("offers the household types the file has above both cards, with their own axis, and none from a file with the single adult alone", () => {
     const curves = [
       { id: "single_earner", label: "Single adult, earnings", description: "A single adult with earnings only", income_label: "Gross earnings", rows },
       {
@@ -281,9 +282,16 @@ describe("household types by income", () => {
     render(<IncomeTaxCurveCards curves={curves} year={Y2027} />);
     const gap = screen.getByTestId("curve-gap-card");
     const rates = screen.getByTestId("curve-rates-card");
-    expect(gap.textContent).toContain("A single adult with earnings only: above zero, better off in Scotland than under the rest of the UK's rules.");
+    expect(gap.textContent).toContain("A single adult with earnings only: above zero, better off in Scotland than under England's rules.");
+    // One picker, above both cards: neither card has one of its own
+    const picker = screen.getByTestId("curve-picker");
+    expect(picker.textContent).toContain("Household");
+    expect(picker.textContent).toContain("Both charts show this household and, on hover, the same income.");
+    expect(within(gap).queryByRole("button", { name: /^Options:/ })).toBeNull();
     expect(within(rates).queryByRole("button", { name: /^Options:/ })).toBeNull();
-    fireEvent.click(within(gap).getByRole("button", { name: /^Options:/ }));
+    // The picker comes before the cards
+    expect(picker.compareDocumentPosition(gap) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(within(picker).getByRole("button", { name: /^Options:/ }));
     fireEvent.click(screen.getByRole("radio", { name: "Single pensioner" }));
     expect(gap.textContent).toContain("A single pensioner with the full new State Pension and a private pension: above zero");
     expect(gap.textContent).toContain("Private pension (£ a year)");
@@ -295,6 +303,132 @@ describe("household types by income", () => {
     expect(rates.textContent).toContain("Private pension (£ a year)");
     cleanup();
     render(<IncomeTaxCurveCards rows={rows} year={Y2027} />);
-    expect(within(screen.getByTestId("curve-gap-card")).queryByRole("button", { name: /^Options:/ })).toBeNull();
+    expect(screen.queryByTestId("curve-picker")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Options:/ })).toBeNull();
+  });
+
+  // A household better off by £50 to £10,000 and worse off by £50 from
+  // £11,000, to £30,000, the measures changing nothing: England's net
+  // income is 80% of its income
+  const crossing = (gap = (gross) => (gross === 0 ? 0 : gross <= 10_000 ? 50 : -50)) =>
+    Array.from({ length: 31 }, (_, i) => {
+      const gross = i * 1000;
+      const ruk = 100 + 0.8 * gross;
+      return row(2027, gross, ruk + gap(gross), ruk + gap(gross), ruk);
+    });
+  const earnersHistogram = Array.from({ length: 6 }, (_, i) => ({
+    year: 2027,
+    population: "earners",
+    band_from: i * 5000,
+    band_to: (i + 1) * 5000,
+    people_in_band: 10_000,
+    survey_households: "30+",
+  }));
+
+  it("finds where the household stops being better off, where its line crosses zero", () => {
+    const data = curveRows(crossing());
+    expect(crossover(data)).toEqual({ gross: 10_500 });
+    // Never better off, or better off throughout: no crossover
+    expect(crossover(curveRows(crossing((gross) => (gross === 0 ? 0 : -50))))).toBeNull();
+    expect(crossover(curveRows(crossing((gross) => (gross === 0 ? 0 : 50))))).toBeNull();
+    // Within £1 is the same, not worse off
+    expect(crossover(curveRows(crossing((gross) => (gross <= 10_000 ? 50 : -0.5))))).toBeNull();
+    expect(sameLines(data)).toBe(true);
+    expect(sameLines(curveRows(rows))).toBe(false);
+  });
+
+  it("scales the difference to +£500, or to the largest gain where it is more, with round ticks through zero", () => {
+    expect(GAP_TOP).toBe(500);
+    // A gain of £41, a loss of £5,924: no empty band up to +£2,000
+    expect(gapScale([-5924, 41, 0])).toEqual({ domain: [-6000, 500], ticks: [-6000, -4000, -2000, 0, 500] });
+    // A lone parent's £3,055 from the Scottish Child Payment is all drawn
+    expect(gapScale([-5924, 3055])).toEqual({ domain: [-7500, 3500], ticks: [-7500, -5000, -2500, 0, 2500, 3500] });
+    // A household never better off still has zero inside the plot
+    expect(gapScale([-8924, 0]).domain).toEqual([-10000, 500]);
+    // A pensioner's: £500 and zero both labelled, 6% of the scale apart
+    expect(gapScale([-6315, 60]).ticks).toEqual([-8000, -6000, -4000, -2000, 0, 500]);
+    // A loss of £20,000: the top unlabelled rather than crowding zero
+    expect(gapScale([-20000, 41])).toEqual({ domain: [-20000, 500], ticks: [-20000, -10000, 0] });
+  });
+
+  it("draws one line, with no toggle, where the measures leave the difference as it is, and the crossover's dashed line", () => {
+    render(<IncomeTaxCurveCards rows={crossing()} histogram={earnersHistogram} year={Y2027} />);
+    const gap = screen.getByTestId("curve-gap-card");
+    expect(gap.querySelectorAll(".recharts-line").length).toBe(1);
+    // No toggle: no chips to click
+    expect(gap.querySelector(".series-toggle-chip")).toBeNull();
+    expect(gap.textContent).toContain(
+      "above zero, better off in Scotland than under England's rules. It stops being better off at £10,500 of gross earnings, the dashed line. The measures do not change it, so current law and with the measures are one line.",
+    );
+    // The dashed line, with its income, in the chart and its histogram; the rates card has none
+    const lines = gap.querySelectorAll(".recharts-reference-line line");
+    expect([...lines].filter((line) => line.getAttribute("stroke-dasharray") === "5 4")).toHaveLength(2);
+    expect(within(gap).getAllByText("£10,500").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("curve-rates-card").querySelector(".recharts-reference-line line[stroke-dasharray='5 4']")).toBeNull();
+    // The rates card keeps its two lines' toggle
+    expect(screen.getByTestId("curve-rates-card").querySelectorAll(".series-toggle-chip")).toHaveLength(2);
+    // The histogram: teal below the crossover, amber above, each named in the card's key beside its one line
+    const below = gap.querySelector("[data-testid=curve-histogram]");
+    expect(below.querySelectorAll(".recharts-area").length).toBe(4);
+    const key = within(gap).getByTestId("curve-key");
+    expect([...key.querySelectorAll("li")].map((item) => item.textContent)).toEqual([
+      "Current law and with the measures",
+      "Adults below £10,500",
+      "Adults above £10,500",
+    ]);
+    expect(key.querySelector("button")).toBeNull();
+    // The two histograms' lines are the same, so the histograms line up
+    expect(below.querySelector(".curve-histogram-line").textContent).toBe(
+      screen.getByTestId("curve-rates-card").querySelector(".curve-histogram-line").textContent,
+    );
+    expect(screen.getByTestId("curve-rates-card").querySelector("[data-testid=curve-key]")).toBeNull();
+    // A line hidden for one household is not lost when the next has one line
+    cleanup();
+    render(<IncomeTaxCurveCards rows={rows} year={Y2027} />);
+    expect(screen.getByTestId("curve-gap-card").querySelectorAll(".recharts-line").length).toBe(2);
+  });
+
+  it("splits the histogram at the crossover, the two sides meeting there", () => {
+    const people = histogramOf(earnersHistogram, "single_earner", 2027);
+    const steps = histogramSteps(people, 25_000, 10_500);
+    expect(steps.map((step) => step.gross).slice(9, 13)).toEqual([9000, 10_000, 10_500, 11_000]);
+    expect(steps.find((step) => step.gross === 10_000)).toMatchObject({ people: 10_000, below: 10_000, above: 0 });
+    expect(steps.find((step) => step.gross === 10_500)).toMatchObject({ people: 10_000, below: 0, above: 10_000, from: 10_000, to: 15_000 });
+    // No crossover, or one outside the axis: no sides
+    expect(histogramSteps(people, 25_000).some((step) => "below" in step)).toBe(false);
+    expect(histogramSteps(people, 25_000, 40_000).some((step) => "below" in step)).toBe(false);
+    expect(histogramLine(people)).not.toContain("Teal");
+  });
+
+  it("says the narrow spikes for a couple with one earner are the Marriage Allowance", () => {
+    // £252 lost at once, between £43,000 and £44,000 in Scotland and between £50,000 and £51,000 in England
+    const couple = Array.from({ length: 61 }, (_, i) => {
+      const gross = i * 1000;
+      const net = 0.7 * gross;
+      return row(2027, gross, net - (gross >= 44_000 ? 252 : 0), net - (gross >= 44_000 ? 252 : 0), net - (gross >= 51_000 ? 252 : 0));
+    });
+    const data = curveRows(couple);
+    expect(rateSpikes(data, ["rate_scotland", "rate_ruk"])).toEqual([
+      { key: "rate_scotland", from: 43_000, gross: 44_000 },
+      { key: "rate_ruk", from: 50_000, gross: 51_000 },
+    ]);
+    const text =
+      "The narrow spikes, between £43,000 and £44,000 in Scotland and between £50,000 and £51,000 in England, are the Marriage Allowance: the couple loses all of it at once when the earner starts to pay higher-rate tax.";
+    expect(spikeNote("couple_one_earner", rateSpikes(data, ["rate_scotland_now", "rate_scotland", "rate_ruk"]))).toBe(text);
+    expect(spikeNote("couple_one_earner", [{ key: "rate_ruk", from: 51_000, gross: 52_000 }])).toBe(
+      "The narrow spike, between £51,000 and £52,000 in England, is the Marriage Allowance: the couple loses all of it at once when the earner starts to pay higher-rate tax.",
+    );
+    // Only where its cause is known
+    expect(spikeNote("single_earner", rateSpikes(data, ["rate_scotland"]))).toBeNull();
+    const curves = [
+      { id: "single_earner", label: "Single adult, earnings", description: "A single adult", income_label: "Gross earnings", rows: crossing() },
+      { id: "couple_one_earner", label: "Couple, one earner", description: "A couple with one earner", income_label: "Gross earnings", rows: couple },
+    ];
+    render(<IncomeTaxCurveCards curves={curves} year={Y2027} />);
+    const rates = screen.getByTestId("curve-rates-card");
+    expect(rates.querySelector(".chart-notes")).toBeNull();
+    fireEvent.click(within(screen.getByTestId("curve-picker")).getByRole("button", { name: /^Options:/ }));
+    fireEvent.click(screen.getByRole("radio", { name: "Couple, one earner" }));
+    expect(rates.querySelector(".chart-notes").textContent).toBe(text);
   });
 });

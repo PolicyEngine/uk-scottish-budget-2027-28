@@ -4,8 +4,8 @@ import IncomeTaxCurveCards from "../components/ruk/IncomeTaxCurveCards";
 import { PackageDownloads } from "../utils/downloadContext";
 
 /**
- * Scotland and the rest of the UK, on net income: each Scottish household
- * as it is, and as it would be under the rest of the UK's rules (England's)
+ * Scotland and England, on net income: each Scottish household as it is,
+ * and as it would be under England's rules
  * on the same incomes, with council tax and Council Tax Reduction left out
  * of both sides (the model has no Council Tax Reduction for most of
  * England). People better or worse off (results.json ruk_better_off), then
@@ -21,8 +21,8 @@ export default function ScotlandRukView({ data, year }) {
       <SectionHeading
         id="scotland-and-rest-of-uk"
         icon="scale"
-        title="Scotland and the rest of the UK"
-        subtitle="Who is better or worse off in Scotland than under the rest of the UK's rules on the same incomes, under current law and with every measure."
+        title="Scotland and England"
+        subtitle="Who is better or worse off in Scotland than under England's rules on the same incomes, under current law and with every measure."
       />
       <section className="report-section charts-grid">
         <PackageDownloads>
@@ -33,7 +33,7 @@ export default function ScotlandRukView({ data, year }) {
         id="income-tax-by-earnings"
         icon="briefcase"
         title="Household types by income"
-        subtitle={`Net income at each level of income in ${year.label}, in Scotland and under the rest of the UK's rules, and how many people in Scotland have each income.`}
+        subtitle={`Net income at each level of income in ${year.label}, in Scotland and under England's rules, and how many people in Scotland have each income.`}
       />
       <section className="report-section">
         <PackageDownloads households>

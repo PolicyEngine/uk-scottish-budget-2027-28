@@ -313,7 +313,7 @@ describe("checking an answer against the page", () => {
   });
 
   it("refuses an answer whose rest-of-UK figures are another basis, or none (an older service)", () => {
-    expect(() => checkAnswer({ ...ANSWER, rest_of_uk_basis: undefined }, { meta, expected: ["alpha"] })).toThrow(/rest of the UK/);
+    expect(() => checkAnswer({ ...ANSWER, rest_of_uk_basis: undefined }, { meta, expected: ["alpha"] })).toThrow(/comparison with England/);
     expect(() => checkAnswer({ ...ANSWER, rest_of_uk_basis: "schedule_only" }, { meta, expected: ["alpha"] })).toThrow(/being updated/);
     const error = (() => {
       try {

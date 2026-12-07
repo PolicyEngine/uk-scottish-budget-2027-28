@@ -474,7 +474,7 @@ export function checkAnswer(answer, { meta, expected }) {
   if (answer.rest_of_uk_basis !== REST_OF_UK_BASIS) {
     throw new HouseholdApiError(
       "basis",
-      "The calculator is being updated to this page's comparison with the rest of the UK. Please try again in a few minutes.",
+      "The calculator is being updated to this page's comparison with England. Please try again in a few minutes.",
     );
   }
   const applied = answer.measures.map((m) => m.id);

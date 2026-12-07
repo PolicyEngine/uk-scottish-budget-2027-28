@@ -144,7 +144,7 @@ function figuresOf(figures) {
       after: numOrNull(figures?.reform_net_income),
       change: numOrNull(figures?.change),
     },
-    // The same household under the rest of the UK's rules, with its own
+    // The same household under England's rules, with its own
     // council tax and Council Tax Reduction, and net income in Scotland,
     // with the measures in force, less its
     restOfUk: { net: numOrNull(figures?.rest_of_uk_net_income), gap: numOrNull(figures?.scotland_minus_rest_of_uk) },

@@ -485,7 +485,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
         <MethodSection
           id={METHOD_SECTIONS.population}
           title="Population impact"
-          summary="How the Population impact charts are made: revenue, incomes by decile, winners and losers, and Scotland against the rest of the UK."
+          summary="How the Population impact charts are made: revenue, incomes by decile, winners and losers, and Scotland against England."
         >
           <Topic
             id={METHOD_ANCHORS.publicFinances}
@@ -540,14 +540,14 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           </Topic>
           <Topic
             id={METHOD_ANCHORS.restOfUk}
-            title="Scotland and the rest of the UK"
+            title="Scotland and England"
             preview="Better or worse off · Left out of both sides · England's £100 payment · Example households · Household types by income"
           >
             <FactList
               items={[
                 [
                   "Better or worse off",
-                  "Every Scottish household's net income for the year is worked out twice for the same people and incomes: under Scotland's taxes and benefits, and under England's, which most of the rest of the UK lives under. The model sets each devolved policy by a household's country, so the second has the rest-of-UK income tax schedule, no Scottish Child Payment, Carer's Allowance in place of Carer Support Payment and the Winter Fuel Payment in place of the Pension Age Winter Heating Payment, and the means-tested benefits that follow. The people in households better and worse off by more than £1 a year are counted, under current law and with every measure, for Scotland and each tenth of income.",
+                  "Every Scottish household's net income for the year is worked out twice for the same people and incomes: under Scotland's taxes and benefits, and under England's. Wales and Northern Ireland share England's income tax on earnings and property income in 2027-28, but not all of its benefits, nor its £100 payment of 2026-27, so the comparison is with England. The model sets each devolved policy by a household's country, so the second has England's income tax schedule, no Scottish Child Payment, Carer's Allowance in place of Carer Support Payment and the Winter Fuel Payment in place of the Pension Age Winter Heating Payment, and the means-tested benefits that follow. The people in households better and worse off by more than £1 a year are counted, under current law and with every measure, for Scotland and each tenth of income.",
                   Scale,
                 ],
                 [
@@ -559,12 +559,12 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "Under England's rules, a household in council tax Bands A to D is paid England's £100 Household Energy Payment in 2026-27. The comparison keeps the household's Scottish band, but Scotland's and England's bands cover different 1991 values: a home valued at £75,000 in April 1991 is in Band E in Scotland and Band D in England. So a home near a band's edge may be paid in one country and not the other, which can change whether its household is better or worse off in that year. The model also takes each household to be liable for its home's council tax, as the payment requires.",
                 ],
                 [
-                  "Rest of UK",
-                  "Each example household, and your own, has a twin under the rest of the UK's rules on the same incomes, with its own council tax and Council Tax Reduction. The difference is in net income.",
+                  "England",
+                  "Each example household, and your own, has a twin under England's rules on the same incomes, with its own council tax and Council Tax Reduction. The difference is in net income.",
                 ],
                 [
                   "Income tax curve",
-                  "Net income at each £1,000 of income in each year, in Scotland under current law and with the measures and under the rest of the UK's rules, for several types of household, with the marginal effective tax rate: the share of each extra pound lost to taxes and withdrawn benefits. Under each chart, how many people in Scotland have each income, from the survey data, in £5,000 bands rounded to the nearest 100; a band on fewer than 3 survey households is withheld. Each band rests on the survey's Scottish sample, so the bands are lumpier than figures from all tax records, most of all at high incomes and for rental profit and private pensions: they show the broad shape.",
+                  "Net income at each £1,000 of income in each year, in Scotland under current law and with the measures and under England's rules, for several types of household, with the marginal effective tax rate: the share of each extra pound lost to taxes and withdrawn benefits. Under each chart, how many people in Scotland have each income, from the survey data, in £5,000 bands rounded to the nearest 100; a band on fewer than 3 survey households is withheld. Each band rests on the survey's Scottish sample, so the bands are lumpier than figures from all tax records, most of all at high incomes and for rental profit and private pensions: they show the broad shape.",
                 ],
               ]}
             />
@@ -620,7 +620,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
           <Topic
             id={METHOD_ANCHORS.householdCalc}
             title="How a household's result is worked out"
-            preview="Examples · Every measure applied · Each policy · Where you sit · Across earnings · Rest of UK · Take-up · Couples"
+            preview="Examples · Every measure applied · Each policy · Where you sit · Across earnings · England · Take-up · Couples"
           >
             <FactList
               items={[
@@ -661,8 +661,8 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   TrendingUp,
                 ],
                 [
-                  "Rest of UK",
-                  "Each household has a twin under the rest of the UK's rules (England's) on the same incomes, with its own council tax and Council Tax Reduction, which the model cannot work out there for most working-age households.",
+                  "England",
+                  "Each household has a twin under England's rules on the same incomes, with its own council tax and Council Tax Reduction, which the model cannot work out there for most working-age households.",
                 ],
                 [
                   "Take-up",
@@ -683,7 +683,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   ? [
                       [
                         "Computed when you ask",
-                        "PolicyEngine UK computes your answers with the same code as the examples: under current law, with the measures, and under the rest of the UK's rules. It uses your answers only, no survey data.",
+                        "PolicyEngine UK computes your answers with the same code as the examples: under current law, with the measures, and under England's rules. It uses your answers only, no survey data.",
                         Calculator,
                       ],
                       [
@@ -843,7 +843,7 @@ export default function MethodologyPage({ meta, measures, outlook = null }) {
                   "Net change",
                   <>
                     The revenue and decile charts add up <Term id="ownRuns">each measure&apos;s own run</Term>, which
-                    leaves out how measures interact. Winners and losers and the comparison with the rest of the UK come
+                    leaves out how measures interact. Winners and losers and the comparison with England come
                     from one run of every measure together. The Gini coefficient, growth by decile and the household
                     scatter show one policy&apos;s own run, or the run of every measure together.
                   </>,

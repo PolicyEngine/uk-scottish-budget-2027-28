@@ -103,7 +103,7 @@ const VALUE_KEYS = [
   "avg_change_gbp",
   "pct_change",
   "value",
-  // Scotland and the rest of the UK (src/scottish_budget/ruk.py)
+  // Scotland and England (src/scottish_budget/ruk.py)
   "better_off_share",
   "worse_off_share",
   "avg_difference_gbp",

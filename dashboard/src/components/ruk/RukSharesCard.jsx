@@ -16,7 +16,7 @@ export const RUK_OUTCOMES = [
 ];
 
 // Each row compares the two sides' net income: which Scottish rules it uses is
-// said under its name, as the rest of the UK's are the same in both
+// said under its name, as England's are the same in both
 const SCENARIOS = [
   { value: "current_law", label: "Current law", side: "Scotland's rules before the Budget" },
   { value: "with_measures", label: "With the measures", side: "Scotland's rules with every measure" },
@@ -30,16 +30,16 @@ export const LEFT_OUT =
 
 const INFO = {
   shows:
-    "Of everyone in Scotland, the shares living in households better off, about the same and worse off than they would be under the rest of the UK's rules on the same incomes: under Scotland's rules before the Budget, and with every measure. By tenth of income, the same with the measures, for each tenth.",
+    "Of everyone in Scotland, the shares living in households better off, about the same and worse off than they would be under England's rules on the same incomes: under Scotland's rules before the Budget, and with every measure. By tenth of income, the same with the measures, for each tenth.",
   how: [
-    "Each household's net income for the year is worked out twice for the same people and incomes: under Scotland's taxes and benefits, and under England's, which most of the rest of the UK lives under. About the same: within £1 a year.",
+    "Each household's net income for the year is worked out twice for the same people and incomes: under Scotland's taxes and benefits, and under England's. Wales and Northern Ireland share England's income tax on earnings and property income in 2027-28, but not all of its benefits, nor its £100 payment of 2026-27, so the comparison is with England. About the same: within £1 a year.",
     "What differs: income tax, the Scottish Child Payment and Scotland's other benefits (Carer Support Payment and the Scottish Carer Supplement, the Pension Age Winter Heating Payment, the energy payments), and the means-tested benefits that follow them.",
     LEFT_OUT,
-    "The rest of the UK's rules are current law in both rows, so the difference between the rows is what the measures change.",
+    "England's rules are current law in both rows, so the difference between the rows is what the measures change.",
     "Tenths of income: people ranked by their household's net income under current law, adjusted for its size, as the Budget's tenths are.",
   ],
   definitions: [{ ref: "withheld" }],
-  method: { anchor: METHOD_ANCHORS.restOfUk, label: "Scotland and the rest of the UK" },
+  method: { anchor: METHOD_ANCHORS.restOfUk, label: "Scotland and England" },
 };
 
 const withSame = (row) => ({ ...row, same_share: Math.max(0, 1 - row.better_off_share - row.worse_off_share) });
@@ -83,13 +83,13 @@ export function rukSentence(rows) {
   const mean = Number.isFinite(average) && Math.round(average) !== 0
     ? ` On average a household has ${poundsAYear(average)} ${average > 0 ? "more" : "less"} in Scotland.`
     : "";
-  return `With the measures, ${formatShare(after.better_off_share)} of people in Scotland live in households better off than under the rest of the UK's rules${was("better_off_share")}, and ${formatShare(after.worse_off_share)} in households worse off${was("worse_off_share")}.${mean}`;
+  return `With the measures, ${formatShare(after.better_off_share)} of people in Scotland live in households better off than under England's rules${was("better_off_share")}, and ${formatShare(after.worse_off_share)} in households worse off${was("worse_off_share")}.${mean}`;
 }
 
 export function rukCsv(rows, year) {
   return buildChartCsv({
-    title: `People in Scotland better or worse off than under the rest of the UK's rules, ${fiscalYear(year)}`,
-    units: "share of people in Scotland (0 to 1); £ a year a household; per cent of net income under the rest of the UK's rules",
+    title: `People in Scotland better or worse off than under England's rules, ${fiscalYear(year)}`,
+    units: "share of people in Scotland (0 to 1); £ a year a household; per cent of net income under England's rules",
     columns: [
       { key: "scenario", label: "Scenario" },
       { key: "group", label: "People" },
@@ -126,13 +126,13 @@ function Comparison({ yearLabel, year }) {
       <div className="ruk-compare-item">
         <dt>What we compare</dt>
         <dd>
-          Their household&apos;s net income under Scotland&apos;s taxes and benefits, and under the rest of the UK&apos;s on the same incomes.
+          Their household&apos;s net income under Scotland&apos;s taxes and benefits, and under England&apos;s on the same incomes.
           Council tax and Council Tax Reduction are left out of both.
         </dd>
       </div>
       <div className="ruk-compare-item">
         <dt>The two rows</dt>
-        <dd>Scotland&apos;s rules before the Budget, then with every measure. The rest of the UK&apos;s rules are the same in both.</dd>
+        <dd>Scotland&apos;s rules before the Budget, then with every measure. England&apos;s rules are the same in both.</dd>
       </div>
       {year === OFFICIAL_SHARE.year && (
         <div className="ruk-compare-item" data-testid="ruk-official">
@@ -152,7 +152,7 @@ function Comparison({ yearLabel, year }) {
 }
 
 /**
- * People in Scotland better or worse off than under the rest of the UK's
+ * People in Scotland better or worse off than under England's
  * rules, on net income: the shares better off, about the same and worse
  * off, under current law and with the measures, for the band's year
  * (results.json ruk_better_off), or with the measures by tenth of income.
@@ -163,7 +163,7 @@ export default function RukSharesCard({ rows = [], year }) {
   const scotland = rukRows(rows, year.year);
   const tenths = tenthRows(rows, year.year);
   const byTenth = view !== ALL && tenths.length > 0;
-  const title = `Who is better or worse off than in the rest of the UK, ${year.label}`;
+  const title = `Who is better or worse off than in England, ${year.label}`;
   const csvRows = [
     ...scotland.map((r) => ({ ...r, scenarioLabel: r.name })),
     ...tenths.map((r) => ({ ...r, scenarioLabel: "With the measures", groupLabel: r.name })),
@@ -174,7 +174,7 @@ export default function RukSharesCard({ rows = [], year }) {
       title={title}
       description={
         rukSentence(scotland) ??
-        "People in Scotland by whether their household is better off, about the same or worse off than it would be under the rest of the UK's rules."
+        "People in Scotland by whether their household is better off, about the same or worse off than it would be under England's rules."
       }
       controls={
         tenths.length > 0 ? (
@@ -194,7 +194,7 @@ export default function RukSharesCard({ rows = [], year }) {
           />
         ) : null
       }
-      download={scotland.length ? { name: `scotland-and-rest-of-uk-${year.year}`, csv: () => rukCsv(csvRows, year.year), image: false } : null}
+      download={scotland.length ? { name: `scotland-and-england-${year.year}`, csv: () => rukCsv(csvRows, year.year), image: false } : null}
       downloadDisabledReason="Nothing to download until the model has run"
       info={scotland.length ? { info: INFO } : null}
       testId="ruk-card"
@@ -206,7 +206,7 @@ export default function RukSharesCard({ rows = [], year }) {
             <ShareRows
               outcomes={RUK_OUTCOMES}
               rows={tenths}
-              ariaLabel={`People better or worse off than in the rest of the UK with the measures, by tenth of income, ${year.label}`}
+              ariaLabel={`People better or worse off than in England with the measures, by tenth of income, ${year.label}`}
               testId="ruk-tenths"
             />
           ) : (
@@ -222,7 +222,7 @@ export default function RukSharesCard({ rows = [], year }) {
                 ),
               }))}
               focus="with_measures"
-              ariaLabel={`People in Scotland better or worse off than in the rest of the UK, ${year.label}`}
+              ariaLabel={`People in Scotland better or worse off than in England, ${year.label}`}
               testId="ruk-rows"
             />
           )}

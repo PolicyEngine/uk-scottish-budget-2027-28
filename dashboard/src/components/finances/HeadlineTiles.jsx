@@ -8,8 +8,8 @@ import { formatBnOrM } from "./moneyFormat";
  * each a large number over a short label; stacked on a phone), with the
  * Scottish template's first two: the selected policies' net effect on
  * revenue, and the share of people in Scotland better off than under the
- * rest of the UK's rules, on net income (results.json ruk_better_off, as
- * Scotland and rest of UK has it; the template's was taxpayers paying less
+ * England's rules, on net income (results.json ruk_better_off, as
+ * Scotland and England has it; the template's was taxpayers paying less
  * income tax). (Its third, the change in people in poverty, went with the Poverty
  * sub-tab: too often withheld.) A withheld figure reads "withheld"; a
  * table the model fills on the day reads "—" with a line saying so. A
@@ -72,7 +72,7 @@ export default function HeadlineTiles({ measures, year, versus = [], placeholder
           testId="tile-rest-of-uk"
           value={better ? (better.withheld ? WITHHELD : formatShare(better.better_off_share)) : "—"}
           withheld={Boolean(better?.withheld)}
-          label="People in Scotland better off than under the rest of the UK's rules"
+          label="People in Scotland better off than under England's rules"
           sub={better ? "On net income, with every measure in these figures; council tax and Council Tax Reduction left out of both sides." : PENDING_LINE}
         />
       </div>

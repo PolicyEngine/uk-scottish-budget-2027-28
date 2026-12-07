@@ -140,7 +140,7 @@ describe("headline figures", () => {
       { year: 2027, scenario: "with_measures", group: "all", better_off_share: 0.6, worse_off_share: 0.3, survey_households: "30+" },
     ];
     render(<HeadlineTiles measures={charted} year={YEARS[0]} versus={shown} />);
-    expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("60.0%People in Scotland better off than under the rest of the UK's rules");
+    expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("60.0%People in Scotland better off than under England's rules");
     cleanup();
     render(<HeadlineTiles measures={charted} year={YEARS[0]} />);
     expect(screen.getByTestId("tile-rest-of-uk").textContent).toContain("Shown once the measures are run");
