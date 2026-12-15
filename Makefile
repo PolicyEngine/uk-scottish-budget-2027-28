@@ -1,11 +1,11 @@
 # Shortcuts. Heavy targets (measures, package, build) take the machine-wide
 # lock, a FILE holding "<pid> <label>" created with noclobber and removed only
-# by its owner, then wait for 22 GB free+inactive memory (docs/RUNBOOK.md).
+# by its owner, then wait for 17 GB free+inactive memory (docs/RUNBOOK.md).
 # HEAVY_LOCK and MIN_FREE_GB are variables only so the macro can be tested
 # against a scratch path; never change them for a real run.
 
 HEAVY_LOCK ?= /tmp/pe-heavy.lock
-MIN_FREE_GB ?= 22
+MIN_FREE_GB ?= 17
 LOCK = until ( set -C; echo "$$$$ scottish-budget-$@" > $(HEAVY_LOCK) ) 2>/dev/null; do sleep 15; done; \
 	trap '[ "$$(cut -d" " -f1 $(HEAVY_LOCK) 2>/dev/null)" = "$$$$" ] && rm -f $(HEAVY_LOCK)' EXIT; \
 	until [ "$$(vm_stat | awk '/page size of/ {p=$$8} /Pages free/ {f=$$3} /Pages inactive/ {i=$$3} END {print int((f+i)*p/1e9)}')" -ge $(MIN_FREE_GB) ]; do sleep 30; done;
