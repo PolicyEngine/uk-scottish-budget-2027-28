@@ -50,9 +50,9 @@ IMAGE_PATHS = (
     ":(glob)dashboard/src/lib/*.json",
 )
 
-# A run's container. Locally a measure and the package peak at 15 to 17 GB,
-# and a council run at 3.7 GB (docs/RUNBOOK.md), so each kind asks for about
-# twice its peak.
+# A run's container. Locally, with five policy years, a measure and the
+# package peak at 20 to 21 GB, and a council run at 4.1 to 4.7 GB (2 December
+# 2026, docs/RUNBOOK.md), so each kind asks for well above its peak.
 CPU = 2.0
 MEMORY_MB = {
     NATIONAL: 32 * 1024,
