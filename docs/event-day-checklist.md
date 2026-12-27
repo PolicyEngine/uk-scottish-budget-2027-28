@@ -30,7 +30,7 @@ The release of 3 December is phase 1 (RUNBOOK, Phase 1): the household calculato
 
 ## Never
 
-1. Never run two heavy jobs at once, or a heavy job without the lock (the file `/tmp/pe-heavy.lock`, removed only by its owner) and 22 GB free+inactive.
+1. Never run two heavy jobs at once, or a heavy job without the lock (the file `/tmp/pe-heavy.lock`, removed only by its owner) and 17 GB free+inactive.
 2. Never run more than one measure in a `generate --reforms` call.
 3. Never publish a figure from an engine and data pair not recorded at G0.
 4. Never show a not-computable measure as £0.
