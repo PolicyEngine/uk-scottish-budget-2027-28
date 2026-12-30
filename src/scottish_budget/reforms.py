@@ -735,6 +735,7 @@ MEASURES: tuple[Measure, ...] = (
         likelihood="high",
         topic="council_tax",
         basis_note="Our model has Bands A to H only.",
+        data_limits=("no_band_j_homes",),
         internal_note=(
             "Budget 2027-28 chapter 2, Council Tax (the 'Mansion Tax' of "
             "chapter 1). Announced in the 2026-27 Budget, but not in our "

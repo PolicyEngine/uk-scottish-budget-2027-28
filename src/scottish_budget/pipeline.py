@@ -160,6 +160,9 @@ def _status(
 ) -> tuple[str, str | None]:
     blocking = blocking_limits(m.data_limits)
     if m.route == "not-computable" or blocking:
+        # Calculator-only files explain the model without survey limits.
+        if calculator_only:
+            return "not-computable", m.basis_note
         reasons = [limit.reason for limit in blocking] or [m.basis_note]
         return "not-computable", " ".join(reasons)
     if m.route == "ledger":

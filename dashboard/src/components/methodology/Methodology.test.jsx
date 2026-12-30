@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import results from "../../test/templateResults.json";
+import published from "../../../public/data/results.json";
 import MethodologyView from "../../views/MethodologyView";
 import { buildMeasureCatalogue } from "../../utils/measureCatalogue";
 import MethodologyPage, { BASIS_LABELS, METHOD_CONTENTS, REPORT, ReportCard } from "./MethodologyPage";
@@ -119,7 +120,7 @@ describe("Methodology view", () => {
   it("never calls one thing both current law not modelled and a Budget measure", () => {
     // Both are made Budget measures here, whether or not the file carries them (the baseline plan takes them out)
     const made = [
-      { id: "council_tax_bands_i_j", name: "Council tax Bands I and J", status: "not-computable" },
+      { id: "council_tax_new_bands", name: "Council tax Bands I and J", status: "not-computable" },
       { id: "council_tax_energy_credit", name: "Household Energy Payment", status: "not-computable" },
     ];
     const measures = [...results.measures.filter((m) => !made.some((x) => x.id === m.id)), ...made];
@@ -219,5 +220,20 @@ describe("Methodology view", () => {
     render(<MethodologyView data={results} catalogue={catalogue} />);
     expect(document.querySelectorAll("h1")).toHaveLength(0);
     expect(document.querySelectorAll("h2").length).toBe(METHOD_CONTENTS.length);
+  });
+
+  it("lists the published Bands I and J once as a Budget policy with no cost estimate", () => {
+    const { measures } = buildMeasureCatalogue(published.measures);
+    const bands = measures.filter((m) => m.id === "council_tax_new_bands");
+    expect(bands).toHaveLength(1);
+    const [policy] = bands;
+    render(<MethodologyPage meta={published.meta} measures={measures} />);
+    expect(screen.getByText(/^Child Winter Heating Payment.*The model has none/).textContent).not.toContain("Bands I and J");
+    expect(policy.status).toBe("not-computable");
+    expect(policy.budgetary_impact).toBeNull();
+    expect(policy.calculator).toBe(false);
+    const topic = within(document.getElementById("method-not-modelled"));
+    expect(topic.getByText(policy.name).closest("li").textContent).toContain(policy.reason);
+    expect(within(screen.getByTestId("not-computable-links")).getByText(policy.name)).toBeTruthy();
   });
 });

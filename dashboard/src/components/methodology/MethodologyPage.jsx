@@ -221,7 +221,7 @@ const CURRENT_LAW_NOT_MODELLED = [
   { name: "Young Carer Grant" },
   { name: "Job Start Payment" },
   { name: "the Carer Additional Person Payment" },
-  { name: "council tax Bands I and J (from 2028)", id: "council_tax_bands_i_j" },
+  { name: "council tax Bands I and J (from 2028)", id: "council_tax_new_bands" },
   { name: "the £100 Household Energy Payment (a council tax rebate, paid in 2026-27)", id: "council_tax_energy_credit" },
 ];
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);

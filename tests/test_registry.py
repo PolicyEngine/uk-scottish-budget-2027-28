@@ -281,3 +281,24 @@ def test_the_sign_off_switch_is_one_setting(monkeypatch, required):
     monkeypatch.setattr(sign_off, "REQUIRED", required)
     for m in MEASURES:
         assert signed_off(m) == (m.publish or not required), m.id
+
+
+def test_new_council_tax_bands_have_a_reason_and_no_cost():
+    from scottish_budget.pipeline import _measure_row
+
+    row = _measure_row(measure("council_tax_new_bands"))
+    assert row["status"] == "not-computable"
+    assert row["reason"] == data_limit("no_band_j_homes").reason
+    assert row["reason"].strip()
+    assert row["budgetary_impact"] is None
+    assert row["calculator"] is False
+    assert row["first_year"] == 2028
+
+
+def test_calculator_only_explains_new_bands_without_survey_limits():
+    from scottish_budget.pipeline import _measure_row
+
+    bands = measure("council_tax_new_bands")
+    row = _measure_row(bands, calculator_only=True)
+    assert row["status"] == "not-computable"
+    assert row["reason"] == bands.basis_note

@@ -40,10 +40,8 @@ DATA_LIMITS: tuple[DataLimit, ...] = (
         id="no_band_j_homes",
         inputs=("council_tax_band",),
         reason=(
-            "Bands I and J apply from 2028-29. Scottish home values in the "
-            "data are not revalued from sale prices, no Scottish home in the "
-            "data is worth over £2m and the model has no Band J, so the new "
-            "bands cannot be costed."
+            "We cannot cost Bands I and J because the model covers only "
+            "Scottish council tax Bands A to H."
         ),
         issue=5,
     ),
